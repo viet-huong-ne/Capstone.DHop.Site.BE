@@ -1,4 +1,4 @@
-package com.hauhh.dhop;
+package capstone.dhop.site;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

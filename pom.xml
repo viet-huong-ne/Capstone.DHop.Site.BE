@@ -8,7 +8,7 @@
         <version>3.5.4</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.hauhh</groupId>
+    <groupId>capstone.dhop.site</groupId>
     <artifactId>dhop_site_be</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>DHop.Site.BE</name>
