@@ -21,10 +21,10 @@ public class GlobalHandlerException {
     private static final Integer FIRST_INDEX = 0;
 
     @Order(value = 1)
-    @ExceptionHandler(value = BusinessException.class)
-    public ResponseEntity<ResponseError> handleBusinessException(BusinessException ex) {
+    @ExceptionHandler(value = ApplicationException.class)
+    public ResponseEntity<ResponseError> handleBusinessException(ApplicationException ex) {
         ErrorConstant errorConstant = ex.getErrorConstant();
-        log.error("Business exception: {}", ex.toString());
+        log.error("{}", ex.toString());
         return responseErrorMapping(errorConstant, null);
     }
 

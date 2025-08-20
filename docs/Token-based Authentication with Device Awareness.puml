@@ -1,0 +1,37 @@
+@startuml
+actor User
+participant ClientApp
+participant AuthService
+participant RefreshTokenRepository
+participant TokenService
+
+== Login ==
+User -> ClientApp: Login with credentials (+ optional deviceId)
+ClientApp -> AuthService: POST /login (username, password, deviceId)
+AuthService -> RefreshTokenRepository: findByDeviceIdAndUser(deviceId, user)
+alt token not exist or revoked
+    AuthService -> TokenService: generate Refresh Token
+    AuthService -> RefreshTokenRepository: save Refresh Token with deviceId
+end
+AuthService -> TokenService: generate Access Token
+AuthService -> RefreshTokenRepository: countByUser(user)
+alt count > MAX_REFRESH_TOKEN
+    AuthService -> RefreshTokenRepository: deleteOldestTokenOfUser(userId)
+end
+AuthService --> ClientApp: Return Access Token + Refresh Token + deviceId
+
+== Access Token Expired / Refresh ==
+ClientApp -> AuthService: POST /refresh (Refresh Token + deviceId)
+AuthService -> RefreshTokenRepository: findByTokenAndDeviceId(token, deviceId)
+AuthService -> TokenService: verifyToken(refreshToken, deviceId, REFRESH)
+AuthService -> RefreshTokenRepository: set revoked = true
+AuthService -> TokenService: generate new Access Token + new Refresh Token
+AuthService -> RefreshTokenRepository: save new Refresh Token
+AuthService --> ClientApp: Return new Access Token + Refresh Token + deviceId
+
+== Logout ==
+ClientApp -> AuthService: POST /logout (Refresh Token + deviceId)
+AuthService -> RefreshTokenRepository: findByTokenAndDeviceId(token, deviceId)
+AuthService -> RefreshTokenRepository: set revoked = true
+AuthService --> ClientApp: Success (tokens revoked)
+@enduml

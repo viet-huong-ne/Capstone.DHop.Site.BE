@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: DHop.Site.BE
+  datasource:
+    url: 'jdbc:mysql://localhost:3306/dhop_site'
+    username: root
+    password: '123456'
+  jpa:
+    hibernate:
+      ddl-auto: update
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    org.hibernate.orm.connections.pooling: warn
+
+dhop:
+  site:
+    tokenTypes:
+      access: access-token
+      refresh: refresh-token
+    jwtKey: "eHKBaebHLAxAstsyZyfN0h2SuFJ/uM30rX/2AkUlxsralDuw1O52mf/cdGq5afTWzFqmTaPwcebVCvUGwk5cL/eCeiRLac/p5w7/9I8jHtc="
+    validDuration: 7200
+    refreshableDuration: 604800
+    issuer: "dhop.site.io"
+    publicEndpoints:
+      - "/api/auth/login"
+      - "/api/auth/refresh"
+      - "/api/auth/logout"
+    allowedOrigins:
+      - "http://localhost:3000"
