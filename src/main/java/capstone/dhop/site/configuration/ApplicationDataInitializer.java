@@ -1,5 +1,6 @@
 package capstone.dhop.site.configuration;
 
+import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.RoleRepository;
@@ -13,8 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Set;
 
-import static capstone.dhop.site.constant.ApplicationConstant.AuthConstant.*;
-
 /**
  *
  * This class is responsible for initializing application data at startup.
@@ -25,14 +24,20 @@ import static capstone.dhop.site.constant.ApplicationConstant.AuthConstant.*;
 public class ApplicationDataInitializer {
 
     @Bean
-    ApplicationRunner applicationRunner(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+    ApplicationRunner applicationRunner
+            (
+                    UserRepository userRepository,
+                    RoleRepository roleRepository,
+                    PasswordEncoder passwordEncoder,
+                    ApplicationConstant applicationConstant
+            ) {
         return args -> {
-            if (userRepository.findByEmail(ADMIN_EMAIL).isEmpty()) {
-                Role role = Role.builder().name(ADMIN_ROLE).build();
+            if (userRepository.findByEmail(applicationConstant.getAdminEmail()).isEmpty()) {
+                Role role = Role.builder().name(applicationConstant.getAdminRole()).build();
                 roleRepository.save(role);
                 User user = User.builder()
-                        .email(ADMIN_EMAIL)
-                        .password(passwordEncoder.encode(ADMIN_PASSWORD))
+                        .email(applicationConstant.getAdminEmail())
+                        .password(passwordEncoder.encode(applicationConstant.getAdminPassword()))
                         .roles(Set.of(role))
                         .build();
                 userRepository.save(user);

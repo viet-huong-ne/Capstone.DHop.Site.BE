@@ -1,5 +1,6 @@
 package capstone.dhop.site.service;
 
+import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.constant.ApplicationProperties;
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.RefreshTokenRequest;
@@ -8,7 +9,6 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.RefreshToken;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.enums.TokenType;
 import capstone.dhop.site.repository.RefreshTokenRepository;
 import capstone.dhop.site.repository.UserRepository;
 import com.nimbusds.jose.JOSEException;
@@ -23,7 +23,6 @@ import java.text.ParseException;
 import java.time.Instant;
 import java.util.UUID;
 
-import static capstone.dhop.site.constant.ApplicationConstant.TokenConstant.MAX_REFRESH_TOKEN;
 
 @Service
 @Transactional
@@ -36,6 +35,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final ApplicationProperties applicationProperties;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final ApplicationConstant applicationConstant;
 
     public AuthResponse login(AuthRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
@@ -54,18 +54,18 @@ public class AuthService {
 
         if (token == null || token.isRevoked()) {
             deviceId = deviceId != null ? deviceId : UUID.randomUUID().toString();
-            refreshToken = tokenService.generateToken(user, applicationProperties.getRefreshableDuration(), TokenType.REFRESH);
+            refreshToken = tokenService.generateToken(user, applicationProperties.getRefreshableDuration(), applicationConstant.getRefresh());
             tokenService.saveRefreshToken(user, refreshToken, deviceId);
         } else {
             refreshToken = token.getToken();
             deviceId = token.getDeviceId();
         }
 
-        accessToken = tokenService.generateToken(user, applicationProperties.getValidDuration(), TokenType.ACCESS);
+        accessToken = tokenService.generateToken(user, applicationProperties.getValidDuration(), applicationConstant.getAccess());
 
-        long count = refreshTokenRepository.countByUser(user);
+        long numberRefreshTokenOfCurrentUser = refreshTokenRepository.countByUser(user);
 
-        if (count > MAX_REFRESH_TOKEN) {
+        if (numberRefreshTokenOfCurrentUser > applicationConstant.getMaxRefreshToken()) {
             refreshTokenRepository.deleteOldestTokenOfUser(user.getId());
         }
 
@@ -85,7 +85,7 @@ public class AuthService {
             throw new ApplicationException(ErrorConstant.UNAUTHENTICATED);
         }
 
-        SignedJWT signedJWT = tokenService.verifyToken(refreshToken.getToken(), refreshToken.getDeviceId(), TokenType.REFRESH);
+        SignedJWT signedJWT = tokenService.verifyToken(refreshToken.getToken(), refreshToken.getDeviceId(), applicationConstant.getRefresh());
 
         Instant expirationFromDb = refreshToken.getExpiryDate();
         if (Instant.now().isAfter(expirationFromDb)) {
@@ -99,13 +99,14 @@ public class AuthService {
         refreshToken.setRevoked(true);
         refreshTokenRepository.save(refreshToken);
 
-        String newAccessToken = tokenService.generateToken(user, applicationProperties.getValidDuration(), TokenType.ACCESS);
-        String newRefreshToken = tokenService.generateToken(user, applicationProperties.getRefreshableDuration(), TokenType.REFRESH);
+        String newAccessToken = tokenService.generateToken(user, applicationProperties.getValidDuration(), applicationConstant.getAccess());
+        String newRefreshToken = tokenService.generateToken(user, applicationProperties.getRefreshableDuration(), applicationConstant.getRefresh());
 
         RefreshToken saveRefreshToken = tokenService.saveRefreshToken(user, newRefreshToken, refreshToken.getDeviceId());
 
-        long count = refreshTokenRepository.countByUser(user);
-        if (count > MAX_REFRESH_TOKEN) {
+        long numberRefreshTokenOfCurrentUser = refreshTokenRepository.countByUser(user);
+
+        if (numberRefreshTokenOfCurrentUser > applicationConstant.getMaxRefreshToken()) {
             refreshTokenRepository.deleteOldestTokenOfUser(user.getId());
         }
 

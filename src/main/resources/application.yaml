@@ -30,3 +30,18 @@ dhop:
       - "/api/auth/logout"
     allowedOrigins:
       - "http://localhost:3000"
+  application:
+    constant:
+      scope: "scope"
+      type: "type"
+      access: "access"
+      refresh: "refresh"
+      role: "ROLE_"
+      maxRefreshToken: 3
+      maxAge: 604800
+      adminEmail: "admin@gmail.com"
+      adminRole: "ADMIN"
+      adminPassword: "admin"
+      min: "min"
+      value: "value"
+      firstIndex: 0

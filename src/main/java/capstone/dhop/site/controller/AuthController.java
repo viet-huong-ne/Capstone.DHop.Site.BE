@@ -10,8 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import static capstone.dhop.site.constant.ApplicationConstant.AuthConstant.MAX_AGE;
-import static capstone.dhop.site.constant.ApplicationConstant.TokenConstant.REFRESH_TOKEN_TYPE;
 
 @RestController
 @RequiredArgsConstructor
@@ -28,7 +26,7 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh
             (
-                    @CookieValue(REFRESH_TOKEN_TYPE) String refreshToken,
+                    @CookieValue("refresh") String refreshToken,
                     HttpServletResponse response
             ) throws Exception {
         RefreshTokenRequest request = RefreshTokenRequest.builder().token(refreshToken).build();
@@ -38,7 +36,7 @@ public class AuthController {
 
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue(REFRESH_TOKEN_TYPE) String refreshToken, @RequestBody LogoutRequest deviceId, HttpServletResponse response) {
+    public ResponseEntity<Void> logout(@CookieValue("refresh") String refreshToken, @RequestBody LogoutRequest deviceId, HttpServletResponse response) {
         authService.logout(refreshToken, deviceId.getDeviceId());
 
         addCookie(response, "", 0);
@@ -47,13 +45,13 @@ public class AuthController {
     }
 
     private ResponseEntity<AuthResponse> setUpCookieForRefreshToken(HttpServletResponse response, AuthResponse authResponse) {
-        addCookie(response, authResponse.getRefreshToken(), MAX_AGE);
+        addCookie(response, authResponse.getRefreshToken(), 7 * 24 * 60 * 60);
 
         return ResponseEntity.ok(AuthResponse.builder().accessToken(authResponse.getAccessToken()).deviceId(authResponse.getDeviceId()).build());
     }
 
     private void addCookie(HttpServletResponse response, String value, int maxAge) {
-        String cookie = String.format("%s=%s; Max-Age=%d; Path=/api/auth; HttpOnly; Secure; SameSite=Strict", REFRESH_TOKEN_TYPE, value, maxAge);
+        String cookie = String.format("%s=%s; Max-Age=%d; Path=/api/auth; HttpOnly; Secure; SameSite=Strict", "refresh", value, maxAge);
         response.addHeader("Set-Cookie", cookie);
     }
 

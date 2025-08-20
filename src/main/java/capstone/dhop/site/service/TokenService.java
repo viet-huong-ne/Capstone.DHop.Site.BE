@@ -1,5 +1,6 @@
 package capstone.dhop.site.service;
 
+import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.constant.ApplicationProperties;
 import capstone.dhop.site.dto.request.IntrospectRequest;
 import capstone.dhop.site.dto.response.IntrospectResponse;
@@ -7,7 +8,6 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.RefreshToken;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.enums.TokenType;
 import capstone.dhop.site.repository.RefreshTokenRepository;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
@@ -26,17 +26,16 @@ import java.util.Date;
 import java.util.StringJoiner;
 import java.util.UUID;
 
-import static capstone.dhop.site.constant.ApplicationConstant.TokenConstant.*;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Token Service")
 public class TokenService {
 
     private final ApplicationProperties applicationProperties;
+    private final ApplicationConstant applicationConstant;
     private final RefreshTokenRepository refreshTokenRepository;
 
-    public String generateToken(User user, Long duration, TokenType tokenType) {
+    public String generateToken(User user, Long duration, String tokenType) {
         long expiryEpochMillis = Instant.now()
                 .plus(duration, ChronoUnit.SECONDS)
                 .toEpochMilli();
@@ -47,8 +46,8 @@ public class TokenService {
                 .issueTime(new Date())
                 .expirationTime(new Date(expiryEpochMillis))
                 .jwtID(UUID.randomUUID().toString())
-                .claim(CLAIM_SCOPE, buildScope(user))
-                .claim(CLAIM_TYPE, tokenType.getValue())
+                .claim(applicationConstant.getScope(), buildScope(user))
+                .claim(applicationConstant.getType(), tokenType)
                 .build();
 
         return signJWT(jwtClaimsSet);
@@ -57,7 +56,7 @@ public class TokenService {
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         boolean isValid = true;
         try {
-            verifyToken(request.getAccessToken(), request.getDeviceId(), TokenType.ACCESS);
+            verifyToken(request.getAccessToken(), request.getDeviceId(), applicationConstant.getAccess());
         } catch (ApplicationException e) {
             isValid = false;
         }
@@ -80,7 +79,7 @@ public class TokenService {
                 .build());
     }
 
-    public SignedJWT verifyToken(String token, String deviceId, TokenType tokenType) throws JOSEException, ParseException {
+    public SignedJWT verifyToken(String token, String deviceId, String tokenType) throws JOSEException, ParseException {
         JWSVerifier jwsVerifier = new MACVerifier(applicationProperties.getJwtKey().getBytes());
         SignedJWT signedJWT = SignedJWT.parse(token);
 
@@ -96,12 +95,12 @@ public class TokenService {
             throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
         }
 
-        String type = signedJWT.getJWTClaimsSet().getStringClaim(CLAIM_TYPE);
-        if (!tokenType.getValue().equals(type)) {
+        String type = signedJWT.getJWTClaimsSet().getStringClaim(applicationConstant.getType());
+        if (!tokenType.equals(type)) {
             throw new ApplicationException(ErrorConstant.TOKEN_TYPE_MISMATCH);
         }
 
-        if (TokenType.REFRESH.getValue().equals(type)) {
+        if (applicationConstant.getRefresh().equals(type)) {
             refreshTokenRepository.findByTokenAndDeviceId(token, deviceId)
                     .filter(refreshToken -> !refreshToken.isRevoked())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.TOKEN_REVOKED));
@@ -130,7 +129,7 @@ public class TokenService {
     private String buildScope(User user) {
         StringJoiner stringJoiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRoles())) {
-            user.getRoles().forEach(role -> stringJoiner.add(ROLE_PREFIX + role.getName()));
+            user.getRoles().forEach(role -> stringJoiner.add(applicationConstant.getRole() + role.getName()));
             //For future extends feature RBAC
         }
         return stringJoiner.toString();
