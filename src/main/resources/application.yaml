@@ -2,9 +2,9 @@ spring:
   application:
     name: DHop.Site.BE
   datasource:
-    url: 'jdbc:mysql://localhost:3306/dhop_site'
-    username: root
-    password: '123456'
+    url: ${DB_URL:jdbc:mysql://localhost:3306/dhop_site}
+    username: ${DB_USER:root}
+    password: ${DB_PASS:123456}
   jpa:
     hibernate:
       ddl-auto: update
@@ -20,10 +20,10 @@ dhop:
     tokenTypes:
       access: access-token
       refresh: refresh-token
-    jwtKey: "eHKBaebHLAxAstsyZyfN0h2SuFJ/uM30rX/2AkUlxsralDuw1O52mf/cdGq5afTWzFqmTaPwcebVCvUGwk5cL/eCeiRLac/p5w7/9I8jHtc="
-    validDuration: 7200
-    refreshableDuration: 604800
-    issuer: "dhop.site.io"
+    jwtKey: ${TOKEN_JWT}
+    validDuration: ${TOKEN_VALID_DURATION}
+    refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
+    issuer: ${TOKEN_ISSUER}
     publicEndpoints:
       - "/api/auth/login"
       - "/api/auth/refresh"
@@ -39,9 +39,9 @@ dhop:
       role: "ROLE_"
       maxRefreshToken: 3
       maxAge: 604800
-      adminEmail: "admin@gmail.com"
-      adminRole: "ADMIN"
-      adminPassword: "admin"
+      adminEmail: ${ADMIN_EMAIL}
+      adminRole: ${ADMIN_ROLE}
+      adminPassword: ${ADMIN_PASS}
       min: "min"
       value: "value"
       firstIndex: 0
