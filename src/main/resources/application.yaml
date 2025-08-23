@@ -39,9 +39,9 @@ dhop:
       role: "ROLE_"
       maxRefreshToken: 3
       maxAge: 604800
-      adminEmail: ${ADMIN_EMAIL}
-      adminRole: ${ADMIN_ROLE}
-      adminPassword: ${ADMIN_PASS}
+      adminEmail: "admin@gmail.com"
+      adminRole: "ADMIN"
+      adminPassword: "admin"
       min: "min"
       value: "value"
       firstIndex: 0
