@@ -1,9 +1,9 @@
 package capstone.dhop.site.model;
 
+import java.time.Instant;
+
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.time.Instant;
 
 @Getter
 @Setter

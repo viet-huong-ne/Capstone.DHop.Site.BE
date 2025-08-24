@@ -1,15 +1,16 @@
 package capstone.dhop.site.model;
 
-import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import static jakarta.persistence.GenerationType.IDENTITY;
 
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 
-import static jakarta.persistence.GenerationType.IDENTITY;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import jakarta.persistence.*;
+import lombok.*;
 
 @Getter
 @Setter

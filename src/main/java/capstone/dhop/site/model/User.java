@@ -1,9 +1,9 @@
 package capstone.dhop.site.model;
 
+import java.util.Set;
+
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.util.Set;
 
 @Getter
 @Setter
@@ -20,5 +20,4 @@ public class User extends AbstractBaseModel {
 
     @ManyToMany
     private Set<Role> roles;
-
 }

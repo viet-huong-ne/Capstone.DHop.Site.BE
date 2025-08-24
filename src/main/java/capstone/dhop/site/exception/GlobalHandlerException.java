@@ -1,18 +1,19 @@
 package capstone.dhop.site.exception;
 
-import capstone.dhop.site.constant.ApplicationConstant;
-import capstone.dhop.site.dto.ResponseError;
-import jakarta.validation.ConstraintViolation;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.util.Map;
+import java.util.Objects;
+
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
-import java.util.Objects;
+import capstone.dhop.site.constant.ApplicationConstant;
+import capstone.dhop.site.dto.ResponseError;
+import jakarta.validation.ConstraintViolation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
@@ -39,7 +40,8 @@ public class GlobalHandlerException {
         try {
             errorConstant = ErrorConstant.valueOf(enumKey);
 
-            ConstraintViolation<?> constraintViolation = ex.getBindingResult().getAllErrors()
+            ConstraintViolation<?> constraintViolation = ex.getBindingResult()
+                    .getAllErrors()
                     .get(applicationConstant.getFirstIndex())
                     .unwrap(ConstraintViolation.class);
 
@@ -53,18 +55,22 @@ public class GlobalHandlerException {
         return responseErrorMapping(errorConstant, attributes);
     }
 
-
     private String mapAttribute(String message, Map<String, Object> attributes) {
         if (attributes.containsKey(applicationConstant.getValue())) {
-            return message.replace("{" + applicationConstant.getValue() + "}", String.valueOf(attributes.get(applicationConstant.getValue())));
+            return message.replace(
+                    "{" + applicationConstant.getValue() + "}",
+                    String.valueOf(attributes.get(applicationConstant.getValue())));
         }
         if (attributes.containsKey(applicationConstant.getMin())) {
-            return message.replace("{" + applicationConstant.getMin() + "}", String.valueOf(attributes.get(applicationConstant.getMin())));
+            return message.replace(
+                    "{" + applicationConstant.getMin() + "}",
+                    String.valueOf(attributes.get(applicationConstant.getMin())));
         }
         return message;
     }
 
-    private ResponseEntity<ResponseError> responseErrorMapping(ErrorConstant errorConstant, Map<String, Object> attributes) {
+    private ResponseEntity<ResponseError> responseErrorMapping(
+            ErrorConstant errorConstant, Map<String, Object> attributes) {
         String message = errorConstant.getMessage();
         if (attributes != null) {
             message = mapAttribute(message, attributes);

@@ -1,0 +1,65 @@
+@startuml
+actor User
+participant WebClient
+participant AuthController
+participant AuthService
+participant UserRepository
+participant PasswordEncoder
+participant RefreshTokenRepository
+participant TokenService
+
+== Login ==
+User -> WebClient: Fill email, password, deviceId
+WebClient -> AuthController: POST /login (AuthRequest)
+AuthController -> AuthService: login(request)
+
+AuthService -> UserRepository: findByEmail(email)
+alt user not found
+    UserRepository --> AuthService: not found
+    AuthService --> AuthController: Error EMAIL_NOT_FOUND
+    AuthController --> WebClient: Error Response
+    WebClient --> User: Show error message
+else user found
+    UserRepository --> AuthService: user
+    AuthService -> PasswordEncoder: matches(raw, encoded)
+    alt password not match
+        PasswordEncoder --> AuthService: false
+        AuthService --> AuthController: Error PASSWORD_NOT_MATCH
+        AuthController --> WebClient: Error Response
+        WebClient --> User: Show error message
+    else password match
+        PasswordEncoder --> AuthService: true
+
+        AuthService -> RefreshTokenRepository: findByDeviceIdAndUser(deviceId, user)
+        alt no token found
+            RefreshTokenRepository --> AuthService: not found
+            AuthService -> TokenService: generate refreshToken
+            TokenService --> AuthService: refreshToken
+            AuthService -> TokenService: saveRefreshToken(user, refreshToken, deviceId or newUUID)
+        else token exists
+            RefreshTokenRepository --> AuthService: refreshToken
+            alt token revoked OR expired
+                AuthService -> TokenService: generate refreshToken
+                TokenService --> AuthService: refreshToken
+                AuthService -> TokenService: saveRefreshToken(user, refreshToken, deviceId)
+            else token valid
+                AuthService -> TokenService: verifyRefreshToken(refreshToken, deviceId)
+                TokenService --> AuthService: success
+                AuthService -> AuthService: reuse existing refreshToken + deviceId
+            end
+        end
+
+        AuthService -> TokenService: generate accessToken
+        TokenService --> AuthService: accessToken
+
+        AuthService -> RefreshTokenRepository: countByUser(user)
+        alt count > MAX_REFRESH_TOKEN
+            AuthService -> RefreshTokenRepository: deleteOldestTokenOfUser(userId)
+        end
+
+        AuthService --> AuthController: AuthResponse(accessToken, refreshToken, deviceId)
+        AuthController --> WebClient: 200 OK (accessToken, refreshToken, deviceId)
+        WebClient --> User: Login Success
+    end
+end
+@enduml

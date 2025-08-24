@@ -16,11 +16,6 @@ public class ApplicationException extends RuntimeException {
     public String toString() {
         return String.format(
                 "ApplicationException{enum=%s, code=%d, message='%s', httpStatus=%s}",
-                errorConstant.name(),
-                errorConstant.getCode(),
-                errorConstant.getMessage(),
-                errorConstant.getStatus()
-        );
+                errorConstant.name(), errorConstant.getCode(), errorConstant.getMessage(), errorConstant.getStatus());
     }
-
 }

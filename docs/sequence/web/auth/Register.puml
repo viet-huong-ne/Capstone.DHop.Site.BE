@@ -1,0 +1,48 @@
+@startuml
+actor User
+participant WebClient
+participant AuthController
+participant AuthService
+participant UserRepository
+participant PasswordEncoder
+participant TokenService
+participant RefreshTokenRepository
+
+== Register ==
+User -> WebClient: Click register button and fill form
+WebClient -> AuthController: POST /register (email, password, [deviceId])
+
+alt invalid password length
+    AuthController --> WebClient: Error PASSWORD_VALIDATION
+    WebClient --> User: Show error message: password at least 8 character
+else valid password
+    AuthController -> AuthService: register(request)
+    AuthService -> UserRepository: existsByEmail(email)
+
+    alt email already exists
+        UserRepository --> AuthService: true
+        AuthService --> AuthController: Error EMAIL_ALREADY_EXISTS
+        AuthController --> WebClient: Error Response
+        WebClient --> User: Show error message
+    else email not exists
+        UserRepository --> AuthService: false
+        AuthService -> PasswordEncoder: encode(password)
+        PasswordEncoder --> AuthService: encodedPassword
+        AuthService -> UserRepository: save(newUser)
+        UserRepository --> AuthService: savedUser
+
+        AuthService -> TokenService: generate accessToken, refreshToken, deviceId
+        TokenService --> AuthService: accessToken + refreshToken + deviceId
+
+        AuthService -> RefreshTokenRepository: save(refreshToken)
+        AuthService -> RefreshTokenRepository: countByUser(user)
+        alt count > MAX_REFRESH_TOKEN
+            AuthService -> RefreshTokenRepository: deleteOldestTokenOfUser(userId)
+        end
+
+        AuthService --> AuthController: accessToken + refreshToken + deviceId
+        AuthController --> WebClient: accessToken + refreshToken + deviceId
+        WebClient --> User: Register Success (auto login)
+    end
+end
+@enduml

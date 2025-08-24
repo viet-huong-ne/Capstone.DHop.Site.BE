@@ -1,15 +1,17 @@
 package capstone.dhop.site.controller;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.LogoutRequest;
 import capstone.dhop.site.dto.request.RefreshTokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.service.AuthService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 
 @RestController
 @RequiredArgsConstructor
@@ -24,35 +26,50 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refresh
-            (
-                    @CookieValue("refresh") String refreshToken,
-                    HttpServletResponse response
-            ) throws Exception {
-        RefreshTokenRequest request = RefreshTokenRequest.builder().token(refreshToken).build();
-
+    public ResponseEntity<AuthResponse> refresh(
+            @CookieValue(value = "refresh", required = false) String refreshToken, HttpServletResponse response)
+            throws Exception {
+        if (refreshToken == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+        }
+        RefreshTokenRequest request =
+                RefreshTokenRequest.builder().token(refreshToken).build();
         return setUpCookieForRefreshToken(response, authService.refreshToken(request));
     }
 
-
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue("refresh") String refreshToken, @RequestBody LogoutRequest deviceId, HttpServletResponse response) {
-        authService.logout(refreshToken, deviceId.getDeviceId());
+    public ResponseEntity<Void> logout(
+            @CookieValue("refresh") String refreshToken,
+            @RequestBody LogoutRequest request,
+            HttpServletResponse response) {
 
+        authService.logout(refreshToken, request.getDeviceId());
+
+        // clear refresh token cookie
         addCookie(response, "", 0);
 
         return ResponseEntity.noContent().build();
     }
 
-    private ResponseEntity<AuthResponse> setUpCookieForRefreshToken(HttpServletResponse response, AuthResponse authResponse) {
-        addCookie(response, authResponse.getRefreshToken(), 7 * 24 * 60 * 60);
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@RequestBody AuthRequest request, HttpServletResponse response) {
+        return setUpCookieForRefreshToken(response, authService.register(request));
+    }
 
-        return ResponseEntity.ok(AuthResponse.builder().accessToken(authResponse.getAccessToken()).deviceId(authResponse.getDeviceId()).build());
+    // ================= Helper =================
+
+    private ResponseEntity<AuthResponse> setUpCookieForRefreshToken(
+            HttpServletResponse response, AuthResponse authResponse) {
+        addCookie(response, authResponse.getRefreshToken(), 7 * 24 * 60 * 60); // 7 ngày
+        return ResponseEntity.ok(AuthResponse.builder()
+                .accessToken(authResponse.getAccessToken())
+                .deviceId(authResponse.getDeviceId())
+                .build());
     }
 
     private void addCookie(HttpServletResponse response, String value, int maxAge) {
-        String cookie = String.format("%s=%s; Max-Age=%d; Path=/api/auth; HttpOnly; Secure; SameSite=Strict", "refresh", value, maxAge);
+        String cookie =
+                String.format("%s=%s; Max-Age=%d; Path=/; HttpOnly; Secure; SameSite=Strict", "refresh", value, maxAge);
         response.addHeader("Set-Cookie", cookie);
     }
-
 }

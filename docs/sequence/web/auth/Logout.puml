@@ -1,0 +1,28 @@
+@startuml
+actor User
+participant WebClient
+participant AuthController
+participant AuthService
+participant RefreshTokenRepository
+
+== Logout ==
+User -> WebClient: Click Logout
+WebClient -> AuthController: POST /logout (token, deviceId)
+AuthController -> AuthService: logout(token, deviceId)
+
+AuthService -> RefreshTokenRepository: findByTokenAndDeviceId(token, deviceId)
+alt token not found
+    AuthService --> AuthController: throw INVALID_TOKEN
+    AuthController --> WebClient: Error Response
+end
+
+alt token revoked
+    AuthService --> AuthController: throw TOKEN_REVOKED
+    AuthController --> WebClient: Error Response
+end
+
+AuthService -> RefreshTokenRepository: set token revoked + save
+
+AuthService --> AuthController: Success
+AuthController --> WebClient: Success Logout
+@enduml
