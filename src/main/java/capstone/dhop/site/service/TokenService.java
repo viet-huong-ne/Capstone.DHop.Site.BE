@@ -18,8 +18,6 @@ import com.nimbusds.jwt.SignedJWT;
 
 import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.constant.ApplicationProperties;
-import capstone.dhop.site.dto.request.IntrospectRequest;
-import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.RefreshToken;
@@ -52,16 +50,6 @@ public class TokenService {
                 .build();
 
         return signJWT(jwtClaimsSet);
-    }
-
-    public IntrospectResponse introspect(IntrospectRequest request) {
-        boolean isValid = true;
-        try {
-            verifyToken(request.getAccessToken(), request.getDeviceId(), applicationConstant.getAccess());
-        } catch (ApplicationException | JOSEException | ParseException e) {
-            isValid = false;
-        }
-        return IntrospectResponse.builder().valid(isValid).build();
     }
 
     public void verifyRefreshToken(String refreshToken, String deviceId) {

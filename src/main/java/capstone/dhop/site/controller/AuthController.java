@@ -4,9 +4,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import capstone.dhop.site.dto.request.AuthRequest;
+import capstone.dhop.site.dto.request.IntrospectRequest;
 import capstone.dhop.site.dto.request.LogoutRequest;
 import capstone.dhop.site.dto.request.RefreshTokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
+import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.service.AuthService;
@@ -23,6 +25,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request, HttpServletResponse response) {
         return setUpCookieForRefreshToken(response, authService.login(request));
+    }
+
+    @PostMapping("/introspect")
+    public ResponseEntity<IntrospectResponse> introspect(@RequestBody IntrospectRequest request) {
+        return ResponseEntity.ok(authService.introspect(request));
     }
 
     @PostMapping("/refresh")

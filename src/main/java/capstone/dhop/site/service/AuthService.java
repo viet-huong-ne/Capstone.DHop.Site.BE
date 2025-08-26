@@ -13,8 +13,10 @@ import com.nimbusds.jwt.SignedJWT;
 import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.constant.ApplicationProperties;
 import capstone.dhop.site.dto.request.AuthRequest;
+import capstone.dhop.site.dto.request.IntrospectRequest;
 import capstone.dhop.site.dto.request.RefreshTokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
+import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.RefreshToken;
@@ -79,6 +81,20 @@ public class AuthService {
                 .refreshToken(refreshToken)
                 .deviceId(deviceId)
                 .build();
+    }
+
+    public IntrospectResponse introspect(IntrospectRequest request) {
+        boolean isValid = true;
+        String userId = null;
+        try {
+            SignedJWT signedJWT = tokenService.verifyToken(
+                    request.getAccessToken(), request.getDeviceId(), applicationConstant.getAccess());
+
+            userId = signedJWT.getJWTClaimsSet().getSubject();
+        } catch (ApplicationException | JOSEException | ParseException e) {
+            isValid = false;
+        }
+        return IntrospectResponse.builder().valid(isValid).userId(userId).build();
     }
 
     public AuthResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {
