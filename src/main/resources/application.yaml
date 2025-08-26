@@ -29,6 +29,7 @@ dhop:
       - "/api/auth/refresh"
       - "/api/auth/logout"
       - "/api/auth/register"
+      - "/api/auth/introspect"
     allowedOrigins:
       - "http://localhost:3000"
   application:

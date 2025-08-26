@@ -5,6 +5,6 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class LogoutRequest {
+public class DeviceIdRequest {
     private String deviceId;
 }

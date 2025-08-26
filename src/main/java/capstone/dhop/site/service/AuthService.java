@@ -86,15 +86,26 @@ public class AuthService {
     public IntrospectResponse introspect(IntrospectRequest request) {
         boolean isValid = true;
         String userId = null;
+        String email = null;
         try {
             SignedJWT signedJWT = tokenService.verifyToken(
                     request.getAccessToken(), request.getDeviceId(), applicationConstant.getAccess());
 
             userId = signedJWT.getJWTClaimsSet().getSubject();
+
+            User user = userRepository.findById(Long.parseLong(userId))
+                    .orElse(null);
+
+            if (user == null) {
+                isValid = false;
+            } else {
+                email = user.getEmail();
+            }
+
         } catch (ApplicationException | JOSEException | ParseException e) {
             isValid = false;
         }
-        return IntrospectResponse.builder().valid(isValid).userId(userId).build();
+        return IntrospectResponse.builder().valid(isValid).userId(userId).email(email).build();
     }
 
     public AuthResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {

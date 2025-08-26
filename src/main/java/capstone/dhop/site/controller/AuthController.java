@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.IntrospectRequest;
-import capstone.dhop.site.dto.request.LogoutRequest;
+import capstone.dhop.site.dto.request.DeviceIdRequest;
 import capstone.dhop.site.dto.request.RefreshTokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.IntrospectResponse;
@@ -34,20 +34,20 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(
-            @CookieValue(value = "refresh", required = false) String refreshToken, HttpServletResponse response)
+            @CookieValue(value = "refresh", required = false) String refreshToken, @RequestBody DeviceIdRequest request, HttpServletResponse response)
             throws Exception {
         if (refreshToken == null) {
             throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
         }
-        RefreshTokenRequest request =
-                RefreshTokenRequest.builder().token(refreshToken).build();
-        return setUpCookieForRefreshToken(response, authService.refreshToken(request));
+        RefreshTokenRequest refreshTokenRequest =
+                RefreshTokenRequest.builder().token(refreshToken).deviceId(request.getDeviceId()).build();
+        return setUpCookieForRefreshToken(response, authService.refreshToken(refreshTokenRequest));
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
             @CookieValue("refresh") String refreshToken,
-            @RequestBody LogoutRequest request,
+            @RequestBody DeviceIdRequest request,
             HttpServletResponse response) {
 
         authService.logout(refreshToken, request.getDeviceId());
