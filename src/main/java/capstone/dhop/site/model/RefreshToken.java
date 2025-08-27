@@ -24,9 +24,6 @@ public class RefreshToken extends AbstractBaseModel {
     @Column(nullable = false)
     private Instant expiryDate;
 
-    @Column(length = 512)
-    private String deviceId;
-
     @Column(nullable = false)
     private boolean revoked;
 }

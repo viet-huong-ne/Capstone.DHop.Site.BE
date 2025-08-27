@@ -2,7 +2,6 @@ package capstone.dhop.site.service;
 
 import java.text.ParseException;
 import java.time.Instant;
-import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,19 +51,15 @@ public class AuthService {
         }
         String accessToken;
         String refreshToken;
-        String deviceId = request.getDeviceId();
-        RefreshToken token =
-                refreshTokenRepository.findByDeviceIdAndUser(deviceId, user).orElse(null);
+        RefreshToken token = refreshTokenRepository.findByUser(user).orElse(null);
 
         if (token == null || token.isRevoked()) {
-            deviceId = deviceId != null ? deviceId : UUID.randomUUID().toString();
             refreshToken = tokenService.generateToken(
                     user, applicationProperties.getRefreshableDuration(), applicationConstant.getRefresh());
-            tokenService.saveRefreshToken(user, refreshToken, deviceId);
+            tokenService.saveRefreshToken(user, refreshToken);
         } else {
             refreshToken = token.getToken();
-            deviceId = token.getDeviceId();
-            tokenService.verifyRefreshToken(refreshToken, deviceId);
+            tokenService.verifyRefreshToken(refreshToken);
         }
 
         accessToken = tokenService.generateToken(
@@ -79,7 +74,6 @@ public class AuthService {
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
-                .deviceId(deviceId)
                 .build();
     }
 
@@ -88,13 +82,11 @@ public class AuthService {
         String userId = null;
         String email = null;
         try {
-            SignedJWT signedJWT = tokenService.verifyToken(
-                    request.getAccessToken(), request.getDeviceId(), applicationConstant.getAccess());
+            SignedJWT signedJWT = tokenService.verifyToken(request.getAccessToken(), applicationConstant.getAccess());
 
             userId = signedJWT.getJWTClaimsSet().getSubject();
 
-            User user = userRepository.findById(Long.parseLong(userId))
-                    .orElse(null);
+            User user = userRepository.findById(Long.parseLong(userId)).orElse(null);
 
             if (user == null) {
                 isValid = false;
@@ -105,20 +97,23 @@ public class AuthService {
         } catch (ApplicationException | JOSEException | ParseException e) {
             isValid = false;
         }
-        return IntrospectResponse.builder().valid(isValid).userId(userId).email(email).build();
+        return IntrospectResponse.builder()
+                .valid(isValid)
+                .userId(userId)
+                .email(email)
+                .build();
     }
 
     public AuthResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {
         RefreshToken refreshToken = refreshTokenRepository
-                .findByTokenAndDeviceId(request.getToken(), request.getDeviceId())
+                .findByToken(request.getRefreshToken())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.INVALID_TOKEN));
 
         if (refreshToken.isRevoked()) {
             throw new ApplicationException(ErrorConstant.TOKEN_REVOKED);
         }
 
-        SignedJWT signedJWT = tokenService.verifyToken(
-                refreshToken.getToken(), refreshToken.getDeviceId(), applicationConstant.getRefresh());
+        SignedJWT signedJWT = tokenService.verifyToken(refreshToken.getToken(), applicationConstant.getRefresh());
 
         Instant expirationFromDb = refreshToken.getExpiryDate();
         if (Instant.now().isAfter(expirationFromDb)) {
@@ -138,8 +133,7 @@ public class AuthService {
         String newRefreshToken = tokenService.generateToken(
                 user, applicationProperties.getRefreshableDuration(), applicationConstant.getRefresh());
 
-        RefreshToken saveRefreshToken =
-                tokenService.saveRefreshToken(user, newRefreshToken, refreshToken.getDeviceId());
+        tokenService.saveRefreshToken(user, newRefreshToken);
 
         long numberRefreshTokenOfCurrentUser = refreshTokenRepository.countByUser(user);
 
@@ -150,24 +144,21 @@ public class AuthService {
         return AuthResponse.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
-                .deviceId(saveRefreshToken.getDeviceId())
                 .build();
     }
 
-    public void logout(String token, String deviceId) {
+    public void logout(String token) {
         RefreshToken refreshToken = refreshTokenRepository
-                .findByTokenAndDeviceId(token, deviceId)
+                .findByToken(token)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.INVALID_TOKEN));
         if (refreshToken.isRevoked()) {
             throw new ApplicationException(ErrorConstant.TOKEN_REVOKED);
         }
         refreshToken.setRevoked(true);
         refreshTokenRepository.save(refreshToken);
-        // Xóa access Token bên cả client, không xóa deviceId
         log.info(
-                "User {} logged out, refresh token revoked, deviceID: {}",
-                refreshToken.getUser().getId(),
-                refreshToken.getDeviceId());
+                "User {} logged out, refresh token revoked",
+                refreshToken.getUser().getId());
     }
 
     public AuthResponse register(AuthRequest request) {
@@ -180,16 +171,12 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .build());
 
-        String deviceId = request.getDeviceId() != null
-                ? request.getDeviceId()
-                : UUID.randomUUID().toString();
-
         String refreshToken = tokenService.generateToken(
                 newUser, applicationProperties.getRefreshableDuration(), applicationConstant.getRefresh());
         String accessToken = tokenService.generateToken(
                 newUser, applicationProperties.getValidDuration(), applicationConstant.getAccess());
 
-        tokenService.saveRefreshToken(newUser, refreshToken, deviceId);
+        tokenService.saveRefreshToken(newUser, refreshToken);
 
         long numberRefreshTokenOfCurrentUser = refreshTokenRepository.countByUser(newUser);
         if (numberRefreshTokenOfCurrentUser > applicationConstant.getMaxRefreshToken()) {
@@ -199,7 +186,6 @@ public class AuthService {
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
-                .deviceId(deviceId)
                 .build();
     }
 }

@@ -12,8 +12,6 @@ import capstone.dhop.site.model.User;
 import jakarta.transaction.Transactional;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
-    Optional<RefreshToken> findByTokenAndDeviceId(String token, String deviceId);
-
     long countByUser(User user);
 
     @Transactional
@@ -25,5 +23,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             nativeQuery = true)
     void deleteOldestTokenOfUser(@Param("userId") Long userId);
 
-    Optional<RefreshToken> findByDeviceIdAndUser(String deviceId, User user);
+    Optional<RefreshToken> findByUser(User user);
+
+    Optional<RefreshToken> findByToken(String token);
 }

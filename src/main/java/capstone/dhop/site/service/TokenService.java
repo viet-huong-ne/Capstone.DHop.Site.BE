@@ -52,29 +52,25 @@ public class TokenService {
         return signJWT(jwtClaimsSet);
     }
 
-    public void verifyRefreshToken(String refreshToken, String deviceId) {
+    public void verifyRefreshToken(String refreshToken) {
         try {
-            verifyToken(refreshToken, deviceId, applicationConstant.getRefresh());
+            verifyToken(refreshToken, applicationConstant.getRefresh());
         } catch (ApplicationException | JOSEException | ParseException e) {
             log.error("{}", e.toString());
         }
     }
 
-    public RefreshToken saveRefreshToken(User user, String token, String deviceId) {
-        if (deviceId == null || deviceId.isBlank()) {
-            deviceId = UUID.randomUUID().toString();
-        }
+    public void saveRefreshToken(User user, String token) {
         long refreshableDuration = applicationProperties.getRefreshableDuration();
-        return refreshTokenRepository.save(RefreshToken.builder()
+        refreshTokenRepository.save(RefreshToken.builder()
                 .token(token)
                 .expiryDate(Instant.now().plus(refreshableDuration, ChronoUnit.SECONDS))
                 .user(user)
                 .revoked(false)
-                .deviceId(deviceId)
                 .build());
     }
 
-    public SignedJWT verifyToken(String token, String deviceId, String tokenType) throws JOSEException, ParseException {
+    public SignedJWT verifyToken(String token, String tokenType) throws JOSEException, ParseException {
         JWSVerifier jwsVerifier =
                 new MACVerifier(applicationProperties.getJwtKey().getBytes());
         SignedJWT signedJWT = SignedJWT.parse(token);
@@ -99,7 +95,7 @@ public class TokenService {
 
         if (applicationConstant.getRefresh().equals(type)) {
             refreshTokenRepository
-                    .findByTokenAndDeviceId(token, deviceId)
+                    .findByToken(token)
                     .filter(refreshToken -> !refreshToken.isRevoked())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.TOKEN_REVOKED));
         }

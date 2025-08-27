@@ -6,6 +6,5 @@ import lombok.Getter;
 @Getter
 @Builder
 public class RefreshTokenRequest {
-    private String token;
-    private String deviceId;
+    private String refreshToken;
 }
