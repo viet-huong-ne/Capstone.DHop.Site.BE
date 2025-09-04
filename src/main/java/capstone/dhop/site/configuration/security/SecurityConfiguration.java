@@ -7,7 +7,6 @@ import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -20,10 +19,11 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import capstone.dhop.site.constant.ApplicationProperties;
 import lombok.RequiredArgsConstructor;
 
-/** Security configuration class that sets up password encoding and method security. */
+/**
+ * Security configuration class that sets up password encoding and method security.
+ */
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
@@ -32,25 +32,20 @@ class SecurityConfiguration {
     @Lazy
     private final ApplicationJwtDecoder applicationJwtDecoder;
 
-    private final ApplicationProperties applicationProperties;
+    private final String[] PUBLIC_ENDPOINTS = {"/auth/**", "/swagger-ui/**", "/v3/api-docs*/**"};
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.cors(withDefaults())
-                .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers(
-                                    HttpMethod.POST,
-                                    applicationProperties.getPublicEndpoints().toArray(new String[0]))
-                            .permitAll();
-                    auth.requestMatchers(HttpMethod.GET, "/swagger-ui/**", "/v3/api-docs/**")
-                            .permitAll();
-                    auth.anyRequest().authenticated();
-                })
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
-                                .decoder(applicationJwtDecoder)
-                                .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                        .authenticationEntryPoint(new ApplicationJwtEntrypoint()));
+        http.cors(withDefaults());
+        http.csrf(AbstractHttpConfigurer::disable);
+        http.authorizeHttpRequests(auth -> {
+            auth.requestMatchers(PUBLIC_ENDPOINTS).permitAll();
+            auth.anyRequest().authenticated();
+        });
+        http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
+                        .decoder(applicationJwtDecoder)
+                        .jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                .authenticationEntryPoint(new ApplicationJwtEntrypoint()));
         return http.build();
     }
 
@@ -71,7 +66,7 @@ class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(applicationProperties.getAllowedOrigins());
+        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
         configuration.setAllowedMethods(List.of("*"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);

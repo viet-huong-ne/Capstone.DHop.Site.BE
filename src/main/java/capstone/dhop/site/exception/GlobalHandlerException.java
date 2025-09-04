@@ -9,7 +9,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.dto.ResponseError;
 import jakarta.validation.ConstraintViolation;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j(topic = "Global Handler Exception")
 public class GlobalHandlerException {
-
-    private final ApplicationConstant applicationConstant;
 
     @Order(value = 1)
     @ExceptionHandler(value = ApplicationException.class)
@@ -40,10 +37,8 @@ public class GlobalHandlerException {
         try {
             errorConstant = ErrorConstant.valueOf(enumKey);
 
-            ConstraintViolation<?> constraintViolation = ex.getBindingResult()
-                    .getAllErrors()
-                    .get(applicationConstant.getFirstIndex())
-                    .unwrap(ConstraintViolation.class);
+            ConstraintViolation<?> constraintViolation =
+                    ex.getBindingResult().getAllErrors().get(0).unwrap(ConstraintViolation.class);
 
             attributes = constraintViolation.getConstraintDescriptor().getAttributes();
 
@@ -56,15 +51,13 @@ public class GlobalHandlerException {
     }
 
     private String mapAttribute(String message, Map<String, Object> attributes) {
-        if (attributes.containsKey(applicationConstant.getValue())) {
-            return message.replace(
-                    "{" + applicationConstant.getValue() + "}",
-                    String.valueOf(attributes.get(applicationConstant.getValue())));
+        String valueAttribute = "value";
+        if (attributes.containsKey(valueAttribute)) {
+            return message.replace("{" + valueAttribute + "}", String.valueOf(attributes.get(valueAttribute)));
         }
-        if (attributes.containsKey(applicationConstant.getMin())) {
-            return message.replace(
-                    "{" + applicationConstant.getMin() + "}",
-                    String.valueOf(attributes.get(applicationConstant.getMin())));
+        String minAttribute = "min";
+        if (attributes.containsKey(minAttribute)) {
+            return message.replace("{" + minAttribute + "}", String.valueOf(attributes.get(minAttribute)));
         }
         return message;
     }

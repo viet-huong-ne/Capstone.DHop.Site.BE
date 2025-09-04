@@ -1,5 +1,6 @@
 package capstone.dhop.site.service;
 
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -7,6 +8,7 @@ import java.util.Date;
 import java.util.StringJoiner;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -16,13 +18,9 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
-import capstone.dhop.site.constant.ApplicationConstant;
-import capstone.dhop.site.constant.ApplicationProperties;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.RefreshToken;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,101 +29,70 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j(topic = "Token Service")
 public class TokenService {
 
-    private final ApplicationProperties applicationProperties;
-    private final ApplicationConstant applicationConstant;
-    private final RefreshTokenRepository refreshTokenRepository;
+    @Value("${dhop.site.jwtKey}")
+    private String KEY;
 
-    public String generateToken(User user, Long duration, String tokenType) {
-        long expiryEpochMillis =
-                Instant.now().plus(duration, ChronoUnit.SECONDS).toEpochMilli();
-
-        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
-                .subject(String.valueOf(user.getId()))
-                .issuer(applicationProperties.getIssuer())
+    public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
+        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
+                .subject(user.getEmail())
+                .issuer("dhop.site.io")
                 .issueTime(new Date())
-                .expirationTime(new Date(expiryEpochMillis))
+                .expirationTime(new Date(
+                        Instant.now().plus(expireIn, ChronoUnit.SECONDS).toEpochMilli()))
                 .jwtID(UUID.randomUUID().toString())
-                .claim(applicationConstant.getScope(), buildScope(user))
-                .claim(applicationConstant.getType(), tokenType)
+                .claim("scope", buildScope(user))
+                .claim("type", isRefreshToken ? "refresh" : "access")
                 .build();
 
-        return signJWT(jwtClaimsSet);
-    }
-
-    public void verifyRefreshToken(String refreshToken) {
-        try {
-            verifyToken(refreshToken, applicationConstant.getRefresh());
-        } catch (ApplicationException | JOSEException | ParseException e) {
-            log.error("{}", e.toString());
-        }
-    }
-
-    public void saveRefreshToken(User user, String token) {
-        long refreshableDuration = applicationProperties.getRefreshableDuration();
-        refreshTokenRepository.save(RefreshToken.builder()
-                .token(token)
-                .expiryDate(Instant.now().plus(refreshableDuration, ChronoUnit.SECONDS))
-                .user(user)
-                .revoked(false)
-                .build());
-    }
-
-    public SignedJWT verifyToken(String token, String tokenType) throws JOSEException, ParseException {
-        JWSVerifier jwsVerifier =
-                new MACVerifier(applicationProperties.getJwtKey().getBytes());
-        SignedJWT signedJWT = SignedJWT.parse(token);
-
-        if (!signedJWT.verify(jwsVerifier)) {
-            throw new ApplicationException(ErrorConstant.VERIFY_TOKEN_FAILED);
-        }
-
-        Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
-        if (expiryTime.before(new Date())) {
-            log.warn(
-                    "Token expired for user={}, jti={}",
-                    signedJWT.getJWTClaimsSet().getSubject(),
-                    signedJWT.getJWTClaimsSet().getJWTID());
-            throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
-        }
-
-        String type = signedJWT.getJWTClaimsSet().getStringClaim(applicationConstant.getType());
-        if (!tokenType.equals(type)) {
-            throw new ApplicationException(ErrorConstant.TOKEN_TYPE_MISMATCH);
-        }
-
-        if (applicationConstant.getRefresh().equals(type)) {
-            refreshTokenRepository
-                    .findByToken(token)
-                    .filter(refreshToken -> !refreshToken.isRevoked())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.TOKEN_REVOKED));
-        }
-
-        return signedJWT;
-    }
-
-    private String signJWT(JWTClaimsSet claimsSet) {
-
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-
-        Payload payload = new Payload(claimsSet.toJSONObject());
-
-        JWSObject jwsObject = new JWSObject(header, payload);
+        SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), claimsSet);
 
         try {
-            jwsObject.sign(new MACSigner(applicationProperties.getJwtKey().getBytes()));
-            return jwsObject.serialize();
+            signedJWT.sign(new MACSigner(KEY.getBytes(StandardCharsets.UTF_8)));
         } catch (JOSEException e) {
-            log.error("Cannot create token", e);
-            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+            throw new RuntimeException(e);
         }
+
+        return signedJWT.serialize();
+    }
+
+    public JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
+            throws ParseException, JOSEException {
+        JWSVerifier jwsVerifier = new MACVerifier(KEY.getBytes(StandardCharsets.UTF_8));
+        SignedJWT signedJWT = SignedJWT.parse(token);
+        if (!signedJWT.verify(jwsVerifier)) {
+            throw new ApplicationException(ErrorConstant.UNAUTHENTICATED);
+        }
+
+        JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
+
+        Date now = new Date();
+
+        if (isRefresh) {
+            Date issueTime = claims.getIssueTime();
+            if (issueTime == null) {
+                throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+            }
+            Date expiryTime = Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
+
+            if (now.after(expiryTime)) {
+                throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
+            }
+
+        } else {
+            Date expirationTime = claims.getExpirationTime();
+            if (expirationTime == null || now.after(expirationTime)) {
+                throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
+            }
+        }
+
+        return claims;
     }
 
     private String buildScope(User user) {
-        StringJoiner stringJoiner = new StringJoiner(" ");
+        StringJoiner joiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRoles())) {
-            user.getRoles().forEach(role -> stringJoiner.add(applicationConstant.getRole() + role.getName()));
-            // For future extends feature RBAC
+            user.getRoles().forEach(role -> joiner.add("ROLE_" + role.getName()));
         }
-        return stringJoiner.toString();
+        return joiner.toString();
     }
 }

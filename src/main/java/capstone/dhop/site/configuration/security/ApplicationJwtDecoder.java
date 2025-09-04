@@ -4,6 +4,7 @@ import java.text.ParseException;
 
 import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 import com.nimbusds.jwt.SignedJWT;
 
-import capstone.dhop.site.constant.ApplicationProperties;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import jakarta.annotation.PostConstruct;
@@ -25,12 +25,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j(topic = "Application JwtDecoder")
 public class ApplicationJwtDecoder implements JwtDecoder {
 
-    private final ApplicationProperties applicationProperties;
+    @Value("${dhop.site.jwtKey}")
+    private String KEY;
 
     @PostConstruct
     public void init() {
-        SecretKeySpec secretKeySpec =
-                new SecretKeySpec(applicationProperties.getJwtKey().getBytes(), "HS512");
+        SecretKeySpec secretKeySpec = new SecretKeySpec(KEY.getBytes(), "HS512");
         NimbusJwtDecoder nimbusJwtDecoder = NimbusJwtDecoder.withSecretKey(secretKeySpec)
                 .macAlgorithm(MacAlgorithm.HS512)
                 .build();

@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import capstone.dhop.site.constant.ApplicationConstant;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.RoleRepository;
@@ -15,7 +14,9 @@ import capstone.dhop.site.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** This class is responsible for initializing application data at startup. */
+/**
+ * This class is responsible for initializing application data at startup.
+ */
 @Configuration
 @RequiredArgsConstructor
 @Slf4j(topic = "Application Data Initializer")
@@ -23,18 +24,14 @@ public class ApplicationDataInitializer {
 
     @Bean
     ApplicationRunner applicationRunner(
-            UserRepository userRepository,
-            RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder,
-            ApplicationConstant applicationConstant) {
+            UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
         return args -> {
-            if (userRepository.findByEmail(applicationConstant.getAdminEmail()).isEmpty()) {
-                Role role =
-                        Role.builder().name(applicationConstant.getAdminRole()).build();
+            if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+                Role role = Role.builder().name("ADMIN").build();
                 roleRepository.save(role);
                 User user = User.builder()
-                        .email(applicationConstant.getAdminEmail())
-                        .password(passwordEncoder.encode(applicationConstant.getAdminPassword()))
+                        .email("admin@gmail.com")
+                        .password(passwordEncoder.encode("admin"))
                         .roles(Set.of(role))
                         .build();
                 userRepository.save(user);

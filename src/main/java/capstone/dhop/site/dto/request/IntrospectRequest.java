@@ -6,6 +6,5 @@ import lombok.Getter;
 @Getter
 @Builder
 public class IntrospectRequest {
-    private String accessToken;
-    private String deviceId;
+    private String token;
 }

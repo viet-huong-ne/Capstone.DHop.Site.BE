@@ -17,33 +17,6 @@ logging:
 
 dhop:
   site:
-    tokenTypes:
-      access: access-token
-      refresh: refresh-token
     jwtKey: ${TOKEN_JWT}
     validDuration: ${TOKEN_VALID_DURATION}
     refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
-    issuer: ${TOKEN_ISSUER}
-    publicEndpoints:
-      - "/api/auth/login"
-      - "/api/auth/refresh"
-      - "/api/auth/logout"
-      - "/api/auth/register"
-      - "/api/auth/introspect"
-    allowedOrigins:
-      - "http://localhost:3000"
-  application:
-    constant:
-      scope: "scope"
-      type: "type"
-      access: "access"
-      refresh: "refresh"
-      role: "ROLE_"
-      maxRefreshToken: 3
-      maxAge: 604800
-      adminEmail: "admin@gmail.com"
-      adminRole: "ADMIN"
-      adminPassword: "admin"
-      min: "min"
-      value: "value"
-      firstIndex: 0

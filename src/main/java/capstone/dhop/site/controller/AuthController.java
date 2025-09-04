@@ -1,7 +1,14 @@
 package capstone.dhop.site.controller;
 
+import java.text.ParseException;
+
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.nimbusds.jose.JOSEException;
 
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.IntrospectRequest;
@@ -9,65 +16,28 @@ import capstone.dhop.site.dto.request.RefreshTokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.service.AuthService;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/auth")
+@RequestMapping("/auth")
 public class AuthController {
 
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request, HttpServletResponse response) {
-        return setUpCookieForRefreshToken(response, authService.login(request));
+    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
+        return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(@RequestBody RefreshTokenRequest request)
+            throws ParseException, JOSEException {
+        return ResponseEntity.ok(authService.refreshToken(request));
     }
 
     @PostMapping("/introspect")
     public ResponseEntity<IntrospectResponse> introspect(@RequestBody IntrospectRequest request) {
         return ResponseEntity.ok(authService.introspect(request));
-    }
-
-    @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refresh(
-            @CookieValue(value = "refresh", required = false) String refreshToken, HttpServletResponse response)
-            throws Exception {
-        return setUpCookieForRefreshToken(
-                response,
-                authService.refreshToken(
-                        RefreshTokenRequest.builder().refreshToken(refreshToken).build()));
-    }
-
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue("refresh") String refreshToken, HttpServletResponse response) {
-
-        authService.logout(refreshToken);
-
-        // clear refresh token cookie
-        addCookie(response, "", 0);
-
-        return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody AuthRequest request, HttpServletResponse response) {
-        return setUpCookieForRefreshToken(response, authService.register(request));
-    }
-
-    // ================= Helper =================
-
-    private ResponseEntity<AuthResponse> setUpCookieForRefreshToken(
-            HttpServletResponse response, AuthResponse authResponse) {
-        addCookie(response, authResponse.getRefreshToken(), 7 * 24 * 60 * 60); // 7 ngày
-        return ResponseEntity.ok(AuthResponse.builder()
-                .accessToken(authResponse.getAccessToken())
-                .build());
-    }
-
-    private void addCookie(HttpServletResponse response, String value, int maxAge) {
-        String cookie =
-                String.format("%s=%s; Max-Age=%d; Path=/; HttpOnly; Secure; SameSite=Strict", "refresh", value, maxAge);
-        response.addHeader("Set-Cookie", cookie);
     }
 }
