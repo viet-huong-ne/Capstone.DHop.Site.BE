@@ -5,6 +5,6 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class IntrospectRequest {
+public class TokenRequest {
     private String token;
 }

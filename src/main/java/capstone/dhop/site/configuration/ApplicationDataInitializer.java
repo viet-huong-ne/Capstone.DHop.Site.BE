@@ -2,6 +2,7 @@ package capstone.dhop.site.configuration;
 
 import java.util.Set;
 
+import capstone.dhop.site.constant.PredefineRole;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +28,7 @@ public class ApplicationDataInitializer {
             UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
         return args -> {
             if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
-                Role role = Role.builder().name("ADMIN").build();
+                Role role = Role.builder().name(PredefineRole.ADMIN).build();
                 roleRepository.save(role);
                 User user = User.builder()
                         .email("admin@gmail.com")

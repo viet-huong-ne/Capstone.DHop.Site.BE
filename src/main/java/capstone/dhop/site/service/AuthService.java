@@ -1,7 +1,11 @@
 package capstone.dhop.site.service;
 
 import java.text.ParseException;
+import java.util.Set;
 
+import capstone.dhop.site.constant.PredefineRole;
+import capstone.dhop.site.model.Role;
+import capstone.dhop.site.repository.RoleRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -9,8 +13,7 @@ import org.springframework.stereotype.Service;
 import com.nimbusds.jose.JOSEException;
 
 import capstone.dhop.site.dto.request.AuthRequest;
-import capstone.dhop.site.dto.request.IntrospectRequest;
-import capstone.dhop.site.dto.request.RefreshTokenRequest;
+import capstone.dhop.site.dto.request.TokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -29,6 +32,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RoleRepository roleRepository;
 
     @NonFinal
     @Value("${dhop.site.validDuration}")
@@ -58,7 +62,7 @@ public class AuthService {
                 .build();
     }
 
-    public IntrospectResponse introspect(IntrospectRequest request) {
+    public IntrospectResponse introspect(TokenRequest request) {
         var token = request.getToken();
 
         boolean isValid = true;
@@ -71,7 +75,7 @@ public class AuthService {
         return IntrospectResponse.builder().valid(isValid).build();
     }
 
-    public AuthResponse refreshToken(RefreshTokenRequest request) throws ParseException, JOSEException {
+    public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
         var signedJWT = tokenService.verifyToken(request.getToken(), REFRESHABLE_DURATION, true);
 
         var email = signedJWT.getSubject();
@@ -87,5 +91,31 @@ public class AuthService {
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .build();
+    }
+
+    public AuthResponse register(AuthRequest request) {
+        boolean existsByEmail = userRepository.existsByEmail(request.getEmail());
+
+        if (existsByEmail) {
+            throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
+        }
+
+        Role role = roleRepository.findByName(PredefineRole.USER)
+                .orElse(roleRepository.save(Role.builder().name(PredefineRole.USER).build()));
+
+        User user = User.builder()
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .roles(Set.of(role))
+                .build();
+
+        User newUser = userRepository.save(user);
+
+        String accessToken = tokenService.generateToken(newUser, VALID_DURATION, false);
+        String refreshToken = tokenService.generateToken(newUser, REFRESHABLE_DURATION, true);
+
+        log.info("user {} register", request.getEmail());
+
+        return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
     }
 }
