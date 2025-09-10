@@ -19,6 +19,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import capstone.dhop.site.constant.SecurityProperties;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -32,14 +33,14 @@ class SecurityConfiguration {
     @Lazy
     private final ApplicationJwtDecoder applicationJwtDecoder;
 
-    private final String[] PUBLIC_ENDPOINTS = {"/auth/**", "/swagger-ui/**", "/v3/api-docs*/**"};
+    private final SecurityProperties securityProperties;
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(withDefaults());
         http.csrf(AbstractHttpConfigurer::disable);
         http.authorizeHttpRequests(auth -> {
-            auth.requestMatchers(PUBLIC_ENDPOINTS).permitAll();
+            auth.requestMatchers(securityProperties.getPublicEndpoints()).permitAll();
             auth.anyRequest().authenticated();
         });
         http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
@@ -66,7 +67,7 @@ class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
+        configuration.setAllowedOrigins(securityProperties.getAllowedOrigins());
         configuration.setAllowedMethods(List.of("*"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);

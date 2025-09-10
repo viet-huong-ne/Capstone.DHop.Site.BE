@@ -3,22 +3,22 @@ package capstone.dhop.site.service;
 import java.text.ParseException;
 import java.util.Set;
 
-import capstone.dhop.site.constant.PredefineRole;
-import capstone.dhop.site.model.Role;
-import capstone.dhop.site.repository.RoleRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.nimbusds.jose.JOSEException;
 
+import capstone.dhop.site.constant.PredefineRole;
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.TokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
@@ -100,8 +100,10 @@ public class AuthService {
             throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
         }
 
-        Role role = roleRepository.findByName(PredefineRole.USER)
-                .orElse(roleRepository.save(Role.builder().name(PredefineRole.USER).build()));
+        Role role = roleRepository
+                .findByName(PredefineRole.USER)
+                .orElse(roleRepository.save(
+                        Role.builder().name(PredefineRole.USER).build()));
 
         User user = User.builder()
                 .email(request.getEmail())
@@ -116,6 +118,9 @@ public class AuthService {
 
         log.info("user {} register", request.getEmail());
 
-        return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 }

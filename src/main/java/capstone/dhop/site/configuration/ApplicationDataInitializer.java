@@ -2,12 +2,12 @@ package capstone.dhop.site.configuration;
 
 import java.util.Set;
 
-import capstone.dhop.site.constant.PredefineRole;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import capstone.dhop.site.constant.PredefineRole;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.RoleRepository;
