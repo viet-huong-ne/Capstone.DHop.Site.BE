@@ -13,7 +13,6 @@ import com.nimbusds.jose.JOSEException;
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.TokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.service.AuthService;
 import lombok.RequiredArgsConstructor;
 
@@ -33,11 +32,6 @@ public class AuthController {
     public ResponseEntity<AuthResponse> refresh(@RequestBody TokenRequest request)
             throws ParseException, JOSEException {
         return ResponseEntity.ok(authService.refreshToken(request));
-    }
-
-    @PostMapping("/introspect")
-    public ResponseEntity<IntrospectResponse> introspect(@RequestBody TokenRequest request) {
-        return ResponseEntity.ok(authService.introspect(request));
     }
 
     @PostMapping("/register")

@@ -13,7 +13,6 @@ import capstone.dhop.site.constant.PredefineRole;
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.TokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Role;
@@ -60,19 +59,6 @@ public class AuthService {
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
                 .build();
-    }
-
-    public IntrospectResponse introspect(TokenRequest request) {
-        var token = request.getToken();
-
-        boolean isValid = true;
-
-        try {
-            tokenService.verifyToken(token, VALID_DURATION, false);
-        } catch (ApplicationException | ParseException | JOSEException e) {
-            isValid = false;
-        }
-        return IntrospectResponse.builder().valid(isValid).build();
     }
 
     public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
