@@ -3,6 +3,8 @@ package capstone.dhop.site.service;
 import java.text.ParseException;
 import java.util.Set;
 
+import capstone.dhop.site.constant.StatusConstant;
+import capstone.dhop.site.constant.StatusConstant.RoleStatus;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,7 +13,6 @@ import org.springframework.stereotype.Service;
 
 import com.nimbusds.jose.JOSEException;
 
-import capstone.dhop.site.constant.PredefineRole;
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.TokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
@@ -87,9 +88,9 @@ public class AuthService {
         }
 
         Role role = roleRepository
-                .findByName(PredefineRole.USER)
+                .findByName(RoleStatus.USER_ROLE)
                 .orElse(roleRepository.save(
-                        Role.builder().name(PredefineRole.USER).build()));
+                        Role.builder().name(RoleStatus.USER_ROLE).build()));
 
         User user = User.builder()
                 .email(request.getEmail())
