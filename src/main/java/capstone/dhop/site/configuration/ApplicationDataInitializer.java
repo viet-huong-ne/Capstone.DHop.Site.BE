@@ -2,14 +2,17 @@ package capstone.dhop.site.configuration;
 
 import java.util.Set;
 
+import capstone.dhop.site.constant.StatusConstant.UserStatus;
+import capstone.dhop.site.model.Role;
+import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.repository.StatusRepository;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import capstone.dhop.site.constant.PredefineRole;
-import capstone.dhop.site.model.Role;
-import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,14 +28,20 @@ public class ApplicationDataInitializer {
 
     @Bean
     ApplicationRunner applicationRunner(
-            UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+            UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder, StatusRepository statusRepository) {
         return args -> {
             if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+
                 Role role = Role.builder().name(PredefineRole.ADMIN).build();
                 roleRepository.save(role);
+
+                Status status = Status.builder().statusName(UserStatus.ACTIVE_USER).build();
+                statusRepository.save(status);
+
                 User user = User.builder()
                         .email("admin@gmail.com")
                         .password(passwordEncoder.encode("admin"))
+                        .status(status)
                         .roles(Set.of(role))
                         .build();
                 userRepository.save(user);
@@ -42,4 +51,6 @@ public class ApplicationDataInitializer {
             }
         };
     }
+
+
 }
