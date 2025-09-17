@@ -1,4 +1,4 @@
-package capstone.dhop.site.service.impl;
+package capstone.dhop.site.service.implement;
 
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
@@ -9,7 +9,7 @@ import java.util.StringJoiner;
 import java.util.UUID;
 
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.service.ITokenService;
+import capstone.dhop.site.service.interfaces.ITokenService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;

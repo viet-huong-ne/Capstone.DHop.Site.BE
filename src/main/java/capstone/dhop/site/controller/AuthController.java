@@ -2,7 +2,7 @@ package capstone.dhop.site.controller;
 
 import java.text.ParseException;
 
-import capstone.dhop.site.service.IAuthService;
+import capstone.dhop.site.service.interfaces.IAuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;

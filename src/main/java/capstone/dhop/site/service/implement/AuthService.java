@@ -1,4 +1,4 @@
-package capstone.dhop.site.service.impl;
+package capstone.dhop.site.service.implement;
 
 import java.text.ParseException;
 import java.util.Set;
@@ -6,8 +6,8 @@ import java.util.Set;
 import capstone.dhop.site.constant.StatusConstant.RoleStatus;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.service.IAuthService;
-import capstone.dhop.site.service.ITokenService;
+import capstone.dhop.site.service.interfaces.IAuthService;
+import capstone.dhop.site.service.interfaces.ITokenService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

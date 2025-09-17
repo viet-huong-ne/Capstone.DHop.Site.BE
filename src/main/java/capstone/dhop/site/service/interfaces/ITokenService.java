@@ -1,4 +1,4 @@
-package capstone.dhop.site.service;
+package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.model.User;
 import com.nimbusds.jose.JOSEException;
