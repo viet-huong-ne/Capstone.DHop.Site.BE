@@ -27,20 +27,20 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    @Operation(description = "Login to the platform")
+    @Operation(summary = "Login to the platform")
     public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
     @PostMapping("/refresh")
-    @Operation(description = "Refreshing token with token from the client")
+    @Operation(summary = "Refreshing token with token from the client")
     public ResponseEntity<AuthResponse> refresh(@RequestBody TokenRequest request)
             throws ParseException, JOSEException {
         return ResponseEntity.ok(authService.refreshToken(request));
     }
 
     @PostMapping("/register")
-    @Operation(description = "Register new user")
+    @Operation(summary = "Register new user")
     public ResponseEntity<AuthResponse> register(@RequestBody AuthRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
