@@ -28,6 +28,14 @@ public class SwaggerConfiguration {
                                         .type(SecurityScheme.Type.HTTP)
                                         .scheme("bearer")
                                         .bearerFormat("JWT")))
+                .servers(List.of(
+                        new io.swagger.v3.oas.models.servers.Server()
+                                .url("http://localhost:8080")
+                                .description("Development API"),
+                        new io.swagger.v3.oas.models.servers.Server()
+                                .url("https://api.dhop.io.vn")
+                                .description("Production API")
+                ))
                 .security(List.of(new SecurityRequirement().addList("bearerAuth")));
     }
 
