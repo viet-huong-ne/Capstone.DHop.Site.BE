@@ -1,4 +1,4 @@
-package capstone.dhop.site.service;
+package capstone.dhop.site.service.impl;
 
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
@@ -9,6 +9,7 @@ import java.util.StringJoiner;
 import java.util.UUID;
 
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.service.ITokenService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -27,11 +28,12 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Token Service")
-public class TokenService {
+public class TokenService implements ITokenService {
 
     @Value("${dhop.site.jwtKey}")
     private String KEY;
 
+    @Override
     public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                 .subject(user.getEmail())
@@ -55,6 +57,7 @@ public class TokenService {
         return signedJWT.serialize();
     }
 
+    @Override
     public JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
             throws ParseException, JOSEException {
         JWSVerifier jwsVerifier = new MACVerifier(KEY.getBytes(StandardCharsets.UTF_8));

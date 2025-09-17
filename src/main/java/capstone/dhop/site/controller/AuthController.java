@@ -2,6 +2,7 @@ package capstone.dhop.site.controller;
 
 import java.text.ParseException;
 
+import capstone.dhop.site.service.IAuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +16,6 @@ import com.nimbusds.jose.JOSEException;
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.request.TokenRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.service.AuthService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Auth Controller")
 public class AuthController {
 
-    private final AuthService authService;
+    private final IAuthService authService;
 
     @PostMapping("/login")
     @Operation(summary = "Login to the platform")
