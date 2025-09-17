@@ -7,17 +7,18 @@ spring:
     password: ${DB_PASS:123456}
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
   jackson:
     default-property-inclusion: non_null
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
-    baseline-version: 1
 logging:
   level:
     org.hibernate.orm.connections.pooling: warn
 springdoc:
+  api-docs:
+    enabled: true
   swagger-ui:
     disable-swagger-default-url: true
     path: /index
@@ -29,10 +30,11 @@ dhop:
   security:
     publicEndpoints:
       - "/auth/**"
+      - "/swagger-ui.html"
       - "/swagger-ui/**"
-      - "/v3/api-docs*/**"
-      - "/index"
+      - "/v3/api-docs/**"
       - "/actuator/**"
+      - "/index"
     allowedOrigins:
       - "http://localhost:5173"
       - "http://localhost:8080"
