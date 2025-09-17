@@ -6,6 +6,6 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: "jdbc:mysql://localhost:3306/dhop_site_vps"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://172.17.0.1:3306/dhop_site_vps"
       SPRING_DATASOURCE_USERNAME: "appuser"
       SPRING_DATASOURCE_PASSWORD: "19102003"
