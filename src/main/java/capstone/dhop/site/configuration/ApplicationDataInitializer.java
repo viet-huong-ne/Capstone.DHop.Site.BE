@@ -2,7 +2,6 @@ package capstone.dhop.site.configuration;
 
 import java.util.Set;
 
-import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.constant.StatusConstant.RoleStatus;
 import capstone.dhop.site.constant.StatusConstant.UserStatus;
 import capstone.dhop.site.model.Role;
