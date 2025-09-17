@@ -5,5 +5,7 @@ services:
     container_name: dhop-backend
     ports:
       - "8080:8080"
-    env_file:
-      - .env
+    environment:
+      DB_URL: "jdbc:mysql://localhost:3306/dhop_site_vps"
+      DB_USER: "appuser"
+      DB_PASS: "19102003"
