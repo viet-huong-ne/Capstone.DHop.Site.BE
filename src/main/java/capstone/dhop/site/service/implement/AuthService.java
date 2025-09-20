@@ -69,10 +69,8 @@ public class AuthService implements IAuthService {
     public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
         var signedJWT = tokenService.verifyToken(request.getToken(), REFRESHABLE_DURATION, true);
 
-        var email = signedJWT.getSubject();
-
         var user = userRepository
-                .findByEmail(email)
+                .findByUserUUID(signedJWT.getSubject())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         var accessToken = tokenService.generateToken(user, VALID_DURATION, false);
