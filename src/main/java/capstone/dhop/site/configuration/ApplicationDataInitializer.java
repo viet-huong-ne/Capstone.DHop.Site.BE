@@ -43,6 +43,7 @@ public class ApplicationDataInitializer {
                         .password(passwordEncoder.encode("admin"))
                         .status(status)
                         .roles(Set.of(role))
+                        .active(true)
                         .build();
                 userRepository.save(user);
                 log.info("Admin user created with email: admin@gmail.com and password: admin");
