@@ -36,7 +36,7 @@ public class TokenService implements ITokenService {
     @Override
     public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getEmail())
+                .subject(user.getUserUUID())
                 .issuer("dhop.site.io")
                 .issueTime(new Date())
                 .expirationTime(new Date(
