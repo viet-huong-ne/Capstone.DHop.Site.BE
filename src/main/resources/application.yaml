@@ -2,22 +2,23 @@ spring:
   application:
     name: DHop.Site.BE
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/dhop_site}
-    username: ${DB_USER:root}
-    password: ${DB_PASS:123456}
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
   jackson:
     default-property-inclusion: non_null
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
-    baseline-version: 1
 logging:
   level:
     org.hibernate.orm.connections.pooling: warn
 springdoc:
+  api-docs:
+    enabled: true
   swagger-ui:
     disable-swagger-default-url: true
     path: /index
@@ -29,10 +30,13 @@ dhop:
   security:
     publicEndpoints:
       - "/auth/**"
+      - "/swagger-ui.html"
       - "/swagger-ui/**"
-      - "/v3/api-docs*/**"
-      - "/index"
+      - "/v3/api-docs/**"
       - "/actuator/**"
+      - "/index"
     allowedOrigins:
       - "http://localhost:5173"
       - "http://localhost:8080"
+      - "https://client.dhop.io.vn"
+      - "https://api.dhop.io.vn"

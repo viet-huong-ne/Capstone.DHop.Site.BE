@@ -1,4 +1,4 @@
-package capstone.dhop.site.service;
+package capstone.dhop.site.service.implement;
 
 import java.text.ParseException;
 import java.util.Set;
@@ -6,6 +6,8 @@ import java.util.Set;
 import capstone.dhop.site.constant.StatusConstant.RoleStatus;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.service.interfaces.IAuthService;
+import capstone.dhop.site.service.interfaces.ITokenService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,11 +28,11 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Auth Service")
-public class AuthService {
+public class AuthService implements IAuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final TokenService tokenService;
+    private final ITokenService tokenService;
     private final RoleRepository roleRepository;
 
     @NonFinal
@@ -41,6 +43,7 @@ public class AuthService {
     @Value("${dhop.site.refreshableDuration}")
     private long REFRESHABLE_DURATION;
 
+    @Override
     public AuthResponse login(AuthRequest request) {
         User user = userRepository
                 .findByEmail(request.getEmail())
@@ -61,6 +64,8 @@ public class AuthService {
                 .build();
     }
 
+
+    @Override
     public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
         var signedJWT = tokenService.verifyToken(request.getToken(), REFRESHABLE_DURATION, true);
 
@@ -79,6 +84,7 @@ public class AuthService {
                 .build();
     }
 
+    @Override
     public AuthResponse register(AuthRequest request) {
         boolean existsByEmail = userRepository.existsByEmail(request.getEmail());
 
