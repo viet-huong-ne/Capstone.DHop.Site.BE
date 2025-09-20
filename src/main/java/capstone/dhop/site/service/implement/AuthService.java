@@ -54,6 +54,11 @@ public class AuthService implements IAuthService {
             throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
         }
 
+        if (!user.isActive()) {
+            throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
+        }
+
+
         String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
         String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
         log.info("User {} login successfully", user.getEmail());

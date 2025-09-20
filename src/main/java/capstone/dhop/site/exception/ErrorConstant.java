@@ -21,7 +21,8 @@ public enum ErrorConstant {
     TOKEN_REVOKED(11, "Token already revoked", HttpStatus.FORBIDDEN),
     ALREADY_LOGGED_OUT(12, "Already logged out", HttpStatus.FORBIDDEN),
     EMAIL_ALREADY_EXISTS(13, "Email already exist, try another email", HttpStatus.FORBIDDEN),
-    PASSWORD_LENGTH(14, "Password length {min}", HttpStatus.FORBIDDEN);
+    PASSWORD_LENGTH(14, "Password length {min}", HttpStatus.FORBIDDEN),
+    USER_NOT_ACTIVE(15, "User not active account", HttpStatus.UNAUTHORIZED);
     private final int code;
     private final String message;
     private final HttpStatus status;
