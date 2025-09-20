@@ -37,6 +37,9 @@ public class User extends AbstractBaseModel {
     @Column(name = "phone")
     private String phone;
 
+    @Column(name = "active")
+    private boolean active;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "area_id")
     private Area area;
