@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.util.Set;
+import java.util.UUID;
 
 @Builder
 @AllArgsConstructor
@@ -13,6 +14,9 @@ import java.util.Set;
 @Entity
 @Table(name = "users")
 public class User extends AbstractBaseModel {
+
+    @Column(name = "user_uuid", nullable = false, unique = true, updatable = false, length = 36)
+    private String userUUID;
 
     @Column(name = "age")
     private Integer age;
@@ -53,4 +57,11 @@ public class User extends AbstractBaseModel {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private Set<UserSubscription> userSubscriptions;
+
+    @PrePersist
+    public void prePersist() {
+        if (userUUID == null) {
+            userUUID = UUID.randomUUID().toString();
+        }
+    }
 }
