@@ -3,6 +3,8 @@ package capstone.dhop.site.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -66,5 +68,13 @@ public class User extends AbstractBaseModel {
         if (userUUID == null) {
             userUUID = UUID.randomUUID().toString();
         }
+        if (wallet == null) {
+            wallet =
+                    Wallet.builder()
+                            .user(this)
+                            .balance(BigDecimal.ZERO)
+                            .transactions(new HashSet<>())
+                            .build();
+    }
     }
 }

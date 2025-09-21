@@ -60,5 +60,4 @@ public class Dancer extends AbstractBaseModel {
             joinColumns = @JoinColumn(name = "dancer_id"),
             inverseJoinColumns = @JoinColumn(name = "area_id"))
     private Set<Area> areas = new HashSet<>();
-
 }

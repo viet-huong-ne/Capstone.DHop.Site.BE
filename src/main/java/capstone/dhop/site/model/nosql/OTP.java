@@ -21,7 +21,5 @@ public class OTP {
 
     private String otpCode;
 
-    private Instant createdAt;
-
-    private Instant expireAt;
+    private Instant expiredAt;
 }

@@ -20,5 +20,4 @@ public class Area extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
-
 }

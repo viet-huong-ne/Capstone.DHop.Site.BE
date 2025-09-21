@@ -25,5 +25,4 @@ public class CrewDanceGroup extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dancer_id", nullable = false)
     private Dancer dancer;
-
 }

@@ -21,6 +21,18 @@ spring:
     mongodb:
       uri: ${MONGODB_URI}
       auto-index-creation: true
+  # Mail Configuration
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USER}
+    password: ${MAIL_PASS}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 # Turn off the database connection info
 logging:
   level:
@@ -38,6 +50,7 @@ dhop:
     jwtKey: ${TOKEN_JWT}
     validDuration: ${TOKEN_VALID_DURATION}
     refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
+    resetDuration: ${TOKEN_RESET_DURATION}
   security:
     publicEndpoints:
       - "/auth/**"

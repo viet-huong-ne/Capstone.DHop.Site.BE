@@ -1,4 +1,4 @@
-package capstone.dhop.site.configuration;
+package capstone.dhop.site.configuration.application;
 
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Bean;
@@ -13,7 +13,7 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
 @EntityScan({"capstone.dhop.site.model", "capstone.dhop.site.model.nosql"})
 @EnableJpaRepositories(basePackages = "capstone.dhop.site.repository")
 @EnableMongoRepositories(basePackages = "capstone.dhop.site.repository.nosql")
-public class DataSourceConfiguration {
+public class ApplicationDataSourceConfiguration {
 
     @Bean
     MongoTemplate mongoTemplate(MongoDatabaseFactory factory, MappingMongoConverter converter) {

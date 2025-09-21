@@ -15,5 +15,4 @@ import lombok.*;
 public class Permission extends AbstractBaseModel {
     @Column(name = "name")
     private String name;
-
 }
