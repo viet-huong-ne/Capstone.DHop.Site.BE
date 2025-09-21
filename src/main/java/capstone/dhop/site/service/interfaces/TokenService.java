@@ -6,9 +6,10 @@ import com.nimbusds.jwt.JWTClaimsSet;
 
 import java.text.ParseException;
 
-public interface ITokenService {
+public interface TokenService {
 
     String generateToken(User user, Long expireIn, Boolean isRefreshToken);
 
-    JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh) throws ParseException, JOSEException;
+    JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
+            throws ParseException, JOSEException;
 }

@@ -1,5 +1,23 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.service.interfaces.TokenService;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSVerifier;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Instant;
@@ -8,43 +26,27 @@ import java.util.Date;
 import java.util.StringJoiner;
 import java.util.UUID;
 
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.service.interfaces.ITokenService;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
-
-import com.nimbusds.jose.*;
-import com.nimbusds.jose.crypto.MACSigner;
-import com.nimbusds.jose.crypto.MACVerifier;
-import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
-
-import capstone.dhop.site.exception.ApplicationException;
-import capstone.dhop.site.exception.ErrorConstant;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Token Service")
-public class TokenService implements ITokenService {
+public class TokenServiceImpl implements TokenService {
 
     @Value("${dhop.site.jwtKey}")
     private String KEY;
 
     @Override
     public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
-        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getEmail())
-                .issuer("dhop.site.io")
-                .issueTime(new Date())
-                .expirationTime(new Date(
-                        Instant.now().plus(expireIn, ChronoUnit.SECONDS).toEpochMilli()))
-                .jwtID(UUID.randomUUID().toString())
-                .claim("scope", buildScope(user))
-                .claim("type", isRefreshToken ? "refresh" : "access")
-                .build();
+        JWTClaimsSet claimsSet =
+                new JWTClaimsSet.Builder()
+                        .subject(user.getUserUUID())
+                        .issuer("dhop.site.io")
+                        .issueTime(new Date())
+                        .expirationTime(
+                                new Date(Instant.now().plus(expireIn, ChronoUnit.SECONDS).toEpochMilli()))
+                        .jwtID(UUID.randomUUID().toString())
+                        .claim("scope", buildScope(user))
+                        .claim("type", isRefreshToken ? "refresh" : "access")
+                        .build();
 
         SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), claimsSet);
 
@@ -75,7 +77,8 @@ public class TokenService implements ITokenService {
             if (issueTime == null) {
                 throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
             }
-            Date expiryTime = Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
+            Date expiryTime =
+                    Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
 
             if (now.after(expiryTime)) {
                 throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);

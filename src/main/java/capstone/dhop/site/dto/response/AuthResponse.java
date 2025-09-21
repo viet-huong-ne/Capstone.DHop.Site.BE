@@ -10,7 +10,7 @@ import lombok.Getter;
 public class AuthResponse {
     @Schema(example = "jdoasjdjaisojdoajsd")
     private String accessToken;
-    
+
     @Schema(example = "jdoasjdjaisojdoajsd")
     private String refreshToken;
 }

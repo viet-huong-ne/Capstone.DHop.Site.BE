@@ -68,5 +68,4 @@ public class Booking extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CrewDanceGroup> crewDanceGroups = new LinkedHashSet<>();
-
 }

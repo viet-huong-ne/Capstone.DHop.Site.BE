@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -15,7 +16,8 @@ import java.util.Set;
 @Table(name = "role")
 public class Role extends AbstractBaseModel {
     @Column(name = "name")
-    private String name;
+    @Enumerated(EnumType.STRING)
+    private RoleEnum name;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

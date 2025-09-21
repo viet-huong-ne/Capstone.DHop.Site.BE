@@ -1,0 +1,24 @@
+package capstone.dhop.site.service.interfaces;
+
+import capstone.dhop.site.dto.request.*;
+import capstone.dhop.site.dto.response.AuthResponse;
+import capstone.dhop.site.dto.response.ForgotPasswordResponse;
+import com.nimbusds.jose.JOSEException;
+
+import java.text.ParseException;
+
+public interface AuthService {
+    AuthResponse login(AuthRequest request);
+
+    AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException;
+
+    String register(RegisterRequest request);
+
+    AuthResponse verifyOtpThenActiveUser(OtpRequest request);
+
+    AuthResponse resetPassword(ResetPasswordRequest request) throws ParseException, JOSEException;
+
+    ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request);
+
+    String forgotPassword(ForgotPasswordRequest request);
+}
