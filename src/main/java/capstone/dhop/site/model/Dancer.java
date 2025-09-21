@@ -47,6 +47,7 @@ public class Dancer extends AbstractBaseModel {
     @Column(name = "bank_account")
     private String bankAccount;
 
+    @Builder.Default
     @JoinTable(
             name = "dancer_dance_type",
             joinColumns = @JoinColumn(name = "dancer_id"),
@@ -54,6 +55,7 @@ public class Dancer extends AbstractBaseModel {
     @ManyToMany(fetch = FetchType.EAGER)
     private Set<DanceType> danceTypes = new HashSet<>();
 
+    @Builder.Default
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "dancers_work_area_list",
