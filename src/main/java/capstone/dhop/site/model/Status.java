@@ -1,6 +1,8 @@
 package capstone.dhop.site.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.*;
 
 @Builder
@@ -11,9 +13,9 @@ import lombok.*;
 @Entity
 @Table(name = "status")
 public class Status extends AbstractBaseModel {
+    @Column(name = "status_name", length = 100, unique = true)
+    private String statusName;
+
     @Column(name = "description")
     private String description;
-
-    @Column(name = "status_name", length = 100)
-    private String statusName;
 }

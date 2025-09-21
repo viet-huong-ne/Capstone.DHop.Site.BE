@@ -1,22 +1,20 @@
 package capstone.dhop.site.controller;
 
-import java.text.ParseException;
-
-import capstone.dhop.site.service.interfaces.IAuthService;
+import capstone.dhop.site.dto.request.*;
+import capstone.dhop.site.dto.response.AuthResponse;
+import capstone.dhop.site.dto.response.ForgotPasswordResponse;
+import capstone.dhop.site.service.interfaces.AuthService;
+import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.nimbusds.jose.JOSEException;
-
-import capstone.dhop.site.dto.request.AuthRequest;
-import capstone.dhop.site.dto.request.TokenRequest;
-import capstone.dhop.site.dto.response.AuthResponse;
-import lombok.RequiredArgsConstructor;
+import java.text.ParseException;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,24 +22,50 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Auth Controller")
 public class AuthController {
 
-    private final IAuthService authService;
+    private final AuthService authService;
 
     @PostMapping("/login")
-    @Operation(summary = "Login to the platform")
+    @Operation(summary = "Đăng nhập")
     public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Refreshing token with token from the client")
+    @Operation(summary = "Refresh lại token")
     public ResponseEntity<AuthResponse> refresh(@RequestBody TokenRequest request)
             throws ParseException, JOSEException {
         return ResponseEntity.ok(authService.refreshToken(request));
     }
 
     @PostMapping("/register")
-    @Operation(summary = "Register new user")
-    public ResponseEntity<AuthResponse> register(@RequestBody AuthRequest request) {
+    @Operation(summary = "Đăng ký")
+    public ResponseEntity<String> register(@RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
+    }
+
+    @PostMapping("/verify-otp")
+    @Operation(summary = "Xác thực OTP và kích hoạt tài khoản")
+    public ResponseEntity<AuthResponse> verifyOtp(@RequestBody OtpRequest request) {
+        return ResponseEntity.ok(authService.verifyOtpThenActiveUser(request));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Yêu cầu đặt lại mật khẩu (gửi email)")
+    public ResponseEntity<String> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.forgotPassword(request));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Đặt lại mật khẩu bằng token")
+    public ResponseEntity<AuthResponse> resetPassword(@RequestBody ResetPasswordRequest request)
+            throws ParseException, JOSEException {
+        return ResponseEntity.ok(authService.resetPassword(request));
+    }
+
+    @PostMapping("/verify-reset-password")
+    @Operation(summary = "Xác thực OTP để reset password")
+    public ResponseEntity<ForgotPasswordResponse> verifyForgotPassword(
+            @RequestBody OtpRequest request) {
+        return ResponseEntity.ok(authService.verifyForgotPasswordOtp(request));
     }
 }

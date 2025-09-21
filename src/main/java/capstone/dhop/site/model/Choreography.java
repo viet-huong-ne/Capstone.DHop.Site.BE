@@ -32,5 +32,4 @@ public class Choreography extends AbstractBaseModel {
 
     @Column(name = "bank_account")
     private String bankAccount;
-
 }

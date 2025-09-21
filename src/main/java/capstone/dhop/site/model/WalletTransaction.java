@@ -38,5 +38,4 @@ public class WalletTransaction extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "wallet_id", nullable = false)
     private Wallet wallet;
-
 }

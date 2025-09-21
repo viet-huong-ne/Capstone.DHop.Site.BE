@@ -18,5 +18,4 @@ public class DanceType extends AbstractBaseModel {
 
     @Column(name = "type", length = 100)
     private String type;
-
 }
