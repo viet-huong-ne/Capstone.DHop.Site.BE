@@ -53,7 +53,7 @@ public class ConversationServiceImpl implements ConversationService {
             .findByUserUUID(request.getParticipantIds().get(0))
             .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-    List<String> userIds =
+    ArrayList<String> userIds =
         new ArrayList<>(List.of(user.getUserUUID(), participantInfo.getUserUUID()));
 
     String participantHash = generateParticipantHash(userIds.stream().sorted().toList());
