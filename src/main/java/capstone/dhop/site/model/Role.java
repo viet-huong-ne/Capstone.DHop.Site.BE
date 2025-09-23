@@ -14,14 +14,14 @@ import lombok.*;
 @Entity
 @Table(name = "role")
 public class Role extends AbstractBaseModel {
-  @Column(name = "name")
-  @Enumerated(EnumType.STRING)
-  private RoleEnum name;
+    @Column(name = "name")
+    @Enumerated(EnumType.STRING)
+    private RoleEnum name;
 
-  @ManyToMany(fetch = FetchType.EAGER)
-  @JoinTable(
-      name = "roles_permissions",
-      joinColumns = @JoinColumn(name = "role_id"),
-      inverseJoinColumns = @JoinColumn(name = "permission_id"))
-  private Set<Permission> permissions;
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "roles_permissions",
+            joinColumns = @JoinColumn(name = "role_id"),
+            inverseJoinColumns = @JoinColumn(name = "permission_id"))
+    private Set<Permission> permissions;
 }

@@ -16,16 +16,17 @@ import org.springframework.data.mongodb.core.mapping.MongoId;
 @Document(collection = "conversation")
 public class Conversation {
 
-  @MongoId private String id;
+    @MongoId
+    private String id;
 
-  private ConversationType type;
+    private ConversationType type;
 
-  @Indexed(unique = true)
-  private String participantsHash;
+    @Indexed(unique = true)
+    private String participantsHash;
 
-  private List<ParticipantInfo> participants;
+    private List<ParticipantInfo> participants;
 
-  private Instant createdDate;
+    private Instant createdDate;
 
-  private Instant modifiedDate;
+    private Instant modifiedDate;
 }

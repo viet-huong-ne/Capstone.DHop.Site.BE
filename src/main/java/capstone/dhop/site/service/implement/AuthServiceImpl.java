@@ -28,182 +28,181 @@ import org.springframework.stereotype.Service;
 @Slf4j(topic = "Auth Service")
 public class AuthServiceImpl implements AuthService {
 
-  private final UserRepository userRepository;
-  private final PasswordEncoder passwordEncoder;
-  private final TokenService tokenService;
-  private final OtpService otpService;
-  private final RoleService roleService;
-  private final StatusService statusService;
-  private final MailService mailService;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+    private final OtpService otpService;
+    private final RoleService roleService;
+    private final StatusService statusService;
+    private final MailService mailService;
 
-  @NonFinal
-  @Value("${dhop.site.validDuration}")
-  private long VALID_DURATION;
+    @NonFinal
+    @Value("${dhop.site.validDuration}")
+    private long VALID_DURATION;
 
-  @NonFinal
-  @Value("${dhop.site.refreshableDuration}")
-  private long REFRESHABLE_DURATION;
+    @NonFinal
+    @Value("${dhop.site.refreshableDuration}")
+    private long REFRESHABLE_DURATION;
 
-  @NonFinal
-  @Value("${dhop.site.resetDuration}")
-  private long RESET_DURATION;
+    @NonFinal
+    @Value("${dhop.site.resetDuration}")
+    private long RESET_DURATION;
 
-  @Override
-  public AuthResponse login(AuthRequest request) {
-    User user =
-        userRepository
-            .findByEmail(request.getEmail())
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
-    boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
+    @Override
+    public AuthResponse login(AuthRequest request) {
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
-    if (!authenticated) {
-      throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
+        if (!authenticated) {
+            throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
+        }
+
+        if (!user.isActive()) {
+            throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
+        }
+
+        String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
+        String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
+
+        log.info("User {} login successfully", user.getEmail());
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
-    if (!user.isActive()) {
-      throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
+    @Override
+    public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
+        var signedJWT = tokenService.verifyToken(request.getToken(), REFRESHABLE_DURATION, true);
+
+        var user = userRepository
+                .findByUserUUID(signedJWT.getSubject())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+
+        var accessToken = tokenService.generateToken(user, VALID_DURATION, false);
+        var refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
-    String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
-    String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
+    @Override
+    public String register(RegisterRequest request) {
+        boolean existsByEmail = userRepository.existsByEmail(request.getEmail());
 
-    log.info("User {} login successfully", user.getEmail());
+        if (existsByEmail) {
+            throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
+        }
 
-    return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
-  }
+        Role role = roleService.findRoleByName(request.getRole());
+        Status status = statusService.findStatusOrCreate(
+                StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
 
-  @Override
-  public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
-    var signedJWT = tokenService.verifyToken(request.getToken(), REFRESHABLE_DURATION, true);
+        User user = User.builder()
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .roles(Set.of(role))
+                .active(false)
+                .status(status)
+                .build();
 
-    var user =
-        userRepository
-            .findByUserUUID(signedJWT.getSubject())
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        userRepository.save(user);
 
-    var accessToken = tokenService.generateToken(user, VALID_DURATION, false);
-    var refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
+        EmailRequest emailRequest = EmailRequest.builder()
+                .to(user.getEmail())
+                .subject("Xác nhận tài khoản")
+                .template("email")
+                .variables(Map.of(
+                        "name", user.getEmail(),
+                        "OTP", otpService.generateOTP(user.getEmail()),
+                        "OTP_EXPIRATION_MINUTES", 5))
+                .build();
 
-    return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
-  }
+        mailService.sendEmail(emailRequest);
 
-  @Override
-  public String register(RegisterRequest request) {
-    boolean existsByEmail = userRepository.existsByEmail(request.getEmail());
-
-    if (existsByEmail) {
-      throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
+        return "Đăng ký thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn";
     }
 
-    Role role = roleService.findRoleByName(request.getRole());
-    Status status =
-        statusService.findStatusOrCreate(
-            StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
+    @Override
+    public AuthResponse verifyOtpThenActiveUser(OtpRequest request) {
+        otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
 
-    User user =
-        User.builder()
-            .email(request.getEmail())
-            .password(passwordEncoder.encode(request.getPassword()))
-            .roles(Set.of(role))
-            .active(false)
-            .status(status)
-            .build();
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
-    userRepository.save(user);
+        user.setActive(true);
+        userRepository.save(user);
 
-    EmailRequest emailRequest =
-        EmailRequest.builder()
-            .to(user.getEmail())
-            .subject("Xác nhận tài khoản")
-            .template("email")
-            .variables(
-                Map.of(
-                    "name", user.getEmail(),
-                    "OTP", otpService.generateOTP(user.getEmail()),
-                    "OTP_EXPIRATION_MINUTES", 5))
-            .build();
+        String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
+        String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
 
-    mailService.sendEmail(emailRequest);
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
+    }
 
-    return "Đăng ký thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn";
-  }
+    @Override
+    public String forgotPassword(ForgotPasswordRequest request) {
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
-  @Override
-  public AuthResponse verifyOtpThenActiveUser(OtpRequest request) {
-    otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
+        log.info("{} quên mật khẩu rồi sir", request);
 
-    User user =
-        userRepository
-            .findByEmail(request.getEmail())
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        EmailRequest emailRequest = EmailRequest.builder()
+                .to(user.getEmail())
+                .subject("Đặt lại mật khẩu")
+                .template("email")
+                .variables(Map.of(
+                        "name", user.getEmail(),
+                        "OTP", otpService.generateOTP(user.getEmail()),
+                        "OTP_EXPIRATION_MINUTES", 5))
+                .build();
 
-    user.setActive(true);
-    userRepository.save(user);
+        mailService.sendEmail(emailRequest);
 
-    String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
-    String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
+        return "Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn";
+    }
 
-    return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
-  }
+    @Override
+    public ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request) {
+        otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
 
-  @Override
-  public String forgotPassword(ForgotPasswordRequest request) {
-    User user =
-        userRepository
-            .findByEmail(request.getEmail())
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
-    log.info("{} quên mật khẩu rồi sir", request);
+        log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
 
-    EmailRequest emailRequest =
-        EmailRequest.builder()
-            .to(user.getEmail())
-            .subject("Đặt lại mật khẩu")
-            .template("email")
-            .variables(
-                Map.of(
-                    "name", user.getEmail(),
-                    "OTP", otpService.generateOTP(user.getEmail()),
-                    "OTP_EXPIRATION_MINUTES", 5))
-            .build();
+        String resetToken = tokenService.generateToken(user, RESET_DURATION, false);
 
-    mailService.sendEmail(emailRequest);
+        return ForgotPasswordResponse.builder().resetToken(resetToken).build();
+    }
 
-    return "Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn";
-  }
+    @Override
+    public AuthResponse resetPassword(ResetPasswordRequest request) throws ParseException, JOSEException {
+        JWTClaimsSet claimsSet = tokenService.verifyToken(request.getToken(), RESET_DURATION, false);
 
-  @Override
-  public ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request) {
-    otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
+        User user = userRepository
+                .findByUserUUID(claimsSet.getSubject())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-    User user =
-        userRepository
-            .findByEmail(request.getEmail())
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
 
-    log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
+        String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
+        String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
 
-    String resetToken = tokenService.generateToken(user, RESET_DURATION, false);
-
-    return ForgotPasswordResponse.builder().resetToken(resetToken).build();
-  }
-
-  @Override
-  public AuthResponse resetPassword(ResetPasswordRequest request)
-      throws ParseException, JOSEException {
-    JWTClaimsSet claimsSet = tokenService.verifyToken(request.getToken(), RESET_DURATION, false);
-
-    User user =
-        userRepository
-            .findByUserUUID(claimsSet.getSubject())
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
-    user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-    userRepository.save(user);
-
-    String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
-    String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
-
-    return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
-  }
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
+    }
 }

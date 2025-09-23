@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface ConversationService {
 
-  List<ConversationResponse> myConversations();
+    List<ConversationResponse> myConversations();
 
-  ConversationResponse create(ConversationRequest request);
+    ConversationResponse create(ConversationRequest request);
 }

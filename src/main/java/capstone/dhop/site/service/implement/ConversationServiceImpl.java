@@ -26,110 +26,104 @@ import org.springframework.stereotype.Service;
 @Slf4j(topic = "Conversation Service")
 public class ConversationServiceImpl implements ConversationService {
 
-  private final ConversationRepository conversationRepository;
-  private final UserRepository userRepository;
+    private final ConversationRepository conversationRepository;
+    private final UserRepository userRepository;
 
-  @Override
-  public List<ConversationResponse> myConversations() {
-    String currentUserUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+    @Override
+    public List<ConversationResponse> myConversations() {
+        String currentUserUUID =
+                SecurityContextHolder.getContext().getAuthentication().getName();
 
-    List<Conversation> conversations =
-        conversationRepository.findAllByParticipantsIdContains(currentUserUUID);
+        List<Conversation> conversations = conversationRepository.findAllByParticipantsIdContains(currentUserUUID);
 
-    return conversations.stream().map(this::toConversationResponse).toList();
-  }
+        return conversations.stream().map(this::toConversationResponse).toList();
+    }
 
-  @Override
-  public ConversationResponse create(ConversationRequest request) {
-    String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+    @Override
+    public ConversationResponse create(ConversationRequest request) {
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
 
-    User user =
-        userRepository
-            .findByUserUUID(userUUID)
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = userRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-    User participantInfo =
-        userRepository
-            .findByUserUUID(request.getParticipantIds().get(0))
-            .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User participantInfo = userRepository
+                .findByUserUUID(request.getParticipantIds().get(0))
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-    ArrayList<String> userIds =
-        new ArrayList<>(List.of(user.getUserUUID(), participantInfo.getUserUUID()));
+        ArrayList<String> userIds = new ArrayList<>(List.of(user.getUserUUID(), participantInfo.getUserUUID()));
 
-    String participantHash = generateParticipantHash(userIds.stream().sorted().toList());
+        String participantHash =
+                generateParticipantHash(userIds.stream().sorted().toList());
 
-    var conversation =
-        conversationRepository
-            .findByParticipantsHash(participantHash)
-            .orElseGet(
-                () -> {
-                  List<ParticipantInfo> participantInfos =
-                      List.of(
-                          ParticipantInfo.builder()
-                              .userUUID(participantInfo.getUserUUID())
-                              .avatar(participantInfo.getAvatar())
-                              .name(participantInfo.getName())
-                              .build(),
-                          ParticipantInfo.builder()
-                              .userUUID(user.getUserUUID())
-                              .avatar(user.getAvatar())
-                              .name(user.getName())
-                              .build());
+        var conversation = conversationRepository
+                .findByParticipantsHash(participantHash)
+                .orElseGet(() -> {
+                    List<ParticipantInfo> participantInfos = List.of(
+                            ParticipantInfo.builder()
+                                    .userUUID(participantInfo.getUserUUID())
+                                    .avatar(participantInfo.getAvatar())
+                                    .name(participantInfo.getName())
+                                    .build(),
+                            ParticipantInfo.builder()
+                                    .userUUID(user.getUserUUID())
+                                    .avatar(user.getAvatar())
+                                    .name(user.getName())
+                                    .build());
 
-                  // Build conversation info
-                  Conversation newConversation =
-                      Conversation.builder()
-                          .type(request.getType())
-                          .participantsHash(participantHash)
-                          .modifiedDate(Instant.now())
-                          .createdDate(Instant.now())
-                          .participants(participantInfos)
-                          .build();
+                    // Build conversation info
+                    Conversation newConversation = Conversation.builder()
+                            .type(request.getType())
+                            .participantsHash(participantHash)
+                            .modifiedDate(Instant.now())
+                            .createdDate(Instant.now())
+                            .participants(participantInfos)
+                            .build();
 
-                  return conversationRepository.save(newConversation);
+                    return conversationRepository.save(newConversation);
                 });
-    return toConversationResponse(conversation);
-  }
-
-  private String generateParticipantHash(List<String> ids) {
-    String rawUserUUID = ids.stream().sorted().collect(Collectors.joining("_"));
-
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-
-      byte[] hashBytes = digest.digest(rawUserUUID.getBytes(StandardCharsets.UTF_8));
-
-      return Base64.getUrlEncoder().withoutPadding().encodeToString(hashBytes);
-    } catch (NoSuchAlgorithmException e) {
-      return rawUserUUID;
-    }
-  }
-
-  private ConversationResponse toConversationResponse(Conversation conversation) {
-    if (conversation == null) {
-      return null;
+        return toConversationResponse(conversation);
     }
 
-    String currentUserUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+    private String generateParticipantHash(List<String> ids) {
+        String rawUserUUID = ids.stream().sorted().collect(Collectors.joining("_"));
 
-    List<ParticipantInfo> participants = conversation.getParticipants();
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
 
-    ConversationResponse conversationResponse = new ConversationResponse();
-    conversationResponse.setId(conversation.getId());
-    conversationResponse.setParticipantsHash(conversation.getParticipantsHash());
-    conversationResponse.setParticipants(participants);
-    conversationResponse.setCreatedDate(conversation.getCreatedDate());
-    conversationResponse.setModifiedDate(conversation.getModifiedDate());
+            byte[] hashBytes = digest.digest(rawUserUUID.getBytes(StandardCharsets.UTF_8));
 
-    participants.stream()
-        .filter(participantInfo -> !currentUserUUID.equals(participantInfo.getUserUUID()))
-        .findFirst()
-        .ifPresent(
-            participantInfo -> {
-              conversationResponse.setConversationAvatar(participantInfo.getAvatar());
-              conversationResponse.setConversationName(participantInfo.getName());
-            });
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(hashBytes);
+        } catch (NoSuchAlgorithmException e) {
+            return rawUserUUID;
+        }
+    }
 
-    return conversationResponse;
-  }
+    private ConversationResponse toConversationResponse(Conversation conversation) {
+        if (conversation == null) {
+            return null;
+        }
+
+        String currentUserUUID =
+                SecurityContextHolder.getContext().getAuthentication().getName();
+
+        List<ParticipantInfo> participants = conversation.getParticipants();
+
+        ConversationResponse conversationResponse = new ConversationResponse();
+        conversationResponse.setId(conversation.getId());
+        conversationResponse.setParticipantsHash(conversation.getParticipantsHash());
+        conversationResponse.setParticipants(participants);
+        conversationResponse.setCreatedDate(conversation.getCreatedDate());
+        conversationResponse.setModifiedDate(conversation.getModifiedDate());
+
+        participants.stream()
+                .filter(participantInfo -> !currentUserUUID.equals(participantInfo.getUserUUID()))
+                .findFirst()
+                .ifPresent(participantInfo -> {
+                    conversationResponse.setConversationAvatar(participantInfo.getAvatar());
+                    conversationResponse.setConversationName(participantInfo.getName());
+                });
+
+        return conversationResponse;
+    }
 }

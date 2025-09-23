@@ -5,5 +5,5 @@ import java.util.concurrent.CompletableFuture;
 
 public interface MailService {
 
-  CompletableFuture<Boolean> sendEmail(EmailRequest request);
+    CompletableFuture<Boolean> sendEmail(EmailRequest request);
 }

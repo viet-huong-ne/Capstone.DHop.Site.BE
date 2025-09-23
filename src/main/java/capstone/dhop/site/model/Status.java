@@ -13,9 +13,9 @@ import lombok.*;
 @Entity
 @Table(name = "status")
 public class Status extends AbstractBaseModel {
-  @Column(name = "status_name", length = 100, unique = true)
-  private String statusName;
+    @Column(name = "status_name", length = 100, unique = true)
+    private String statusName;
 
-  @Column(name = "description")
-  private String description;
+    @Column(name = "description")
+    private String description;
 }

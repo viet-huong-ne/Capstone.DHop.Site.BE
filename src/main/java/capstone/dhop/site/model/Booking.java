@@ -16,55 +16,55 @@ import lombok.*;
 @Table(name = "booking")
 public class Booking extends AbstractBaseModel {
 
-  @Column(name = "address")
-  private String address;
+    @Column(name = "address")
+    private String address;
 
-  @Column(name = "booking_date")
-  private Instant bookingDate;
+    @Column(name = "booking_date")
+    private Instant bookingDate;
 
-  @Column(name = "booking_status")
-  private String bookingStatus;
+    @Column(name = "booking_status")
+    private String bookingStatus;
 
-  @Lob
-  @Column(name = "detail")
-  private String detail;
+    @Lob
+    @Column(name = "detail")
+    private String detail;
 
-  @Column(name = "end_time")
-  private Instant endTime;
+    @Column(name = "end_time")
+    private Instant endTime;
 
-  @Column(name = "number_of_team_member")
-  private Integer numberOfTeamMember;
+    @Column(name = "number_of_team_member")
+    private Integer numberOfTeamMember;
 
-  @Column(name = "number_of_training_sessions")
-  private Integer numberOfTrainingSessions;
+    @Column(name = "number_of_training_sessions")
+    private Integer numberOfTrainingSessions;
 
-  @Column(name = "price", precision = 38, scale = 2)
-  private BigDecimal price;
+    @Column(name = "price", precision = 38, scale = 2)
+    private BigDecimal price;
 
-  @Column(name = "start_time")
-  private Instant startTime;
+    @Column(name = "start_time")
+    private Instant startTime;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "area_id", nullable = false)
-  private Area area;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "area_id", nullable = false)
+    private Area area;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "choreography_id")
-  private Choreography choreography;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "choreography_id")
+    private Choreography choreography;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "customer_id", nullable = false)
-  private User customer;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "customer_id", nullable = false)
+    private User customer;
 
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "dancer_id")
-  private Dancer dancer;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dancer_id")
+    private Dancer dancer;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "status_id", nullable = false)
-  private Status status;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private Status status;
 
-  @Builder.Default
-  @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
-  private Set<CrewDanceGroup> crewDanceGroups = new LinkedHashSet<>();
+    @Builder.Default
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<CrewDanceGroup> crewDanceGroups = new LinkedHashSet<>();
 }

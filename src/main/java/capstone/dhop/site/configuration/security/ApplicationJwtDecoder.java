@@ -21,29 +21,30 @@ import org.springframework.stereotype.Component;
 @Slf4j(topic = "Application JwtDecoder")
 public class ApplicationJwtDecoder implements JwtDecoder {
 
-  @Value("${dhop.site.jwtKey}")
-  private String KEY;
+    @Value("${dhop.site.jwtKey}")
+    private String KEY;
 
-  @PostConstruct
-  public void init() {
-    SecretKeySpec secretKeySpec = new SecretKeySpec(KEY.getBytes(), "HS512");
-    NimbusJwtDecoder nimbusJwtDecoder =
-        NimbusJwtDecoder.withSecretKey(secretKeySpec).macAlgorithm(MacAlgorithm.HS512).build();
-  }
-
-  @Override
-  public Jwt decode(String token) throws JwtException {
-    try {
-      SignedJWT signedJWT = SignedJWT.parse(token);
-
-      return new Jwt(
-          token,
-          signedJWT.getJWTClaimsSet().getIssueTime().toInstant(),
-          signedJWT.getJWTClaimsSet().getExpirationTime().toInstant(),
-          signedJWT.getHeader().toJSONObject(),
-          signedJWT.getJWTClaimsSet().getClaims());
-    } catch (ParseException e) {
-      throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+    @PostConstruct
+    public void init() {
+        SecretKeySpec secretKeySpec = new SecretKeySpec(KEY.getBytes(), "HS512");
+        NimbusJwtDecoder nimbusJwtDecoder = NimbusJwtDecoder.withSecretKey(secretKeySpec)
+                .macAlgorithm(MacAlgorithm.HS512)
+                .build();
     }
-  }
+
+    @Override
+    public Jwt decode(String token) throws JwtException {
+        try {
+            SignedJWT signedJWT = SignedJWT.parse(token);
+
+            return new Jwt(
+                    token,
+                    signedJWT.getJWTClaimsSet().getIssueTime().toInstant(),
+                    signedJWT.getJWTClaimsSet().getExpirationTime().toInstant(),
+                    signedJWT.getHeader().toJSONObject(),
+                    signedJWT.getJWTClaimsSet().getClaims());
+        } catch (ParseException e) {
+            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+        }
+    }
 }

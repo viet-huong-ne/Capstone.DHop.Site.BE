@@ -8,6 +8,6 @@ import lombok.Getter;
 @Builder
 @Schema(description = "Token request payload")
 public class TokenRequest {
-  @Schema(example = "asjdklajsdlkjalksjdj")
-  private String token;
+    @Schema(example = "asjdklajsdlkjalksjdj")
+    private String token;
 }

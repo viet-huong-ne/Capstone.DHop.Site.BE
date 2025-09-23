@@ -11,9 +11,9 @@ import lombok.Getter;
 @Builder
 public class ConversationRequest {
 
-  private ConversationType type;
+    private ConversationType type;
 
-  @Size(min = 1)
-  @NotNull
-  private List<String> participantIds;
+    @Size(min = 1)
+    @NotNull
+    private List<String> participantIds;
 }

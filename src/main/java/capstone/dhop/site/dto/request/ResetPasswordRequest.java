@@ -6,6 +6,6 @@ import lombok.Getter;
 @Getter
 @Builder
 public class ResetPasswordRequest {
-  private String newPassword;
-  private String token;
+    private String newPassword;
+    private String token;
 }

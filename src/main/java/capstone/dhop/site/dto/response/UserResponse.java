@@ -8,12 +8,12 @@ import lombok.Getter;
 @Getter
 @Builder
 public class UserResponse implements Serializable {
-  Long id;
-  String userUUID;
-  Integer age;
-  String avatar;
-  String email;
-  String name;
-  String phone;
-  boolean active;
+    Long id;
+    String userUUID;
+    Integer age;
+    String avatar;
+    String email;
+    String name;
+    String phone;
+    boolean active;
 }

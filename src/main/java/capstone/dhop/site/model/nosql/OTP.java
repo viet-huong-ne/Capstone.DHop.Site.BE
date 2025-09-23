@@ -13,11 +13,12 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document(collection = "otp")
 public class OTP {
 
-  @Id private String id;
+    @Id
+    private String id;
 
-  private String email;
+    private String email;
 
-  private String otpCode;
+    private String otpCode;
 
-  private Instant expiredAt;
+    private Instant expiredAt;
 }

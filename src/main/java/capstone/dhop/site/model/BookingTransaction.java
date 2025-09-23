@@ -12,18 +12,18 @@ import lombok.*;
 @Entity
 @Table(name = "booking_transaction")
 public class BookingTransaction extends AbstractBaseModel {
-  @Column(name = "price", nullable = false, precision = 15, scale = 2)
-  private BigDecimal price;
+    @Column(name = "price", nullable = false, precision = 15, scale = 2)
+    private BigDecimal price;
 
-  @Lob
-  @Column(name = "type", nullable = false)
-  private String type;
+    @Lob
+    @Column(name = "type", nullable = false)
+    private String type;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "booking_id", nullable = false)
-  private Booking booking;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "booking_id", nullable = false)
+    private Booking booking;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "status_id", nullable = false)
-  private Status status;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private Status status;
 }

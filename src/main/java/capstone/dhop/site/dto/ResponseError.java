@@ -8,6 +8,6 @@ import lombok.Getter;
 @Builder
 @Schema(description = "ResponseError payload: code, message")
 public class ResponseError {
-  private int code;
-  private String message;
+    private int code;
+    private String message;
 }

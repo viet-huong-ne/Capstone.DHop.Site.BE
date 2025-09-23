@@ -16,16 +16,15 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/conversation")
 public class ConversationController {
 
-  private final ConversationService conversationService;
+    private final ConversationService conversationService;
 
-  @PostMapping("/create")
-  ResponseEntity<ConversationResponse> createConversation(
-      @RequestBody @Valid ConversationRequest request) {
-    return ResponseEntity.ok(conversationService.create(request));
-  }
+    @PostMapping("/create")
+    ResponseEntity<ConversationResponse> createConversation(@RequestBody @Valid ConversationRequest request) {
+        return ResponseEntity.ok(conversationService.create(request));
+    }
 
-  @GetMapping("/my-conversation")
-  ResponseEntity<List<ConversationResponse>> getMyConversation() {
-    return ResponseEntity.ok(conversationService.myConversations());
-  }
+    @GetMapping("/my-conversation")
+    ResponseEntity<List<ConversationResponse>> getMyConversation() {
+        return ResponseEntity.ok(conversationService.myConversations());
+    }
 }

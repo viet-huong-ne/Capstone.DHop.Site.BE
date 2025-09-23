@@ -10,6 +10,6 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "dhop.security")
 public class SecurityProperties {
-  private String[] publicEndpoints;
-  private String[] allowedOrigins;
+    private String[] publicEndpoints;
+    private String[] allowedOrigins;
 }

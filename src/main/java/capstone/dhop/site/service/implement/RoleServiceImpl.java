@@ -14,17 +14,18 @@ import org.springframework.stereotype.Service;
 @Slf4j(topic = "Role Service")
 public class RoleServiceImpl implements RoleService {
 
-  private final RoleRepository roleRepository;
+    private final RoleRepository roleRepository;
 
-  @Override
-  public List<RoleEnum> getAllRole() {
-    return roleRepository.findAll().stream().map(Role::getName).toList();
-  }
+    @Override
+    public List<RoleEnum> getAllRole() {
+        return roleRepository.findAll().stream().map(Role::getName).toList();
+    }
 
-  @Override
-  public Role findRoleByName(RoleEnum request) {
-    return roleRepository
-        .findByName(request)
-        .orElseGet(() -> roleRepository.save(Role.builder().name(request).build()));
-  }
+    @Override
+    public Role findRoleByName(RoleEnum request) {
+        return roleRepository
+                .findByName(request)
+                .orElseGet(
+                        () -> roleRepository.save(Role.builder().name(request).build()));
+    }
 }

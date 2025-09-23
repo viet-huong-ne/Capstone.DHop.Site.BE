@@ -12,19 +12,19 @@ import lombok.*;
 @AllArgsConstructor
 public class ConversationResponse {
 
-  private String id;
+    private String id;
 
-  private String type;
+    private String type;
 
-  private String participantsHash;
+    private String participantsHash;
 
-  private String conversationAvatar;
+    private String conversationAvatar;
 
-  private String conversationName;
+    private String conversationName;
 
-  private List<ParticipantInfo> participants;
+    private List<ParticipantInfo> participants;
 
-  private Instant createdDate;
+    private Instant createdDate;
 
-  private Instant modifiedDate;
+    private Instant modifiedDate;
 }

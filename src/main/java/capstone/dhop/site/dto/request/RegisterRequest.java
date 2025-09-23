@@ -8,11 +8,11 @@ import lombok.Getter;
 @Builder
 public class RegisterRequest {
 
-  private String email;
+    private String email;
 
-  private String name;
+    private String name;
 
-  private String password;
+    private String password;
 
-  private RoleEnum role;
+    private RoleEnum role;
 }

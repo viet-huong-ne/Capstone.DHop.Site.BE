@@ -16,19 +16,19 @@ import org.hibernate.annotations.ColumnDefault;
 @Table(name = "wallet")
 public class Wallet extends AbstractBaseModel {
 
-  @ColumnDefault("0.00")
-  @Column(name = "balance", precision = 15, scale = 2)
-  private BigDecimal balance;
+    @ColumnDefault("0.00")
+    @Column(name = "balance", precision = 15, scale = 2)
+    private BigDecimal balance;
 
-  @OneToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "user_id", nullable = false, unique = true)
-  private User user;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-  @Builder.Default
-  @OneToMany(mappedBy = "wallet", cascade = CascadeType.ALL, orphanRemoval = true)
-  private Set<WalletTransaction> transactions = new HashSet<>();
+    @Builder.Default
+    @OneToMany(mappedBy = "wallet", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<WalletTransaction> transactions = new HashSet<>();
 
-  public Wallet(User user) {
-    this.user = user;
-  }
+    public Wallet(User user) {
+        this.user = user;
+    }
 }

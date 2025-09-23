@@ -13,24 +13,27 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Status Service")
 public class StatusServiceImpl implements StatusService {
-  private final StatusRepository statusRepository;
+    private final StatusRepository statusRepository;
 
-  @Override
-  @Transactional
-  public Status findStatusOrCreate(String statusName, String description) {
-    Status status = statusRepository.findByStatusName(statusName).orElse(null);
+    @Override
+    @Transactional
+    public Status findStatusOrCreate(String statusName, String description) {
+        Status status = statusRepository.findByStatusName(statusName).orElse(null);
 
-    if (status != null) {
-      return status;
+        if (status != null) {
+            return status;
+        }
+
+        try {
+            Status newStatus = Status.builder()
+                    .statusName(statusName)
+                    .description(description)
+                    .build();
+            return statusRepository.save(newStatus);
+        } catch (DataIntegrityViolationException e) {
+            return statusRepository
+                    .findByStatusName(statusName)
+                    .orElseThrow(() -> new IllegalStateException("Status vừa tạo nhưng không tìm thấy"));
+        }
     }
-
-    try {
-      Status newStatus = Status.builder().statusName(statusName).description(description).build();
-      return statusRepository.save(newStatus);
-    } catch (DataIntegrityViolationException e) {
-      return statusRepository
-          .findByStatusName(statusName)
-          .orElseThrow(() -> new IllegalStateException("Status vừa tạo nhưng không tìm thấy"));
-    }
-  }
 }

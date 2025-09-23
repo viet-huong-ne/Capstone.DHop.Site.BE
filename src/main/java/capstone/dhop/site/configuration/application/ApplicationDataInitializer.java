@@ -22,34 +22,34 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Slf4j(topic = "Application Data Initializer")
 public class ApplicationDataInitializer {
 
-  @Bean
-  ApplicationRunner applicationRunner(
-      UserRepository userRepository,
-      RoleRepository roleRepository,
-      PasswordEncoder passwordEncoder,
-      StatusRepository statusRepository) {
-    return args -> {
-      if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+    @Bean
+    ApplicationRunner applicationRunner(
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            StatusRepository statusRepository) {
+        return args -> {
+            if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
 
-        Role role = Role.builder().name(RoleEnum.ADMIN).build();
-        roleRepository.save(role);
+                Role role = Role.builder().name(RoleEnum.ADMIN).build();
+                roleRepository.save(role);
 
-        Status status = Status.builder().statusName(UserStatus.ACTIVE_USER).build();
-        statusRepository.save(status);
+                Status status =
+                        Status.builder().statusName(UserStatus.ACTIVE_USER).build();
+                statusRepository.save(status);
 
-        User user =
-            User.builder()
-                .email("admin@gmail.com")
-                .password(passwordEncoder.encode("admin"))
-                .status(status)
-                .roles(Set.of(role))
-                .active(true)
-                .build();
-        userRepository.save(user);
-        log.info("Admin user created with email: admin@gmail.com and password: admin");
-      } else {
-        log.info("Admin user already exists, skipping initialization.");
-      }
-    };
-  }
+                User user = User.builder()
+                        .email("admin@gmail.com")
+                        .password(passwordEncoder.encode("admin"))
+                        .status(status)
+                        .roles(Set.of(role))
+                        .active(true)
+                        .build();
+                userRepository.save(user);
+                log.info("Admin user created with email: admin@gmail.com and password: admin");
+            } else {
+                log.info("Admin user already exists, skipping initialization.");
+            }
+        };
+    }
 }

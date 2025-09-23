@@ -8,9 +8,9 @@ import lombok.Getter;
 @Builder
 @Schema(description = "Auth request payload")
 public class AuthRequest {
-  @Schema(example = "admin@gmail.com")
-  private String email;
+    @Schema(example = "admin@gmail.com")
+    private String email;
 
-  @Schema(example = "admin")
-  private String password;
+    @Schema(example = "admin")
+    private String password;
 }

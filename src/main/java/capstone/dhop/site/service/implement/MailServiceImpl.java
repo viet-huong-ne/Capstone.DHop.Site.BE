@@ -18,35 +18,34 @@ import org.thymeleaf.context.Context;
 @Slf4j(topic = "Mail Service")
 public class MailServiceImpl implements MailService {
 
-  private final TemplateEngine templateEngine;
-  private final JavaMailSender mailSender;
+    private final TemplateEngine templateEngine;
+    private final JavaMailSender mailSender;
 
-  @Async
-  @Override
-  public CompletableFuture<Boolean> sendEmail(EmailRequest request) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          try {
-            Context context = new Context();
-            if (request.getVariables() != null) {
-              request.getVariables().forEach(context::setVariable);
+    @Async
+    @Override
+    public CompletableFuture<Boolean> sendEmail(EmailRequest request) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                Context context = new Context();
+                if (request.getVariables() != null) {
+                    request.getVariables().forEach(context::setVariable);
+                }
+
+                String body = templateEngine.process(request.getTemplate(), context);
+
+                MimeMessage mimeMessage = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
+                helper.setTo(request.getTo());
+                helper.setSubject(request.getSubject());
+                helper.setText(body, true);
+
+                mailSender.send(mimeMessage);
+
+                return true;
+            } catch (Exception e) {
+                log.error("Lỗi khi gửi email tới {}", request.getTo(), e);
+                return false;
             }
-
-            String body = templateEngine.process(request.getTemplate(), context);
-
-            MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
-            helper.setTo(request.getTo());
-            helper.setSubject(request.getSubject());
-            helper.setText(body, true);
-
-            mailSender.send(mimeMessage);
-
-            return true;
-          } catch (Exception e) {
-            log.error("Lỗi khi gửi email tới {}", request.getTo(), e);
-            return false;
-          }
         });
-  }
+    }
 }

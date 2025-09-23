@@ -9,9 +9,9 @@ import lombok.*;
 @AllArgsConstructor
 public class ParticipantInfo {
 
-  private String userUUID;
+    private String userUUID;
 
-  private String avatar;
+    private String avatar;
 
-  private String name;
+    private String name;
 }

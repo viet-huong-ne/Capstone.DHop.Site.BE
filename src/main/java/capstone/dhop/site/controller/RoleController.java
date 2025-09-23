@@ -19,17 +19,17 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Role Controller")
 public class RoleController {
 
-  private final RoleService roleService;
+    private final RoleService roleService;
 
-  @GetMapping("/all")
-  @Operation(summary = "Lấy tất cả vai trò trong hệ thống")
-  public ResponseEntity<List<RoleEnum>> getAllRole() {
-    return ResponseEntity.ok(roleService.getAllRole());
-  }
+    @GetMapping("/all")
+    @Operation(summary = "Lấy tất cả vai trò trong hệ thống")
+    public ResponseEntity<List<RoleEnum>> getAllRole() {
+        return ResponseEntity.ok(roleService.getAllRole());
+    }
 
-  @GetMapping("/")
-  @Operation(summary = "Tìm vai trò theo tên")
-  public ResponseEntity<Role> findRoleByRoleName(@RequestParam RoleEnum roleEnum) {
-    return ResponseEntity.ok(roleService.findRoleByName(roleEnum));
-  }
+    @GetMapping("/")
+    @Operation(summary = "Tìm vai trò theo tên")
+    public ResponseEntity<Role> findRoleByRoleName(@RequestParam RoleEnum roleEnum) {
+        return ResponseEntity.ok(roleService.findRoleByName(roleEnum));
+    }
 }

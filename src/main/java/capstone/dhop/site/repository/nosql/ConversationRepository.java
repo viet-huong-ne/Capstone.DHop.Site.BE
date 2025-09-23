@@ -8,8 +8,8 @@ import org.springframework.data.mongodb.repository.Query;
 
 public interface ConversationRepository extends MongoRepository<Conversation, String> {
 
-  Optional<Conversation> findByParticipantsHash(String participantsHash);
+    Optional<Conversation> findByParticipantsHash(String participantsHash);
 
-  @Query("{'participants.userUUID' :  ?0}")
-  List<Conversation> findAllByParticipantsIdContains(String userUUID);
+    @Query("{'participants.userUUID' :  ?0}")
+    List<Conversation> findAllByParticipantsIdContains(String userUUID);
 }

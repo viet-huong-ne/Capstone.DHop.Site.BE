@@ -7,17 +7,17 @@ import com.nimbusds.jose.JOSEException;
 import java.text.ParseException;
 
 public interface AuthService {
-  AuthResponse login(AuthRequest request);
+    AuthResponse login(AuthRequest request);
 
-  AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException;
+    AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException;
 
-  String register(RegisterRequest request);
+    String register(RegisterRequest request);
 
-  AuthResponse verifyOtpThenActiveUser(OtpRequest request);
+    AuthResponse verifyOtpThenActiveUser(OtpRequest request);
 
-  AuthResponse resetPassword(ResetPasswordRequest request) throws ParseException, JOSEException;
+    AuthResponse resetPassword(ResetPasswordRequest request) throws ParseException, JOSEException;
 
-  ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request);
+    ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request);
 
-  String forgotPassword(ForgotPasswordRequest request);
+    String forgotPassword(ForgotPasswordRequest request);
 }
