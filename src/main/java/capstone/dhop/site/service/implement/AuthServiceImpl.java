@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.SecurityProperties;
 import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
@@ -36,7 +35,6 @@ public class AuthServiceImpl implements AuthService {
   private final RoleService roleService;
   private final StatusService statusService;
   private final MailService mailService;
-  private final SecurityProperties securityProperties;
 
   @NonFinal
   @Value("${dhop.site.validDuration}")

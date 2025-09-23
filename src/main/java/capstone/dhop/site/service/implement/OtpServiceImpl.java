@@ -10,10 +10,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.thymeleaf.TemplateEngine;
 
 @Service
 @RequiredArgsConstructor
@@ -23,8 +21,6 @@ public class OtpServiceImpl implements OtpService {
   private static final Long OTP_EXPIRATION_MINUTES = 5L;
   private static final SecureRandom secureRandom = new SecureRandom();
   private final OtpRepository otpRepository;
-  private final TemplateEngine templateEngine;
-  private final JavaMailSender javaMailSender;
   private final PasswordEncoder passwordEncoder;
 
   @Override
