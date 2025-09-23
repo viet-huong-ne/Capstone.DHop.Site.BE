@@ -15,8 +15,8 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
 @EnableMongoRepositories(basePackages = "capstone.dhop.site.repository.nosql")
 public class ApplicationDataSourceConfiguration {
 
-    @Bean
-    MongoTemplate mongoTemplate(MongoDatabaseFactory factory, MappingMongoConverter converter) {
-        return new MongoTemplate(factory, converter);
-    }
+  @Bean
+  MongoTemplate mongoTemplate(MongoDatabaseFactory factory, MappingMongoConverter converter) {
+    return new MongoTemplate(factory, converter);
+  }
 }

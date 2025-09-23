@@ -1,9 +1,8 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.Instant;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -13,21 +12,21 @@ import java.time.Instant;
 @Entity
 @Table(name = "user_subscription")
 public class UserSubscription extends AbstractBaseModel {
-    @Column(name = "from_date")
-    private Instant fromDate;
+  @Column(name = "from_date")
+  private Instant fromDate;
 
-    @Column(name = "to_date")
-    private Instant toDate;
+  @Column(name = "to_date")
+  private Instant toDate;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "status_id", nullable = false)
-    private Status status;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "status_id", nullable = false)
+  private Status status;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "subscription_id", nullable = false)
-    private Subscription subscription;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "subscription_id", nullable = false)
+  private Subscription subscription;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "user_id", nullable = false)
+  private User user;
 }

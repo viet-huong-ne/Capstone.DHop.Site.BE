@@ -8,9 +8,9 @@ import lombok.Getter;
 @Builder
 @Schema(description = "AuthResponse payload: accessToken and refreshToken")
 public class AuthResponse {
-    @Schema(example = "jdoasjdjaisojdoajsd")
-    private String accessToken;
+  @Schema(example = "jdoasjdjaisojdoajsd")
+  private String accessToken;
 
-    @Schema(example = "jdoasjdjaisojdoajsd")
-    private String refreshToken;
+  @Schema(example = "jdoasjdjaisojdoajsd")
+  private String refreshToken;
 }

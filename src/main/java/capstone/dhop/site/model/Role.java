@@ -2,9 +2,8 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.Set;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -15,14 +14,14 @@ import java.util.Set;
 @Entity
 @Table(name = "role")
 public class Role extends AbstractBaseModel {
-    @Column(name = "name")
-    @Enumerated(EnumType.STRING)
-    private RoleEnum name;
+  @Column(name = "name")
+  @Enumerated(EnumType.STRING)
+  private RoleEnum name;
 
-    @ManyToMany(fetch = FetchType.EAGER)
-    @JoinTable(
-            name = "roles_permissions",
-            joinColumns = @JoinColumn(name = "role_id"),
-            inverseJoinColumns = @JoinColumn(name = "permission_id"))
-    private Set<Permission> permissions;
+  @ManyToMany(fetch = FetchType.EAGER)
+  @JoinTable(
+      name = "roles_permissions",
+      joinColumns = @JoinColumn(name = "role_id"),
+      inverseJoinColumns = @JoinColumn(name = "permission_id"))
+  private Set<Permission> permissions;
 }

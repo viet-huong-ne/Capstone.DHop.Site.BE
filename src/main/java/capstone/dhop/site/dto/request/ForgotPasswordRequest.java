@@ -6,5 +6,5 @@ import lombok.Getter;
 @Getter
 @Builder
 public class ForgotPasswordRequest {
-    private String email;
+  private String email;
 }

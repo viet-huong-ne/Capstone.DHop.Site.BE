@@ -1,8 +1,8 @@
 package capstone.dhop.site.model.enums;
 
 public enum RoleEnum {
-    ADMIN,
-    USER,
-    DANCER,
-    CHOREOGRAPHY
+  ADMIN,
+  USER,
+  DANCER,
+  CHOREOGRAPHY
 }

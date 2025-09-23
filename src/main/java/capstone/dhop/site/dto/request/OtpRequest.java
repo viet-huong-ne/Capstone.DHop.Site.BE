@@ -6,6 +6,6 @@ import lombok.Getter;
 @Getter
 @Builder
 public class OtpRequest {
-    private String email;
-    private String otp;
+  private String email;
+  private String otp;
 }

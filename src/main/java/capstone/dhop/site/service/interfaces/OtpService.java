@@ -2,7 +2,7 @@ package capstone.dhop.site.service.interfaces;
 
 public interface OtpService {
 
-    String generateOTP(String email);
+  String generateOTP(String email);
 
-    void validateOtpThenDelete(String email, String OTP);
+  void validateOtpThenDelete(String email, String OTP);
 }

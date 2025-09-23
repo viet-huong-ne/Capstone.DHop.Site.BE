@@ -12,12 +12,6 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
-
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Instant;
@@ -25,80 +19,85 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.StringJoiner;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Token Service")
 public class TokenServiceImpl implements TokenService {
 
-    @Value("${dhop.site.jwtKey}")
-    private String KEY;
+  @Value("${dhop.site.jwtKey}")
+  private String KEY;
 
-    @Override
-    public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
-        JWTClaimsSet claimsSet =
-                new JWTClaimsSet.Builder()
-                        .subject(user.getUserUUID())
-                        .issuer("dhop.site.io")
-                        .issueTime(new Date())
-                        .expirationTime(
-                                new Date(Instant.now().plus(expireIn, ChronoUnit.SECONDS).toEpochMilli()))
-                        .jwtID(UUID.randomUUID().toString())
-                        .claim("scope", buildScope(user))
-                        .claim("type", isRefreshToken ? "refresh" : "access")
-                        .build();
+  @Override
+  public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
+    JWTClaimsSet claimsSet =
+        new JWTClaimsSet.Builder()
+            .subject(user.getUserUUID())
+            .issuer("dhop.site.io")
+            .issueTime(new Date())
+            .expirationTime(
+                new Date(Instant.now().plus(expireIn, ChronoUnit.SECONDS).toEpochMilli()))
+            .jwtID(UUID.randomUUID().toString())
+            .claim("scope", buildScope(user))
+            .claim("type", isRefreshToken ? "refresh" : "access")
+            .build();
 
-        SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), claimsSet);
+    SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), claimsSet);
 
-        try {
-            signedJWT.sign(new MACSigner(KEY.getBytes(StandardCharsets.UTF_8)));
-        } catch (JOSEException e) {
-            throw new RuntimeException(e);
-        }
-
-        return signedJWT.serialize();
+    try {
+      signedJWT.sign(new MACSigner(KEY.getBytes(StandardCharsets.UTF_8)));
+    } catch (JOSEException e) {
+      throw new RuntimeException(e);
     }
 
-    @Override
-    public JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
-            throws ParseException, JOSEException {
-        JWSVerifier jwsVerifier = new MACVerifier(KEY.getBytes(StandardCharsets.UTF_8));
-        SignedJWT signedJWT = SignedJWT.parse(token);
-        if (!signedJWT.verify(jwsVerifier)) {
-            throw new ApplicationException(ErrorConstant.UNAUTHENTICATED);
-        }
+    return signedJWT.serialize();
+  }
 
-        JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
-
-        Date now = new Date();
-
-        if (isRefresh) {
-            Date issueTime = claims.getIssueTime();
-            if (issueTime == null) {
-                throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
-            }
-            Date expiryTime =
-                    Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
-
-            if (now.after(expiryTime)) {
-                throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
-            }
-
-        } else {
-            Date expirationTime = claims.getExpirationTime();
-            if (expirationTime == null || now.after(expirationTime)) {
-                throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
-            }
-        }
-
-        return claims;
+  @Override
+  public JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
+      throws ParseException, JOSEException {
+    JWSVerifier jwsVerifier = new MACVerifier(KEY.getBytes(StandardCharsets.UTF_8));
+    SignedJWT signedJWT = SignedJWT.parse(token);
+    if (!signedJWT.verify(jwsVerifier)) {
+      throw new ApplicationException(ErrorConstant.UNAUTHENTICATED);
     }
 
-    private String buildScope(User user) {
-        StringJoiner joiner = new StringJoiner(" ");
-        if (!CollectionUtils.isEmpty(user.getRoles())) {
-            user.getRoles().forEach(role -> joiner.add("ROLE_" + role.getName()));
-        }
-        return joiner.toString();
+    JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
+
+    Date now = new Date();
+
+    if (isRefresh) {
+      Date issueTime = claims.getIssueTime();
+      if (issueTime == null) {
+        throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+      }
+      Date expiryTime =
+          Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
+
+      if (now.after(expiryTime)) {
+        throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
+      }
+
+    } else {
+      Date expirationTime = claims.getExpirationTime();
+      if (expirationTime == null || now.after(expirationTime)) {
+        throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
+      }
     }
+
+    return claims;
+  }
+
+  private String buildScope(User user) {
+    StringJoiner joiner = new StringJoiner(" ");
+    if (!CollectionUtils.isEmpty(user.getRoles())) {
+      user.getRoles().forEach(role -> joiner.add("ROLE_" + role.getName()));
+    }
+    return joiner.toString();
+  }
 }

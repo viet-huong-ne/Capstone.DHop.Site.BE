@@ -11,13 +11,13 @@ import lombok.*;
 @Entity
 @Table(name = "area")
 public class Area extends AbstractBaseModel {
-    @Column(name = "city", length = 100)
-    private String city;
+  @Column(name = "city", length = 100)
+  private String city;
 
-    @Column(name = "district", length = 100)
-    private String district;
+  @Column(name = "district", length = 100)
+  private String district;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "status_id", nullable = false)
-    private Status status;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "status_id", nullable = false)
+  private Status status;
 }

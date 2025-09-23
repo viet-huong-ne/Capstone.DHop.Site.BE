@@ -13,6 +13,6 @@ import lombok.*;
 @Entity
 @Table(name = "permission")
 public class Permission extends AbstractBaseModel {
-    @Column(name = "name")
-    private String name;
+  @Column(name = "name")
+  private String name;
 }
