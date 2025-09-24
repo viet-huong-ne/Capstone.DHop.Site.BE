@@ -10,13 +10,14 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
 
   jackson:
     default-property-inclusion: non_null
 
   flyway:
-    enabled: false
+    enabled: true
+    locations: classpath:db/migration
 
   # MongoDB Configuration
   data:
