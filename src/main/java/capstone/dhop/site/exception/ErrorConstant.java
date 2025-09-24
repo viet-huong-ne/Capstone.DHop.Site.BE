@@ -25,7 +25,8 @@ public enum ErrorConstant {
     INVALID_OTP(16, "Mã OTP không chính xác", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(17, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
     SENT_EMAIL_ERROR(18, "Gửi email lỗi", HttpStatus.FORBIDDEN),
-    OTP_NOT_MATCHES(19, "Mã OTP không đúng", HttpStatus.FORBIDDEN);
+    OTP_NOT_MATCHES(19, "Mã OTP không đúng", HttpStatus.FORBIDDEN),
+    CONVERSATION_NOT_FOUND(20, "Không tìm thấy hội thoại", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;
