@@ -15,7 +15,7 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
-  # Flyway Configuration (tắt ở prod)
+  # Flyway Configuration
   flyway:
     enabled: false
 
@@ -64,6 +64,7 @@ dhop:
       - "/index"
     allowedOrigins:
       - "http://localhost:5173"
+      - "http://localhost:3000"
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"

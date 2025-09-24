@@ -76,8 +76,11 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         });
 
         //Publish message to the current conversation room
-        socketIOServer.getRoomOperations(request.getConversationId())
-                .sendEvent("message", chatMessage.getMessage());
+//        socketIOServer.getRoomOperations(request.getConversationId())
+//                .sendEvent("message", chatMessage.getMessage());
+        socketIOServer.getAllClients().forEach(chatClient -> {
+            chatClient.sendEvent("message", chatMessage.getMessage());
+        });
 
         return mapToResponse(chatMessage);
     }
