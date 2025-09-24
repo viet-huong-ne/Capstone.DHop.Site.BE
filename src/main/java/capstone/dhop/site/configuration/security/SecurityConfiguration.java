@@ -1,6 +1,9 @@
 package capstone.dhop.site.configuration.security;
 
+import static org.springframework.security.config.Customizer.withDefaults;
+
 import capstone.dhop.site.constant.SecurityProperties;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,13 +20,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
-import static org.springframework.security.config.Customizer.withDefaults;
-
-/**
- * Security configuration class that sets up password encoding and method security.
- */
+/** Security configuration class that sets up password encoding and method security. */
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
@@ -38,19 +35,13 @@ class SecurityConfiguration {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(withDefaults());
         http.csrf(AbstractHttpConfigurer::disable);
-        http.authorizeHttpRequests(
-                auth -> {
-                    auth.requestMatchers(securityProperties.getPublicEndpoints()).permitAll();
-                    auth.anyRequest().authenticated();
-                });
-        http.oauth2ResourceServer(
-                oauth2 ->
-                        oauth2
-                                .jwt(
-                                        jwtConfigurer ->
-                                                jwtConfigurer
-                                                        .decoder(applicationJwtDecoder)
-                                                        .jwtAuthenticationConverter(jwtAuthenticationConverter()))
+        http.authorizeHttpRequests(auth -> {
+            auth.requestMatchers(securityProperties.getPublicEndpoints()).permitAll();
+            auth.anyRequest().authenticated();
+        });
+        http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
+                        .decoder(applicationJwtDecoder)
+                        .jwtAuthenticationConverter(jwtAuthenticationConverter()))
                 .authenticationEntryPoint(new ApplicationJwtEntrypoint()));
         return http.build();
     }
@@ -80,5 +71,5 @@ class SecurityConfiguration {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
-  }
+    }
 }

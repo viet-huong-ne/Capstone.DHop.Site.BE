@@ -3,7 +3,6 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.model.User;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
-
 import java.text.ParseException;
 
 public interface TokenService {

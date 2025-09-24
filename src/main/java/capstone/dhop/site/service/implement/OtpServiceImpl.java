@@ -5,16 +5,13 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.nosql.OTP;
 import capstone.dhop.site.repository.nosql.OtpRepository;
 import capstone.dhop.site.service.interfaces.OtpService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.thymeleaf.TemplateEngine;
-
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -24,8 +21,6 @@ public class OtpServiceImpl implements OtpService {
     private static final Long OTP_EXPIRATION_MINUTES = 5L;
     private static final SecureRandom secureRandom = new SecureRandom();
     private final OtpRepository otpRepository;
-    private final TemplateEngine templateEngine;
-    private final JavaMailSender javaMailSender;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -34,22 +29,20 @@ public class OtpServiceImpl implements OtpService {
 
         otpRepository.deleteByEmail(email);
 
-        otpRepository.save(
-                OTP.builder()
-                        .email(email)
-                        .otpCode(passwordEncoder.encode(otpCode))
-                        .expiredAt(Instant.now().plus(OTP_EXPIRATION_MINUTES, ChronoUnit.MINUTES))
-                        .build());
+        otpRepository.save(OTP.builder()
+                .email(email)
+                .otpCode(passwordEncoder.encode(otpCode))
+                .expiredAt(Instant.now().plus(OTP_EXPIRATION_MINUTES, ChronoUnit.MINUTES))
+                .build());
 
         return otpCode;
     }
 
     @Override
     public void validateOtpThenDelete(String email, String OTP) {
-        OTP otp =
-                otpRepository
-                        .findByEmail(email)
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        OTP otp = otpRepository
+                .findByEmail(email)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
         boolean matches = passwordEncoder.matches(OTP, otp.getOtpCode());
 
         if (!matches) {

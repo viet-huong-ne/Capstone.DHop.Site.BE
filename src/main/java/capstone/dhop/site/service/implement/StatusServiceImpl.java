@@ -25,7 +25,10 @@ public class StatusServiceImpl implements StatusService {
         }
 
         try {
-            Status newStatus = Status.builder().statusName(statusName).description(description).build();
+            Status newStatus = Status.builder()
+                    .statusName(statusName)
+                    .description(description)
+                    .build();
             return statusRepository.save(newStatus);
         } catch (DataIntegrityViolationException e) {
             return statusRepository

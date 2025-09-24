@@ -1,10 +1,9 @@
 package capstone.dhop.site.model.nosql;
 
+import java.time.Instant;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-
-import java.time.Instant;
 
 @Getter
 @Setter

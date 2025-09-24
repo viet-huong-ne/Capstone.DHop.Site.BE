@@ -4,7 +4,6 @@ import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.ForgotPasswordResponse;
 import com.nimbusds.jose.JOSEException;
-
 import java.text.ParseException;
 
 public interface AuthService {

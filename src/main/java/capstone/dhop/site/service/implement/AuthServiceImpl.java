@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.SecurityProperties;
 import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
@@ -14,16 +13,15 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +35,6 @@ public class AuthServiceImpl implements AuthService {
     private final RoleService roleService;
     private final StatusService statusService;
     private final MailService mailService;
-    private final SecurityProperties securityProperties;
 
     @NonFinal
     @Value("${dhop.site.validDuration}")
@@ -53,10 +50,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse login(AuthRequest request) {
-        User user =
-                userRepository
-                        .findByEmail(request.getEmail())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!authenticated) {
@@ -72,22 +68,27 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("User {} login successfully", user.getEmail());
 
-        return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
     @Override
     public AuthResponse refreshToken(TokenRequest request) throws ParseException, JOSEException {
         var signedJWT = tokenService.verifyToken(request.getToken(), REFRESHABLE_DURATION, true);
 
-        var user =
-                userRepository
-                        .findByUserUUID(signedJWT.getSubject())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        var user = userRepository
+                .findByUserUUID(signedJWT.getSubject())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         var accessToken = tokenService.generateToken(user, VALID_DURATION, false);
         var refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
 
-        return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
     @Override
@@ -99,32 +100,28 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Role role = roleService.findRoleByName(request.getRole());
-        Status status =
-                statusService.findStatusOrCreate(
-                        StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
+        Status status = statusService.findStatusOrCreate(
+                StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
 
-        User user =
-                User.builder()
-                        .email(request.getEmail())
-                        .password(passwordEncoder.encode(request.getPassword()))
-                        .roles(Set.of(role))
-                        .active(false)
-                        .status(status)
-                        .build();
+        User user = User.builder()
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .roles(Set.of(role))
+                .active(false)
+                .status(status)
+                .build();
 
         userRepository.save(user);
 
-        EmailRequest emailRequest =
-                EmailRequest.builder()
-                        .to(user.getEmail())
-                        .subject("Xác nhận tài khoản")
-                        .template("email")
-                        .variables(
-                                Map.of(
-                                        "name", user.getEmail(),
-                                        "OTP", otpService.generateOTP(user.getEmail()),
-                                        "OTP_EXPIRATION_MINUTES", 5))
-                        .build();
+        EmailRequest emailRequest = EmailRequest.builder()
+                .to(user.getEmail())
+                .subject("Xác nhận tài khoản")
+                .template("email")
+                .variables(Map.of(
+                        "name", user.getEmail(),
+                        "OTP", otpService.generateOTP(user.getEmail()),
+                        "OTP_EXPIRATION_MINUTES", 5))
+                .build();
 
         mailService.sendEmail(emailRequest);
 
@@ -135,10 +132,9 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse verifyOtpThenActiveUser(OtpRequest request) {
         otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
 
-        User user =
-                userRepository
-                        .findByEmail(request.getEmail())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         user.setActive(true);
         userRepository.save(user);
@@ -146,29 +142,29 @@ public class AuthServiceImpl implements AuthService {
         String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
         String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
 
-        return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
     @Override
     public String forgotPassword(ForgotPasswordRequest request) {
-        User user =
-                userRepository
-                        .findByEmail(request.getEmail())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         log.info("{} quên mật khẩu rồi sir", request);
 
-        EmailRequest emailRequest =
-                EmailRequest.builder()
-                        .to(user.getEmail())
-                        .subject("Đặt lại mật khẩu")
-                        .template("email")
-                        .variables(
-                                Map.of(
-                                        "name", user.getEmail(),
-                                        "OTP", otpService.generateOTP(user.getEmail()),
-                                        "OTP_EXPIRATION_MINUTES", 5))
-                        .build();
+        EmailRequest emailRequest = EmailRequest.builder()
+                .to(user.getEmail())
+                .subject("Đặt lại mật khẩu")
+                .template("email")
+                .variables(Map.of(
+                        "name", user.getEmail(),
+                        "OTP", otpService.generateOTP(user.getEmail()),
+                        "OTP_EXPIRATION_MINUTES", 5))
+                .build();
 
         mailService.sendEmail(emailRequest);
 
@@ -179,10 +175,9 @@ public class AuthServiceImpl implements AuthService {
     public ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request) {
         otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
 
-        User user =
-                userRepository
-                        .findByEmail(request.getEmail())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+        User user = userRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
 
@@ -192,14 +187,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponse resetPassword(ResetPasswordRequest request)
-            throws ParseException, JOSEException {
+    public AuthResponse resetPassword(ResetPasswordRequest request) throws ParseException, JOSEException {
         JWTClaimsSet claimsSet = tokenService.verifyToken(request.getToken(), RESET_DURATION, false);
 
-        User user =
-                userRepository
-                        .findByUserUUID(claimsSet.getSubject())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = userRepository
+                .findByUserUUID(claimsSet.getSubject())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
@@ -207,6 +200,9 @@ public class AuthServiceImpl implements AuthService {
         String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
         String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
 
-        return AuthResponse.builder().accessToken(accessToken).refreshToken(refreshToken).build();
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 }

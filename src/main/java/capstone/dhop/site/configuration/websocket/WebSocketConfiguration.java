@@ -23,8 +23,7 @@ public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer 
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry config) {
-        config
-                .addEndpoint("/ws")
+        config.addEndpoint("/ws")
                 .setAllowedOrigins(securityProperties.getAllowedOrigins())
                 .withSockJS();
     }
