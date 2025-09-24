@@ -13,10 +13,7 @@ import org.thymeleaf.templateresolver.FileTemplateResolver;
 
 @EnableAsync
 @Configuration
-@RequiredArgsConstructor
 public class ApplicationConfiguration {
-
-    private final SpringTemplateEngine templateEngine;
 
     @Bean(name = "taskExecutor")
     public Executor taskExecutor() {
@@ -27,15 +24,5 @@ public class ApplicationConfiguration {
         executor.setThreadNamePrefix("Async-");
         executor.initialize();
         return executor;
-    }
-
-    @PostConstruct
-    public void extension() {
-        FileTemplateResolver resolver = new FileTemplateResolver();
-        resolver.setSuffix(".html");
-        resolver.setTemplateMode("HTML5");
-        resolver.setOrder(templateEngine.getTemplateResolvers().size());
-        resolver.setCacheable(false);
-        templateEngine.addTemplateResolver(resolver);
     }
 }

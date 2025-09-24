@@ -23,7 +23,7 @@ spring:
     mongodb:
       uri: ${MONGODB_URI}
       auto-index-creation: true
-
+  # Mail Configuration
   mail:
     host: smtp.gmail.com
     port: 587
@@ -35,6 +35,15 @@ spring:
           auth: true
           starttls:
             enable: true
+  # Thymeleaf Configuration
+  thymeleaf:
+    enabled: true
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+
 
 logging:
   level:
