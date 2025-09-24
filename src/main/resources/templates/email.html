@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mã OTP - Xác thực tài kh oản</title>
+    <title>Mã OTP - Xác thực tài khoản</title>
     <style>
+        /* Giữ nguyên style của bạn */
         * {
             margin: 0;
             padding: 0;
@@ -19,7 +20,6 @@
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
             overflow: hidden;
         }
-
 
         .content {
             padding: 40px 30px;
@@ -70,55 +70,10 @@
             text-align: center;
         }
 
-        .expiration-icon {
-            font-size: 20px;
-            margin-bottom: 8px;
-        }
-
         .expiration-text {
             color: #c53030;
             font-weight: 600;
             font-size: 14px;
-        }
-
-        .instructions {
-            background: #f0fff4;
-            border: 1px solid #9ae6b4;
-            border-radius: 8px;
-            padding: 20px;
-            margin: 24px 0;
-        }
-
-        .instructions h3 {
-            color: #22543d;
-            font-size: 16px;
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .instructions ul {
-            color: #2f855a;
-            font-size: 14px;
-            padding-left: 20px;
-        }
-
-        .instructions li {
-            margin-bottom: 8px;
-        }
-
-        .footer {
-            background: #f8fafc;
-            padding: 30px;
-            text-align: center;
-            border-top: 1px solid #e2e8f0;
-        }
-
-        .footer p {
-            color: #718096;
-            font-size: 14px;
-            margin-bottom: 8px;
         }
 
         .security-note {
@@ -135,13 +90,26 @@
             margin: 0;
         }
 
+        .footer {
+            background: #f8fafc;
+            padding: 30px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .footer p {
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
         @media (max-width: 600px) {
             .email-container {
                 margin: 10px;
                 border-radius: 12px;
             }
 
-            .header, .content, .footer {
+            .content {
                 padding: 20px;
             }
 
@@ -158,7 +126,6 @@
 </head>
 <body>
 <div class="email-container">
-
     <div class="content">
         <div class="greeting">
             Chào <strong th:text="${name}">[Tên người dùng]</strong>,

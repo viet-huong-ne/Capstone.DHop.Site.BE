@@ -23,7 +23,7 @@ spring:
     mongodb:
       uri: ${MONGODB_URI}
       auto-index-creation: true
-
+  # Mail Configuration
   mail:
     host: smtp.gmail.com
     port: 587
@@ -35,6 +35,15 @@ spring:
           auth: true
           starttls:
             enable: true
+  # Thymeleaf Configuration
+  thymeleaf:
+    enabled: true
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+
 
 logging:
   level:
@@ -55,12 +64,19 @@ dhop:
     resetDuration: ${TOKEN_RESET_DURATION}
   security:
     publicEndpoints:
-      - "/auth/**"
+      - "/auth/register"
+      - "/auth/login"
+      - "/auth/refresh"
+      - "/auth/verify-otp"
+      - "/auth/forgot-password"
+      - "/auth/reset-password"
+      - "/auth/verify-reset-password"
       - "/swagger-ui.html"
       - "/swagger-ui/**"
       - "/v3/api-docs/**"
       - "/actuator/**"
       - "/index"
+      - "/error"
     allowedOrigins:
       - "http://localhost:5173"
       - "http://localhost:3000"

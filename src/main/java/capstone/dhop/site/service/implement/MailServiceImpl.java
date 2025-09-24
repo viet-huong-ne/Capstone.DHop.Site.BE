@@ -24,7 +24,11 @@ public class MailServiceImpl implements MailService {
     @Async
     @Override
     public CompletableFuture<Boolean> sendEmail(EmailRequest request) {
+        var classLoader = Thread.currentThread().getContextClassLoader();
+
         return CompletableFuture.supplyAsync(() -> {
+            Thread.currentThread().setContextClassLoader(classLoader);
+
             try {
                 Context context = new Context();
                 if (request.getVariables() != null) {
@@ -40,7 +44,6 @@ public class MailServiceImpl implements MailService {
                 helper.setText(body, true);
 
                 mailSender.send(mimeMessage);
-
                 return true;
             } catch (Exception e) {
                 log.error("Lỗi khi gửi email tới {}", request.getTo(), e);
