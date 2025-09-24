@@ -67,6 +67,7 @@ dhop:
       - "/v3/api-docs/**"
       - "/actuator/**"
       - "/index"
+      - "/error"
     allowedOrigins:
       - "http://localhost:5173"
       - "http://localhost:3000"
