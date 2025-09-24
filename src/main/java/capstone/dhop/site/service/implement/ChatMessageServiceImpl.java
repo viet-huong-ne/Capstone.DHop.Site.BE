@@ -6,9 +6,7 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.ChatMessage;
-import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
-import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.nosql.ChatMessageRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatMessageService;
@@ -28,7 +26,6 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j(topic = "Chat Message Service")
 public class ChatMessageServiceImpl implements ChatMessageService {
     private final ConversationRepository conversationRepository;
-    private final UserRepository userRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final SocketIOServer socketIOServer;
     private final UserService userService;
