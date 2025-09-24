@@ -16,7 +16,6 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
-  # Flyway Configuration
   flyway:
     enabled: true
     locations: classpath:db/migration

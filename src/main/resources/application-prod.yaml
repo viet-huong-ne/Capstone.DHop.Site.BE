@@ -15,7 +15,6 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
-  # Flyway Configuration
   flyway:
     enabled: false
 
@@ -70,3 +69,4 @@ dhop:
       - "https://api.dhop.io.vn"
     frontendUrl: "https://client.dhop.io.vn"
     backendUrl: "https://api.dhop.io.vn"
+
