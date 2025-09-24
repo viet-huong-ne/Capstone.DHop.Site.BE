@@ -1,9 +1,8 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.Instant;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor

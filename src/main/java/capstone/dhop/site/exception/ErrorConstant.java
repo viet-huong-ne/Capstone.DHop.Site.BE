@@ -25,7 +25,21 @@ public enum ErrorConstant {
     INVALID_OTP(16, "Mã OTP không chính xác", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(17, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
     SENT_EMAIL_ERROR(18, "Gửi email lỗi", HttpStatus.FORBIDDEN),
-    OTP_NOT_MATCHES(19, "Mã OTP không đúng", HttpStatus.FORBIDDEN);
+    OTP_NOT_MATCHES(19, "Mã OTP không đúng", HttpStatus.FORBIDDEN),
+    CONVERSATION_NOT_FOUND(20, "Không tìm thấy hội thoại", HttpStatus.NOT_FOUND),
+    UPDATE_SUBSCRIPTION_FAILE(20, "Cập nhật không thành công", HttpStatus.CONFLICT),
+    SUBSCRIPTION_NOT_FOUND(21, "Không tìm thấy subscription", HttpStatus.NOT_FOUND),
+    STATUS_NOT_FOUND(22, "Không tìm thấy status", HttpStatus.NOT_FOUND),
+    INVALID_DATE_RANGE(400, "From date must be before to date", HttpStatus.BAD_REQUEST),
+    OVERLAPPING_SUBSCRIPTION(400, "User already has subscription in this time range", HttpStatus.BAD_REQUEST),
+    USER_ALREADY_HAS_ACTIVE_SUBSCRIPTION(400, "User already has an active subscription", HttpStatus.BAD_REQUEST),
+    SUBSCRIPTION_TYPE_CONFLICT(400, "Bị trùng Subscription", HttpStatus.CONFLICT),
+    SUBSCRIPTION_EXIST(400, "Subscription already exists", HttpStatus.BAD_REQUEST),
+    ADD_SUBSCRIPTION_FAILED(400, "ADD SUBSCRIPTION FAILED", HttpStatus.BAD_REQUEST),
+    CONTENT_SUBSCRIPTION_NOT_BLANK(400, "CONTENT SUBSCRIPTION NOT BLANK", HttpStatus.BAD_REQUEST),
+    DURATION_MIN_VALUE(400, "Duration minimum value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
+    NAME_SUBSCRIPTION_IS_REQUIRED(400, "Name subscription is required", HttpStatus.BAD_REQUEST),
+    PRICE_VALUE(400,"Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

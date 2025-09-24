@@ -2,6 +2,8 @@ package capstone.dhop.site.exception;
 
 import capstone.dhop.site.dto.ResponseError;
 import jakarta.validation.ConstraintViolation;
+import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
@@ -10,9 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.util.Map;
-import java.util.Objects;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
@@ -28,8 +27,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
-    public ResponseEntity<ResponseError> handleMethodArgumentNotValidException(
-            MethodArgumentNotValidException ex) {
+    public ResponseEntity<ResponseError> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         Map<String, Object> attributes = null;
 
         String enumKey = Objects.requireNonNull(ex.getFieldError()).getDefaultMessage();
@@ -54,23 +52,20 @@ public class GlobalHandlerException {
     @ExceptionHandler(value = IllegalStateException.class)
     public ResponseEntity<ResponseError> handleIllegalStateException(IllegalStateException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(
-                        ResponseError.builder()
-                                .code(HttpStatus.FORBIDDEN.value())
-                                .message(e.getMessage())
-                                .build());
+                .body(ResponseError.builder()
+                        .code(HttpStatus.FORBIDDEN.value())
+                        .message(e.getMessage())
+                        .build());
     }
 
     private String mapAttribute(String message, Map<String, Object> attributes) {
         String valueAttribute = "value";
         if (attributes.containsKey(valueAttribute)) {
-            return message.replace(
-                    "{" + valueAttribute + "}", String.valueOf(attributes.get(valueAttribute)));
+            return message.replace("{" + valueAttribute + "}", String.valueOf(attributes.get(valueAttribute)));
         }
         String minAttribute = "min";
         if (attributes.containsKey(minAttribute)) {
-            return message.replace(
-                    "{" + minAttribute + "}", String.valueOf(attributes.get(minAttribute)));
+            return message.replace("{" + minAttribute + "}", String.valueOf(attributes.get(minAttribute)));
         }
         return message;
     }
@@ -82,6 +77,9 @@ public class GlobalHandlerException {
             message = mapAttribute(message, attributes);
         }
         return ResponseEntity.status(errorConstant.getStatus())
-                .body(ResponseError.builder().code(errorConstant.getCode()).message(message).build());
+                .body(ResponseError.builder()
+                        .code(errorConstant.getCode())
+                        .message(message)
+                        .build());
     }
 }

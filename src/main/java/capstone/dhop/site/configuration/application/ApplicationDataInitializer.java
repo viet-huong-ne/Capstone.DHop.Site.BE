@@ -8,6 +8,7 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.StatusRepository;
 import capstone.dhop.site.repository.UserRepository;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
@@ -15,11 +16,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Set;
-
-/**
- * This class is responsible for initializing application data at startup.
- */
+/** This class is responsible for initializing application data at startup. */
 @Configuration
 @RequiredArgsConstructor
 @Slf4j(topic = "Application Data Initializer")
@@ -37,22 +34,22 @@ public class ApplicationDataInitializer {
                 Role role = Role.builder().name(RoleEnum.ADMIN).build();
                 roleRepository.save(role);
 
-                Status status = Status.builder().statusName(UserStatus.ACTIVE_USER).build();
+                Status status =
+                        Status.builder().statusName(UserStatus.ACTIVE_USER).build();
                 statusRepository.save(status);
 
-                User user =
-                        User.builder()
-                                .email("admin@gmail.com")
-                                .password(passwordEncoder.encode("admin"))
-                                .status(status)
-                                .roles(Set.of(role))
-                                .active(true)
-                                .build();
+                User user = User.builder()
+                        .email("admin@gmail.com")
+                        .password(passwordEncoder.encode("admin"))
+                        .status(status)
+                        .roles(Set.of(role))
+                        .active(true)
+                        .build();
                 userRepository.save(user);
                 log.info("Admin user created with email: admin@gmail.com and password: admin");
             } else {
                 log.info("Admin user already exists, skipping initialization.");
             }
         };
-  }
+    }
 }

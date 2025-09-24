@@ -16,7 +16,6 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
-  # Flyway Configuration (enabled cho dev)
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -70,6 +69,9 @@ dhop:
       - "/index"
     allowedOrigins:
       - "http://localhost:5173"
+      - "http://localhost:3000"
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
+    frontendUrl: "http://localhost:3000"
+    backendUrl: "http://localhost:8080"

@@ -7,14 +7,13 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.text.ParseException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.text.ParseException;
 
 @RestController
 @RequiredArgsConstructor
@@ -64,8 +63,7 @@ public class AuthController {
 
     @PostMapping("/verify-reset-password")
     @Operation(summary = "Xác thực OTP để reset password")
-    public ResponseEntity<ForgotPasswordResponse> verifyForgotPassword(
-            @RequestBody OtpRequest request) {
+    public ResponseEntity<ForgotPasswordResponse> verifyForgotPassword(@RequestBody OtpRequest request) {
         return ResponseEntity.ok(authService.verifyForgotPasswordOtp(request));
     }
 }
