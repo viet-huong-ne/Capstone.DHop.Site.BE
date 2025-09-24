@@ -12,4 +12,6 @@ import org.springframework.stereotype.Component;
 public class SecurityProperties {
     private String[] publicEndpoints;
     private String[] allowedOrigins;
+    private String frontendUrl;
+    private String backendUrl;
 }

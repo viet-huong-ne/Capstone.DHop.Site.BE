@@ -7,10 +7,11 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
-import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.nosql.ChatMessageRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatMessageService;
+import capstone.dhop.site.service.interfaces.UserService;
+import com.corundumstudio.socketio.SocketIOServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,14 +19,16 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Chat Message Service")
 public class ChatMessageServiceImpl implements ChatMessageService {
     private final ConversationRepository conversationRepository;
-    private final UserRepository userRepository;
     private final ChatMessageRepository chatMessageRepository;
+    private final SocketIOServer socketIOServer;
+    private final UserService userService;
 
     @Override
     public List<ChatMessageResponse> getMessages(String conversationId) {
@@ -46,27 +49,18 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 .toList();
     }
 
-
     @Override
     public ChatMessageResponse sendMessage(ChatMessageRequest request) {
         String currentUserUUID = SecurityContextHolder.getContext().getAuthentication().getName();
 
+        User currentUser = userService.getCurrentUser(currentUserUUID);
         //Validate conversation id
-        conversationRepository.findById(request.getConversationId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND))
-                .getParticipants()
-                .stream()
-                .filter(participant -> participant.getUserUUID().equals(currentUserUUID))
-                .findAny()
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
-
-        User user = userRepository.findByUserUUID(currentUserUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        validationConversationId(request, currentUserUUID);
 
         ParticipantInfo participantInfo = ParticipantInfo.builder()
-                .name(user.getName())
-                .avatar(user.getAvatar())
-                .userUUID(user.getUserUUID())
+                .name(currentUser.getName())
+                .avatar(currentUser.getAvatar())
+                .userUUID(currentUser.getUserUUID())
                 .build();
 
         ChatMessage chatMessage = ChatMessage.builder()
@@ -76,9 +70,29 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 .createdDate(Instant.now())
                 .build();
 
-        chatMessageRepository.save(chatMessage);
+        CompletableFuture.runAsync(() -> {
+            chatMessageRepository.save(chatMessage);
+            log.info("Chat message sent to user {}", currentUser.getName());
+        });
+
+        //Publish message to the current conversation room
+//        socketIOServer.getRoomOperations(request.getConversationId())
+//                .sendEvent("message", chatMessage.getMessage());
+        socketIOServer.getAllClients().forEach(chatClient -> {
+            chatClient.sendEvent("message", chatMessage.getMessage());
+        });
 
         return mapToResponse(chatMessage);
+    }
+
+    private void validationConversationId(ChatMessageRequest request, String currentUserUUID) {
+        conversationRepository.findById(request.getConversationId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND))
+                .getParticipants()
+                .stream()
+                .filter(participant -> participant.getUserUUID().equals(currentUserUUID))
+                .findAny()
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
     }
 
     private ChatMessageResponse mapToResponse(ChatMessage chat) {
