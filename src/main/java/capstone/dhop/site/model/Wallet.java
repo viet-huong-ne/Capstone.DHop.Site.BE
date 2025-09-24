@@ -28,7 +28,5 @@ public class Wallet extends AbstractBaseModel {
     @OneToMany(mappedBy = "wallet", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<WalletTransaction> transactions = new HashSet<>();
 
-    public Wallet(User user) {
-        this.user = user;
-    }
+
 }
