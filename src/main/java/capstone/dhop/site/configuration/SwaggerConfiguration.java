@@ -6,7 +6,9 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+
 import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
@@ -34,11 +36,8 @@ public class SwaggerConfiguration {
                                         .bearerFormat("JWT")))
                 .servers(List.of(
                         new io.swagger.v3.oas.models.servers.Server()
-                                .url(securityProperties.getAllowedOrigins()[1])
-                                .description("Development API"),
-                        new io.swagger.v3.oas.models.servers.Server()
-                                .url(securityProperties.getAllowedOrigins()[3])
-                                .description("Production API")))
+                                .url(securityProperties.getBackendUrl())
+                                .description("Development API")))
                 .security(List.of(new SecurityRequirement().addList("bearerAuth")));
     }
 

@@ -74,3 +74,5 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
+    frontendUrl: "http://localhost:3000"
+    backendUrl: "http://localhost:8080"
