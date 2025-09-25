@@ -11,6 +11,7 @@ import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.models.GroupedOpenApi;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -18,7 +19,8 @@ import org.springframework.context.annotation.Configuration;
 @RequiredArgsConstructor
 public class SwaggerConfiguration {
 
-    private final SecurityProperties securityProperties;
+    @Value("${dhop.security.backendUrl}")
+    private String backendUrl;
 
     @Bean
     public OpenAPI customOpenAPI() {
@@ -34,10 +36,9 @@ public class SwaggerConfiguration {
                                         .type(SecurityScheme.Type.HTTP)
                                         .scheme("bearer")
                                         .bearerFormat("JWT")))
-                .servers(List.of(
-                        new io.swagger.v3.oas.models.servers.Server()
-                                .url(securityProperties.getBackendUrl())
-                                .description("Development API")))
+                .servers(List.of(new io.swagger.v3.oas.models.servers.Server()
+                        .url(backendUrl)
+                        .description("Development API")))
                 .security(List.of(new SecurityRequirement().addList("bearerAuth")));
     }
 
