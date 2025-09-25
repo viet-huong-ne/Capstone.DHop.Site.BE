@@ -31,6 +31,7 @@ public class SocketHandler {
     public void startServer() {
         server.start();
         server.addListeners(this);
+        addConversationListener();
         log.info("Socket server started");
     }
 
@@ -38,5 +39,13 @@ public class SocketHandler {
     public void stopServer() {
         server.stop();
         log.info("Socket server stopped");
+    }
+
+    private void addConversationListener() {
+        server.addEventListener("joinConversation", String.class,
+                (client, conversationId, ackSender) -> {
+                    client.joinRoom(conversationId);
+                    log.info("Client {} joined room {}", client.getSessionId(), conversationId);
+                });
     }
 }

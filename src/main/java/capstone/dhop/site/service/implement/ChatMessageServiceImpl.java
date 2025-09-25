@@ -12,9 +12,11 @@ import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatMessageService;
 import capstone.dhop.site.service.interfaces.UserService;
 import com.corundumstudio.socketio.SocketIOServer;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -77,11 +79,10 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         });
 
         // Publish message to the current conversation room
-        //        socketIOServer.getRoomOperations(request.getConversationId())
-        //                .sendEvent("message", chatMessage.getMessage());
-        socketIOServer.getAllClients().forEach(chatClient -> {
-            chatClient.sendEvent("message", chatMessage.getMessage());
-        });
+        socketIOServer.getRoomOperations(request.getConversationId())
+                .sendEvent("message", chatMessage.getMessage());
+
+        log.info("Message sent to room {}", request.getConversationId());
 
         return mapToResponse(chatMessage);
     }
