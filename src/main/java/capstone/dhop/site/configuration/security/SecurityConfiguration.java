@@ -1,12 +1,8 @@
 package capstone.dhop.site.configuration.security;
 
-import static org.springframework.security.config.Customizer.withDefaults;
-
 import capstone.dhop.site.constant.SecurityProperties;
-
 import java.util.Arrays;
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -81,5 +77,4 @@ class SecurityConfiguration {
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
-
 }
