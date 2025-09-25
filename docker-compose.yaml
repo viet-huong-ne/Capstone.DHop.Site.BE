@@ -1,32 +1,71 @@
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: mysql_container
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: 19102003
-      MYSQL_DATABASE: dhop_site
-      MYSQL_USER: appuser
-      MYSQL_PASSWORD: 19102003
-    ports:
-      - "3307:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-
   mongodb:
     image: mongo:6.0
     container_name: mongodb_container
     restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: appuser
-      MONGO_INITDB_ROOT_PASSWORD: 19102003
-      MONGO_INITDB_DATABASE: dhop_site
     ports:
       - "27017:27017"
     volumes:
       - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
-      - mongo_data:/data/db
+      - ../files/mongo_data:/data/db
+    networks:
+      - my-network
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB}
 
-volumes:
-  mysql_data:
-  mongo_data:
+  postgres_vector:
+    image: ankane/pgvector:latest
+    container_name: postgres_vector
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST_AUTH_METHOD: md5
+    ports:
+      - "5433:5432"  # External:Internal
+    volumes:
+      - ../files/pgdata:/var/lib/postgresql/data
+    networks:
+      - my-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  backend:
+    build: .
+    container_name: backend
+    depends_on:
+      postgres_vector:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
+    env_file:
+      - .env.prod
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres_vector:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb_container:27017/${MONGO_DB}?authSource=admin
+
+      MAIL_USER: ${MAIL_USER}
+      MAIL_PASS: ${MAIL_PASS}
+      BACKEND_URL: ${BACKEND_URL}
+      TOKEN_JWT: ${TOKEN_JWT}
+      TOKEN_VALID_DURATION: ${TOKEN_VALID_DURATION}
+      TOKEN_REFRESHABLE_DURATION: ${TOKEN_REFRESHABLE_DURATION}
+      TOKEN_RESET_DURATION: ${TOKEN_RESET_DURATION}
+    ports:
+      - "8080:8080"
+    networks:
+      - my-network
+
+networks:
+  my-network:
+    driver: bridge

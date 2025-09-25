@@ -12,14 +12,13 @@ import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatMessageService;
 import capstone.dhop.site.service.interfaces.UserService;
 import com.corundumstudio.socketio.SocketIOServer;
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 @Service
 @RequiredArgsConstructor
@@ -32,10 +31,12 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
     @Override
     public List<ChatMessageResponse> getMessages(String conversationId) {
-        String currentUserUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        String currentUserUUID =
+                SecurityContextHolder.getContext().getAuthentication().getName();
 
-        //Validate conversation id
-        conversationRepository.findById(conversationId)
+        // Validate conversation id
+        conversationRepository
+                .findById(conversationId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND))
                 .getParticipants()
                 .stream()
@@ -43,18 +44,18 @@ public class ChatMessageServiceImpl implements ChatMessageService {
                 .findAny()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
 
-        return chatMessageRepository.findAllByConversationIdOrderByCreatedDateDesc(conversationId)
-                .stream()
+        return chatMessageRepository.findAllByConversationIdOrderByCreatedDateDesc(conversationId).stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
     @Override
     public ChatMessageResponse sendMessage(ChatMessageRequest request) {
-        String currentUserUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        String currentUserUUID =
+                SecurityContextHolder.getContext().getAuthentication().getName();
 
         User currentUser = userService.getCurrentUser(currentUserUUID);
-        //Validate conversation id
+        // Validate conversation id
         validationConversationId(request, currentUserUUID);
 
         ParticipantInfo participantInfo = ParticipantInfo.builder()
@@ -75,9 +76,9 @@ public class ChatMessageServiceImpl implements ChatMessageService {
             log.info("Chat message sent to user {}", currentUser.getName());
         });
 
-        //Publish message to the current conversation room
-//        socketIOServer.getRoomOperations(request.getConversationId())
-//                .sendEvent("message", chatMessage.getMessage());
+        // Publish message to the current conversation room
+        //        socketIOServer.getRoomOperations(request.getConversationId())
+        //                .sendEvent("message", chatMessage.getMessage());
         socketIOServer.getAllClients().forEach(chatClient -> {
             chatClient.sendEvent("message", chatMessage.getMessage());
         });
@@ -86,7 +87,8 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     }
 
     private void validationConversationId(ChatMessageRequest request, String currentUserUUID) {
-        conversationRepository.findById(request.getConversationId())
+        conversationRepository
+                .findById(request.getConversationId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND))
                 .getParticipants()
                 .stream()
@@ -100,7 +102,8 @@ public class ChatMessageServiceImpl implements ChatMessageService {
             return null;
         }
 
-        String currentUserUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        String currentUserUUID =
+                SecurityContextHolder.getContext().getAuthentication().getName();
 
         ChatMessageResponse response = new ChatMessageResponse();
         response.setId(chat.getId());

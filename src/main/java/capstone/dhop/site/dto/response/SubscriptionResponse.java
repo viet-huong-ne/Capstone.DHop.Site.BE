@@ -8,14 +8,14 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 // @Schema(description = "AuthResponse payload: accessToken and refreshToken")
 public class SubscriptionResponse {
-  private Long id;
-  private String content;
+    private Long id;
+    private String content;
 
-  private Integer duration;
+    private Integer duration;
 
-  private String name;
+    private String name;
 
-  private BigDecimal price;
+    private BigDecimal price;
 
-  private String status;
+    private String status;
 }

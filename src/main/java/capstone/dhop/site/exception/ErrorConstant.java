@@ -39,7 +39,7 @@ public enum ErrorConstant {
     CONTENT_SUBSCRIPTION_NOT_BLANK(400, "CONTENT SUBSCRIPTION NOT BLANK", HttpStatus.BAD_REQUEST),
     DURATION_MIN_VALUE(400, "Duration minimum value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
     NAME_SUBSCRIPTION_IS_REQUIRED(400, "Name subscription is required", HttpStatus.BAD_REQUEST),
-    PRICE_VALUE(400,"Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST);
+    PRICE_VALUE(400, "Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

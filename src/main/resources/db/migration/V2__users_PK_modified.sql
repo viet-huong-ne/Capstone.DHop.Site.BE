@@ -1,2 +1,0 @@
-ALTER TABLE users
-    ADD COLUMN user_uuid CHAR(36) NOT NULL UNIQUE;
