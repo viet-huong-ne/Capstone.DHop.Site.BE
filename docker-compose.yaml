@@ -44,8 +44,6 @@ services:
         condition: service_healthy
       mongodb:
         condition: service_started
-    env_file:
-      - .env.prod
     restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres_vector:5432/${POSTGRES_DB}

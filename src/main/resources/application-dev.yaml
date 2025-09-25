@@ -23,9 +23,7 @@ spring:
   # MongoDB Configuration
   data:
     mongodb:
-      database: ${MONGO_DB}
-      username: ${MONGO_USER}
-      password: ${MONGO_PASSWORD}
+      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27017/${MONGO_DB}?authSource=${MONGO_DB}
       auto-index-creation: true
 
   # Mail Configuration
