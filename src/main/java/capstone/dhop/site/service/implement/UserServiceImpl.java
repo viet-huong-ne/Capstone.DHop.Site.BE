@@ -7,9 +7,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.UserService;
-
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -56,7 +54,8 @@ public class UserServiceImpl implements UserService {
     @Override
     @Cacheable(value = "users", key = "#userUUID")
     public User getCurrentUser(String userUUID) {
-        return userRepository.findByUserUUID(userUUID)
+        return userRepository
+                .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
     }
 }

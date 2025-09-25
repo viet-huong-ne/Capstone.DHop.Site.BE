@@ -4,25 +4,30 @@ spring:
 
   # MySQL Configuration
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:dhop}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:password}
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
 
+  # JSON Configuration: ignore property if null
   jackson:
     default-property-inclusion: non_null
 
   flyway:
-    enabled: false
+    enabled: true
+    locations: classpath:db/migration
 
   # MongoDB Configuration
   data:
     mongodb:
-      uri: ${MONGODB_URI}
+      database: ${MONGO_DB}
+      username: ${MONGO_USER}
+      password: ${MONGO_PASSWORD}
       auto-index-creation: true
+
   # Mail Configuration
   mail:
     host: smtp.gmail.com
@@ -35,7 +40,7 @@ spring:
           auth: true
           starttls:
             enable: true
-  # Thymeleaf Configuration
+
   thymeleaf:
     enabled: true
     prefix: classpath:/templates/
@@ -44,11 +49,12 @@ spring:
     encoding: UTF-8
     cache: false
 
-
+# Logging
 logging:
   level:
     org.hibernate.orm.connections.pooling: warn
 
+# Swagger Configuration
 springdoc:
   api-docs:
     enabled: true
@@ -56,6 +62,7 @@ springdoc:
     disable-swagger-default-url: true
     path: /index
 
+# Application Secret
 dhop:
   site:
     jwtKey: ${TOKEN_JWT}
@@ -83,6 +90,5 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
-    frontendUrl: "https://client.dhop.io.vn"
-    backendUrl: "https://api.dhop.io.vn"
-
+    frontendUrl: "http://localhost:3000"
+    backendUrl: ${BACKEND_URL}

@@ -1,9 +1,8 @@
 package capstone.dhop.site.dto.response;
 
 import capstone.dhop.site.model.nosql.ParticipantInfo;
-import lombok.*;
-
 import java.time.Instant;
+import lombok.*;
 
 @Getter
 @Setter
