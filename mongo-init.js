@@ -1,4 +1,4 @@
-db.getSiblingDB('admin').crdockeateUser({
+db.getSiblingDB('admin').createUser({
     user: "appuser",
     pwd: "19102003",
     roles: [
