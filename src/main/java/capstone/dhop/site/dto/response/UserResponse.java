@@ -1,19 +1,23 @@
 package capstone.dhop.site.dto.response;
 
 import java.io.Serializable;
-import lombok.Builder;
-import lombok.Getter;
+import java.util.List;
+import lombok.*;
 
 /** DTO for {@link capstone.dhop.site.model.User} */
 @Getter
+@Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class UserResponse implements Serializable {
-    Long id;
-    String userUUID;
-    Integer age;
-    String avatar;
-    String email;
-    String name;
-    String phone;
-    boolean active;
+    private Long id;
+    private String userUUID;
+    private Integer age;
+    private String avatar;
+    private String email;
+    private String name;
+    private String phone;
+    private boolean active;
+    private List<RoleResponse> role;
 }

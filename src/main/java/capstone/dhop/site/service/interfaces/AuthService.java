@@ -1,9 +1,9 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.ForgotPasswordResponse;
-import capstone.dhop.site.dto.ResponseData;
 import com.nimbusds.jose.JOSEException;
 import java.text.ParseException;
 
@@ -20,5 +20,5 @@ public interface AuthService {
 
     ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request);
 
-    String forgotPassword(ForgotPasswordRequest request);
+    ResponseData forgotPassword(ForgotPasswordRequest request);
 }

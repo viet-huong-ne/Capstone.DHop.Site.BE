@@ -99,7 +99,8 @@ public class AuthServiceImpl implements AuthService {
         Status status = statusService.findStatusOrCreate(
                 StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
 
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository
+                .findByEmail(request.getEmail())
                 .orElseGet(() -> userRepository.save(User.builder()
                         .email(request.getEmail())
                         .name(request.getName())
@@ -131,7 +132,6 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-
     @Override
     public AuthResponse verifyOtpThenActiveUser(OtpRequest request) {
 
@@ -158,7 +158,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public String forgotPassword(ForgotPasswordRequest request) {
+    public ResponseData forgotPassword(ForgotPasswordRequest request) {
         User user = userRepository
                 .findByEmail(request.getEmail())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
@@ -177,7 +177,10 @@ public class AuthServiceImpl implements AuthService {
 
         mailService.sendEmail(emailRequest);
 
-        return "Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn";
+        return ResponseData.builder()
+                .code(HttpStatus.OK.value())
+                .message("Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn")
+                .build();
     }
 
     @Override
