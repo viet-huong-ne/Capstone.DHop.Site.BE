@@ -1,5 +1,6 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.ForgotPasswordResponse;
@@ -38,7 +39,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Đăng ký")
-    public ResponseEntity<String> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<ResponseData> register(@RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 

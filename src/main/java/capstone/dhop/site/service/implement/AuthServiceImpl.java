@@ -1,6 +1,7 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.constant.StatusConstant;
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.dto.response.ForgotPasswordResponse;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -92,27 +94,24 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public String register(RegisterRequest request) {
-        boolean existsByEmail = userRepository.existsByEmail(request.getEmail());
-
-        if (existsByEmail) {
-            throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
-        }
-
+    public ResponseData register(RegisterRequest request) {
         Role role = roleService.findRoleByName(request.getRole());
         Status status = statusService.findStatusOrCreate(
                 StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
 
-        User user = User.builder()
-                .email(request.getEmail())
-                .name(request.getName())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .roles(Set.of(role))
-                .active(false)
-                .status(status)
-                .build();
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .email(request.getEmail())
+                        .name(request.getName())
+                        .password(passwordEncoder.encode(request.getPassword()))
+                        .roles(Set.of(role))
+                        .active(false)
+                        .status(status)
+                        .build()));
 
-        userRepository.save(user);
+        if (user.isActive()) {
+            throw new ApplicationException(ErrorConstant.ACCOUNT_ALREADY_ACTIVE);
+        }
 
         EmailRequest emailRequest = EmailRequest.builder()
                 .to(user.getEmail())
@@ -126,8 +125,12 @@ public class AuthServiceImpl implements AuthService {
 
         mailService.sendEmail(emailRequest);
 
-        return "Đăng ký thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn";
+        return ResponseData.builder()
+                .code(HttpStatus.OK.value())
+                .message("Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn")
+                .build();
     }
+
 
     @Override
     public AuthResponse verifyOtpThenActiveUser(OtpRequest request) {

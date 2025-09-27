@@ -41,7 +41,9 @@ public enum ErrorConstant {
     DURATION_MIN_VALUE(400, "Duration minimum value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
     NAME_SUBSCRIPTION_IS_REQUIRED(400, "Name subscription is required", HttpStatus.BAD_REQUEST),
     PRICE_VALUE(400, "Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
-    OTP_ALREADY_USED(400, "OTP already used", HttpStatus.BAD_REQUEST);
+    OTP_ALREADY_USED(400, "OTP already used", HttpStatus.BAD_REQUEST),
+    ACCOUNT_NOT_ACTIVE(400, "Tài khoản chưa được kích hoạt, vui lòng xác nhận OTP", HttpStatus.RESET_CONTENT),
+    ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã kích hoạt rồi", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;
