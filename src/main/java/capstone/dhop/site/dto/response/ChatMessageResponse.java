@@ -1,7 +1,6 @@
 package capstone.dhop.site.dto.response;
 
 import capstone.dhop.site.model.nosql.ParticipantInfo;
-import java.time.Instant;
 import lombok.*;
 
 @Getter
@@ -21,5 +20,5 @@ public class ChatMessageResponse {
 
     private ParticipantInfo sender;
 
-    private Instant createdDate;
+    private String createdDate;
 }

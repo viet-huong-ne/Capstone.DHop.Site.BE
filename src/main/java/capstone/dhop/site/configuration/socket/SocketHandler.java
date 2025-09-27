@@ -29,9 +29,9 @@ public class SocketHandler {
 
     @PostConstruct
     public void startServer() {
-        server.start();
         server.addListeners(this);
-        addConversationListener();
+        addConversationListeners();
+        server.start();
         log.info("Socket server started");
     }
 
@@ -41,11 +41,17 @@ public class SocketHandler {
         log.info("Socket server stopped");
     }
 
-    private void addConversationListener() {
-        server.addEventListener("joinConversation", String.class,
-                (client, conversationId, ackSender) -> {
-                    client.joinRoom(conversationId);
-                    log.info("Client {} joined room {}", client.getSessionId(), conversationId);
-                });
+    private void addConversationListeners() {
+        // join room
+        server.addEventListener("joinConversation", String.class, (client, conversationId, ackSender) -> {
+            client.joinRoom(conversationId);
+            log.info("Client {} joined room {}", client.getSessionId(), conversationId);
+        });
+
+        // leave room
+        server.addEventListener("leaveConversation", String.class, (client, conversationId, ackSender) -> {
+            client.leaveRoom(conversationId);
+            log.info("Client {} left room {}", client.getSessionId(), conversationId);
+        });
     }
 }
