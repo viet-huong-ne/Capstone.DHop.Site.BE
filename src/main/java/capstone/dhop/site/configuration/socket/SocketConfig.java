@@ -13,7 +13,7 @@ public class SocketConfig {
     @Value("${dhop.security.frontendUrl}")
     private String frontendUrl;
 
-    @Bean
+    @Bean(destroyMethod = "stop")
     public SocketIOServer socketIOServer() {
         var configuration = new com.corundumstudio.socketio.Configuration();
         configuration.setPort(8099);

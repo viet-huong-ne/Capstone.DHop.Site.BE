@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.IntrospectRequest;
+import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
@@ -32,6 +34,9 @@ public class TokenServiceImpl implements TokenService {
 
     @Value("${dhop.site.jwtKey}")
     private String KEY;
+
+    @Value("${dhop.site.validDuration}")
+    private long VALID_DURATION;
 
     @Override
     public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
@@ -89,6 +94,19 @@ public class TokenServiceImpl implements TokenService {
         }
 
         return claims;
+    }
+
+    @Override
+    public IntrospectResponse introspectToken(IntrospectRequest request) {
+        boolean valid = true;
+        String userUUID = "";
+        try {
+            JWTClaimsSet jwtClaimsSet = verifyToken(request.getToken(), VALID_DURATION, false);
+            userUUID = jwtClaimsSet.getSubject();
+        } catch (ApplicationException | JOSEException | ParseException e) {
+            valid = false;
+        }
+        return IntrospectResponse.builder().userUUID(userUUID).valid(valid).build();
     }
 
     private String buildScope(User user) {
