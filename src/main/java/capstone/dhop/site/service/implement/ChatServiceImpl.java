@@ -14,19 +14,15 @@ import capstone.dhop.site.repository.nosql.ChatRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.repository.nosql.SessionRepository;
 import capstone.dhop.site.service.interfaces.ChatService;
-import capstone.dhop.site.service.interfaces.UserService;
 import com.corundumstudio.socketio.SocketIOServer;
-
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -87,14 +83,12 @@ public class ChatServiceImpl implements ChatService {
                 .build());
         // Publish message to the current conversation room
 
-        List<String> userUUIDList = conversation.getParticipants().stream().map(ParticipantInfo::getUserUUID).toList();
+        List<String> userUUIDList = conversation.getParticipants().stream()
+                .map(ParticipantInfo::getUserUUID)
+                .toList();
 
-        Map<String, Session> sessionMap = sessionRepository.findAllByUserUUIDIn(userUUIDList)
-                .stream()
-                .collect(Collectors.toMap(
-                        Session::getSessionId,
-                        Function.identity()
-                ));
+        Map<String, Session> sessionMap = sessionRepository.findAllByUserUUIDIn(userUUIDList).stream()
+                .collect(Collectors.toMap(Session::getSessionId, Function.identity()));
 
         ChatMessageResponse chatMessageResponse = mapToResponse(chatMessage);
         socketIOServer.getAllClients().forEach(client -> {
