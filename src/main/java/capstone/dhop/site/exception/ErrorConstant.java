@@ -24,6 +24,7 @@ public enum ErrorConstant {
     USER_NOT_ACTIVE(15, "Tài khoản người dùng chưa được kích hoạt", HttpStatus.UNAUTHORIZED),
     INVALID_OTP(16, "Mã OTP không chính xác", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(17, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
+    EXPIRED_OTP_GENERATE_NEW(400, "Mã OTP đã hết hạn, vui lòng nhập OTP mới được gửi từ email", HttpStatus.FORBIDDEN),
     SENT_EMAIL_ERROR(18, "Gửi email lỗi", HttpStatus.FORBIDDEN),
     OTP_NOT_MATCHES(19, "Mã OTP không đúng", HttpStatus.FORBIDDEN),
     CONVERSATION_NOT_FOUND(20, "Không tìm thấy hội thoại", HttpStatus.NOT_FOUND),
@@ -39,7 +40,8 @@ public enum ErrorConstant {
     CONTENT_SUBSCRIPTION_NOT_BLANK(400, "CONTENT SUBSCRIPTION NOT BLANK", HttpStatus.BAD_REQUEST),
     DURATION_MIN_VALUE(400, "Duration minimum value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
     NAME_SUBSCRIPTION_IS_REQUIRED(400, "Name subscription is required", HttpStatus.BAD_REQUEST),
-    PRICE_VALUE(400, "Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST);
+    PRICE_VALUE(400, "Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
+    OTP_ALREADY_USED(400, "OTP already used", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

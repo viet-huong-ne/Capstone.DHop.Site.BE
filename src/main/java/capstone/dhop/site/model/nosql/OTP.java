@@ -21,4 +21,6 @@ public class OTP {
     private String otpCode;
 
     private Instant expiredAt;
+
+    private boolean used;
 }

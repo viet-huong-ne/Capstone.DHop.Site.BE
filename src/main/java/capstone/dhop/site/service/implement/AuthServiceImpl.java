@@ -131,13 +131,18 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse verifyOtpThenActiveUser(OtpRequest request) {
-        otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
 
         User user = userRepository
                 .findByEmail(request.getEmail())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
+        otpService.validateOtp(user.getEmail(), request.getOtp());
+
+        Status status = statusService.findStatusOrCreate(StatusConstant.UserStatus.ACTIVE_USER, "User is active now");
+
         user.setActive(true);
+        user.setStatus(status);
+
         userRepository.save(user);
 
         String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
@@ -174,7 +179,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public ForgotPasswordResponse verifyForgotPasswordOtp(OtpRequest request) {
-        otpService.validateOtpThenDelete(request.getEmail(), request.getOtp());
+        otpService.validateOtp(request.getEmail(), request.getOtp());
 
         User user = userRepository
                 .findByEmail(request.getEmail())

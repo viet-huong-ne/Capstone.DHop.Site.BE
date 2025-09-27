@@ -4,5 +4,5 @@ public interface OtpService {
 
     String generateOTP(String email);
 
-    void validateOtpThenDelete(String email, String OTP);
+    void validateOtp(String email, String OTP);
 }
