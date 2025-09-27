@@ -12,4 +12,6 @@ public interface UserService {
     List<UserResponse> searchUser(SearchUserRequest request);
 
     User getCurrentUser(String userUUID);
+
+    UserResponse getCurrentUserInfo();
 }
