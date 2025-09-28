@@ -100,7 +100,6 @@ public class ChatServiceImpl implements ChatService {
                     chatMessageResponse.setMe(session.getUserUUID().equals(currentUserUUID));
                     message = objectMapper.writeValueAsString(chatMessageResponse);
                     client.sendEvent("message", message);
-                    log.info("Message {}", message);
                 } catch (JsonProcessingException e) {
                     throw new RuntimeException(e);
                 }

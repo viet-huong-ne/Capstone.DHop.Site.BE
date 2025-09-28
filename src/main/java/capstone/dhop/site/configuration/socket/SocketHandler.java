@@ -29,13 +29,10 @@ public class SocketHandler {
     public void onConnect(SocketIOClient client) {
         String token = client.getHandshakeData().getSingleUrlParam("token");
 
-        log.info("Client connected: {} - Token: {}", client.getSessionId(), token.isEmpty());
-
         IntrospectResponse introspectResponse = tokenService.introspectToken(
                 IntrospectRequest.builder().token(token).build());
         if (introspectResponse != null) {
             if (introspectResponse.isValid()) {
-                log.info("Client connected: {}", client.getSessionId());
 
                 Session session = Session.builder()
                         .sessionId(client.getSessionId().toString())
@@ -53,7 +50,6 @@ public class SocketHandler {
 
     @OnDisconnect
     public void onDisconnect(SocketIOClient client) {
-        log.info("Client disconnected: {}", client.getSessionId());
         sessionService.deleteSession(client.getSessionId().toString());
     }
 
@@ -67,6 +63,5 @@ public class SocketHandler {
     @PreDestroy
     public void stopServer() {
         server.stop();
-        log.info("Socket server stopped");
     }
 }
