@@ -16,4 +16,8 @@ public class StatusConstant {
         public static final String ACTIVE = "Gói dịch vụ đã được kích hoạt";
         public static final String INACTIVE = "Gói dịch vụ đã chưa kích hoạt";
     }
+    public static class FeedbackStatus {
+        public static final String ACTIVE = "Active";
+        public static final String INACTIVE = "INACTIVE";
+    }
 }
