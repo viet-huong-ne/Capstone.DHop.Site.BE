@@ -39,7 +39,13 @@ public enum ErrorConstant {
     CONTENT_SUBSCRIPTION_NOT_BLANK(400, "CONTENT SUBSCRIPTION NOT BLANK", HttpStatus.BAD_REQUEST),
     DURATION_MIN_VALUE(400, "Duration minimum value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
     NAME_SUBSCRIPTION_IS_REQUIRED(400, "Name subscription is required", HttpStatus.BAD_REQUEST),
-    PRICE_VALUE(400, "Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST);
+    PRICE_VALUE(400, "Price value must be greater than {value} and not null", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_FOUND(404, "booking not found", HttpStatus.NOT_FOUND),
+    NO_RIGHT_COMMENT(403, "Bạn không có quyền feedback booking này", HttpStatus.FORBIDDEN),
+    RATING_VALUE(400, "Rating value must be greater than 0", HttpStatus.BAD_REQUEST),
+    BOOKING_FEEDBACK(400, "bookingId, fromUserId và toUserId không được null", HttpStatus.BAD_REQUEST),
+    COMMENT_NOT_BLANK(400, "Comment not blank", HttpStatus.BAD_REQUEST),
+    ID_NOT_NULL(400, "Id not null", HttpStatus.BAD_REQUEST),;
 
     private final int code;
     private final String message;
