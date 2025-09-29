@@ -4,6 +4,6 @@ import capstone.dhop.site.model.nosql.ChatMessage;
 import java.util.List;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-public interface ChatMessageRepository extends MongoRepository<ChatMessage, String> {
-    List<ChatMessage> findAllByConversationIdOrderByCreatedDateDesc(String conversationId);
+public interface ChatRepository extends MongoRepository<ChatMessage, String> {
+    List<ChatMessage> findAllByConversationIdOrderByCreatedDateAsc(String conversationId);
 }

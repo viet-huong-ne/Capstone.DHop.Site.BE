@@ -3,6 +3,7 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.request.SearchUserRequest;
 import capstone.dhop.site.dto.response.UserResponse;
 import capstone.dhop.site.service.interfaces.UserService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +19,20 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping
+    @Operation(summary = "Get all users")
     ResponseEntity<List<UserResponse>> getAllUser() {
         return ResponseEntity.ok(userService.getAllUser());
     }
 
     @PostMapping("/search")
+    @Operation(summary = "Search user by name")
     ResponseEntity<List<UserResponse>> searchUser(@RequestBody SearchUserRequest request) {
         return ResponseEntity.ok(userService.searchUser(request));
+    }
+
+    @GetMapping("/info")
+    @Operation(summary = "Get current user info")
+    ResponseEntity<UserResponse> getCurrentUserInfo() {
+        return ResponseEntity.ok(userService.getCurrentUserInfo());
     }
 }

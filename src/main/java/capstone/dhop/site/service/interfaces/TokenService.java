@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.IntrospectRequest;
+import capstone.dhop.site.dto.response.IntrospectResponse;
 import capstone.dhop.site.model.User;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -11,4 +13,6 @@ public interface TokenService {
 
     JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
             throws ParseException, JOSEException;
+
+    IntrospectResponse introspectToken(IntrospectRequest request);
 }

@@ -4,7 +4,7 @@ import capstone.dhop.site.dto.request.ChatMessageRequest;
 import capstone.dhop.site.dto.response.ChatMessageResponse;
 import java.util.List;
 
-public interface ChatMessageService {
+public interface ChatService {
 
     ChatMessageResponse sendMessage(ChatMessageRequest request);
 

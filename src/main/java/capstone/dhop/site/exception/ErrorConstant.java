@@ -24,6 +24,7 @@ public enum ErrorConstant {
     USER_NOT_ACTIVE(15, "Tài khoản người dùng chưa được kích hoạt", HttpStatus.UNAUTHORIZED),
     INVALID_OTP(16, "Mã OTP không chính xác", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(17, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
+    EXPIRED_OTP_GENERATE_NEW(400, "Mã OTP đã hết hạn, vui lòng nhập OTP mới được gửi từ email", HttpStatus.FORBIDDEN),
     SENT_EMAIL_ERROR(18, "Gửi email lỗi", HttpStatus.FORBIDDEN),
     OTP_NOT_MATCHES(19, "Mã OTP không đúng", HttpStatus.FORBIDDEN),
     CONVERSATION_NOT_FOUND(20, "Không tìm thấy hội thoại", HttpStatus.NOT_FOUND),
@@ -45,7 +46,10 @@ public enum ErrorConstant {
     RATING_VALUE(400, "Rating value must be greater than 0", HttpStatus.BAD_REQUEST),
     BOOKING_FEEDBACK(400, "bookingId, fromUserId và toUserId không được null", HttpStatus.BAD_REQUEST),
     COMMENT_NOT_BLANK(400, "Comment not blank", HttpStatus.BAD_REQUEST),
-    ID_NOT_NULL(400, "Id not null", HttpStatus.BAD_REQUEST),;
+    ID_NOT_NULL(400, "Id not null", HttpStatus.BAD_REQUEST),
+    OTP_ALREADY_USED(400, "OTP already used", HttpStatus.BAD_REQUEST),
+    ACCOUNT_NOT_ACTIVE(400, "Tài khoản chưa được kích hoạt, vui lòng xác nhận OTP", HttpStatus.RESET_CONTENT),
+    ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã kích hoạt rồi", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;
