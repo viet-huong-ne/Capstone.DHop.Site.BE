@@ -16,7 +16,7 @@ public class StatusDataInitializer implements ApplicationRunner {
     private final StatusService statusService;
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
+    public void run(ApplicationArguments args) {
         log.info("Loading status cache from database...");
 
         for (StatusEnum status : StatusEnum.values()) {
