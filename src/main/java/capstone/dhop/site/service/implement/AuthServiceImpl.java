@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.*;
 import capstone.dhop.site.dto.response.AuthResponse;
@@ -10,6 +9,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
@@ -35,7 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final TokenService tokenService;
     private final OtpService otpService;
     private final RoleService roleService;
-    private final StatusService statusService;
+    private final StatusHelperService statusHelperService;
     private final MailService mailService;
 
     @NonFinal
@@ -96,12 +96,12 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public ResponseData register(RegisterRequest request) {
         Role role = roleService.findRoleByName(request.getRole());
-        Status status = statusService.findStatusOrCreate(
-                StatusConstant.UserStatus.INACTIVE_USER, "User not active account yet");
+
+        Status status = statusHelperService.get(StatusEnum.USER_INACTIVE);
 
         User user = userRepository
                 .findByEmail(request.getEmail())
-                .orElseGet(() -> userRepository.save(User.builder()
+                .orElseGet(() -> userRepository.save(capstone.dhop.site.model.User.builder()
                         .email(request.getEmail())
                         .name(request.getName())
                         .password(passwordEncoder.encode(request.getPassword()))
@@ -141,7 +141,7 @@ public class AuthServiceImpl implements AuthService {
 
         otpService.validateOtp(user.getEmail(), request.getOtp());
 
-        Status status = statusService.findStatusOrCreate(StatusConstant.UserStatus.ACTIVE_USER, "User is active now");
+        Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
         user.setActive(true);
         user.setStatus(status);

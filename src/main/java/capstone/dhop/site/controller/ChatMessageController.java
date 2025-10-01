@@ -2,7 +2,7 @@ package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.request.ChatMessageRequest;
 import capstone.dhop.site.dto.response.ChatMessageResponse;
-import capstone.dhop.site.service.interfaces.ChatMessageService;
+import capstone.dhop.site.service.interfaces.ChatService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,15 +15,15 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/messages")
 public class ChatMessageController {
 
-    private final ChatMessageService chatMessageService;
+    private final ChatService chatService;
 
     @PostMapping("/send")
     ResponseEntity<ChatMessageResponse> sendMessage(@RequestBody ChatMessageRequest request) {
-        return ResponseEntity.ok(chatMessageService.sendMessage(request));
+        return ResponseEntity.ok(chatService.sendMessage(request));
     }
 
     @GetMapping
     ResponseEntity<List<ChatMessageResponse>> getMessages(@RequestParam("conversationId") String conversationId) {
-        return ResponseEntity.ok(chatMessageService.getMessages(conversationId));
+        return ResponseEntity.ok(chatService.getMessages(conversationId));
     }
 }

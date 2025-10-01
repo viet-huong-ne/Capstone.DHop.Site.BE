@@ -1,0 +1,80 @@
+package capstone.dhop.site.model.enums;
+
+import capstone.dhop.site.constant.StatusConstant.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public enum StatusEnum {
+    // ================= USER =================
+    USER_ACTIVE(User.TYPE, User.ACTIVE, "Người dùng đang hoạt động"),
+    USER_INACTIVE(User.TYPE, User.INACTIVE, "Người dùng không hoạt động"),
+    USER_BANNED(User.TYPE, User.BANNED, "Người dùng bị cấm"),
+
+    // ================= DANCER =================
+    DANCER_ACTIVE(Dancer.TYPE, Dancer.ACTIVE, "Dancer đang hoạt động"),
+    DANCER_INACTIVE(Dancer.TYPE, Dancer.INACTIVE, "Dancer không hoạt động"),
+    DANCER_PENDING_APPROVAL(Dancer.TYPE, Dancer.PENDING_APPROVAL, "Dancer chờ duyệt"),
+    DANCER_DENY_APPROVAL(Dancer.TYPE, Dancer.DENY_APPROVAL, "Dancer bị từ chối"),
+
+    // ================= CHOREOGRAPHER =================
+    CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),
+    CHOREOGRAPHER_INACTIVE(Choreographer.TYPE, Choreographer.INACTIVE, "Biên đạo không hoạt động"),
+    CHOREOGRAPHER_PENDING_APPROVAL(Choreographer.TYPE, Choreographer.PENDING_APPROVAL, "Biên đạo chờ duyệt"),
+    CHOREOGRAPHER_DENY_APPROVAL(Choreographer.TYPE, Choreographer.DENY_APPROVAL, "Biên đạo bị từ chối"),
+
+    // ================= AREA =================
+    AREA_ACTIVE(Area.TYPE, Area.AREA_ACTIVE, "Khu vực đang hoạt động"),
+    AREA_INACTIVE(Area.TYPE, Area.AREA_INACTIVE, "Khu vực không hoạt động"),
+
+    // ================= BOOKING =================
+    BOOKING_PENDING(Booking.TYPE, Booking.PENDING, "Đơn đặt chờ xác nhận"),
+    BOOKING_ACTIVATE(Booking.TYPE, Booking.ACTIVATE, "Đơn đặt đã kích hoạt"),
+    BOOKING_INACTIVATE(Booking.TYPE, Booking.INACTIVATE, "Đơn đặt không kích hoạt"),
+    BOOKING_IN_PROGRESS(Booking.TYPE, Booking.IN_PROGRESS, "Đơn đặt đang tiến hành"),
+    BOOKING_WORK_DONE(Booking.TYPE, Booking.WORK_DONE, "Đơn đặt đã hoàn thành công việc"),
+    BOOKING_COMPLETE(Booking.TYPE, Booking.COMPLETE, "Đơn đặt hoàn tất"),
+    BOOKING_INCOMPLETE(Booking.TYPE, Booking.INCOMPLETE, "Đơn đặt chưa hoàn tất"),
+    BOOKING_CANCELLED(Booking.TYPE, Booking.CANCELLED, "Đơn đặt đã hủy"),
+    BOOKING_JOINED(Booking.TYPE, Booking.JOINED, "Đơn đặt đã tham gia"),
+    BOOKING_DENY_JOIN(Booking.TYPE, Booking.DENY_JOIN, "Đơn đặt từ chối tham gia"),
+    BOOKING_OUT_SLOT(Booking.TYPE, Booking.OUT_SLOT, "Đơn đặt hết chỗ"),
+    BOOKING_DISPUTED(Booking.TYPE, Booking.DISPUTED, "Đơn đặt có tranh chấp"),
+
+    // ================= BOOKING FEEDBACK =================
+    BOOKING_FEEDBACK_VISIBLE(BookingFeedback.TYPE, BookingFeedback.VISIBLE, "Feedback hiển thị"),
+    BOOKING_FEEDBACK_HIDDEN(BookingFeedback.TYPE, BookingFeedback.HIDDEN, "Feedback bị ẩn"),
+    BOOKING_FEEDBACK_REPORTED(BookingFeedback.TYPE, BookingFeedback.REPORTED, "Feedback bị báo cáo"),
+
+    // ================= BOOKING TRANSACTION =================
+    BOOKING_TRANSACTION_PENDING(BookingTransaction.TYPE, BookingTransaction.PENDING, "Giao dịch booking đang chờ"),
+    BOOKING_TRANSACTION_SUCCESS(BookingTransaction.TYPE, BookingTransaction.SUCCESS, "Giao dịch booking thành công"),
+    BOOKING_TRANSACTION_FAILED(BookingTransaction.TYPE, BookingTransaction.FAILED, "Giao dịch booking thất bại"),
+    BOOKING_TRANSACTION_REFUNDED(BookingTransaction.TYPE, BookingTransaction.REFUNDED, "Giao dịch booking hoàn tiền"),
+
+    // ================= PERFORMANCE =================
+    PERFORMANCE_ACTIVE(Performance.TYPE, Performance.ACTIVE, "Buổi biểu diễn đang hoạt động"),
+    PERFORMANCE_INACTIVE(Performance.TYPE, Performance.INACTIVE, "Buổi biểu diễn không hoạt động"),
+    PERFORMANCE_FLAGGED(Performance.TYPE, Performance.FLAGGED, "Buổi biểu diễn bị gắn cờ vi phạm"),
+
+    // ================= SUBSCRIPTION =================
+    SUBSCRIPTION_ACTIVE(Subscription.TYPE, Subscription.ACTIVE, "Gói đăng ký đang hoạt động"),
+    SUBSCRIPTION_INACTIVE(Subscription.TYPE, Subscription.INACTIVE, "Gói đăng ký không hoạt động"),
+
+    // ================= USER SUBSCRIPTION =================
+    USER_SUBSCRIPTION_ACTIVE(UserSubscription.TYPE, UserSubscription.ACTIVE, "User Subscription đang hoạt động"),
+    USER_SUBSCRIPTION_EXPIRED(UserSubscription.TYPE, UserSubscription.EXPIRED, "User Subscription hết hạn"),
+    USER_SUBSCRIPTION_FREE_TRIAL(UserSubscription.TYPE, UserSubscription.FREE_TRIAL, "User Subscription dùng thử"),
+    USER_SUBSCRIPTION_PENDING(UserSubscription.TYPE, UserSubscription.PENDING, "User Subscription đang chờ"),
+    USER_SUBSCRIPTION_RENEWING(UserSubscription.TYPE, UserSubscription.RENEWING, "User Subscription đang gia hạn"),
+    USER_SUBSCRIPTION_VALID(UserSubscription.TYPE, UserSubscription.VALID, "User Subscription hợp lệ"),
+
+    // ================= DANCE TYPE =================
+    DANCE_TYPE_ACTIVE(DanceType.TYPE, DanceType.ACTIVE, "Thể loại nhảy đang hoạt động"),
+    DANCE_TYPE_INACTIVE(DanceType.TYPE, DanceType.INACTIVE, "Thể loại nhảy không hoạt động");
+
+    private final String type;
+    private final String name;
+    private final String description;
+}
