@@ -220,7 +220,8 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public ResponseData resendOtp(ForgotPasswordRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository
+                .findByEmail(request.getEmail())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         EmailRequest emailRequest = EmailRequest.builder()

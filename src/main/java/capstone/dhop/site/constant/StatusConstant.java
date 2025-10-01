@@ -110,6 +110,7 @@ public class StatusConstant {
         public static final String ACTIVE = of(TYPE, "ACTIVE");
         public static final String INACTIVE = of(TYPE, "INACTIVE");
     }
+
     public static class FeedbackStatus {
         public static final String ACTIVE = "Active";
         public static final String INACTIVE = "INACTIVE";

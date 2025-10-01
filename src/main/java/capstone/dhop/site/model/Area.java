@@ -1,11 +1,9 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.*;
-import org.springframework.data.mongodb.core.index.Indexed;
-
 import java.util.HashSet;
 import java.util.Set;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -13,17 +11,18 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
-@Table(name = "area",
+@Table(
+        name = "area",
         indexes = {
-                @Index(name = "idx_city", columnList = "city"),
-                @Index(name = "idx_city_district", columnList = "city,district")
+            @Index(name = "idx_city", columnList = "city"),
+            @Index(name = "idx_city_ward", columnList = "city,ward")
         })
 public class Area extends AbstractBaseModel {
     @Column(name = "city", length = 100)
     private String city;
 
-    @Column(name = "district", length = 100)
-    private String district;
+    @Column(name = "ward", length = 100)
+    private String ward;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)

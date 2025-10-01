@@ -1,10 +1,8 @@
 package capstone.dhop.site.model;
 
-
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
+import lombok.*;
 
 @Getter
 @Setter
@@ -15,12 +13,11 @@ import java.time.LocalDateTime;
 @Table(
         name = "training_session",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_booking_session", columnNames = {"booking_id", "session_no"})
+            @UniqueConstraint(
+                    name = "uq_booking_session",
+                    columnNames = {"booking_id", "session_no"})
         },
-        indexes = {
-                @Index(name = "idx_training_session_choreography", columnList = "choreography_id")
-        }
-)
+        indexes = {@Index(name = "idx_training_session_choreography", columnList = "choreography_id")})
 public class TrainingSession extends AbstractBaseModel {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
