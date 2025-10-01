@@ -217,4 +217,27 @@ public class AuthServiceImpl implements AuthService {
                 .refreshToken(refreshToken)
                 .build();
     }
+
+    @Override
+    public ResponseData resendOtp(ForgotPasswordRequest request) {
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+
+        EmailRequest emailRequest = EmailRequest.builder()
+                .to(user.getEmail())
+                .subject("Xác nhận tài khoản")
+                .template("email")
+                .variables(Map.of(
+                        "name", user.getEmail(),
+                        "OTP", otpService.generateOTP(user.getEmail()),
+                        "OTP_EXPIRATION_MINUTES", 5))
+                .build();
+
+        mailService.sendEmail(emailRequest);
+
+        return ResponseData.builder()
+                .code(HttpStatus.OK.value())
+                .message("Gửi lại OTP thành công, vui lòng xác nhận OTP được gửi đến email của bạn")
+                .build();
+    }
 }

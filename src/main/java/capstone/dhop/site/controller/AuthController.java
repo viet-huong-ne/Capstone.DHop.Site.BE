@@ -67,4 +67,10 @@ public class AuthController {
     public ResponseEntity<ForgotPasswordResponse> verifyForgotPassword(@RequestBody OtpRequest request) {
         return ResponseEntity.ok(authService.verifyForgotPasswordOtp(request));
     }
+
+    @PostMapping("/resend-otp")
+    @Operation(summary = "Gửi lại OTP")
+    public ResponseEntity<ResponseData> resendOTP(@RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.resendOtp(request));
+    }
 }
