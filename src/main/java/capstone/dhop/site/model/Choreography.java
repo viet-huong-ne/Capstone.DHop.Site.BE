@@ -1,7 +1,11 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
+
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
+
 import lombok.*;
 
 @Builder
@@ -31,4 +35,13 @@ public class Choreography extends AbstractBaseModel {
 
     @Column(name = "bank_account")
     private String bankAccount;
+
+    @Builder.Default
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "area_choreographer_list",
+            joinColumns = @JoinColumn(name = "choreographer_id"),
+            inverseJoinColumns = @JoinColumn(name = "area_id")
+    )
+    private Set<Area> areas = new HashSet<>();
 }

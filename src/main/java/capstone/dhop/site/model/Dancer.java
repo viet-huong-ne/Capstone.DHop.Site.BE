@@ -51,11 +51,11 @@ public class Dancer extends AbstractBaseModel {
             name = "dancer_dance_type",
             joinColumns = @JoinColumn(name = "dancer_id"),
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     private Set<DanceType> danceTypes = new HashSet<>();
 
     @Builder.Default
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "dancers_work_area_list",
             joinColumns = @JoinColumn(name = "dancer_id"),
