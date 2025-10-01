@@ -28,7 +28,6 @@ public class ModelMapperConfig {
         subscriptionMap.addMappings(
                 m -> m.map(src -> src.getStatus().getStatusName(), SubscriptionResponse::setStatusName));
 
-
         TypeMap<UserSubscription, UserSubscriptionResponse> userSubscriptionMapper =
                 mapper.createTypeMap(UserSubscription.class, UserSubscriptionResponse.class);
 

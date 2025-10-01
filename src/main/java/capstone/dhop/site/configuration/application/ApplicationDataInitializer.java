@@ -1,6 +1,5 @@
 package capstone.dhop.site.configuration.application;
 
-import capstone.dhop.site.constant.StatusConstant.User;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -8,9 +7,8 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.StatusRepository;
 import capstone.dhop.site.repository.UserRepository;
-import java.util.Set;
-
 import capstone.dhop.site.service.interfaces.StatusService;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
@@ -29,7 +27,8 @@ public class ApplicationDataInitializer {
             UserRepository userRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
-            StatusRepository statusRepository, StatusService statusService) {
+            StatusRepository statusRepository,
+            StatusService statusService) {
         return args -> {
             if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
 
@@ -39,7 +38,8 @@ public class ApplicationDataInitializer {
 
                 StatusEnum userActive = StatusEnum.USER_ACTIVE;
 
-                Status status = statusService.findStatusOrCreate(userActive.getType(), userActive.getName(), userActive.getDescription());
+                Status status = statusService.findStatusOrCreate(
+                        userActive.getType(), userActive.getName(), userActive.getDescription());
 
                 statusRepository.save(status);
 

@@ -1,7 +1,5 @@
 package capstone.dhop.site.constant;
 
-import java.util.StringJoiner;
-
 import static capstone.dhop.site.constant.StatusConstant.Type.of;
 
 public class StatusConstant {

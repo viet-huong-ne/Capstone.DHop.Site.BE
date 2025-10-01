@@ -12,10 +12,7 @@ import lombok.*;
 @Table(
         name = "status",
         uniqueConstraints = @UniqueConstraint(columnNames = {"status_type", "status_name"}),
-        indexes = {
-                @Index(name = "idx_status_type", columnList = "status_type")
-        }
-)
+        indexes = {@Index(name = "idx_status_type", columnList = "status_type")})
 public class Status extends AbstractBaseModel {
 
     @Column(name = "status_type", length = 50, nullable = false)

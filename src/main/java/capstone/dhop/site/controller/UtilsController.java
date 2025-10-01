@@ -1,18 +1,16 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.exception.ErrorConstant;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.Comparator;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,9 +31,8 @@ public class UtilsController {
 
             Arrays.stream(ErrorConstant.values())
                     .sorted(Comparator.comparingInt(ErrorConstant::getCode))
-                    .forEach(error -> writer.println(
-                            "| " + error.getCode() + " | \"" + error.getMessage() + "\" | " + error.getStatus().name() + " |"
-                    ));
+                    .forEach(error -> writer.println("| " + error.getCode() + " | \"" + error.getMessage() + "\" | "
+                            + error.getStatus().name() + " |"));
 
         } catch (IOException e) {
             throw new RuntimeException(e);
