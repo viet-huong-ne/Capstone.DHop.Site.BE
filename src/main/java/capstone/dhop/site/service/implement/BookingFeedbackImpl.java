@@ -9,11 +9,12 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingFeedback;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.BookingFeedbackService;
-import capstone.dhop.site.service.interfaces.StatusService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -31,7 +32,7 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
     private final ModelMapper modelMapper;
-    private final StatusService statusService;
+    private final StatusHelperService statusHelperService;
 
     @Override
     public ArrayList<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
@@ -67,7 +68,7 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
         bookingFeedback.setFromUser(fromUser);
         bookingFeedback.setToUser(toUser);
         bookingFeedback.setBooking(booking);
-        bookingFeedback.setStatus(statusService.findStatusOrCreate(StatusConstant.FeedbackStatus.ACTIVE, "Feedback"));
+        bookingFeedback.setStatus(statusHelperService.get(StatusEnum.BOOKING_FEEDBACK_VISIBLE));
         bookingFeedback = bookingFeedbackRepository.save(bookingFeedback);
         return modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
 
