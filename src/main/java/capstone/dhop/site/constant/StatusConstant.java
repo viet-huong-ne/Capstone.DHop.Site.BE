@@ -1,20 +1,114 @@
 package capstone.dhop.site.constant;
 
+import static capstone.dhop.site.constant.StatusConstant.Type.of;
+
 public class StatusConstant {
 
-    public static class UserStatus {
-        public static final String ACTIVE_USER = "ACTIVE_USER";
-        public static final String INACTIVE_USER = "INACTIVE_USER";
+    public static class Type {
+        public static final String USER = "USER";
+        public static final String DANCER = "DANCER";
+        public static final String CHOREOGRAPHER = "CHOREOGRAPHER";
+        public static final String AREA = "AREA";
+        public static final String BOOKING = "BOOKING";
+        public static final String BOOKING_FEEDBACK = "BOOKING_FEEDBACK";
+        public static final String BOOKING_TRANSACTION = "BOOKING_TRANSACTION";
+        public static final String PERFORMANCE = "PERFORMANCE";
+        public static final String SUBSCRIPTION = "SUBSCRIPTION";
+        public static final String USER_SUBSCRIPTION = "USER_SUBSCRIPTION";
+        public static final String DANCE_TYPE = "DANCE_TYPE";
+
+        public static String of(String type, String name) {
+            return type + "_" + name;
+        }
     }
 
-    public static class UserSubscriptionStatus {
-        public static final String VALID = "VALID";
-        public static final String EXPIRED = "EXPIRED";
+    public static class User {
+        public static final String TYPE = Type.USER;
+        public static final String ACTIVE = of(User.TYPE, "ACTIVE");
+        public static final String INACTIVE = of(User.TYPE, "INACTIVE");
+        public static final String BANNED = of(User.TYPE, "BANNED");
     }
 
-    public static class SubscriptionStatus {
-        public static final String ACTIVE = "Gói dịch vụ đã được kích hoạt";
-        public static final String INACTIVE = "Gói dịch vụ đã chưa kích hoạt";
+    public static class Dancer {
+        public static final String TYPE = Type.DANCER;
+        public static final String PENDING_APPROVAL = of(Type.DANCER, "PENDING_APPROVAL");
+        public static final String DENY_APPROVAL = of(Type.DANCER, "DENY_APPROVAL");
+        public static final String ACTIVE = of(Type.DANCER, "ACTIVE");
+        public static final String INACTIVE = of(Type.DANCER, "INACTIVE");
+    }
+
+    public static class Choreographer {
+        public static final String TYPE = Type.CHOREOGRAPHER;
+        public static final String PENDING_APPROVAL = of(Type.CHOREOGRAPHER, "PENDING_APPROVAL");
+        public static final String DENY_APPROVAL = of(Type.CHOREOGRAPHER, "DENY_APPROVAL");
+        public static final String ACTIVE = of(Type.CHOREOGRAPHER, "ACTIVE");
+        public static final String INACTIVE = of(Type.CHOREOGRAPHER, "INACTIVE");
+    }
+
+    public static class Area {
+        public static final String TYPE = Type.AREA;
+        public static final String AREA_ACTIVE = of(Type.AREA, "ACTIVE");
+        public static final String AREA_INACTIVE = of(Type.AREA, "INACTIVE");
+    }
+
+    public static class Booking {
+        public static final String TYPE = Type.BOOKING;
+        public static final String PENDING = of(Type.BOOKING, "PENDING");
+        public static final String ACTIVATE = of(Type.BOOKING, "ACTIVATE");
+        public static final String INACTIVATE = of(Type.BOOKING, "INACTIVATE");
+        public static final String IN_PROGRESS = of(Type.BOOKING, "IN_PROGRESS");
+        public static final String WORK_DONE = of(Type.BOOKING, "WORK_DONE");
+        public static final String COMPLETE = of(Type.BOOKING, "COMPLETE");
+        public static final String INCOMPLETE = of(Type.BOOKING, "INCOMPLETE");
+        public static final String CANCELLED = of(Type.BOOKING, "CANCELLED");
+        public static final String JOINED = of(Type.BOOKING, "JOINED");
+        public static final String DENY_JOIN = of(Type.BOOKING, "DENY_JOIN");
+        public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
+        public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
+    }
+
+    public static class BookingFeedback {
+        public static final String TYPE = Type.BOOKING_FEEDBACK;
+        public static final String VISIBLE = of(TYPE, "VISIBLE");
+        public static final String HIDDEN = of(TYPE, "HIDDEN");
+        public static final String REPORTED = of(TYPE, "REPORTED");
+    }
+
+    public static class BookingTransaction {
+        public static final String TYPE = Type.BOOKING_TRANSACTION;
+        public static final String PENDING = of(TYPE, "PENDING");
+        public static final String SUCCESS = of(TYPE, "SUCCESS");
+        public static final String FAILED = of(TYPE, "FAILED");
+        public static final String REFUNDED = of(TYPE, "REFUNDED");
+    }
+
+    public static class Performance {
+        public static final String TYPE = Type.PERFORMANCE;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
+        public static final String FLAGGED = of(TYPE, "FLAGGED");
+    }
+
+    public static class Subscription {
+        public static final String TYPE = Type.SUBSCRIPTION;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
+    }
+
+    public static class UserSubscription {
+        public static final String TYPE = Type.USER_SUBSCRIPTION;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        public static final String EXPIRED = of(TYPE, "EXPIRED");
+        public static final String FREE_TRIAL = of(TYPE, "FREE_TRIAL");
+        public static final String PENDING = of(TYPE, "PENDING");
+        public static final String RENEWING = of(TYPE, "RENEWING");
+        public static final String VALID = of(TYPE, "VALID");
+    }
+
+    public static class DanceType {
+        public static final String TYPE = Type.DANCE_TYPE;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
     }
     public static class FeedbackStatus {
         public static final String ACTIVE = "Active";

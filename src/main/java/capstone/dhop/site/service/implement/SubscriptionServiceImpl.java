@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.constant.SubscriptionPlan;
 import capstone.dhop.site.dto.request.SubscriptionRequest;
 import capstone.dhop.site.dto.request.UpdateSubscriptionRequest;
@@ -14,12 +13,13 @@ import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.StatusRepository;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
-import capstone.dhop.site.service.interfaces.StatusService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -36,12 +36,12 @@ import org.springframework.stereotype.Service;
 @Slf4j(topic = "Subscription Service")
 public class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
-    private final StatusService statusService;
     private final AuthService authService;
     private final UserRepository userRepository;
     private final StatusRepository statusRepository;
     private final ModelMapper mapper;
     private final UserSubscriptionRepository userSubscriptionRepository;
+    private final StatusHelperService statusHelperService;
 
     @Override
     public ArrayList<SubscriptionResponse> getAllSubscription() {
@@ -68,8 +68,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         }
         try {
             Subscription subscription = mapper.map(model, Subscription.class);
-            subscription.setStatus(
-                    statusService.findStatusOrCreate(StatusConstant.SubscriptionStatus.ACTIVE, model.getName()));
+
+            subscription.setStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE));
             subscription = subscriptionRepository.save(subscription);
             SubscriptionResponse result = mapper.map(subscription, SubscriptionResponse.class);
             return result;
@@ -167,8 +167,12 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 : SubscriptionPlan.STANDARD;
 
         // 6. Tìm gói active hiện tại của user
-        Optional<Subscription> activeSubOpt = userSubscriptionRepository.findActiveSubscriptionByUserId(
-                request.getUserId(), StatusConstant.UserSubscriptionStatus.VALID);
+        Status status = statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_VALID);
+
+        String validSubscriptionStatus = status.getStatusName();
+
+        Optional<Subscription> activeSubOpt =
+                userSubscriptionRepository.findActiveSubscriptionByUserId(request.getUserId(), validSubscriptionStatus);
 
         if (activeSubOpt.isPresent()) {
             Subscription activeSub = activeSubOpt.get();
@@ -189,13 +193,14 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
         // 7. Kiểm tra trùng thời gian (với bất kỳ gói nào)
         boolean overlap = userSubscriptionRepository.existsByUserIdAndOverlapping(request.getUserId(), now, toDate);
+
         if (overlap) {
             throw new ApplicationException(ErrorConstant.OVERLAPPING_SUBSCRIPTION);
         }
 
         // 8. Kiểm tra đã có gói active chưa
-        boolean hasActive = userSubscriptionRepository.existsByUserIdAndStatus_Code(
-                request.getUserId(), StatusConstant.UserSubscriptionStatus.VALID);
+        boolean hasActive =
+                userSubscriptionRepository.existsByUserIdAndStatus_Code(request.getUserId(), validSubscriptionStatus);
         if (hasActive) {
             log.warn("[subcribeMembership] - Người dùng {} đã có gói VALID", user.getName());
             throw new ApplicationException(ErrorConstant.USER_ALREADY_HAS_ACTIVE_SUBSCRIPTION);
@@ -205,8 +210,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         UserSubscription userSubscription = new UserSubscription();
         userSubscription.setUser(user);
         userSubscription.setSubscription(subscription);
-        userSubscription.setStatus(
-                statusService.findStatusOrCreate(StatusConstant.UserSubscriptionStatus.VALID, "Còn hạn"));
+        userSubscription.setStatus(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_VALID));
         userSubscription.setFromDate(now);
         userSubscription.setToDate(toDate);
 
