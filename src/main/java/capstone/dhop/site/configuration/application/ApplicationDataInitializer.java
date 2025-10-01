@@ -1,14 +1,16 @@
 package capstone.dhop.site.configuration.application;
 
-import capstone.dhop.site.constant.StatusConstant.UserStatus;
+import capstone.dhop.site.constant.StatusConstant.User;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.StatusRepository;
 import capstone.dhop.site.repository.UserRepository;
 import java.util.Set;
+
+import capstone.dhop.site.service.interfaces.StatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
@@ -27,18 +29,21 @@ public class ApplicationDataInitializer {
             UserRepository userRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
-            StatusRepository statusRepository) {
+            StatusRepository statusRepository, StatusService statusService) {
         return args -> {
             if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
 
                 Role role = Role.builder().name(RoleEnum.ADMIN).build();
+
                 roleRepository.save(role);
 
-                Status status =
-                        Status.builder().statusName(UserStatus.ACTIVE_USER).build();
+                StatusEnum userActive = StatusEnum.USER_ACTIVE;
+
+                Status status = statusService.findStatusOrCreate(userActive.getType(), userActive.getName(), userActive.getDescription());
+
                 statusRepository.save(status);
 
-                User user = User.builder()
+                capstone.dhop.site.model.User user = capstone.dhop.site.model.User.builder()
                         .email("admin@gmail.com")
                         .password(passwordEncoder.encode("admin"))
                         .status(status)

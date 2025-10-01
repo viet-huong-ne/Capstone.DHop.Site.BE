@@ -12,5 +12,5 @@ public class UserSubscriptionResponse {
     private Instant toDate;
     private String statusName;
     private String subscriptionName;
-    private String Name;
+    private String name;
 }
