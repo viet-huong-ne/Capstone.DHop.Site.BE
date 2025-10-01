@@ -4,9 +4,7 @@ import capstone.dhop.site.dto.response.AreaResponse;
 import capstone.dhop.site.service.interfaces.AreaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

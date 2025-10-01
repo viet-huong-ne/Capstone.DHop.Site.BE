@@ -1,12 +1,15 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.SearchUserRequest;
+import capstone.dhop.site.dto.response.RoleResponse;
 import capstone.dhop.site.dto.response.UserResponse;
+import capstone.dhop.site.dto.response.UserWithProfileDTO;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,9 +53,22 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository
-                .findByUserUUID(userUUID)
+
+        UserWithProfileDTO dto = userRepository
+                .findUserWithProfile(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        return modelMapper.map(user, UserResponse.class);
+
+        boolean profileEmpty = dto.isProfileEmpty();
+
+        return UserResponse.builder()
+                .id(dto.getUserId())
+                .userUUID(dto.getUserUUID())
+                .name(dto.getName())
+                .email(dto.getEmail())
+                .active(dto.isActive())
+                .role(Collections.singletonList(new RoleResponse(dto.getRole())))
+                .profileEmpty(profileEmpty)
+                .walletBalance(dto.getWalletBalance())
+                .build();
     }
 }

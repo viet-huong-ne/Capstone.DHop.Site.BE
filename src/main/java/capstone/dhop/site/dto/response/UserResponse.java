@@ -1,10 +1,13 @@
 package capstone.dhop.site.dto.response;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.*;
 
-/** DTO for {@link capstone.dhop.site.model.User} */
+/**
+ * DTO for {@link capstone.dhop.site.model.User}
+ */
 @Getter
 @Setter
 @Builder
@@ -20,4 +23,6 @@ public class UserResponse implements Serializable {
     private String phone;
     private boolean active;
     private List<RoleResponse> role;
+    private boolean profileEmpty;
+    private BigDecimal walletBalance;
 }
