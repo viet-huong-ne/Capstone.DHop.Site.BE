@@ -89,8 +89,7 @@ public enum StatusEnum {
     TRANSACTION_PAID(Transaction.TYPE, Transaction.PAID, "Đơn đã được thanh toán"),
     // ================= FEED BACK =================
     FEED_BACK_ACTIVE(FeedBack.TYPE, FeedBack.ACTIVE, "Đánh giá được kích hoạt"),
-    FEED_BACK_INACTIVE(FeedBack.TYPE, FeedBack.INACTIVE, "Đánh giá không được kích hoạt")
-    ;
+    FEED_BACK_INACTIVE(FeedBack.TYPE, FeedBack.INACTIVE, "Đánh giá không được kích hoạt");
     private final String type;
     private final String name;
     private final String description;
