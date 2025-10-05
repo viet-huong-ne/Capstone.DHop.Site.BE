@@ -11,11 +11,12 @@ import java.util.List;
 @Getter
 @Builder
 public class ChoreographyBookingRequest {
+    private Integer id;
     private String fullname;
     @Schema(example = "điền nều muốn tập địa điểm riêng")
     private String location;
     private String note;
-    private Integer servicePackage;
-    private List<Instant> sessionDates;
+    private List<TrainingSessionRequest> trainingSessionRequests;
+    private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 //    private
 }

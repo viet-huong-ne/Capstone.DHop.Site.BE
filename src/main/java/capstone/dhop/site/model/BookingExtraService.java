@@ -1,12 +1,14 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor
+@Getter
+@Setter
+@Builder
 @Table(name = "booking_extra_service")
 public class BookingExtraService extends AbstractBaseModel{
     @Column(name = "quantity")

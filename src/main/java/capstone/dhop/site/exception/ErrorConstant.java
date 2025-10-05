@@ -49,7 +49,8 @@ public enum ErrorConstant {
     COMMENT_NOT_BLANK(400, "Comment not blank", HttpStatus.BAD_REQUEST),
     ID_NOT_NULL(400, "Id not null", HttpStatus.BAD_REQUEST),
     ACCOUNT_NOT_ACTIVE(400, "Tài khoản chưa được kích hoạt, vui lòng xác nhận OTP", HttpStatus.RESET_CONTENT),
-    ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã được kích hoạt", HttpStatus.FORBIDDEN);
+    ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã được kích hoạt", HttpStatus.FORBIDDEN),
+    EXTRA_SERVICE_NOT_FOUND(404, "Không tìm thấy dịch vụ", HttpStatus.NOT_FOUND),;
 
     private final int code;
     private final String message;

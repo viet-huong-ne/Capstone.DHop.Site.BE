@@ -1,4 +1,4 @@
-package capstone.dhop.site.dto.request;
+package capstone.dhop.site.dto.request.subscription;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
