@@ -5,11 +5,9 @@ import capstone.dhop.site.dto.response.ChoreographyBookingResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.service.interfaces.StatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,8 +21,10 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public void updateStatus(Long bookingId, String status) {
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        //booking.setStatus(statusHelperService.findStatusOrCreate(status, RoleEnum.CHOREOGRAPHY.toString()));
+        Booking booking = bookingRepository
+                .findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        // booking.setStatus(statusHelperService.findStatusOrCreate(status, RoleEnum.CHOREOGRAPHY.toString()));
         bookingRepository.save(booking);
     }
 

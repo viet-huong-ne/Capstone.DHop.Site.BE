@@ -1,18 +1,17 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
-
-import java.math.BigDecimal;
 
 @Entity
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "extra_service")
-public class ExtraService extends AbstractBaseModel{
+public class ExtraService extends AbstractBaseModel {
     @Column(nullable = false)
     private String name;
 

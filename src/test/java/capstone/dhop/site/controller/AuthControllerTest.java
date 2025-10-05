@@ -1,6 +1,8 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.ResponseError;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 import capstone.dhop.site.dto.request.AuthRequest;
 import capstone.dhop.site.dto.response.AuthResponse;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -17,9 +19,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 
 @Import(GlobalHandlerException.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -58,7 +57,8 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(authRequest)))
                 .andExpect(MockMvcResultMatchers.status().isForbidden())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(ErrorConstant.EMAIL_NOT_NULL.getCode()))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value(ErrorConstant.EMAIL_NOT_NULL.getMessage()));
+                .andExpect(
+                        MockMvcResultMatchers.jsonPath("$.message").value(ErrorConstant.EMAIL_NOT_NULL.getMessage()));
     }
 
     @Test
@@ -70,7 +70,7 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(authRequest)))
                 .andExpect(MockMvcResultMatchers.status().isForbidden())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value(ErrorConstant.EMAIL_NOT_NULL.getCode()))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.message").value(ErrorConstant.EMAIL_NOT_NULL.getMessage()));
+                .andExpect(
+                        MockMvcResultMatchers.jsonPath("$.message").value(ErrorConstant.EMAIL_NOT_NULL.getMessage()));
     }
-
 }
