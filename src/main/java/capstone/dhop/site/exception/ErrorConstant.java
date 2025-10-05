@@ -51,6 +51,7 @@ public enum ErrorConstant {
     ID_NOT_NULL(400, "Id not null", HttpStatus.BAD_REQUEST),
     ACCOUNT_NOT_ACTIVE(400, "Tài khoản chưa được kích hoạt, vui lòng xác nhận OTP", HttpStatus.RESET_CONTENT),
     ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã được kích hoạt", HttpStatus.FORBIDDEN),
+    EXTRA_SERVICE_NOT_FOUND(404, "Không tìm thấy dịch vụ", HttpStatus.NOT_FOUND),
     EMAIL_NOT_NULL(403, "Email không được trống", HttpStatus.FORBIDDEN);
 
     private final int code;

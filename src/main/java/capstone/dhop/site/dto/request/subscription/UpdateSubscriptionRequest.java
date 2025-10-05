@@ -1,4 +1,4 @@
-package capstone.dhop.site.dto.request;
+package capstone.dhop.site.dto.request.subscription;
 
 import capstone.dhop.site.exception.ErrorKey;
 import jakarta.validation.constraints.DecimalMin;

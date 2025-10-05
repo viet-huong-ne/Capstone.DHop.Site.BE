@@ -1,4 +1,4 @@
-package capstone.dhop.site.dto.request;
+package capstone.dhop.site.dto.request.subscription;
 
 import capstone.dhop.site.exception.ErrorKey;
 import io.swagger.v3.oas.annotations.media.Schema;

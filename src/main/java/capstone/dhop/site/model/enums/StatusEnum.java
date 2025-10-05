@@ -73,6 +73,9 @@ public enum StatusEnum {
     // ================= DANCE TYPE =================
     DANCE_TYPE_ACTIVE(DanceType.TYPE, DanceType.ACTIVE, "Thể loại nhảy đang hoạt động"),
     DANCE_TYPE_INACTIVE(DanceType.TYPE, DanceType.INACTIVE, "Thể loại nhảy không hoạt động"),
+    // ================= GENERAL STATUS =============
+    ACTIVE(GeneralStatus.TYPE, GeneralStatus.ACTIVE, "Kích hoạt"),
+    INACTIVE(GeneralStatus.TYPE, GeneralStatus.ACTIVE, GeneralStatus.INACTIVE),
 
     // ================= WALLET =================
     WALLET_STATUS_IN_WALLET(Wallet.TYPE, Wallet.IN_WALLET, "Tiền đang ở trong ví"),
