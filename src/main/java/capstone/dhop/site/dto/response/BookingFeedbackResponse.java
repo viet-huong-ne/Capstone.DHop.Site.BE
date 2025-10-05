@@ -1,8 +1,7 @@
 package capstone.dhop.site.dto.response;
 
-import lombok.*;
-
 import java.time.Instant;
+import lombok.*;
 
 @Getter
 @Setter

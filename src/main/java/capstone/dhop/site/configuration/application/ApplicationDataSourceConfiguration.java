@@ -10,7 +10,7 @@ import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
 import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 
 @Configuration
-@EntityScan({"capstone.dhop.site.model", "capstone.dhop.site.model.nosql"})
+@EntityScan({"capstone.dhop.site.model"})
 @EnableJpaRepositories(basePackages = "capstone.dhop.site.repository")
 @EnableMongoRepositories(basePackages = "capstone.dhop.site.repository.nosql")
 public class ApplicationDataSourceConfiguration {

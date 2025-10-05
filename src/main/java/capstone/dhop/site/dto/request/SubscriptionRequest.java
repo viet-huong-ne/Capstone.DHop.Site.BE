@@ -1,5 +1,7 @@
 package capstone.dhop.site.dto.request;
 
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.exception.ErrorKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -10,7 +12,10 @@ import lombok.Getter;
 @Builder
 @Schema(description = "yêu cầu nhập hết tất cả các field")
 public class SubscriptionRequest {
-    @NotBlank(message = "CONTENT_SUBSCRIPTION_NOT_BLANK")
+    @NotBlank
+    @ErrorKey({
+        @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.CONTENT_SUBSCRIPTION_NOT_BLANK),
+    })
     private String content;
 
     @NotNull(message = "DURATION_MIN_VALUE")

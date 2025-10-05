@@ -8,7 +8,10 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
 import java.text.ParseException;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +29,7 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Đăng nhập")
-    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
@@ -39,7 +42,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Đăng ký")
-    public ResponseEntity<ResponseData> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<ResponseData> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 
@@ -66,5 +69,11 @@ public class AuthController {
     @Operation(summary = "Xác thực OTP để reset password")
     public ResponseEntity<ForgotPasswordResponse> verifyForgotPassword(@RequestBody OtpRequest request) {
         return ResponseEntity.ok(authService.verifyForgotPasswordOtp(request));
+    }
+
+    @PostMapping("/resend-otp")
+    @Operation(summary = "Gửi lại OTP")
+    public ResponseEntity<ResponseData> resendOTP(@RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.resendOtp(request));
     }
 }

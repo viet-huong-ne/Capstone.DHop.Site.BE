@@ -76,7 +76,7 @@ public class StatusServiceImpl implements StatusService {
             Status saved = statusRepository.saveAndFlush(newStatus);
             cacheStatus(saved);
 
-            log.info("Created new status: [{}] {}", statusType, statusName);
+            log.debug("Created new status: [{}] {}", statusType, statusName);
             return saved;
 
         } catch (DataIntegrityViolationException e) {

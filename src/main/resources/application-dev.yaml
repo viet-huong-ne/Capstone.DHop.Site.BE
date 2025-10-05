@@ -69,6 +69,9 @@ dhop:
     validDuration: ${TOKEN_VALID_DURATION}
     refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
     resetDuration: ${TOKEN_RESET_DURATION}
+    payosClientId: ${PAYOS_CLIENT_ID}
+    payosApiKey: ${PAYOS_APIKEY}
+    payosCheckSum: ${PAYOS_CHECKSUM}
   security:
     publicEndpoints:
       - "/auth/register"

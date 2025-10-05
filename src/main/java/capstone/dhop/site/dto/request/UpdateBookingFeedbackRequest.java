@@ -9,6 +9,7 @@ import lombok.Getter;
 public class UpdateBookingFeedbackRequest {
     @NotNull(message = "ID_NOT_NULL")
     private Long id;
+
     private String comment;
 
     private Integer rating;
