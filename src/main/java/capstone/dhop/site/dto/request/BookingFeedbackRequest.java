@@ -1,25 +1,33 @@
 package capstone.dhop.site.dto.request;
 
+import capstone.dhop.site.exception.ErrorKey;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Getter;
 
+import static capstone.dhop.site.exception.ErrorConstant.*;
+
 @Getter
 @Builder
 public class BookingFeedbackRequest {
-    @NotBlank(message = "COMMENT_NOT_BLANK")
+    @NotBlank
+    @ErrorKey(@ErrorKey.Mapping(constraint = NotBlank.class, error = COMMENT_NOT_BLANK))
     private String comment;
 
-    @NotNull(message = "RATING_VALUE")
+    @NotNull
+    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = RATING_VALUE))
     private Integer rating;
 
-    @NotNull(message = "BOOKING_FEEDBACK")
+    @NotNull
+    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
     private Long bookingId;
 
-    @NotNull(message = "BOOKING_FEEDBACK")
+    @NotNull
+    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
     private Long fromUserId;
 
-    @NotNull(message = "BOOKING_FEEDBACK")
+    @NotNull
+    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
     private Long toUserId;
 }
