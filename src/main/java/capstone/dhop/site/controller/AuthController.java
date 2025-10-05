@@ -9,7 +9,9 @@ import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+
 import java.text.ParseException;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,7 +42,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Đăng ký")
-    public ResponseEntity<ResponseData> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<ResponseData> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 
