@@ -19,8 +19,9 @@ public enum ErrorConstant {
     TOKEN_EXPIRED(403, "Token đã hết hạn", HttpStatus.FORBIDDEN),
     TOKEN_REVOKED(403, "Token đã bị thu hồi", HttpStatus.FORBIDDEN),
     ALREADY_LOGGED_OUT(403, "Tài khoản đã đăng xuất", HttpStatus.FORBIDDEN),
-    EMAIL_ALREADY_EXISTS(403, "Email đã tồn tại, vui lòng dùng email khác", HttpStatus.FORBIDDEN),
-    PASSWORD_LENGTH(403, "Mật khẩu phải có độ dài tối thiểu {min}", HttpStatus.FORBIDDEN),
+    EMAIL_ALREADY_EXISTS(400, "Email đã tồn tại, vui lòng dùng email khác", HttpStatus.BAD_REQUEST),
+    PASSWORD_LENGTH(400, "Mật khẩu phải có độ dài tối thiểu {min}", HttpStatus.BAD_REQUEST),
+    PASSWORD_NOT_BLANK(400, "Mật khẩu không được để trống", HttpStatus.BAD_REQUEST),
     USER_NOT_ACTIVE(401, "Tài khoản người dùng chưa được kích hoạt", HttpStatus.UNAUTHORIZED),
     INVALID_OTP(403, "Mã OTP không chính xác", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(403, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
@@ -50,7 +51,8 @@ public enum ErrorConstant {
     ID_NOT_NULL(400, "Id not null", HttpStatus.BAD_REQUEST),
     ACCOUNT_NOT_ACTIVE(400, "Tài khoản chưa được kích hoạt, vui lòng xác nhận OTP", HttpStatus.RESET_CONTENT),
     ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã được kích hoạt", HttpStatus.FORBIDDEN),
-    EXTRA_SERVICE_NOT_FOUND(404, "Không tìm thấy dịch vụ", HttpStatus.NOT_FOUND),;
+    EXTRA_SERVICE_NOT_FOUND(404, "Không tìm thấy dịch vụ", HttpStatus.NOT_FOUND),
+    EMAIL_NOT_NULL(403, "Email không được trống", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;

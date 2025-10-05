@@ -1,4 +1,3 @@
 package capstone.dhop.site.dto.response;
 
-public class ChoreographyBookingResponse {
-}
+public class ChoreographyBookingResponse {}
