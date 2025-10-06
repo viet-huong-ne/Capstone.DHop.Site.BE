@@ -40,6 +40,7 @@ show_menu() {
   echo "4) Deploy (docker compose up -d)"
   echo "5) Flyway migrate"
   echo "6) Flyway clean"
+  echo "7) Export .env into terminal"
   echo "0) Exit"
   echo "============================"
   echo -n "${YELLOW}Chọn option: ${RESET}"
@@ -80,6 +81,17 @@ while true; do
         -Dflyway.url=$DB_URL \
         -Dflyway.user=$DB_USER \
         -Dflyway.password=$DB_PASS
+      ;;
+    7)
+      echo "${GREEN}>> Export .env into terminal...${RESET}"
+      if [ -f .env ]; then
+        set -a
+        source .env
+        set +a
+        echo "${GREEN}✔ .env variables loaded successfully.${RESET}"
+      else
+        echo "${YELLOW}⚠️  .env file not found, skipping environment load.${RESET}"
+      fi
       ;;
     0)
       echo "${CYAN}Bye 👋${RESET}"
