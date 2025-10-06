@@ -9,8 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 @Service
@@ -23,8 +23,8 @@ public class ChoreographyServiceImpl implements ChoreographyService {
     @Override
     public ArrayList<TrainningSessionResponse> getChoreographyBookingSchedule(Long id) {
 
-        Instant startTime = Instant.now();
-        Instant endTime = Instant.now().plus(20, ChronoUnit.DAYS);
+        LocalDate startTime = LocalDate.now().minusDays(10);
+        LocalDate  endTime = startTime.plusDays(20);
         ArrayList<TrainingSession> trainingSessions = trainingSessionRepository.getChoreographyBookingSchedule(id,startTime,endTime);
         ArrayList<TrainningSessionResponse> responses = new ArrayList<>();
         for (TrainingSession session : trainingSessions) {

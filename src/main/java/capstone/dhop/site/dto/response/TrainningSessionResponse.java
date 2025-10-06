@@ -9,5 +9,5 @@ import java.time.LocalDateTime;
 @Setter
 public class TrainningSessionResponse {
     private LocalDateTime scheduledTime;
-    private Integer duration;
+    private Integer durationMinutes;
 }

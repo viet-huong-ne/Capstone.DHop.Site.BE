@@ -18,7 +18,7 @@ public class ChoreographyController {
     private final ChoreographyService chreographyService;
     @GetMapping("/schedule")
     @Operation(summary = "lấy các booking của biên đạo trong khoảng thời gian")
-    public ResponseEntity<ArrayList<TrainningSessionResponse>> getChoreographyBookingSchedule(@PathVariable Long id) {
+    public ResponseEntity<ArrayList<TrainningSessionResponse>> getChoreographyBookingSchedule(@RequestParam Long id) {
         ArrayList<TrainningSessionResponse> responses = chreographyService.getChoreographyBookingSchedule(id);
         return ResponseEntity.ok(responses);
     }
