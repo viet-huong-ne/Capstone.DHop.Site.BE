@@ -6,16 +6,24 @@ import capstone.dhop.site.dto.response.UserResponse;
 import capstone.dhop.site.dto.response.UserWithProfileDTO;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Role;
+import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -25,6 +33,9 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final ModelMapper modelMapper;
+    private final RoleRepository roleRepository;
+    private final StatusHelperService statusHelperService;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public List<UserResponse> getAllUser() {
@@ -70,5 +81,29 @@ public class UserServiceImpl implements UserService {
                 .profileEmpty(profileEmpty)
                 .walletBalance(dto.getWalletBalance())
                 .build();
+    }
+
+    @Override
+    public void defaultAdmin() {
+        if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+
+            Role role = Role.builder().name(RoleEnum.ADMIN).build();
+
+            roleRepository.save(role);
+
+            Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
+
+            User user = capstone.dhop.site.model.User.builder()
+                    .email("admin@gmail.com")
+                    .password(passwordEncoder.encode("admin"))
+                    .status(status)
+                    .roles(Set.of(role))
+                    .active(true)
+                    .build();
+            userRepository.save(user);
+            log.info("Admin user created with email: admin@gmail.com and password: admin");
+        } else {
+            log.info("Admin user already exists, skipping initialization.");
+        }
     }
 }

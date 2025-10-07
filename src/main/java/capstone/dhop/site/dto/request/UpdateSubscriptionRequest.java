@@ -1,15 +1,14 @@
 package capstone.dhop.site.dto.request;
 
+import static capstone.dhop.site.exception.ErrorConstant.DURATION_MIN_VALUE;
+import static capstone.dhop.site.exception.ErrorConstant.PRICE_VALUE;
+
 import capstone.dhop.site.exception.ErrorKey;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
+import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.math.BigDecimal;
-
-import static capstone.dhop.site.exception.ErrorConstant.DURATION_MIN_VALUE;
-import static capstone.dhop.site.exception.ErrorConstant.PRICE_VALUE;
 
 @Getter
 @Builder

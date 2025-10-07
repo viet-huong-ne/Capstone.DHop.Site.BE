@@ -14,4 +14,6 @@ public interface UserService {
     User getCurrentUser(String userUUID);
 
     UserResponse getCurrentUserInfo();
+
+    void defaultAdmin();
 }

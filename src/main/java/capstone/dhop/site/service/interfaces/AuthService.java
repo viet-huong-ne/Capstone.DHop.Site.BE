@@ -23,4 +23,8 @@ public interface AuthService {
     ResponseData forgotPassword(ForgotPasswordRequest request);
 
     ResponseData resendOtp(ForgotPasswordRequest request);
+
+    ResponseData dancerFillInformation(DancerRegisterRequest request);
+
+    ResponseData choreographerFillInformation(ChoreographerRegisterRequest request);
 }
