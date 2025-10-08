@@ -1,9 +1,9 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.constant.SubscriptionPlan;
-import capstone.dhop.site.dto.request.SubscriptionRequest;
-import capstone.dhop.site.dto.request.UpdateSubscriptionRequest;
-import capstone.dhop.site.dto.request.UserSubscriptionRequest;
+import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
+import capstone.dhop.site.dto.request.subscription.UpdateSubscriptionRequest;
+import capstone.dhop.site.dto.request.subscription.UserSubscriptionRequest;
 import capstone.dhop.site.dto.response.SubscriptionResponse;
 import capstone.dhop.site.dto.response.UserSubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;

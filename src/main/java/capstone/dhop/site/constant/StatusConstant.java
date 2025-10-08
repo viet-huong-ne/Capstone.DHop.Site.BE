@@ -16,6 +16,11 @@ public class StatusConstant {
         public static final String SUBSCRIPTION = "SUBSCRIPTION";
         public static final String USER_SUBSCRIPTION = "USER_SUBSCRIPTION";
         public static final String DANCE_TYPE = "DANCE_TYPE";
+        public static final String GENERAL_TYPE = "GENERAL_TYPE";
+        public static final String WALLET = "WALLET";
+        public static final String TRANSACTION = "TRANSACTION";
+        public static final String FEED_BACK = "FEED_BACK";
+        public static final String PAYMENT = "PAYMENT";
 
         public static String of(String type, String name) {
             return type + "_" + name;
@@ -110,8 +115,40 @@ public class StatusConstant {
         public static final String ACTIVE = of(TYPE, "ACTIVE");
         public static final String INACTIVE = of(TYPE, "INACTIVE");
     }
-    public static class FeedbackStatus {
-        public static final String ACTIVE = "Active";
-        public static final String INACTIVE = "INACTIVE";
+
+    public static class FeedBack {
+        public static final String TYPE = Type.FEED_BACK;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
+    }
+
+    public static class Wallet {
+        public static final String TYPE = Type.WALLET;
+        public static final String IN_WALLET = of(TYPE, "IN_WALLET");
+        public static final String BOOKING_HOLDING = of(TYPE, "BOOKING_HOLDING");
+        public static final String BOOKING_PAYED = of(TYPE, "BOOKING_PAYED");
+        public static final String WITHDRAW_REQUEST = of(TYPE, "WITHDRAW_REQUEST");
+        public static final String WITHDRAW_FINISH = of(TYPE, "WITHDRAW_FINISH");
+        public static final String WITHDRAW_FAIL = of(TYPE, "WITHDRAW_FAIL");
+        public static final String REFUND_REQUEST = of(TYPE, "REFUND_REQUEST");
+        public static final String REFUND_FINISH = of(TYPE, "REFUND_FINISH");
+        public static final String REFUND_FAILED = of(TYPE, "REFUND_FAILED");
+    }
+
+    public static class Transaction {
+        public static final String TYPE = Type.TRANSACTION;
+        public static final String NOT_PAID = of(TYPE, "NOT_PAID");
+        public static final String PAID = of(TYPE, "PAID");
+    }
+
+    public static class Payment {
+        public static final String TYPE = Type.PAYMENT;
+        public static final String NOT_PAID = of(TYPE, "NOT_PAID");
+        public static final String PAID = of(TYPE, "PAID");
+    }
+    public static class GeneralStatus {
+        public static final String TYPE = Type.GENERAL_TYPE;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");;
+        public static final String INACTIVE = of(TYPE, "INACTIVE");;
     }
 }

@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:15
-    container_name: local_postgres
+    container_name: postgres
     environment:
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: 1910
@@ -13,11 +13,11 @@ services:
 
   mongodb:
     image: mongo:6
-    container_name: local_mongodb
+    container_name: mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: appuser
       MONGO_INITDB_ROOT_PASSWORD: 1910
-      MONGO_INITDB_DATABASE: appdbS
+      MONGO_INITDB_DATABASE: appdb
     ports:
       - "27017:27017"
     volumes:

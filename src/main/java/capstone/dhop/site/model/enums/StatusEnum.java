@@ -72,8 +72,32 @@ public enum StatusEnum {
 
     // ================= DANCE TYPE =================
     DANCE_TYPE_ACTIVE(DanceType.TYPE, DanceType.ACTIVE, "Thể loại nhảy đang hoạt động"),
-    DANCE_TYPE_INACTIVE(DanceType.TYPE, DanceType.INACTIVE, "Thể loại nhảy không hoạt động");
+    DANCE_TYPE_INACTIVE(DanceType.TYPE, DanceType.INACTIVE, "Thể loại nhảy không hoạt động"),
+    // ================= GENERAL STATUS =============
+    ACTIVE(GeneralStatus.TYPE, GeneralStatus.ACTIVE, "Kích hoạt"),
+    INACTIVE(GeneralStatus.TYPE, GeneralStatus.ACTIVE, GeneralStatus.INACTIVE),
 
+    // ================= WALLET =================
+    WALLET_STATUS_IN_WALLET(Wallet.TYPE, Wallet.IN_WALLET, "Tiền đang ở trong ví"),
+    WALLET_STATUS_BOOKING_HOLDING(Wallet.TYPE, Wallet.BOOKING_HOLDING, "Đang được hold trong booking."),
+    WALLET_STATUS_BOOKING_PAYED(Wallet.TYPE, Wallet.BOOKING_PAYED, "Đã thanh toán tiền cho booking."),
+    WALLET_STATUS_WITHDRAW_REQUEST(Wallet.TYPE, Wallet.WITHDRAW_REQUEST, "Yêu cầu rút tiền."),
+    WALLET_STATUS_WITHDRAW_FINISH(Wallet.TYPE, Wallet.WITHDRAW_FINISH, "Yêu cầu rút tiền thành công."),
+    WALLET_STATUS_WITHDRAW_FAIL(Wallet.TYPE, Wallet.WITHDRAW_FAIL, "Yêu cầu rút tiền không thành công"),
+    WALLET_STATUS_REFUND_REQUEST(Wallet.TYPE, Wallet.REFUND_REQUEST, "Yêu cầu hoàn tiền."),
+    WALLET_STATUS_REFUND_FINISH(Wallet.TYPE, Wallet.REFUND_FINISH, "Yêu cầu hoàn tiền thành công"),
+    WALLET_STATUS_REFUND_FAILED(Wallet.TYPE, Wallet.REFUND_FAILED, "Yêu cầu hoàn tiền không thành công"),
+    // ================= TRANSACTION =================
+    TRANSACTION_NOT_PAID(Transaction.TYPE, Transaction.NOT_PAID, "Yêu cầu nộp tiền vào ví chưa được thanh toán."),
+    TRANSACTION_PAID(Transaction.TYPE, Transaction.PAID, "Đơn đã được thanh toán"),
+    // ================= FEED BACK =================
+    FEED_BACK_ACTIVE(FeedBack.TYPE, FeedBack.ACTIVE, "Đánh giá được kích hoạt"),
+    FEED_BACK_INACTIVE(FeedBack.TYPE, FeedBack.INACTIVE, "Đánh giá không được kích hoạt"),
+
+    // ================= PAYMENT =================
+    PAYMENT_PAID(Payment.TYPE, Payment.PAID, "Đơn hàng đã thanh toán"),
+    PAYMENT_NOT_PAID(Payment.TYPE, Payment.NOT_PAID, "Đơn hàng chưa được thanh toán"),
+    ;
     private final String type;
     private final String name;
     private final String description;

@@ -8,13 +8,15 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.text.ParseException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.text.ParseException;
 
 @RestController
 @RequiredArgsConstructor
@@ -26,7 +28,7 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Đăng nhập")
-    public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest request) {
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
@@ -39,7 +41,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Đăng ký")
-    public ResponseEntity<ResponseData> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<ResponseData> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 
@@ -66,5 +68,23 @@ public class AuthController {
     @Operation(summary = "Xác thực OTP để reset password")
     public ResponseEntity<ForgotPasswordResponse> verifyForgotPassword(@RequestBody OtpRequest request) {
         return ResponseEntity.ok(authService.verifyForgotPasswordOtp(request));
+    }
+
+    @PostMapping("/resend-otp")
+    @Operation(summary = "Gửi lại OTP")
+    public ResponseEntity<ResponseData> resendOTP(@RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.resendOtp(request));
+    }
+
+    @PostMapping("/dancer")
+    @Operation(summary = "API for dancer fill information")
+    public ResponseEntity<ResponseData> dancerFillInformation(@RequestBody DancerRegisterRequest request) {
+        return ResponseEntity.ok(authService.dancerFillInformation(request));
+    }
+
+    @PostMapping("/choreographer")
+    @Operation(summary = "API for choreographer fill information")
+    public ResponseEntity<ResponseData> choreographerFillInformation(@RequestBody ChoreographerRegisterRequest request) {
+        return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

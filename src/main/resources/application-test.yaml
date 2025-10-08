@@ -1,0 +1,97 @@
+spring:
+  application:
+    name: DHop.Site.BE
+
+  # MySQL Configuration
+  datasource:
+    url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:dhop}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:password}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: true
+
+  # JSON Configuration: ignore property if null
+  jackson:
+    default-property-inclusion: non_null
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  # MongoDB Configuration
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27017/${MONGO_DB}?authSource=${MONGO_DB}
+      auto-index-creation: true
+
+  # Mail Configuration
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USER}
+    password: ${MAIL_PASS}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  thymeleaf:
+    enabled: true
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+
+# Logging
+logging:
+  level:
+    org.hibernate.orm.connections.pooling: warn
+
+# Swagger Configuration
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    disable-swagger-default-url: true
+    path: /index
+
+# Application Secret
+dhop:
+  site:
+    jwtKey: ${TOKEN_JWT}
+    validDuration: ${TOKEN_VALID_DURATION}
+    refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
+    resetDuration: ${TOKEN_RESET_DURATION}
+    payosClientId: ${PAYOS_CLIENT_ID}
+    payosApiKey: ${PAYOS_APIKEY}
+    payosCheckSum: ${PAYOS_CHECKSUM}
+  security:
+    publicEndpoints:
+      - "/auth/register"
+      - "/auth/login"
+      - "/auth/refresh"
+      - "/auth/verify-otp"
+      - "/auth/forgot-password"
+      - "/auth/reset-password"
+      - "/auth/verify-reset-password"
+      - "/swagger-ui.html"
+      - "/swagger-ui/**"
+      - "/v3/api-docs/**"
+      - "/actuator/**"
+      - "/index"
+      - "/error"
+    allowedOrigins:
+      - "http://localhost:5173"
+      - "http://localhost:3000"
+      - "http://localhost:8080"
+      - "https://client.dhop.io.vn"
+      - "https://api.dhop.io.vn"
+    frontendUrl: "http://localhost:3000"
+    backendUrl: ${BACKEND_URL}

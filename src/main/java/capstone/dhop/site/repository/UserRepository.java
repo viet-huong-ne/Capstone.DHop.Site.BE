@@ -1,16 +1,56 @@
 package capstone.dhop.site.repository;
 
+import capstone.dhop.site.dto.response.UserWithProfileDTO;
 import capstone.dhop.site.model.User;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+    @Query(
+            """
+            SELECT u FROM User u
+            LEFT JOIN FETCH u.wallet
+            LEFT JOIN FETCH u.roles r
+            LEFT JOIN FETCH r.permissions
+            LEFT JOIN FETCH u.dancer
+            LEFT JOIN FETCH u.choreography
+            WHERE u.email = :email
+            """)
     Optional<User> findByEmail(String email);
 
-    boolean existsByEmail(String email);
-
-    Optional<User> findByUserUUID(String userUUID);
+    @Query(
+            """
+            SELECT u FROM User u
+            LEFT JOIN FETCH u.wallet
+            LEFT JOIN FETCH u.roles r
+            LEFT JOIN FETCH r.permissions
+            LEFT JOIN FETCH u.dancer
+            LEFT JOIN FETCH u.choreography
+            WHERE u.userUUID = :uuid
+            """)
+    Optional<User> findByUserUUID(String uuid);
 
     List<User> findAllByNameLike(String name);
+
+    @Query(
+            """
+            SELECT new capstone.dhop.site.dto.response.UserWithProfileDTO
+            (
+                u.id, u.userUUID, u.name, u.email, u.active,
+                w.balance,
+                r.name,
+                d.about, d.price, d.teamSize,
+                c.about, c.price, c.yearExperience
+            )
+            FROM User u
+            LEFT JOIN u.wallet w
+            LEFT JOIN u.roles r
+            LEFT JOIN Dancer d ON d.user = u
+            LEFT JOIN Choreography c ON c.user = u
+            WHERE u.userUUID = :uuid
+            """)
+    Optional<UserWithProfileDTO> findUserWithProfile(@Param("uuid") String uuid);
 }

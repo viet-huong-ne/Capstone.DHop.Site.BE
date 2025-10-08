@@ -1,6 +1,8 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.*;
 
 @Builder
@@ -9,15 +11,28 @@ import lombok.*;
 @Getter
 @Setter
 @Entity
-@Table(name = "area")
+@Table(
+        name = "area",
+        indexes = {
+            @Index(name = "idx_city", columnList = "city"),
+            @Index(name = "idx_city_ward", columnList = "city,ward")
+        })
 public class Area extends AbstractBaseModel {
     @Column(name = "city", length = 100)
     private String city;
 
-    @Column(name = "district", length = 100)
-    private String district;
+    @Column(name = "ward", length = 100)
+    private String ward;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
+
+    @Builder.Default
+    @ManyToMany(mappedBy = "areas", fetch = FetchType.LAZY)
+    private Set<Dancer> dancers = new HashSet<>();
+
+    @Builder.Default
+    @ManyToMany(mappedBy = "areas", fetch = FetchType.LAZY)
+    private Set<Choreography> choreographers = new HashSet<>();
 }

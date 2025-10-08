@@ -1,4 +1,4 @@
-package capstone.dhop.site.dto.request;
+package capstone.dhop.site.dto.request.subscription;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;

@@ -1,8 +1,12 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import lombok.*;
+
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Builder
 @AllArgsConstructor
@@ -10,8 +14,16 @@ import lombok.*;
 @Getter
 @Setter
 @Entity
-@Table(name = "choreography")
+@Table(name = "choreography",
+        indexes = {
+                @Index(name = "idx_choreography_nick_name", columnList = "nick_name"),
+                @Index(name = "idx_cd_dance_type_id", columnList = "dance_type_id")
+        })
 public class Choreography extends AbstractBaseModel {
+
+    @Column(name = "nick_name")
+    private String nickName;
+
     @Column(name = "about")
     private String about;
 
@@ -21,14 +33,37 @@ public class Choreography extends AbstractBaseModel {
     @Column(name = "year_experience")
     private Integer yearExperience;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @Column(name = "bank_account")
     private String bankAccount;
+
+    @Column(name = "business_license")
+    private String businessLicense;
+
+    @Builder.Default
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "area_choreographer_list",
+            joinColumns = @JoinColumn(name = "choreographer_id"),
+            inverseJoinColumns = @JoinColumn(name = "area_id"))
+    private Set<Area> areas = new HashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "choreography", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<ExtraService> extraServices = new LinkedHashSet<>();
+
+    @Builder.Default
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "choreographer_dance_type",
+            joinColumns = @JoinColumn(name = "choreography_id"),
+            inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
+    private Set<DanceType> danceTypes = new HashSet<>();
 }
