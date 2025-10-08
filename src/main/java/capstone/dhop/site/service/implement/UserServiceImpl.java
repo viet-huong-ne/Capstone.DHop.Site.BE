@@ -1,9 +1,9 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.SearchUserRequest;
-import capstone.dhop.site.dto.response.RoleResponse;
-import capstone.dhop.site.dto.response.UserResponse;
-import capstone.dhop.site.dto.response.UserWithProfileDTO;
+import capstone.dhop.site.dto.request.chat.SearchUserRequest;
+import capstone.dhop.site.dto.response.role.RoleResponse;
+import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Role;

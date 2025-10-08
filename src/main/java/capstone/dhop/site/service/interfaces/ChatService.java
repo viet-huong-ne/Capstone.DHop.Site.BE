@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.request.ChatMessageRequest;
-import capstone.dhop.site.dto.response.ChatMessageResponse;
+import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
+import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import java.util.List;
 
 public interface ChatService {

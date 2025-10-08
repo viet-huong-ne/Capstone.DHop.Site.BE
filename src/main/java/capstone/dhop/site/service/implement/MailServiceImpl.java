@@ -1,6 +1,6 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.EmailRequest;
+import capstone.dhop.site.dto.request.auth.EmailRequest;
 import capstone.dhop.site.service.interfaces.MailService;
 import jakarta.mail.internet.MimeMessage;
 import java.util.concurrent.CompletableFuture;

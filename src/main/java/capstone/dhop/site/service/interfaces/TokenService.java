@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.request.IntrospectRequest;
-import capstone.dhop.site.dto.response.IntrospectResponse;
+import capstone.dhop.site.dto.request.auth.IntrospectRequest;
+import capstone.dhop.site.dto.response.auth.IntrospectResponse;
 import capstone.dhop.site.model.User;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;

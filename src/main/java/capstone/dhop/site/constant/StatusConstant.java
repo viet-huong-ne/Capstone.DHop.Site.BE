@@ -146,9 +146,12 @@ public class StatusConstant {
         public static final String NOT_PAID = of(TYPE, "NOT_PAID");
         public static final String PAID = of(TYPE, "PAID");
     }
+
     public static class GeneralStatus {
         public static final String TYPE = Type.GENERAL_TYPE;
-        public static final String ACTIVE = of(TYPE, "ACTIVE");;
-        public static final String INACTIVE = of(TYPE, "INACTIVE");;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        ;
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
+        ;
     }
 }
