@@ -1,22 +1,22 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.*;
-import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.dto.response.ForgotPasswordResponse;
+import capstone.dhop.site.dto.request.auth.*;
+import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
+import capstone.dhop.site.dto.response.auth.AuthResponse;
+import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.service.interfaces.AuthService;
 import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.text.ParseException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.text.ParseException;
 
 @RestController
 @RequiredArgsConstructor
@@ -84,7 +84,8 @@ public class AuthController {
 
     @PostMapping("/choreographer")
     @Operation(summary = "API for choreographer fill information")
-    public ResponseEntity<ResponseData> choreographerFillInformation(@RequestBody ChoreographerRegisterRequest request) {
+    public ResponseEntity<ResponseData> choreographerFillInformation(
+            @RequestBody ChoreographerRegisterRequest request) {
         return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.PaymentRequest;
+import capstone.dhop.site.dto.request.payment.PaymentRequest;
 import capstone.dhop.site.service.interfaces.PaymentService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

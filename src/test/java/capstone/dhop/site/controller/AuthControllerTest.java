@@ -3,8 +3,8 @@ package capstone.dhop.site.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import capstone.dhop.site.dto.request.AuthRequest;
-import capstone.dhop.site.dto.response.AuthResponse;
+import capstone.dhop.site.dto.request.auth.AuthRequest;
+import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.exception.GlobalHandlerException;
 import capstone.dhop.site.service.interfaces.AuthService;

@@ -1,9 +1,10 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.*;
-import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.dto.response.ForgotPasswordResponse;
+import capstone.dhop.site.dto.request.auth.*;
+import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
+import capstone.dhop.site.dto.response.auth.AuthResponse;
+import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import com.nimbusds.jose.JOSEException;
 import java.text.ParseException;
 

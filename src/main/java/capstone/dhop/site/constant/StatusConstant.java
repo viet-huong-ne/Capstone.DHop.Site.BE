@@ -66,8 +66,6 @@ public class StatusConstant {
         public static final String COMPLETE = of(Type.BOOKING, "COMPLETE");
         public static final String INCOMPLETE = of(Type.BOOKING, "INCOMPLETE");
         public static final String CANCELLED = of(Type.BOOKING, "CANCELLED");
-        public static final String JOINED = of(Type.BOOKING, "JOINED");
-        public static final String DENY_JOIN = of(Type.BOOKING, "DENY_JOIN");
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
         public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
     }
@@ -146,9 +144,12 @@ public class StatusConstant {
         public static final String NOT_PAID = of(TYPE, "NOT_PAID");
         public static final String PAID = of(TYPE, "PAID");
     }
+
     public static class GeneralStatus {
         public static final String TYPE = Type.GENERAL_TYPE;
-        public static final String ACTIVE = of(TYPE, "ACTIVE");;
-        public static final String INACTIVE = of(TYPE, "INACTIVE");;
+        public static final String ACTIVE = of(TYPE, "ACTIVE");
+        ;
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
+        ;
     }
 }

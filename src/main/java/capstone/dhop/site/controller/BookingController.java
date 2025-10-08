@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.request.ChoreographyBookingRequest;
-import capstone.dhop.site.dto.response.BookingResponse;
+import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,10 +26,10 @@ public class BookingController {
 
     @PostMapping()
     @Operation(summary = "ds")
-    public ResponseEntity<BookingResponse> addChoreographyBooking(@Valid @RequestBody ChoreographyBookingRequest request) {
+    public ResponseEntity<BookingResponse> addChoreographyBooking(
+            @Valid @RequestBody ChoreographyBookingRequest request) {
         BookingResponse bookingResponse = bookingService.createChoreography(request);
 
         return null;
     }
-
 }

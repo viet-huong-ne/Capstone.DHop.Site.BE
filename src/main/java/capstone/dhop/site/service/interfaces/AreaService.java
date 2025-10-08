@@ -1,6 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.response.AreaResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Area;
 import java.util.List;
 

@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.request.ChatMessageRequest;
-import capstone.dhop.site.dto.response.ChatMessageResponse;
+import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
+import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.service.interfaces.ChatService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;

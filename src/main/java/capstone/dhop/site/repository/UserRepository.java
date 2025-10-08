@@ -1,6 +1,6 @@
 package capstone.dhop.site.repository;
 
-import capstone.dhop.site.dto.response.UserWithProfileDTO;
+import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.model.User;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query(
             """
-            SELECT new capstone.dhop.site.dto.response.UserWithProfileDTO
+            SELECT new capstone.dhop.site.dto.response.user.UserWithProfileDTO
             (
                 u.id, u.userUUID, u.name, u.email, u.active,
                 w.balance,

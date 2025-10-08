@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.request.ConversationRequest;
-import capstone.dhop.site.dto.response.ConversationResponse;
+import capstone.dhop.site.dto.request.chat.ConversationRequest;
+import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.service.interfaces.ConversationService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
