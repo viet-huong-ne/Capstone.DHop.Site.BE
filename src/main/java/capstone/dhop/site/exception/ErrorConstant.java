@@ -61,7 +61,8 @@ public enum ErrorConstant {
     PAYMENT_NOT_LINK_TO_AN_USER(400, "Payment not linked to any user", HttpStatus.BAD_REQUEST),
     DANCER_AREA_SIZE_VALUE(400, "Dancer must choose at least {min} area to working", HttpStatus.BAD_REQUEST),
 
-    DANCER_AREA_NOT_EMPTY(400, "Dancer area can not empty", HttpStatus.BAD_REQUEST);
+    DANCER_AREA_NOT_EMPTY(400, "Dancer area can not empty", HttpStatus.BAD_REQUEST), DANCER_NOT_FOUND(404, "Dancer not found", HttpStatus.NOT_FOUND),
+    CHOREOGRAPHER_NOT_FOUND(404, "Choreographer not found", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;

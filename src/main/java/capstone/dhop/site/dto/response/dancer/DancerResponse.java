@@ -45,16 +45,6 @@ public class DancerResponse {
     }
 
     public static DancerResponse buildDancerResponse(Dancer response) {
-        return DancerResponse.builder()
-                .id(response.getId())
-                .about(response.getAbout())
-                .danceGroupName(response.getDanceCrewName())
-                .teamSize(response.getTeamSize())
-                .bankAccount(response.getBankAccount())
-                .businessLicense(response.getBusinessLicense())
-                .price(response.getPrice())
-                .yearExperience(response.getYearExperience())
-                .status(response.getStatus().getStatusName())
-                .build();
+        return DancerResponse.builder().id(response.getId()).about(response.getAbout()).danceGroupName(response.getDanceCrewName()).teamSize(response.getTeamSize()).bankAccount(response.getBankAccount()).businessLicense(response.getBusinessLicense()).price(response.getPrice()).yearExperience(response.getYearExperience()).status(response.getStatus().getStatusName()).build();
     }
 }

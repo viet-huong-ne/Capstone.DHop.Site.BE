@@ -37,8 +37,6 @@ public enum StatusEnum {
     BOOKING_COMPLETE(Booking.TYPE, Booking.COMPLETE, "Đơn đặt hoàn tất"),
     BOOKING_INCOMPLETE(Booking.TYPE, Booking.INCOMPLETE, "Đơn đặt chưa hoàn tất"),
     BOOKING_CANCELLED(Booking.TYPE, Booking.CANCELLED, "Đơn đặt đã hủy"),
-    BOOKING_JOINED(Booking.TYPE, Booking.JOINED, "Đơn đặt đã tham gia"),
-    BOOKING_DENY_JOIN(Booking.TYPE, Booking.DENY_JOIN, "Đơn đặt từ chối tham gia"),
     BOOKING_OUT_SLOT(Booking.TYPE, Booking.OUT_SLOT, "Đơn đặt hết chỗ"),
     BOOKING_DISPUTED(Booking.TYPE, Booking.DISPUTED, "Đơn đặt có tranh chấp"),
 

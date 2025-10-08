@@ -27,7 +27,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_JOINED));
+        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING));
         bookingRepository.save(booking);
     }
 

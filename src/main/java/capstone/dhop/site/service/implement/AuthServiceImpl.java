@@ -75,6 +75,7 @@ public class AuthServiceImpl implements AuthService {
         if (!user.isActive()) {
             throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
         }
+
         log.info("User {} login successfully", user.getEmail());
 
         TokenPair tokenPair = generateTokenPair(user);
@@ -105,8 +106,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(rollbackOn = {ApplicationException.class, Exception.class})
     public ResponseData register(RegisterRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseGet(() -> checkNewUser(request));
+        User user = userRepository.findByEmail(request.getEmail()).orElseGet(() -> checkNewUser(request));
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản", 5);
 
@@ -333,7 +333,7 @@ public class AuthServiceImpl implements AuthService {
                 .build());
     }
 
-    public record TokenPair(String accessToken, String refreshToken) {
+    private record TokenPair(String accessToken, String refreshToken) {
     }
 
     private TokenPair generateTokenPair(User user) {
