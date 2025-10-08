@@ -1,5 +1,6 @@
-package capstone.dhop.site.dto.response;
+package capstone.dhop.site.dto.response.training;
 
+import capstone.dhop.site.dto.response.booking.BookingResponse;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -9,7 +10,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TrainningSessionResponse {
+public class TrainingSessionResponse {
     private LocalDateTime scheduledTime;
     private Integer durationMinutes;
     private Integer sessionNo;

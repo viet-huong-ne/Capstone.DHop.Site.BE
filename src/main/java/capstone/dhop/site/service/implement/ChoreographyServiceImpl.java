@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.response.BookingResponse;
-import capstone.dhop.site.dto.response.TrainningSessionResponse;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
@@ -23,13 +23,13 @@ public class ChoreographyServiceImpl implements ChoreographyService {
     private final ModelMapper modelMapper;
 
     @Override
-    public List<TrainningSessionResponse> getChoreographyBookingSchedule(Long id) {
+    public List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id) {
 
         LocalDate startTime = LocalDate.now().minusDays(10);
         LocalDate  endTime = startTime.plusDays(20);
         List<TrainingSession> choreographyBookingSchedule = trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
-        return choreographyBookingSchedule.stream().map(list -> TrainningSessionResponse.builder()
+        return choreographyBookingSchedule.stream().map(list -> TrainingSessionResponse.builder()
                 .bookingResponse(BookingResponse.convert(list.getBooking()))
                 .durationMinutes(list.getDurationMinutes())
                 .scheduledTime(list.getScheduledTime())

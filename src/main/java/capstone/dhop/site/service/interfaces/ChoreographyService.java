@@ -1,10 +1,10 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.response.TrainningSessionResponse;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public interface ChoreographyService {
-    List<TrainningSessionResponse> getChoreographyBookingSchedule(Long id);
+    List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id);
 }

@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.request.ChoreographyBookingRequest;
-import capstone.dhop.site.dto.response.BookingResponse;
+import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
