@@ -1,8 +1,8 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.request.BookingFeedbackRequest;
-import capstone.dhop.site.dto.request.UpdateBookingFeedbackRequest;
-import capstone.dhop.site.dto.response.BookingFeedbackResponse;
+import capstone.dhop.site.dto.request.booking.BookingFeedbackRequest;
+import capstone.dhop.site.dto.request.booking.UpdateBookingFeedbackRequest;
+import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.service.interfaces.BookingFeedbackService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

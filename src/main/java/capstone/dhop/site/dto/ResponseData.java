@@ -8,4 +8,5 @@ import lombok.Getter;
 public class ResponseData {
     private int code;
     private String message;
+    private Object result;
 }

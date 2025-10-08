@@ -13,6 +13,9 @@ spring:
       ddl-auto: validate
     open-in-view: false
     show-sql: true
+    properties:
+      hibernate.hibernate.jdbc.batch_size: 20
+      hibernate.hibernate.order_updates: true
 
   # JSON Configuration: ignore property if null
   jackson:
@@ -77,6 +80,7 @@ dhop:
       - "/auth/register"
       - "/auth/login"
       - "/auth/refresh"
+      - "/auth/resend-otp"
       - "/auth/verify-otp"
       - "/auth/forgot-password"
       - "/auth/reset-password"
@@ -93,5 +97,5 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
-    frontendUrl: "http://localhost:3000"
+    frontendUrl: "http://localhost:8080"
     backendUrl: ${BACKEND_URL}

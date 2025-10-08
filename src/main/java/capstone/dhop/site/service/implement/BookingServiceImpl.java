@@ -1,13 +1,10 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.ChoreographyBookingRequest;
-import capstone.dhop.site.dto.response.BookingResponse;
-import capstone.dhop.site.dto.response.ChoreographyBookingResponse;
+import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.BookingExtraService;
-import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.service.interfaces.BookingService;
@@ -27,7 +24,9 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public void updateStatus(Long bookingId, String status) {
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        Booking booking = bookingRepository
+                .findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_JOINED));
         bookingRepository.save(booking);
     }

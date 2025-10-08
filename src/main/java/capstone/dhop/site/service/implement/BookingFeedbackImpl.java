@@ -1,8 +1,8 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.BookingFeedbackRequest;
-import capstone.dhop.site.dto.request.UpdateBookingFeedbackRequest;
-import capstone.dhop.site.dto.response.BookingFeedbackResponse;
+import capstone.dhop.site.dto.request.booking.BookingFeedbackRequest;
+import capstone.dhop.site.dto.request.booking.UpdateBookingFeedbackRequest;
+import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Booking;

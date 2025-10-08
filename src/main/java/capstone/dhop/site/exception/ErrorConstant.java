@@ -52,7 +52,16 @@ public enum ErrorConstant {
     ACCOUNT_NOT_ACTIVE(400, "Tài khoản chưa được kích hoạt, vui lòng xác nhận OTP", HttpStatus.RESET_CONTENT),
     ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã được kích hoạt", HttpStatus.FORBIDDEN),
     EXTRA_SERVICE_NOT_FOUND(404, "Không tìm thấy dịch vụ", HttpStatus.NOT_FOUND),
-    EMAIL_NOT_NULL(403, "Email không được trống", HttpStatus.FORBIDDEN);
+    EMAIL_NOT_NULL(403, "Email không được trống", HttpStatus.FORBIDDEN),
+    DANCER_PHONE_PATTERN_NOT_CORRECT(400, "Dancer phone not valid pattern", HttpStatus.BAD_REQUEST),
+    DANCER_PHONE_NOT_BLANK(400, "Dancer phone can not be empty", HttpStatus.BAD_REQUEST),
+    DANCER_DANCE_CREW_NAME_NOT_EMPTY(400, "Dance crew name can not be empty", HttpStatus.BAD_REQUEST),
+    PAYMENT_MIN_VALUE_ERROR(400, "Mệnh giá tối thiểu của tiền nạp vào ví là {value} VND", HttpStatus.BAD_REQUEST),
+    PAYMENT_NOT_FOUND(404, "Payment not found", HttpStatus.NOT_FOUND),
+    PAYMENT_NOT_LINK_TO_AN_USER(400, "Payment not linked to any user", HttpStatus.BAD_REQUEST),
+    DANCER_AREA_SIZE_VALUE(400, "Dancer must choose at least {min} area to working", HttpStatus.BAD_REQUEST),
+
+    DANCER_AREA_NOT_EMPTY(400, "Dancer area can not empty", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

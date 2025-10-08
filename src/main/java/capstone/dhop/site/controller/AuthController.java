@@ -1,9 +1,10 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.*;
-import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.dto.response.ForgotPasswordResponse;
+import capstone.dhop.site.dto.request.auth.*;
+import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
+import capstone.dhop.site.dto.response.auth.AuthResponse;
+import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.service.interfaces.AuthService;
 import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -73,5 +74,18 @@ public class AuthController {
     @Operation(summary = "Gửi lại OTP")
     public ResponseEntity<ResponseData> resendOTP(@RequestBody ForgotPasswordRequest request) {
         return ResponseEntity.ok(authService.resendOtp(request));
+    }
+
+    @PostMapping("/dancer")
+    @Operation(summary = "API for dancer fill information")
+    public ResponseEntity<ResponseData> dancerFillInformation(@RequestBody DancerRegisterRequest request) {
+        return ResponseEntity.ok(authService.dancerFillInformation(request));
+    }
+
+    @PostMapping("/choreographer")
+    @Operation(summary = "API for choreographer fill information")
+    public ResponseEntity<ResponseData> choreographerFillInformation(
+            @RequestBody ChoreographerRegisterRequest request) {
+        return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

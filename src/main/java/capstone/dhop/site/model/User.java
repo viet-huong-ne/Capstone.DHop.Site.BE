@@ -13,7 +13,14 @@ import lombok.*;
 @Getter
 @Setter
 @Entity
-@Table(name = "users")
+@Table(
+        name = "users",
+        indexes = {
+            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+            @Index(name = "idx_user_email", columnList = "email"),
+            @Index(name = "idx_user_status", columnList = "status_id"),
+            @Index(name = "idx_user_area", columnList = "area_id")
+        })
 public class User extends AbstractBaseModel {
 
     @Column(name = "user_uuid", nullable = false, unique = true, updatable = false, length = 36)
@@ -53,7 +60,7 @@ public class User extends AbstractBaseModel {
     private Wallet wallet;
 
     @Builder.Default
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "users_roles",
             joinColumns = @JoinColumn(name = "user_id"),
@@ -62,6 +69,12 @@ public class User extends AbstractBaseModel {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private Set<UserSubscription> userSubscriptions;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private Dancer dancer;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private Choreography choreography;
 
     @PrePersist
     public void prePersist() {

@@ -1,9 +1,6 @@
 package capstone.dhop.site.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Builder
@@ -12,7 +9,13 @@ import lombok.*;
 @Getter
 @Setter
 @Entity
-@Table(name = "payment")
+@Table(
+        name = "payment",
+        indexes = {
+            @Index(name = "idx_payment_order_code", columnList = "order_code"),
+            @Index(name = "idx_payment_user_id", columnList = "user_id"),
+            @Index(name = "idx_payment_status_id", columnList = "status_id")
+        })
 public class Payment extends AbstractBaseModel {
     @Column(name = "amount")
     private Integer amount;
@@ -22,4 +25,12 @@ public class Payment extends AbstractBaseModel {
 
     @OneToOne(mappedBy = "payment")
     private WalletTransaction walletTransaction;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id")
+    private Status status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 }
