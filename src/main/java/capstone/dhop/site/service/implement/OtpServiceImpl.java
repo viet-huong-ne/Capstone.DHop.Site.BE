@@ -1,6 +1,6 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.EmailRequest;
+import capstone.dhop.site.dto.request.auth.EmailRequest;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.nosql.OTP;

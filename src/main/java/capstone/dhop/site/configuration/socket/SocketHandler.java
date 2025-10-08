@@ -1,7 +1,7 @@
 package capstone.dhop.site.configuration.socket;
 
-import capstone.dhop.site.dto.request.IntrospectRequest;
-import capstone.dhop.site.dto.response.IntrospectResponse;
+import capstone.dhop.site.dto.request.auth.IntrospectRequest;
+import capstone.dhop.site.dto.response.auth.IntrospectResponse;
 import capstone.dhop.site.model.nosql.Session;
 import capstone.dhop.site.service.interfaces.SessionService;
 import capstone.dhop.site.service.interfaces.TokenService;

@@ -1,6 +1,6 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.response.AreaResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;

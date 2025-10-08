@@ -1,10 +1,10 @@
 package capstone.dhop.site.configuration.application;
 
-import capstone.dhop.site.dto.response.BookingFeedbackResponse;
-import capstone.dhop.site.dto.response.RoleResponse;
-import capstone.dhop.site.dto.response.SubscriptionResponse;
-import capstone.dhop.site.dto.response.UserResponse;
-import capstone.dhop.site.dto.response.UserSubscriptionResponse;
+import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
+import capstone.dhop.site.dto.response.role.RoleResponse;
+import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.model.BookingFeedback;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.Subscription;

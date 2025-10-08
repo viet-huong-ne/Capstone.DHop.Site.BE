@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.IntrospectRequest;
-import capstone.dhop.site.dto.response.IntrospectResponse;
+import capstone.dhop.site.dto.request.auth.IntrospectRequest;
+import capstone.dhop.site.dto.response.auth.IntrospectResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;

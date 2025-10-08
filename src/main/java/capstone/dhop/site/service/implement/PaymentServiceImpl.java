@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.PaymentRequest;
+import capstone.dhop.site.dto.request.payment.PaymentRequest;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Payment;

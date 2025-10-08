@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.request.ChatMessageRequest;
-import capstone.dhop.site.dto.response.ChatMessageResponse;
+import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
+import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;

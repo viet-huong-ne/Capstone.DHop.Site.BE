@@ -1,6 +1,6 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.response.AreaResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.service.interfaces.AreaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

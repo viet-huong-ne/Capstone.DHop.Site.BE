@@ -1,9 +1,10 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.*;
-import capstone.dhop.site.dto.response.AuthResponse;
-import capstone.dhop.site.dto.response.ForgotPasswordResponse;
+import capstone.dhop.site.dto.request.auth.*;
+import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
+import capstone.dhop.site.dto.response.auth.AuthResponse;
+import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -16,6 +17,11 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -24,12 +30,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -269,7 +269,6 @@ public class AuthServiceImpl implements AuthService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-
         boolean isDancer =
                 user.getRoles().stream().anyMatch(role -> role.getName().equals(RoleEnum.DANCER));
 
@@ -353,5 +352,4 @@ public class AuthServiceImpl implements AuthService {
                 .message("Choreographer register successfully, waiting for staff approve")
                 .build();
     }
-
 }
