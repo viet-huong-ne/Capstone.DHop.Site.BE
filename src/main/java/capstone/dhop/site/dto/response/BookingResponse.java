@@ -3,9 +3,11 @@ package capstone.dhop.site.dto.response;
 import capstone.dhop.site.model.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.*;
+import org.modelmapper.ModelMapper;
 
 @Getter
 @Setter
@@ -32,15 +34,45 @@ public class BookingResponse {
 
     private Instant startTime;
 
-    private Area area;
+    private AreaResponse area;
 
-    private Choreography choreography;
+    private ChoreographyResponse choreography;
 
-    private User customer;
+    private UserResponse customer;
 
-    private Dancer dancer;
+    private DancerResponse dancer;
 
-    private Status status;
+    private String statusName;
 
+    @Builder.Default
     private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
+
+    public static BookingResponse convert(final Booking booking) {
+        Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crewResponses.add(CrewDanceGroupResponse.builder()
+                        .dancerName(crew.getDancerName())
+                        .dancerStatus(crew.getDancerStatus())
+                        .build());
+            }
+        }
+        BookingResponse response = BookingResponse.builder()
+                .address(booking.getAddress())
+                .bookingDate(booking.getBookingDate())
+                .bookingStatus(booking.getBookingStatus())
+                .detail(booking.getDetail())
+                .startTime(booking.getStartTime())
+                .endTime(booking.getEndTime())
+                .numberOfTeamMember(booking.getNumberOfTeamMember())
+                .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
+                .area(new AreaResponse(booking.getArea().getCity(),booking.getArea().getWard()))
+                .choreography(ChoreographyResponse.convert(booking.getChoreography()))
+                .dancer(DancerResponse.convert(booking.getDancer()))
+                .statusName(booking.getStatus().getDescription())
+                .crewDanceGroups(crewResponses)
+                .build();
+
+        return response;
+    }
 }

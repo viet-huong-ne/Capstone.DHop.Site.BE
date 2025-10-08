@@ -7,10 +7,20 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 
 public interface TrainingSessionRepository extends JpaRepository<TrainingSession, Long> {
-    @Query("SELECT ts FROM TrainingSession ts WHERE ts.choreography.user.id = :userId " +
-            "AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
-    ArrayList<TrainingSession>getChoreographyBookingSchedule(@Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime")  LocalDate  endTime);
+    @Query("SELECT ts FROM TrainingSession ts " +
+            " LEFT JOIN FETCH ts.status " +
+            " LEFT JOIN FETCH ts.choreography c " +
+            " LEFT JOIN FETCH c.status " +
+            " LEFT JOIN FETCH c.user " +
+            " LEFT JOIN FETCH ts.booking b" +
+            " LEFT JOIN FETCH b.status " +
+            " LEFT JOIN FETCH b.area " +
+            " LEFT JOIN FETCH b.crewDanceGroups " +
+            " WHERE ts.choreography.user.id = :userId " +
+            " AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
+    List<TrainingSession> getChoreographyBookingSchedule(@Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime")  LocalDate  endTime);
 }
 

@@ -1,17 +1,11 @@
 package capstone.dhop.site.configuration.application;
 
-import capstone.dhop.site.dto.response.BookingFeedbackResponse;
-import capstone.dhop.site.dto.response.RoleResponse;
-import capstone.dhop.site.dto.response.SubscriptionResponse;
-import capstone.dhop.site.dto.response.UserResponse;
-import capstone.dhop.site.dto.response.UserSubscriptionResponse;
-import capstone.dhop.site.model.BookingFeedback;
-import capstone.dhop.site.model.Role;
-import capstone.dhop.site.model.Subscription;
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.UserSubscription;
+import capstone.dhop.site.dto.response.*;
+import capstone.dhop.site.model.*;
+
 import java.util.List;
 import java.util.Set;
+
 import org.modelmapper.Converter;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeMap;
@@ -49,11 +43,24 @@ public class ModelMapperConfig {
         Converter<Set<Role>, List<RoleResponse>> roleConverter = ctx -> ctx.getSource() == null
                 ? List.of()
                 : ctx.getSource().stream()
-                        .map(role -> RoleResponse.builder().name(role.getName()).build())
-                        .toList();
+                .map(role -> RoleResponse.builder().name(role.getName()).build())
+                .toList();
 
         mapper.typeMap(User.class, UserResponse.class)
                 .addMappings(m -> m.using(roleConverter).map(User::getRoles, UserResponse::setRole));
+        // Dancer -> DancerResponse
+        mapper.createTypeMap(Dancer.class, DancerResponse.class)
+                .addMappings(m -> {
+                   m.map(src -> src.getStatus().getDescription(), DancerResponse::setStatus);
+                   m.map(src -> src.getUser().getName(), DancerResponse::setUser);
+                });
+        // Choreography -> ChoreographyResponse
+        mapper.createTypeMap(Choreography.class, ChoreographyResponse.class)
+                .addMappings(m -> {
+                   m.map(src -> src.getStatus().getDescription(), ChoreographyResponse::setStatus);
+                   m.map(src -> src.getUser().getName(), ChoreographyResponse::setUsername);
+                });
+        // Area -> AreaResponse
         return mapper;
     }
 }

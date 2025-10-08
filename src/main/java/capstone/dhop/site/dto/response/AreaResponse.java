@@ -1,10 +1,12 @@
 package capstone.dhop.site.dto.response;
 
-import lombok.Builder;
-import lombok.Getter;
+import lombok.*;
 
 @Getter
 @Builder
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class AreaResponse {
 
     private String city;

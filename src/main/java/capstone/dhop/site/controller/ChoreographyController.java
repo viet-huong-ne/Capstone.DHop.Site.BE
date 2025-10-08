@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -18,8 +19,8 @@ public class ChoreographyController {
     private final ChoreographyService chreographyService;
     @GetMapping("/schedule")
     @Operation(summary = "lấy các booking của biên đạo trong khoảng thời gian")
-    public ResponseEntity<ArrayList<TrainningSessionResponse>> getChoreographyBookingSchedule(@RequestParam Long id) {
-        ArrayList<TrainningSessionResponse> responses = chreographyService.getChoreographyBookingSchedule(id);
+    public ResponseEntity<List<TrainningSessionResponse>> getChoreographyBookingSchedule(@RequestParam Long id) {
+        List<TrainningSessionResponse> responses = chreographyService.getChoreographyBookingSchedule(id);
         return ResponseEntity.ok(responses);
     }
 }

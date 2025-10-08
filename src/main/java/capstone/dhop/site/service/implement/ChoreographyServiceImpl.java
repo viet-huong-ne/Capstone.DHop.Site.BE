@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.response.BookingResponse;
 import capstone.dhop.site.dto.response.TrainningSessionResponse;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.repository.TrainingSessionRepository;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -21,15 +23,18 @@ public class ChoreographyServiceImpl implements ChoreographyService {
     private final ModelMapper modelMapper;
 
     @Override
-    public ArrayList<TrainningSessionResponse> getChoreographyBookingSchedule(Long id) {
+    public List<TrainningSessionResponse> getChoreographyBookingSchedule(Long id) {
 
         LocalDate startTime = LocalDate.now().minusDays(10);
         LocalDate  endTime = startTime.plusDays(20);
-        ArrayList<TrainingSession> trainingSessions = trainingSessionRepository.getChoreographyBookingSchedule(id,startTime,endTime);
-        ArrayList<TrainningSessionResponse> responses = new ArrayList<>();
-        for (TrainingSession session : trainingSessions) {
-            responses.add(modelMapper.map(session, TrainningSessionResponse.class));
-        }
-        return responses;
+        List<TrainingSession> choreographyBookingSchedule = trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
+
+        return choreographyBookingSchedule.stream().map(list -> TrainningSessionResponse.builder()
+                .bookingResponse(BookingResponse.convert(list.getBooking()))
+                .durationMinutes(list.getDurationMinutes())
+                .scheduledTime(list.getScheduledTime())
+                .sessionNo(list.getSessionNo())
+                .statusName(list.getStatus().getDescription())
+                .build()).toList();
     }
 }
