@@ -1,11 +1,12 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -32,20 +33,23 @@ public class Dancer extends AbstractBaseModel {
     @Column(name = "year_experience")
     private Integer yearExperience;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @Column(name = "bank_account")
+    private String bankAccount;
+
+    @Column(name = "business_license")
+    private String businessLicense;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @Builder.Default
     @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CrewDanceGroup> crewDanceGroups = new HashSet<>();
-
-    @Column(name = "bank_account")
-    private String bankAccount;
 
     @Builder.Default
     @JoinTable(
@@ -66,4 +70,29 @@ public class Dancer extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ExtraService> extraServices = new LinkedHashSet<>();
+
+    public void setUser(User user) {
+        this.user = user;
+        user.setDancer(this);
+    }
+
+    public void addCrewMember(CrewDanceGroup member) {
+        crewDanceGroups.add(member);
+        member.setDancer(this);
+    }
+
+    public void removeCrewMember(CrewDanceGroup member) {
+        crewDanceGroups.remove(member);
+        member.setDancer(null);
+    }
+
+    public void addArea(Area area) {
+        areas.add(area);
+        area.getDancers().add(this);
+    }
+
+    public void removeArea(Area area) {
+        areas.remove(area);
+        area.getDancers().remove(this);
+    }
 }

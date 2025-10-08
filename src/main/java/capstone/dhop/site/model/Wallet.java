@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.*;
-import org.hibernate.annotations.ColumnDefault;
 
 @Builder
 @AllArgsConstructor
@@ -16,7 +15,6 @@ import org.hibernate.annotations.ColumnDefault;
 @Table(name = "wallet")
 public class Wallet extends AbstractBaseModel {
 
-    @ColumnDefault("0.00")
     @Column(name = "balance", precision = 15, scale = 2)
     private BigDecimal balance;
 
@@ -25,6 +23,15 @@ public class Wallet extends AbstractBaseModel {
     private User user;
 
     @Builder.Default
-    @OneToMany(mappedBy = "wallet", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(
+            mappedBy = "wallet",
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private Set<WalletTransaction> transactions = new HashSet<>();
+
+    @PrePersist
+    public void prePersist() {
+        if (balance == null) {
+            balance = BigDecimal.ZERO;
+        }
+    }
 }

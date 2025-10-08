@@ -1,11 +1,11 @@
 package capstone.dhop.site.dto.request;
 
+import static capstone.dhop.site.exception.ErrorConstant.ID_NOT_NULL;
+
 import capstone.dhop.site.exception.ErrorKey;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Getter;
-
-import static capstone.dhop.site.exception.ErrorConstant.ID_NOT_NULL;
 
 @Getter
 @Builder

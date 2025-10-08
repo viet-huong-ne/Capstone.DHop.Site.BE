@@ -9,13 +9,14 @@ import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.text.ParseException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.text.ParseException;
 
 @RestController
 @RequiredArgsConstructor
@@ -73,5 +74,17 @@ public class AuthController {
     @Operation(summary = "Gửi lại OTP")
     public ResponseEntity<ResponseData> resendOTP(@RequestBody ForgotPasswordRequest request) {
         return ResponseEntity.ok(authService.resendOtp(request));
+    }
+
+    @PostMapping("/dancer")
+    @Operation(summary = "API for dancer fill information")
+    public ResponseEntity<ResponseData> dancerFillInformation(@RequestBody DancerRegisterRequest request) {
+        return ResponseEntity.ok(authService.dancerFillInformation(request));
+    }
+
+    @PostMapping("/choreographer")
+    @Operation(summary = "API for choreographer fill information")
+    public ResponseEntity<ResponseData> choreographerFillInformation(@RequestBody ChoreographerRegisterRequest request) {
+        return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

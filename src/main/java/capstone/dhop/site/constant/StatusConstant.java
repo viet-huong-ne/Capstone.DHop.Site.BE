@@ -20,6 +20,7 @@ public class StatusConstant {
         public static final String WALLET = "WALLET";
         public static final String TRANSACTION = "TRANSACTION";
         public static final String FEED_BACK = "FEED_BACK";
+        public static final String PAYMENT = "PAYMENT";
 
         public static String of(String type, String name) {
             return type + "_" + name;
@@ -136,6 +137,12 @@ public class StatusConstant {
 
     public static class Transaction {
         public static final String TYPE = Type.TRANSACTION;
+        public static final String NOT_PAID = of(TYPE, "NOT_PAID");
+        public static final String PAID = of(TYPE, "PAID");
+    }
+
+    public static class Payment {
+        public static final String TYPE = Type.PAYMENT;
         public static final String NOT_PAID = of(TYPE, "NOT_PAID");
         public static final String PAID = of(TYPE, "PAID");
     }

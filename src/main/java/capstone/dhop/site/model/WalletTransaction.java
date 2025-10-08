@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import lombok.*;
@@ -17,8 +18,9 @@ public class WalletTransaction extends AbstractBaseModel {
     @JoinColumn(name = "payment_id")
     private Payment payment;
 
-    @Column(name = "type", length = 20)
-    private String type;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", length = 20, nullable = false)
+    private WalletTransactionType type;
 
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
