@@ -37,7 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query(
             """
-            SELECT new capstone.dhop.site.dto.response.UserWithProfileDTO
+            SELECT new capstone.dhop.site.dto.response.user.UserWithProfileDTO
             (
                 u.id, u.userUUID, u.name, u.email, u.active,
                 w.balance,

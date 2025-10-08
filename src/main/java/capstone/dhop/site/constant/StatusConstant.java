@@ -66,8 +66,6 @@ public class StatusConstant {
         public static final String COMPLETE = of(Type.BOOKING, "COMPLETE");
         public static final String INCOMPLETE = of(Type.BOOKING, "INCOMPLETE");
         public static final String CANCELLED = of(Type.BOOKING, "CANCELLED");
-        public static final String JOINED = of(Type.BOOKING, "JOINED");
-        public static final String DENY_JOIN = of(Type.BOOKING, "DENY_JOIN");
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
         public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
     }
