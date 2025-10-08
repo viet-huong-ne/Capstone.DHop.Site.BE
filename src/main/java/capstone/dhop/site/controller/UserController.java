@@ -5,14 +5,15 @@ import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "user")
+@Tag(name = "User Controller")
 @RequestMapping("/users")
 public class UserController {
 

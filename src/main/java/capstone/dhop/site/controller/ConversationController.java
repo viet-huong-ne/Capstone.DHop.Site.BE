@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "Conversation")
 @RequestMapping("/conversation")
+@Tag(name = "Conversation Controller")
 public class ConversationController {
 
     private final ConversationService conversationService;

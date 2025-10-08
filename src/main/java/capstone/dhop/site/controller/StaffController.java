@@ -3,6 +3,7 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.service.interfaces.StaffService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/staff")
 @Slf4j(topic = "Staff Controller")
+@Tag(name = "Staff Controller")
 public class StaffController {
 
     private final StaffService staffService;
