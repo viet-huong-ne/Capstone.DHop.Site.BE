@@ -1,11 +1,10 @@
 package capstone.dhop.site.dto;
 
-import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
-import capstone.dhop.site.dto.response.dancer.DancerResponse;
-import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.data.domain.Page;
+
+import java.util.List;
 
 @Getter
 @Builder

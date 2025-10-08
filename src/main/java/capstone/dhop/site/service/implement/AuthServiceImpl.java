@@ -108,7 +108,7 @@ public class AuthServiceImpl implements AuthService {
     public ResponseData register(RegisterRequest request) {
         User user = userRepository.findByEmail(request.getEmail()).orElseGet(() -> checkNewUser(request));
 
-        sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản", 5);
+        sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
 
         return ResponseData.builder()
                 .code(HttpStatus.OK.value())
@@ -150,7 +150,7 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("{} quên mật khẩu rồi sir", request);
 
-        sendOtpEmail(user.getEmail(), user.getName(), "Đặt lại mật khẩu", 5);
+        sendOtpEmail(user.getEmail(), user.getName(), "Đặt lại mật khẩu");
 
         return ResponseData.builder()
                 .code(HttpStatus.OK.value())
@@ -201,7 +201,7 @@ public class AuthServiceImpl implements AuthService {
                 .findByEmail(request.getEmail())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
-        sendOtpEmail(user.getEmail(), user.getName(), "Gửi lại OTP", 5);
+        sendOtpEmail(user.getEmail(), user.getName(), "Gửi lại OTP");
 
         return ResponseData.builder()
                 .code(HttpStatus.OK.value())
@@ -303,7 +303,7 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-    private void sendOtpEmail(String email, String name, String subject, int otpExpirationMinutes) {
+    private void sendOtpEmail(String email, String name, String subject) {
         String otp = otpService.generateOTP(email);
 
         EmailRequest emailRequest = EmailRequest.builder()
@@ -313,7 +313,7 @@ public class AuthServiceImpl implements AuthService {
                 .variables(Map.of(
                         "name", name,
                         "OTP", otp,
-                        "OTP_EXPIRATION_MINUTES", otpExpirationMinutes))
+                        "OTP_EXPIRATION_MINUTES", 5))
                 .build();
 
         mailService.sendEmail(emailRequest);
