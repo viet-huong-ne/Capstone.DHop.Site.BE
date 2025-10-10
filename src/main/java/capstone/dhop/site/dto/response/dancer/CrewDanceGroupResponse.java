@@ -1,3 +1,14 @@
 package capstone.dhop.site.dto.response.dancer;
 
-public class CrewDanceGroupResponse {}
+import lombok.*;
+
+@Builder
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+public class CrewDanceGroupResponse {
+    private String dancerName;
+
+    private String dancerStatus;
+}

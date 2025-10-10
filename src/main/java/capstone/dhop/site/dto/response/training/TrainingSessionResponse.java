@@ -1,12 +1,19 @@
 package capstone.dhop.site.dto.response.training;
 
+import capstone.dhop.site.dto.response.booking.BookingResponse;
+import lombok.*;
+
 import java.time.LocalDateTime;
-import lombok.Getter;
-import lombok.Setter;
 
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class TrainingSessionResponse {
     private LocalDateTime scheduledTime;
-    private Integer duration;
+    private Integer durationMinutes;
+    private Integer sessionNo;
+    private String statusName;
+    private BookingResponse bookingResponse;
 }
