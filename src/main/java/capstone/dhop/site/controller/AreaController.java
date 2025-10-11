@@ -29,7 +29,7 @@ public class AreaController {
         return ResponseEntity.ok(areaService.getAreas());
     }
 
-    @GetMapping
+    @GetMapping("/")
     @PreAuthorize("hasAuthority('CREATE_AREA')")
     public ResponseEntity<List<AreaResponse>> getAllAreasByStatus(@RequestParam("cityName") String cityName) {
         return ResponseEntity.ok(areaService.getAreasByCity(cityName));
