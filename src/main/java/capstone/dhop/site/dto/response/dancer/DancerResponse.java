@@ -1,5 +1,6 @@
 package capstone.dhop.site.dto.response.dancer;
 
+import capstone.dhop.site.model.Dancer;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -50,5 +51,19 @@ public class DancerResponse {
         this.bankAccount = bankAccount;
         this.businessLicense = businessLicense;
         this.status = status;
+    }
+
+    public static DancerResponse buildDancerResponse(Dancer response) {
+        return DancerResponse.builder()
+                .id(response.getId())
+                .about(response.getAbout())
+                .danceGroupName(response.getDanceCrewName())
+                .teamSize(response.getTeamSize())
+                .bankAccount(response.getBankAccount())
+                .businessLicense(response.getBusinessLicense())
+                .price(response.getPrice())
+                .yearExperience(response.getYearExperience())
+                .status(response.getStatus().getStatusName())
+                .build();
     }
 }
