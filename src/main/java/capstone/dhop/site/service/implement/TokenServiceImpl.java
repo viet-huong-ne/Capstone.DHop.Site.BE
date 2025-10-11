@@ -2,30 +2,32 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.auth.IntrospectRequest;
 import capstone.dhop.site.dto.response.auth.IntrospectResponse;
+import capstone.dhop.site.dto.response.auth.TokenPairResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Permission;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.PermissionEnum;
 import capstone.dhop.site.service.interfaces.TokenService;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.JWSVerifier;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import java.nio.charset.StandardCharsets;
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.Date;
-import java.util.StringJoiner;
-import java.util.UUID;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -38,82 +40,154 @@ public class TokenServiceImpl implements TokenService {
     @Value("${dhop.site.validDuration}")
     private long VALID_DURATION;
 
+    @Value("${dhop.site.refreshableDuration}")
+    private long REFRESHABLE_DURATION;
+
+    private MACSigner signer;
+    private MACVerifier verifier;
+
+    @PostConstruct
+    public void init() throws JOSEException {
+        byte[] keyBytes = KEY.getBytes(StandardCharsets.UTF_8);
+        this.signer = new MACSigner(keyBytes);
+        this.verifier = new MACVerifier(keyBytes);
+    }
+
     @Override
-    public String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
-        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getUserUUID())
-                .issuer("dhop.site.io")
-                .issueTime(new Date())
-                .expirationTime(new Date(
-                        Instant.now().plus(expireIn, ChronoUnit.SECONDS).toEpochMilli()))
-                .jwtID(UUID.randomUUID().toString())
-                .claim("scope", buildScope(user))
-                .claim("type", isRefreshToken ? "refresh" : "access")
-                .build();
+    public TokenPairResponse generateTokenPair(User user) {
+        String accessToken = generateToken(user, VALID_DURATION, false);
+        String refreshToken = generateToken(user, REFRESHABLE_DURATION, true);
 
-        SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), claimsSet);
-
-        try {
-            signedJWT.sign(new MACSigner(KEY.getBytes(StandardCharsets.UTF_8)));
-        } catch (JOSEException e) {
-            throw new RuntimeException(e);
-        }
-
-        return signedJWT.serialize();
+        return new TokenPairResponse(accessToken, refreshToken);
     }
 
     @Override
     public JWTClaimsSet verifyToken(String token, Long durationInSeconds, boolean isRefresh)
             throws ParseException, JOSEException {
-        JWSVerifier jwsVerifier = new MACVerifier(KEY.getBytes(StandardCharsets.UTF_8));
+
         SignedJWT signedJWT = SignedJWT.parse(token);
-        if (!signedJWT.verify(jwsVerifier)) {
-            throw new ApplicationException(ErrorConstant.UNAUTHENTICATED);
+
+        if (!signedJWT.verify(verifier)) {
+            log.error("Failed to verify token: {}", token);
+            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
         }
 
-        JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
-
+        JWTClaimsSet claimsSet = signedJWT.getJWTClaimsSet();
         Date now = new Date();
 
+        String tokeType = claimsSet.getStringClaim("type");
+        String expectedType = isRefresh ? "refresh" : "access";
+
+        if (!expectedType.equals(tokeType)) {
+            log.warn("Token type mismatch: Expected {}, Got: {}", tokeType, expectedType);
+            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+        }
+
+        // Verify expiration
+        Date expirationTime = claimsSet.getExpirationTime();
+        if (expirationTime == null) {
+            log.warn("Token missing expiration time");
+            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+        }
+
+        if (now.after(expirationTime)) {
+            log.debug("Token expired: {}", expirationTime);
+            throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
+        }
+
         if (isRefresh) {
-            Date issueTime = claims.getIssueTime();
+            Date issueTime = claimsSet.getIssueTime();
             if (issueTime == null) {
                 throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
             }
-            Date expiryTime = Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
 
-            if (now.after(expiryTime)) {
-                throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
-            }
+            // Verify refresh token
+            Date maxExpiryTime = Date.from(issueTime.toInstant().plus(durationInSeconds, ChronoUnit.SECONDS));
 
-        } else {
-            Date expirationTime = claims.getExpirationTime();
-            if (expirationTime == null || now.after(expirationTime)) {
+            if (now.after(maxExpiryTime)) {
+                log.debug("Refresh token exceed maximum duration");
                 throw new ApplicationException(ErrorConstant.TOKEN_EXPIRED);
             }
         }
-
-        return claims;
+        return claimsSet;
     }
 
     @Override
     public IntrospectResponse introspectToken(IntrospectRequest request) {
-        boolean valid = true;
-        String userUUID = "";
         try {
-            JWTClaimsSet jwtClaimsSet = verifyToken(request.getToken(), VALID_DURATION, false);
-            userUUID = jwtClaimsSet.getSubject();
-        } catch (ApplicationException | JOSEException | ParseException e) {
-            valid = false;
+            JWTClaimsSet claims = verifyToken(request.getToken(), VALID_DURATION, false);
+
+            return IntrospectResponse.builder()
+                    .userUUID(claims.getSubject())
+                    .valid(true)
+                    .build();
+
+        } catch (ApplicationException e) {
+            log.debug("Token introspection failed: {}", e.getMessage());
+            return IntrospectResponse.builder().valid(false).build();
+
+        } catch (JOSEException | ParseException e) {
+            log.error("Token introspection error", e);
+            return IntrospectResponse.builder().valid(false).build();
         }
-        return IntrospectResponse.builder().userUUID(userUUID).valid(valid).build();
     }
 
-    private String buildScope(User user) {
+    private String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
+        try {
+            Instant now = Instant.now();
+            Instant expireTime = now.plus(expireIn, ChronoUnit.SECONDS);
+
+            // Build claims
+            JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder()
+                    .subject(user.getUserUUID())
+                    .issuer("dhop.site")
+                    .issueTime(Date.from(now))
+                    .expirationTime(Date.from(expireTime))
+                    .jwtID(UUID.randomUUID().toString())
+                    .claim("type", isRefreshToken ? "refresh" : "access");
+
+            String scope = buildRole(user);
+
+            if (!scope.isEmpty()) {
+                claimsBuilder.claim("scope", scope);
+            }
+
+            // Add permission only for accessToken
+            if (!isRefreshToken) {
+                List<PermissionEnum> permissions = buildPermissions(user);
+                claimsBuilder.claim("permissions", permissions);
+            }
+
+            JWTClaimsSet jwtClaimsSet = claimsBuilder.build();
+            SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), jwtClaimsSet);
+            signedJWT.sign(signer);
+
+            log.debug("Generated {} token for user: {}", isRefreshToken ? "refresh" : "access", user.getEmail());
+
+            return signedJWT.serialize();
+        } catch (JOSEException e) {
+            log.error("Failed to generate token for user: {}", user.getEmail(), e);
+            throw new ApplicationException(ErrorConstant.TOKEN_GENERATION_FAILED);
+        }
+    }
+
+    private String buildRole(User user) {
         StringJoiner joiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRoles())) {
             user.getRoles().forEach(role -> joiner.add("ROLE_" + role.getName()));
         }
         return joiner.toString();
+    }
+
+    private List<PermissionEnum> buildPermissions(User user) {
+        if (CollectionUtils.isEmpty(user.getRoles())) {
+            return Collections.emptyList();
+        }
+
+        return user.getRoles().stream()
+                .flatMap(role -> role.getPermissions().stream()
+                        .map(Permission::getName)
+                        .distinct())
+                .toList();
     }
 }

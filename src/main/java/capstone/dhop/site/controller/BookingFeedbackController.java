@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/bookingfeedback")
-@Tag(name = "Booking Feedback")
+@Tag(name = "Booking Feedback Controller")
 public class BookingFeedbackController {
     private final BookingFeedbackService bookingFeedbackService;
 

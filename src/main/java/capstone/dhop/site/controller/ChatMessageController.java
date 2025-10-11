@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "Chat Message")
 @RequestMapping("/messages")
+@Tag(name = "Chat Message Controller")
 public class ChatMessageController {
 
     private final ChatService chatService;
