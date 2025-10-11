@@ -14,5 +14,4 @@ public interface AreaRepository extends JpaRepository<Area, Long> {
 
     @Query("select a from Area a where a.city LIKE ?1 and a.status = ?2")
     List<Area> findAllByCityAndStatus(String city, Status status);
-
 }

@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
+import capstone.dhop.site.dto.response.auth.TokenPairResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -49,10 +50,6 @@ public class AuthServiceImpl implements AuthService {
     private final ChoreographyRepository choreographyRepository;
 
     @NonFinal
-    @Value("${dhop.site.validDuration}")
-    private long VALID_DURATION;
-
-    @NonFinal
     @Value("${dhop.site.refreshableDuration}")
     private long REFRESHABLE_DURATION;
 
@@ -78,11 +75,11 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("User {} login successfully", user.getEmail());
 
-        TokenPair tokenPair = generateTokenPair(user);
+        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
 
         return AuthResponse.builder()
-                .accessToken(tokenPair.accessToken)
-                .refreshToken(tokenPair.refreshToken)
+                .accessToken(tokenPair.getAccessToken())
+                .refreshToken(tokenPair.getRefreshToken())
                 .build();
     }
 
@@ -95,11 +92,11 @@ public class AuthServiceImpl implements AuthService {
                 .findByUserUUID(signedJWT.getSubject())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
-        TokenPair tokenPair = generateTokenPair(user);
+        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
 
         return AuthResponse.builder()
-                .accessToken(tokenPair.accessToken)
-                .refreshToken(tokenPair.refreshToken)
+                .accessToken(tokenPair.getAccessToken())
+                .refreshToken(tokenPair.getRefreshToken())
                 .build();
     }
 
@@ -133,11 +130,11 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
 
-        TokenPair tokenPair = generateTokenPair(user);
+        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
 
         return AuthResponse.builder()
-                .accessToken(tokenPair.accessToken)
-                .refreshToken(tokenPair.refreshToken)
+                .accessToken(tokenPair.getAccessToken())
+                .refreshToken(tokenPair.getRefreshToken())
                 .build();
     }
 
@@ -168,10 +165,10 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
+        // TODO: Implement verifyForgotpassword
+        //        String resetToken = tokenService.generateToken(user, RESET_DURATION, false);
 
-        String resetToken = tokenService.generateToken(user, RESET_DURATION, false);
-
-        return ForgotPasswordResponse.builder().resetToken(resetToken).build();
+        return ForgotPasswordResponse.builder().build();
     }
 
     @Override
@@ -186,11 +183,11 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        TokenPair tokenPair = generateTokenPair(user);
+        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
 
         return AuthResponse.builder()
-                .accessToken(tokenPair.accessToken)
-                .refreshToken(tokenPair.refreshToken)
+                .accessToken(tokenPair.getAccessToken())
+                .refreshToken(tokenPair.getRefreshToken())
                 .build();
     }
 
@@ -233,7 +230,7 @@ public class AuthServiceImpl implements AuthService {
         user.setAvatar(request.getAvatar());
         user.setPhone(request.getPhone());
 
-        Dancer dancer = Dancer.builder()
+        dancerRepository.save(Dancer.builder()
                 .about(request.getAbout())
                 .areas(new HashSet<>(batchArea))
                 .danceTypes(new HashSet<>(batchDanceType))
@@ -245,9 +242,8 @@ public class AuthServiceImpl implements AuthService {
                 .businessLicense(request.getBusinessLicense())
                 .yearExperience(request.getYearExperience())
                 .crewDanceGroups(new HashSet<>(request.getTeamSize()))
-                .build();
+                .build());
 
-        dancerRepository.save(dancer);
         userRepository.save(user);
 
         return ResponseData.builder()
@@ -281,7 +277,7 @@ public class AuthServiceImpl implements AuthService {
         user.setAvatar(request.getAvatar());
         user.setPhone(request.getPhone());
 
-        Choreography choreography = Choreography.builder()
+        choreographyRepository.save(Choreography.builder()
                 .user(user)
                 .about(request.getAbout())
                 .areas(new HashSet<>(batchArea))
@@ -292,9 +288,8 @@ public class AuthServiceImpl implements AuthService {
                 .price(request.getPrice())
                 .businessLicense(request.getBusinessLicense())
                 .nickName(request.getNickname())
-                .build();
+                .build());
 
-        choreographyRepository.save(choreography);
         userRepository.save(user);
 
         return ResponseData.builder()
@@ -331,14 +326,5 @@ public class AuthServiceImpl implements AuthService {
                 .active(false)
                 .status(status)
                 .build());
-    }
-
-    private record TokenPair(String accessToken, String refreshToken) {
-    }
-
-    private TokenPair generateTokenPair(User user) {
-        String accessToken = tokenService.generateToken(user, VALID_DURATION, false);
-        String refreshToken = tokenService.generateToken(user, REFRESHABLE_DURATION, true);
-        return new TokenPair(accessToken, refreshToken);
     }
 }

@@ -74,7 +74,8 @@ public class StaffServiceImpl implements StaffService {
     @Override
     @Transactional
     public ResponseData staffApproveDancer(StaffApprovalRequest request) {
-        Dancer dancer = dancerRepository.findById(request.getId())
+        Dancer dancer = dancerRepository
+                .findById(request.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status status = statusHelperService.get(StatusEnum.DANCER_ACTIVE);
@@ -90,7 +91,8 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public ResponseData staffDenyDancer(StaffApprovalRequest request) {
-        Dancer dancer = dancerRepository.findById(request.getId())
+        Dancer dancer = dancerRepository
+                .findById(request.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status status = statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
@@ -106,7 +108,8 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public ResponseData staffDenyChoreographer(StaffApprovalRequest request) {
-        Choreography choreography = choreographyRepository.findById(request.getId())
+        Choreography choreography = choreographyRepository
+                .findById(request.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Status status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
@@ -123,7 +126,8 @@ public class StaffServiceImpl implements StaffService {
     @Override
     @Transactional
     public ResponseData staffApproveChoreographer(StaffApprovalRequest request) {
-        Choreography choreography = choreographyRepository.findById(request.getId())
+        Choreography choreography = choreographyRepository
+                .findById(request.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Status status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);

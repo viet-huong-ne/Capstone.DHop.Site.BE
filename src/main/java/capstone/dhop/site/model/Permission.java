@@ -1,8 +1,7 @@
 package capstone.dhop.site.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import capstone.dhop.site.model.enums.PermissionEnum;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Builder
@@ -14,5 +13,6 @@ import lombok.*;
 @Table(name = "permission")
 public class Permission extends AbstractBaseModel {
     @Column(name = "name")
-    private String name;
+    @Enumerated(EnumType.STRING)
+    private PermissionEnum name;
 }

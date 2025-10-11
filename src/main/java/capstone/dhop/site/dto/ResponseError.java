@@ -10,4 +10,5 @@ import lombok.Getter;
 public class ResponseError {
     private int code;
     private String message;
+    private String path;
 }

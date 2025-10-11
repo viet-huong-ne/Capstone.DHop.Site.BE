@@ -25,7 +25,15 @@ public class ChoreographerResponse {
 
     private String status;
 
-    public ChoreographerResponse(Long id, String nickname, String about, BigDecimal price, Integer yearExperience, String bankAccount, String businessLicense, String status) {
+    public ChoreographerResponse(
+            Long id,
+            String nickname,
+            String about,
+            BigDecimal price,
+            Integer yearExperience,
+            String bankAccount,
+            String businessLicense,
+            String status) {
         this.id = id;
         this.nickname = nickname;
         this.about = about;

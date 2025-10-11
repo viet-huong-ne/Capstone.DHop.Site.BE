@@ -31,7 +31,16 @@ public class DancerResponse {
 
     private Integer yearExperience;
 
-    public DancerResponse(long id, String about, String danceGroupName, BigDecimal price, int teamSize, int yearExperience, String bankAccount, String businessLicense, String status) {
+    public DancerResponse(
+            long id,
+            String about,
+            String danceGroupName,
+            BigDecimal price,
+            int teamSize,
+            int yearExperience,
+            String bankAccount,
+            String businessLicense,
+            String status) {
         this.id = id;
         this.about = about;
         this.danceGroupName = danceGroupName;

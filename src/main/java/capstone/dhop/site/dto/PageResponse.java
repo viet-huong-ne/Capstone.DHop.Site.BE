@@ -24,5 +24,4 @@ public class PageResponse<T> {
                 .items(page.toList())
                 .build();
     }
-
 }
