@@ -185,9 +185,8 @@ public class TokenServiceImpl implements TokenService {
         }
 
         return user.getRoles().stream()
-                .flatMap(role -> role.getPermissions().stream()
-                        .map(Permission::getName)
-                        .distinct())
+                .flatMap(role ->
+                        role.getPermissions().stream().map(Permission::getName).distinct())
                 .toList();
     }
 }

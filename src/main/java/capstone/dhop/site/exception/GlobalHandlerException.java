@@ -42,7 +42,7 @@ public class GlobalHandlerException {
     @ExceptionHandler(value = AccessDeniedException.class)
     public ResponseEntity<ResponseError> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
         log.error("{}", ex.toString());
-        
+
         ResponseError error = ResponseError.builder()
                 .code(HttpStatus.FORBIDDEN.value())
                 .message("Bạn không có quyền thực hiện hành động này")

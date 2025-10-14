@@ -301,7 +301,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public User getCurrentUser() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByUserUUID(userUUID)
+        return userRepository
+                .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
     }
 

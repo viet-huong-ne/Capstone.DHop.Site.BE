@@ -15,7 +15,10 @@ public class PageResponse<T> {
     private long totalElements;
     private T items;
 
-    public static <T> PageResponse<List<T>> fromPage(int pageNo, int pageSize, Page<T> page) {
+    public static <T> PageResponse<List<T>> of(
+            int pageNo,
+            int pageSize,
+            Page<T> page) {
         return PageResponse.<List<T>>builder()
                 .pageNo(pageNo)
                 .pageSize(pageSize)

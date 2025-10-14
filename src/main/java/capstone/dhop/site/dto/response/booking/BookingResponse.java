@@ -1,18 +1,18 @@
 package capstone.dhop.site.dto.response.booking;
 
-import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
-import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.CrewDanceGroup;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
-
-import lombok.*;
 
 @Getter
 @Setter
@@ -71,13 +71,13 @@ public class BookingResponse {
                 .endTime(booking.getEndTime())
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
-                .area(new AreaResponse(booking.getArea().getCity(), booking.getArea().getWard()))
-                .choreography(booking.getChoreography() != null
-                        ? ChoreographyResponse.convert(booking.getChoreography())
-                        : null)
-                .dancer(booking.getDancer() != null
-                        ? DancerResponse.buildDancerResponse(booking.getDancer())
-                        : null)
+                .area(new AreaResponse(
+                        booking.getArea().getCity(), booking.getArea().getWard()))
+                .choreography(
+                        booking.getChoreography() != null
+                                ? ChoreographyResponse.convert(booking.getChoreography())
+                                : null)
+                .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .statusName(booking.getStatus().getDescription())
                 .crewDanceGroups(crewResponses)
                 .build();

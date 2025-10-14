@@ -82,17 +82,16 @@ public class UserServiceImpl implements UserService {
     @Override
     public void defaultAdmin() {
         if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
-            Permission permission = Permission.builder()
-                    .name(PermissionEnum.CREATE_AREA)
-                    .build();
+            Permission permission =
+                    Permission.builder().name(PermissionEnum.CREATE_AREA).build();
             permissionRepository.save(permission);
 
-            Role role = Role.builder().name(RoleEnum.ADMIN)
+            Role role = Role.builder()
+                    .name(RoleEnum.ADMIN)
                     .permissions(Set.of(permission))
                     .build();
 
             roleRepository.save(role);
-
 
             Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
