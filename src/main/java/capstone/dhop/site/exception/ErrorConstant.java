@@ -64,6 +64,8 @@ public enum ErrorConstant {
     DANCER_AREA_NOT_EMPTY(400, "Dancer area can not empty", HttpStatus.BAD_REQUEST),
     DANCER_NOT_FOUND(404, "Dancer not found", HttpStatus.NOT_FOUND),
     CHOREOGRAPHER_NOT_FOUND(404, "Choreographer not found", HttpStatus.NOT_FOUND),
+    BOOKING_CANT_NOT_FEEDBACK(400,"Dịch vụ không thể đánh giá", HttpStatus.BAD_REQUEST),
+    BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thây đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     TOKEN_GENERATION_FAILED(403, "Generated token failed", HttpStatus.FORBIDDEN);
 
     private final int code;
