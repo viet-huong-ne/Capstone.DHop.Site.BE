@@ -42,11 +42,6 @@ public class StatusConstant {
         public static final String INACTIVE = of(Type.DANCER, "INACTIVE");
     }
 
-    public static class DancerGroup {
-        public static final String DANCER_MEMBER_ACTIVE = "MEMBER ACTIVE";
-        public static final String DANCER_MEMBER_INACTIVE = "MEMBER INACTIVE";
-        public static final String DANCER_MEMBER_WORK_PROGRESS = "MEMBER WORK";
-    }
     public static class Choreographer {
         public static final String TYPE = Type.CHOREOGRAPHER;
         public static final String PENDING_APPROVAL = of(Type.CHOREOGRAPHER, "PENDING_APPROVAL");
@@ -73,8 +68,6 @@ public class StatusConstant {
         public static final String CANCELLED = of(Type.BOOKING, "CANCELLED");
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
         public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
-        public static final String BOOKING_HAD_FEEDBACK = of(Type.BOOKING, "HAD FEEBACK");
-
     }
 
     public static class BookingFeedback {
