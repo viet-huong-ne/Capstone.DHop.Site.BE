@@ -60,6 +60,10 @@ public enum ErrorConstant {
     PAYMENT_NOT_FOUND(404, "Payment not found", HttpStatus.NOT_FOUND),
     PAYMENT_NOT_LINK_TO_AN_USER(400, "Payment not linked to any user", HttpStatus.BAD_REQUEST),
     DANCER_AREA_SIZE_VALUE(400, "Dancer must choose at least {min} area to working", HttpStatus.BAD_REQUEST),
+    DANCER_NOT_FOUND(400, "Không tìm thấy nhóm nhảy ", HttpStatus.NOT_FOUND),
+    DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
+    BOOKING_CANT_NOT_FEEDBACK(400,"Dịch vụ không thể đánh giá", HttpStatus.BAD_REQUEST),
+    BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thây đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
 
     DANCER_AREA_NOT_EMPTY(400, "Dancer area can not empty", HttpStatus.BAD_REQUEST);
 
