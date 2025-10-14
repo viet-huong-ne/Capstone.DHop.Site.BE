@@ -1,63 +1,82 @@
 package capstone.dhop.site.configuration.security;
 
 import capstone.dhop.site.constant.SecurityProperties;
-import java.util.Arrays;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Security configuration class that sets up password encoding and method security.
  */
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
 @RequiredArgsConstructor
+@EnableMethodSecurity
 class SecurityConfiguration {
 
-    @Lazy
-    private final ApplicationJwtDecoder applicationJwtDecoder;
-
     private final SecurityProperties securityProperties;
+    private final ApplicationJwtDecoder applicationJwtDecoder;
+    private final ApplicationJwtEntrypoint applicationJwtEntrypoint;
+    private final ApplicationJwtDeniedHandler applicationJwtDeniedHandler;
+    private final ApplicationJwtConverter applicationJwtConverter;
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.cors(corsSource -> corsSource.configurationSource(corsConfigurationSource()));
-        http.csrf(AbstractHttpConfigurer::disable);
-        http.authorizeHttpRequests(auth -> {
-            auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
-            auth.requestMatchers(securityProperties.getPublicEndpoints()).permitAll();
-            auth.anyRequest().authenticated();
-        });
-        http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
-                        .decoder(applicationJwtDecoder)
-                        .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                .authenticationEntryPoint(new ApplicationJwtEntrypoint()));
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // Public endpoints
+                        .requestMatchers(HttpMethod.OPTIONS, "/**")
+                        .permitAll()
+                        .requestMatchers(securityProperties.getPublicEndpoints())
+                        .permitAll()
+
+                        //                        // Role-based authorization (Example)
+                        //                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        //                        .requestMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole("ADMIN",
+                        // "USER")
+                        //                        .requestMatchers(HttpMethod.POST, "/api/users/**").hasRole("ADMIN")
+                        //
+                        //                        // Permission-based authorization (Example)
+                        //
+                        // .requestMatchers("/api/bookings/create").hasAuthority("CREATE_BOOKING")
+                        //                        .requestMatchers("/api/payments/**").hasAuthority("MANAGE_PAYMENT")
+
+                        // All other requests need authentication
+                        .anyRequest()
+                        .authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(applicationJwtDecoder)
+                                .jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .authenticationEntryPoint(applicationJwtEntrypoint))
+                .exceptionHandling(exception -> exception
+                        .accessDeniedHandler(applicationJwtDeniedHandler)
+                        .authenticationEntryPoint(applicationJwtEntrypoint));
+
         return http.build();
     }
 
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter converter = new JwtGrantedAuthoritiesConverter();
-        converter.setAuthorityPrefix("");
-        JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();
-        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(converter);
-        return jwtAuthenticationConverter;
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(applicationJwtConverter);
+        return converter;
     }
 
     @Bean

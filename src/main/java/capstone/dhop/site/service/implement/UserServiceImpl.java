@@ -6,25 +6,28 @@ import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Permission;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.PermissionEnum;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.PermissionRepository;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +39,7 @@ public class UserServiceImpl implements UserService {
     private final RoleRepository roleRepository;
     private final StatusHelperService statusHelperService;
     private final PasswordEncoder passwordEncoder;
+    private final PermissionRepository permissionRepository;
 
     @Override
     public List<UserResponse> getAllUser() {
@@ -51,14 +55,6 @@ public class UserServiceImpl implements UserService {
                 .filter(user -> !user.getUserUUID().equals(userUUID))
                 .map(user -> modelMapper.map(user, UserResponse.class))
                 .toList();
-    }
-
-    @Override
-    @Cacheable(value = "users", key = "#userUUID")
-    public User getCurrentUser(String userUUID) {
-        return userRepository
-                .findByUserUUID(userUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
     }
 
     @Override
@@ -86,14 +82,21 @@ public class UserServiceImpl implements UserService {
     @Override
     public void defaultAdmin() {
         if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+            Permission permission = Permission.builder()
+                    .name(PermissionEnum.CREATE_AREA)
+                    .build();
+            permissionRepository.save(permission);
 
-            Role role = Role.builder().name(RoleEnum.ADMIN).build();
+            Role role = Role.builder().name(RoleEnum.ADMIN)
+                    .permissions(Set.of(permission))
+                    .build();
 
             roleRepository.save(role);
 
+
             Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
-            User user = capstone.dhop.site.model.User.builder()
+            User user = User.builder()
                     .email("admin@gmail.com")
                     .password(passwordEncoder.encode("admin"))
                     .status(status)
@@ -104,6 +107,29 @@ public class UserServiceImpl implements UserService {
             log.info("Admin user created with email: admin@gmail.com and password: admin");
         } else {
             log.info("Admin user already exists, skipping initialization.");
+        }
+    }
+
+    @Override
+    public void defaultStaff() {
+        if (userRepository.findByEmail("staff@gmail.com").isEmpty()) {
+            Role role = Role.builder().name(RoleEnum.STAFF).build();
+
+            roleRepository.save(role);
+
+            Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
+
+            User user = User.builder()
+                    .email("staff@gmail.com")
+                    .password(passwordEncoder.encode("staff"))
+                    .status(status)
+                    .roles(Set.of(role))
+                    .active(true)
+                    .build();
+            userRepository.save(user);
+            log.info("Staff user created with email: staff@gmail.com and password: staff");
+        } else {
+            log.info("Staff user already exists, skipping initialization.");
         }
     }
 }

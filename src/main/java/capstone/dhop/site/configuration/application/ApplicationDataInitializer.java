@@ -6,11 +6,12 @@ import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
 import capstone.dhop.site.service.interfaces.StatusService;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 /**
  * This class is responsible for initializing application data at startup.
@@ -39,6 +40,7 @@ public class ApplicationDataInitializer implements CommandLineRunner {
 
         log.info("Loading status cache from database successful.");
         userService.defaultAdmin();
+        userService.defaultStaff();
     }
 
     private void createStatus(StatusEnum statusEnum) {

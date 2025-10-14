@@ -2,20 +2,25 @@ package capstone.dhop.site.exception;
 
 import capstone.dhop.site.dto.ResponseError;
 import jakarta.validation.ConstraintViolation;
-import java.lang.annotation.Annotation;
-import java.lang.reflect.Field;
-import java.util.Collections;
-import java.util.Map;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Objects;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
@@ -32,6 +37,46 @@ public class GlobalHandlerException {
                         .code(errorConstant.getCode())
                         .message(errorConstant.getMessage())
                         .build());
+    }
+
+    @ExceptionHandler(value = AccessDeniedException.class)
+    public ResponseEntity<ResponseError> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
+        log.error("{}", ex.toString());
+        
+        ResponseError error = ResponseError.builder()
+                .code(HttpStatus.FORBIDDEN.value())
+                .message("Bạn không có quyền thực hiện hành động này")
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(InsufficientAuthenticationException.class)
+    public ResponseEntity<ResponseError> handleInsufficientAuthenticationException(
+            InsufficientAuthenticationException ex, WebRequest request) {
+        log.warn("Insufficient authentication: {}", ex.getMessage());
+
+        ResponseError error = ResponseError.builder()
+                .code(HttpStatus.UNAUTHORIZED.value())
+                .message("Vui lòng đăng nhập để tiếp tục")
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ResponseError> handleAuthenticationException(AuthenticationException ex, WebRequest request) {
+        log.error("Authentication error: {}", ex.getMessage());
+
+        ResponseError error = ResponseError.builder()
+                .code(HttpStatus.UNAUTHORIZED.value())
+                .message("Xác thực thất bại")
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
@@ -109,5 +154,18 @@ public class GlobalHandlerException {
         }
 
         return ErrorConstant.INVALID_KEY;
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ResponseError> handleGenericException(Exception ex, WebRequest request) {
+        log.error("Unexpected error occurred", ex);
+
+        ResponseError error = ResponseError.builder()
+                .code(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .message("Đã xảy ra lỗi hệ thống")
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 }

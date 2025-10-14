@@ -3,6 +3,7 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.service.interfaces.WalletService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/wallets")
+@Tag(name = "Wallet Controller")
 public class WalletController {
 
     private final WalletService walletService;
