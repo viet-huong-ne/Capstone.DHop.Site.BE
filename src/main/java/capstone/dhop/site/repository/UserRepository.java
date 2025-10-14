@@ -4,6 +4,8 @@ import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.model.User;
 import java.util.List;
 import java.util.Optional;
+
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,6 +34,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
             WHERE u.userUUID = :uuid
             """)
     Optional<User> findByUserUUID(String uuid);
+
+    @NotNull
+    @Override
+    @Query(
+            """
+                    SELECT u FROM User u
+                    LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.roles r
+                    LEFT JOIN FETCH r.permissions
+                    LEFT JOIN FETCH u.dancer
+                    LEFT JOIN FETCH u.choreography
+                    WHERE u.id = :id
+                    """)
+    Optional<User> findById(@NotNull Long id);
 
     List<User> findAllByNameLike(String name);
 
