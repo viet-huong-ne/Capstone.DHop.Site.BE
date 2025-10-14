@@ -1,11 +1,12 @@
 package capstone.dhop.site.dto.response.dancer;
 
 import capstone.dhop.site.model.Dancer;
-import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 
 @Getter
 @Builder
@@ -31,16 +32,9 @@ public class DancerResponse {
 
     private Integer yearExperience;
 
-    public DancerResponse(
-            long id,
-            String about,
-            String danceGroupName,
-            BigDecimal price,
-            int teamSize,
-            int yearExperience,
-            String bankAccount,
-            String businessLicense,
-            String status) {
+    public DancerResponse(Long id, String about, String danceGroupName, BigDecimal price,
+                          Integer teamSize, Integer yearExperience, String bankAccount,
+                          String businessLicense, String status) {
         this.id = id;
         this.about = about;
         this.danceGroupName = danceGroupName;
