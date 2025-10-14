@@ -298,6 +298,13 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
+    @Override
+    public User getCurrentUser() {
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userRepository.findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    }
+
     private void sendOtpEmail(String email, String name, String subject) {
         String otp = otpService.generateOTP(email);
 

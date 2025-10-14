@@ -2,10 +2,11 @@ package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
-import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
+import capstone.dhop.site.model.User;
 import com.nimbusds.jose.JOSEException;
+
 import java.text.ParseException;
 
 public interface AuthService {
@@ -28,4 +29,6 @@ public interface AuthService {
     ResponseData dancerFillInformation(DancerRegisterRequest request);
 
     ResponseData choreographerFillInformation(ChoreographerRegisterRequest request);
+
+    User getCurrentUser();
 }
