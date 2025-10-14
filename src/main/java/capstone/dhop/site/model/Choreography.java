@@ -1,11 +1,13 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -16,8 +18,8 @@ import lombok.*;
 @Table(
         name = "choreography",
         indexes = {
-            @Index(name = "idx_choreography_nick_name", columnList = "nick_name"),
-            @Index(name = "idx_cd_dance_type_id", columnList = "dance_type_id")
+                @Index(name = "idx_choreography_nick_name", columnList = "nick_name"),
+                @Index(name = "idx_cd_dance_type_id", columnList = "dance_type_id")
         })
 public class Choreography extends AbstractBaseModel {
 
@@ -66,4 +68,18 @@ public class Choreography extends AbstractBaseModel {
             joinColumns = @JoinColumn(name = "choreography_id"),
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new HashSet<>();
+
+    public Choreography choreographyFillInformation(ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+        this.nickName = request.getNickname();
+        this.about = request.getAbout();
+        this.price = request.getPrice();
+        this.about = request.getAbout();
+        this.yearExperience = request.getYearExperience();
+        this.bankAccount = request.getBankAccount();
+        this.businessLicense = request.getBusinessLicense();
+        this.areas = areas;
+        this.danceTypes = danceTypes;
+        this.extraServices = new HashSet<>();
+        return this;
+    }
 }
