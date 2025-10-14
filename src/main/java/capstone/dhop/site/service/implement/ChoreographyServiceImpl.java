@@ -5,13 +5,12 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor

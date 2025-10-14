@@ -2,7 +2,6 @@ package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.response.user.UserResponse;
-
 import java.util.List;
 
 public interface UserService {

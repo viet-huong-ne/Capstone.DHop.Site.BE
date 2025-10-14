@@ -16,12 +16,11 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +34,7 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<List<DancerResponse>> getAllPendingApprovalsDancers(int pageNo, int pageSize, String sortBy) {
+    public PageResponse<List<DancerResponse>> getPendingDancers(int pageNo, int pageSize, String sortBy) {
 
         Status status = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL);
 
@@ -45,8 +44,7 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<List<ChoreographerResponse>> getAllPendingApprovalsChoreographers(
-            int pageNo, int pageSize, String sortBy) {
+    public PageResponse<List<ChoreographerResponse>> getPendingChoreographers(int pageNo, int pageSize, String sortBy) {
 
         Status status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
 

@@ -9,12 +9,11 @@ import capstone.dhop.site.service.interfaces.StaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -31,7 +30,7 @@ public class StaffController {
             @RequestParam(defaultValue = "1", required = false) int pageNo,
             @Min(10) @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String sortBy) {
-        return ResponseEntity.ok(staffService.getAllPendingApprovalsDancers(pageNo, pageSize, sortBy));
+        return ResponseEntity.ok(staffService.getPendingDancers(pageNo, pageSize, sortBy));
     }
 
     @GetMapping("/choreographer")
@@ -40,7 +39,7 @@ public class StaffController {
             @RequestParam(defaultValue = "1", required = false) int pageNo,
             @Min(10) @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String sortBy) {
-        return ResponseEntity.ok(staffService.getAllPendingApprovalsChoreographers(pageNo, pageSize, sortBy));
+        return ResponseEntity.ok(staffService.getPendingChoreographers(pageNo, pageSize, sortBy));
     }
 
     @PutMapping("/dancer-approval")
