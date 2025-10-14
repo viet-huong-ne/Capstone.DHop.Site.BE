@@ -1,6 +1,12 @@
 package capstone.dhop.site.dto.request.booking;
 
+import lombok.*;
+
+@Builder
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
 public class BookingExtraServiceRequest {
-    private Integer quantity;
     private Long extraServiceId;
+    private Integer quantity;
 }

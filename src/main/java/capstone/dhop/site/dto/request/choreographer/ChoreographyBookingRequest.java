@@ -10,14 +10,16 @@ import lombok.Getter;
 @Getter
 @Builder
 public class ChoreographyBookingRequest {
-    @Schema(example = "truyền cho t id người đặt")
-    private Integer userId;
-    private String fullname;
+    @Schema(example = "id biên đạo")
+    private Long choreographerId;
+
+    @Schema(example = "truyền id của phường vô cho t")
+    private Long areaId;
 
     @Schema(example = "điền nều muốn tập địa điểm riêng")
     private String location;
 
-    private String note;
+    private String detail;
 
     private List<TrainingSessionRequest> trainingSessionRequests;
 

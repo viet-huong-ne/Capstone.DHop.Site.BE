@@ -21,6 +21,7 @@ public class StatusConstant {
         public static final String TRANSACTION = "TRANSACTION";
         public static final String FEED_BACK = "FEED_BACK";
         public static final String PAYMENT = "PAYMENT";
+        public static final String TRAINING_SESSION = "TRAINING_SESSION";
 
         public static String of(String type, String name) {
             return type + "_" + name;
@@ -148,8 +149,14 @@ public class StatusConstant {
     public static class GeneralStatus {
         public static final String TYPE = Type.GENERAL_TYPE;
         public static final String ACTIVE = of(TYPE, "ACTIVE");
-        ;
         public static final String INACTIVE = of(TYPE, "INACTIVE");
-        ;
+    }
+
+    public static class TrainingSession {
+        public static final String TYPE = Type.TRAINING_SESSION;
+        public static final String NOT_STARTED = of(TYPE, "NOT_STARTED");
+        public static final String STARTED = of(TYPE, "STARTED");
+        public static final String ABSENT = of(TYPE, "ABSENT");
+        public static final String SUSSECCFUL = of(TYPE, "SUSSECCFUL");
     }
 }

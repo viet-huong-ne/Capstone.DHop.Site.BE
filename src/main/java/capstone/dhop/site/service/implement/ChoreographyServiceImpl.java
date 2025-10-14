@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -23,6 +24,7 @@ public class ChoreographyServiceImpl implements ChoreographyService {
     private final ModelMapper modelMapper;
 
     @Override
+    @Transactional
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id) {
 
         LocalDate startTime = LocalDate.now().minusDays(10);
@@ -30,7 +32,6 @@ public class ChoreographyServiceImpl implements ChoreographyService {
         List<TrainingSession> choreographyBookingSchedule = trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
         return choreographyBookingSchedule.stream().map(list -> TrainingSessionResponse.builder()
-                .bookingResponse(BookingResponse.convert(list.getBooking()))
                 .durationMinutes(list.getDurationMinutes())
                 .scheduledTime(list.getScheduledTime())
                 .sessionNo(list.getSessionNo())

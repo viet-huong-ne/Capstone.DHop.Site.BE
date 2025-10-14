@@ -18,7 +18,6 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
             " LEFT JOIN FETCH ts.booking b" +
             " LEFT JOIN FETCH b.status " +
             " LEFT JOIN FETCH b.area " +
-            " LEFT JOIN FETCH b.crewDanceGroups " +
             " WHERE ts.choreography.user.id = :userId " +
             " AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
     List<TrainingSession> getChoreographyBookingSchedule(@Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime")  LocalDate  endTime);
