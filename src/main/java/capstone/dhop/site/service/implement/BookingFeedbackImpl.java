@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.booking.BookingFeedbackRequest;
 import capstone.dhop.site.dto.request.booking.UpdateBookingFeedbackRequest;
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
@@ -51,8 +52,20 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
 
     @Override
     public BookingFeedbackResponse getBookingFeedbackByBookingId(Long id) {
+        Booking booking = bookingRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        return null;
+        if (!booking.getBookingStatus().equals(StatusConstant.BookingTransaction.SUCCESS)) {
+            throw new ApplicationException(ErrorConstant.BOOKING_CANT_NOT_FEEDBACK);
+        }
+
+        BookingFeedback feedback = bookingFeedbackRepository.findAll().stream()
+                .filter(bf -> bf.getBooking().getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_FEEDBACK));
+
+        return modelMapper.map(feedback, BookingFeedbackResponse.class);
     }
 
     @Override
@@ -70,6 +83,11 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
         if (!fromUser.equals(booking.getCustomer())) {
             throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
         }
+
+        if (!booking.getBookingStatus().equals(StatusConstant.BookingTransaction.SUCCESS)) {
+            throw new ApplicationException(ErrorConstant.BOOKING_CANT_NOT_FEEDBACK);
+        }
+
         bookingFeedback.setFromUser(fromUser);
         bookingFeedback.setToUser(toUser);
         bookingFeedback.setBooking(booking);
@@ -80,38 +98,52 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
 
     @Override
     public BookingFeedbackResponse updateFeedback(UpdateBookingFeedbackRequest model) {
+
         BookingFeedback bookingFeedback = bookingFeedbackRepository
                 .findById(model.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        if (model.getComment() != null && !model.getComment().isBlank()) {
-            bookingFeedback.setComment(model.getComment());
-        }
-        if (model.getRating() != null) {
-            bookingFeedback.setRating(model.getRating());
-        }
-        if (model.getFromUserId() != null) {
-            User fromUser = userRepository
-                    .findById(model.getFromUserId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-            if (!fromUser.equals(bookingFeedback.getBooking().getCustomer())) {
-                throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
-            }
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_FEEDBACK_NOT_FOUND));
 
-            bookingFeedback.setFromUser(fromUser);
-        }
+        Booking booking = bookingFeedback.getBooking();
+
         if (model.getBookingId() != null) {
-            Booking booking = bookingRepository
+            booking = bookingRepository
                     .findById(model.getBookingId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
             bookingFeedback.setBooking(booking);
         }
+
+        if (!StatusConstant.BookingTransaction.SUCCESS.equals(booking.getBookingStatus())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_CANT_NOT_FEEDBACK);
+        }
+
+        if (model.getComment() != null && !model.getComment().isBlank()) {
+            bookingFeedback.setComment(model.getComment().trim());
+        }
+
+        if (model.getRating() != null) {
+            bookingFeedback.setRating(model.getRating());
+        }
+
+        if (model.getFromUserId() != null) {
+            User fromUser = userRepository
+                    .findById(model.getFromUserId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+            if (!fromUser.equals(booking.getCustomer())) {
+                throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
+            }
+            bookingFeedback.setFromUser(fromUser);
+        }
+
         if (model.getToUserId() != null) {
             User toUser = userRepository
                     .findById(model.getToUserId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
             bookingFeedback.setToUser(toUser);
         }
+
         bookingFeedback = bookingFeedbackRepository.save(bookingFeedback);
+
         return modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
     }
 
@@ -123,8 +155,5 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
         bookingFeedbackRepository.delete(bookingFeedback);
     }
 
-    @Override
-    public BookingFeedbackResponse getBookingFeedback(Long id) {
-        return null;
-    }
+
 }
