@@ -17,6 +17,9 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +28,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -105,16 +104,15 @@ public class AuthServiceImpl implements AuthService {
         Status status = null;
         if (request.getRole().equals(RoleEnum.DANCER)) {
             status = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL);
-            dancerRepository.save(
-                    Dancer.builder().user(user)
-                            .status(status)
-                            .businessLicense("")
-                            .build());
+            dancerRepository.save(Dancer.builder()
+                    .user(user)
+                    .status(status)
+                    .businessLicense("")
+                    .build());
         } else if (request.getRole().equals(RoleEnum.CHOREOGRAPHY)) {
             status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
-            choreographyRepository.save(Choreography.builder().user(user)
-                    .status(status)
-                    .build());
+            choreographyRepository.save(
+                    Choreography.builder().user(user).status(status).build());
         }
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
@@ -228,7 +226,8 @@ public class AuthServiceImpl implements AuthService {
         Set<Area> batchArea = areaService.findBatchArea(request.getAreaId());
         Set<DanceType> batchDanceType = danceTypeService.findBatchDanceType(request.getDanceType());
 
-        Dancer dancer = dancerRepository.findByUserId(user.getId())
+        Dancer dancer = dancerRepository
+                .findByUserId(user.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_REGISTER));
 
         dancer.dancerFillInformation(request, batchArea, batchDanceType);
@@ -242,7 +241,6 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-
     @Override
     @Transactional
     public ResponseData choreographerFillInformation(ChoreographerRegisterRequest request) {
@@ -253,7 +251,8 @@ public class AuthServiceImpl implements AuthService {
         Set<Area> batchArea = areaService.findBatchArea(request.getAreaId());
         Set<DanceType> batchDanceType = danceTypeService.findBatchDanceType(request.getDanceType());
 
-        Choreography choreography = choreographyRepository.findByUserId(user.getId())
+        Choreography choreography = choreographyRepository
+                .findByUserId(user.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_REGISTER));
 
         choreography.choreographyFillInformation(request, batchArea, batchDanceType);
