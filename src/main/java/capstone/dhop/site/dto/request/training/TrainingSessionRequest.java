@@ -1,8 +1,8 @@
 package capstone.dhop.site.dto.request.training;
 
+import java.time.LocalDateTime;
 import lombok.*;
 
-import java.time.LocalDateTime;
 @Builder
 @Setter
 @Getter

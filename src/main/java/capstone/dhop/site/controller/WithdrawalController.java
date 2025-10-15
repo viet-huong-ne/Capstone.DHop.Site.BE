@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
 import capstone.dhop.site.dto.response.withdrawal.WithdrawalResponse;
 import capstone.dhop.site.service.interfaces.WithdrawalService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -23,21 +24,25 @@ class WithdrawalController {
 
     @PostMapping
     @PreAuthorize("hasRole('DANCER') or hasRole('CHOREGRAPHY')")
+    @Operation(summary = "Submit withdrawal request, only work for DANCER AND CHOREOGRAPHER")
     ResponseEntity<ResponseData> submitWithdrawalRequest(@Valid @RequestBody WithdrawalRequest request) {
         return ResponseEntity.ok(withdrawalService.submitWithdrawalRequest(request));
     }
 
     @GetMapping
+    @Operation(summary = "Get all withdrawals request")
     ResponseEntity<List<WithdrawalResponse>> getAllWithdrawals() {
         return ResponseEntity.ok(withdrawalService.getAllPendingWithdrawals());
     }
 
     @PostMapping("/approve/{id}")
+    @Operation(summary = "Approve withdrawal")
     ResponseEntity<WithdrawalResponse> approveWithdrawal(@PathVariable Long id) {
         return ResponseEntity.ok(withdrawalService.approveWithdrawal(id));
     }
 
     @PostMapping("/deny/{id}")
+    @Operation(summary = "deny withdrawal")
     ResponseEntity<WithdrawalResponse> denyWithdrawal(
             @PathVariable Long id, @RequestBody @Valid WithdrawalNoteRequest request) {
         return ResponseEntity.ok(withdrawalService.denyWithdrawal(id, request));

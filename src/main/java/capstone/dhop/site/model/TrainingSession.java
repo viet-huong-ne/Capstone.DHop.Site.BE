@@ -52,5 +52,4 @@ public class TrainingSession extends AbstractBaseModel {
 
     @Column(name = "choreographer_checked")
     private Boolean choreographerChecked = false;
-
 }

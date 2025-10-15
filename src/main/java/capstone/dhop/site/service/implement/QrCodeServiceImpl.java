@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
@@ -12,16 +11,15 @@ import com.google.zxing.WriterException;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -34,8 +32,10 @@ public class QrCodeServiceImpl implements QrCodeService {
     @Override
     public String generateSessionQr(Long sessionId) {
         try {
-            String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-            User user = userRepository.findByUserUUID(userUUID)
+            String userUUID =
+                    SecurityContextHolder.getContext().getAuthentication().getName();
+            User user = userRepository
+                    .findByUserUUID(userUUID)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
             Map<String, Object> data = new HashMap<>();

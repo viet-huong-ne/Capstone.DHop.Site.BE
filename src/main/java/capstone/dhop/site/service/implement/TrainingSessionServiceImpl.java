@@ -29,10 +29,17 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
     @Override
     public void checkIn(Long sessionId, Long userId) {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User choreographer = userRepository.findByUserUUID(userUUID).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        User user = userRepository.findById(userId).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        TrainingSession session = trainingSessionRepository.findById(sessionId).orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
-        if (session.getBooking().getCustomer().equals(user) && session.getBooking().getChoreography().getUser().equals(choreographer)) {
+        User choreographer = userRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = userRepository
+                .findById(userId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        TrainingSession session = trainingSessionRepository
+                .findById(sessionId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
+        if (session.getBooking().getCustomer().equals(user)
+                && session.getBooking().getChoreography().getUser().equals(choreographer)) {
             // Xác định vai trò
             boolean isCustomer = session.getBooking().getCustomer().equals(user);
             boolean isChoreographer = session.getChoreography().getUser().equals(choreographer);
@@ -57,7 +64,8 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
             }
 
             // Nếu cả 2 đã check-in → chuyển status sang COMPLETED
-            if (Boolean.TRUE.equals(session.getCustomerChecked()) && Boolean.TRUE.equals(session.getChoreographerChecked())) {
+            if (Boolean.TRUE.equals(session.getCustomerChecked())
+                    && Boolean.TRUE.equals(session.getChoreographerChecked())) {
                 session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
             }
 

@@ -177,6 +177,4 @@ public class StatusConstant {
         public static final String FAIL = of(TYPE, "FAIL");
         public static final String REQUEST = of(TYPE, "REQUEST");
     }
-
-
 }
