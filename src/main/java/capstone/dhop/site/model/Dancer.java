@@ -2,11 +2,12 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.auth.DancerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -70,7 +71,7 @@ public class Dancer extends AbstractBaseModel {
     @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ExtraService> extraServices = new LinkedHashSet<>();
 
-    public Dancer dancerFillInformation(DancerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+    public void dancerFillInformation(DancerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
         this.about = request.getAbout();
         this.danceCrewName = request.getDanceCrewName();
         this.price = request.getPrice();
@@ -80,7 +81,6 @@ public class Dancer extends AbstractBaseModel {
         this.businessLicense = request.getBusinessLicense();
         this.setAreas(areas);
         this.setDanceTypes(danceTypes);
-        return this;
     }
 
     public void setUser(User user) {
@@ -90,25 +90,6 @@ public class Dancer extends AbstractBaseModel {
         }
     }
 
-    public void setCrewDanceGroups(Set<CrewDanceGroup> newGroups) {
-        this.crewDanceGroups.clear();
-        if (newGroups != null) {
-            for (CrewDanceGroup group : newGroups) {
-                group.setDancer(this);
-                this.crewDanceGroups.add(group);
-            }
-        }
-    }
-
-    public void setExtraServices(Set<ExtraService> newServices) {
-        this.extraServices.clear();
-        if (newServices != null) {
-            for (ExtraService service : newServices) {
-                service.setDancer(this);
-                this.extraServices.add(service);
-            }
-        }
-    }
 
     public void setAreas(Set<Area> areas) {
         this.areas.clear();

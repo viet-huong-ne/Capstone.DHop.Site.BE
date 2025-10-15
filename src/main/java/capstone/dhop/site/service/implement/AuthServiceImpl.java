@@ -101,7 +101,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public ResponseData register(RegisterRequest request) {
         User user = userRepository.findByEmail(request.getEmail()).orElseGet(() -> checkNewUser(request));
-        Status status = null;
+        Status status;
         if (request.getRole().equals(RoleEnum.DANCER)) {
             status = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL);
             dancerRepository.save(Dancer.builder()
