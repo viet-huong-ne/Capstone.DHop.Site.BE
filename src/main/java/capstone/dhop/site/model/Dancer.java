@@ -90,6 +90,10 @@ public class Dancer extends AbstractBaseModel {
         }
     }
 
+    public void addCrewMember(CrewDanceGroup member) {
+        crewDanceGroups.add(member);
+        member.setDancer(this);
+    }
 
     public void setAreas(Set<Area> areas) {
         this.areas.clear();
