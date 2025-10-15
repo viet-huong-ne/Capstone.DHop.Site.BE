@@ -1,0 +1,112 @@
+package capstone.dhop.site.service.implement;
+
+import capstone.dhop.site.constant.StatusConstant;
+import capstone.dhop.site.dto.request.complain.ComplainRequest;
+import capstone.dhop.site.dto.response.complain.ComplainResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.Complain;
+import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.repository.BookingRepository;
+import capstone.dhop.site.repository.ComplainRepository;
+import capstone.dhop.site.repository.StatusRepository;
+import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.service.interfaces.ComplainService;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+@Service
+@AllArgsConstructor
+@Slf4j(topic = "Complain Service")
+public class ComplainServiceImpl implements ComplainService {
+
+
+    private final BookingRepository bookingRepository;
+    private final ComplainRepository complainRepository;
+    private final StatusRepository statusRepository;
+    private final UserRepository userRepository;
+
+
+    @Override
+    @Transactional
+    public ComplainResponse bookingComplains(ComplainRequest complainRequest) {
+        // Lấy booking từ database
+        Booking booking = bookingRepository
+                .findById(complainRequest.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Kiểm tra trạng thái booking có thể complain không
+        if(StatusConstant.Booking.INACTIVATE.equals(booking.getBookingStatus())
+            || StatusConstant.Booking.PENDING.equals(booking.getBookingStatus())){
+            throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
+        }
+
+        // Lấy current user từ SecurityContext
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        
+        // Lấy User entity từ database bằng userUUID
+        User currentUser = userRepository.findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        
+        // Lấy previous status của booking để lưu lại
+        Status previousStatus = statusRepository
+                .findByStatusName(booking.getBookingStatus())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+        // Lấy status DISPUTED để cập nhật cho booking
+        Status disputedStatus = statusRepository
+                .findByStatusName(StatusConstant.Booking.COMPLAIN)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+        // Tạo complain mới
+        Complain complain = Complain.builder()
+                .content(complainRequest.getContent())
+                .time(Instant.now())
+                .booking(booking)
+                .previousStatus(previousStatus)
+                .status(disputedStatus)
+                .user(currentUser)
+                .build();
+
+        // Lưu complain vào database
+        Complain savedComplain = complainRepository.save(complain);
+
+        // Cập nhật trạng thái booking thành DISPUTED
+        booking.setBookingStatus(StatusConstant.Booking.COMPLAIN);
+        bookingRepository.save(booking);
+
+        log.info("Complain created successfully for booking ID: {} by user: {}", 
+                booking.getId(), currentUser.getUserUUID());
+
+        // Trả về response
+        return ComplainResponse.builder()
+                .content(savedComplain.getContent())
+                .complainPersonName(currentUser.getName())
+                .complain(LocalDateTime.ofInstant(savedComplain.getTime(), ZoneId.systemDefault()))
+                .build();
+    }
+
+    @Override
+    public ComplainResponse cancelBookingComplains(Long bookingId) {
+        return null;
+    }
+
+    @Override
+    public ComplainResponse approveBookingComplains(Long bookingId) {
+        return null;
+    }
+
+    @Override
+    public ComplainResponse completeBookingComplains(Long bookingId) {
+        return null;
+    }
+}
