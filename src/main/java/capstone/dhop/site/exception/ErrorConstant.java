@@ -65,13 +65,16 @@ public enum ErrorConstant {
     DANCER_NOT_FOUND(404, "Dancer not found", HttpStatus.NOT_FOUND),
     CHOREOGRAPHER_NOT_FOUND(404, "Choreographer not found", HttpStatus.NOT_FOUND),
     TOKEN_GENERATION_FAILED(403, "Generated token failed", HttpStatus.FORBIDDEN),
+    GENERATE_QR_FAILED(404, "Tạo QR không thành công", HttpStatus.NOT_FOUND),
+    SESSION_NOT_FOUND(404, "Không tìm thấy buổi tập", HttpStatus.NOT_FOUND),
+    CUSTOMER_CHECKED_IN(400, "Khách hàng đã check in rồi", HttpStatus.BAD_REQUEST),
+    CHOREOGRAPHER_CHECKED_IN(400, "Biên đạo đã check in", HttpStatus.BAD_REQUEST),
     DANCER_NOT_REGISTER(403, "Dancer not register", HttpStatus.BAD_REQUEST),
     CHOREOGRAPHER_NOT_REGISTER(403, "Choreographer not register", HttpStatus.BAD_REQUEST),
     ROLE_NOT_FOUND(403, "Role not found", HttpStatus.BAD_REQUEST),
     BOOKING_CANT_NOT_FEEDBACK(400,"Dịch vụ không thể đánh giá", HttpStatus.BAD_REQUEST),
     BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thây đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
-
     CAN_NOT_COMPLAIN(403, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),;
 
     private final int code;

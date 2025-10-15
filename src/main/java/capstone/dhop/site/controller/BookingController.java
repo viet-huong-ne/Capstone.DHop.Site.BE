@@ -6,7 +6,9 @@ import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.ArrayList;
+
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,18 +20,23 @@ import org.springframework.web.bind.annotation.*;
 public class BookingController {
     private final BookingService bookingService;
 
-    @GetMapping()
+    @GetMapping("/choreographer")
     @Operation(summary = "get all booking của choreography")
-    public ResponseEntity<ArrayList<BookingResponse>> getChoreographyBookings() {
-        return null;
+    public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
+        return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
 
     @PostMapping()
-    @Operation(summary = "booking dành cho choreography")
-    public ResponseEntity<BookingResponse> addChoreographyBooking(
-            @Valid @RequestBody ChoreographyBookingRequest request) {
-        BookingResponse bookingResponse = bookingService.createChoreography(request);
+    @Operation(summary = "booking dành cho choreographer")
+    public ResponseEntity<BookingResponse> addChoreographyBooking(@Valid @RequestBody ChoreographyBookingRequest request) {
+        BookingResponse bookingResponse = bookingService.createChoreographyBooking(request);
+        return ResponseEntity.ok(bookingResponse);
+    }
 
-        return null;
+    @PatchMapping("/cancel")
+    @Operation(summary = "Huỷ Booking khi đang đợi duyệt")
+    public ResponseEntity<Void> cancelBooking(@RequestParam Long bookingId) {
+        bookingService.cancelWhenPending(bookingId);
+        return ResponseEntity.noContent().build();
     }
 }

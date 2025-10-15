@@ -46,4 +46,11 @@ public class TrainingSession extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
+
+    @Column(name = "customer_checked")
+    private Boolean customerChecked = false;
+
+    @Column(name = "choreographer_checked")
+    private Boolean choreographerChecked = false;
+
 }

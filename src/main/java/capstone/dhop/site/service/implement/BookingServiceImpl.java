@@ -1,18 +1,34 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.repository.BookingRepository;
+import capstone.dhop.site.model.enums.WalletTransactionType;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.StatusService;
+import capstone.dhop.site.service.interfaces.WalletService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,21 +36,168 @@ import org.springframework.stereotype.Service;
 public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
-    private final StatusService statusService;
+    private final UserRepository userRepository;
+    private final ChoreographyRepository choreographyRepository;
+    private final AreaRepository areaRepository;
+    private final ExtraServiceRepository extraServiceRepository;
+    private final WalletService walletService;
+    private final StatusRepository statusRepository;
 
     @Override
-    public void updateStatus(Long bookingId, String status) {
+    public void updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING));
+        Status status = statusRepository.findByStatusName(statusName).orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        booking.setStatus(status);
         bookingRepository.save(booking);
     }
 
     @Override
-    public BookingResponse createChoreography(ChoreographyBookingRequest request) {
+    @Transactional
+    public List<BookingResponse> getChoreographyBooking() {
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        List<BookingResponse> responses = new ArrayList<>();
+        if (user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
 
-        Booking booking = new Booking();
+            List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+            for (Booking booking : bookings) {
+                BookingResponse response = new BookingResponse().convert(booking);
+                responses.add(response);
+            }
+        }
+        return responses;
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse createChoreographyBooking(ChoreographyBookingRequest request) {
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        Choreography choreography = choreographyRepository
+                .findByUserId(request.getChoreographerId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        Area area = areaRepository
+                .findById(request.getAreaId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        Booking booking = Booking.builder()
+                .address(request.getLocation())
+                .detail(request.getDetail())
+                .area(area)
+                .bookingDate(Instant.now())
+                .customer(user)
+                .choreography(choreography)
+                .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .build();
+
+        BigDecimal trainingTotal = BigDecimal.ZERO;
+
+        // ====== Xử lý Training Sessions ======
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+            AtomicInteger counter = new AtomicInteger(1);
+            Set<TrainingSession> sessions = new LinkedHashSet<>();
+
+            List<TrainingSessionRequest> sortedRequests = request.getTrainingSessionRequests().stream()
+                    .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
+                    .toList();
+
+            for (TrainingSessionRequest req : sortedRequests) {
+                BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
+                        .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+
+                // Cộng tổng tiền theo số giờ
+                trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
+
+                TrainingSession session = TrainingSession.builder()
+                        .scheduledTime(req.getScheduledTime())
+                        .durationMinutes(req.getDurationMinutes())
+                        .booking(booking)
+                        .choreography(choreography)
+                        .sessionNo(counter.getAndIncrement())
+                        .status(statusHelperService.get(StatusEnum.SESSION_NOT_STARTED))
+                        .build();
+
+                sessions.add(session);
+            }
+
+            booking.setTrainingSessions(sessions);
+            booking.setNumberOfTrainingSessions(counter.get() - 1);
+        }
+
+        // ====== Xử lý Extra Services ======
+        BigDecimal serviceTotal = BigDecimal.ZERO;
+        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
+            Set<BookingExtraService> extraServices = new HashSet<>();
+
+            for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+
+                // Cộng tổng tiền dịch vụ
+                BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
+                serviceTotal = serviceTotal.add(extraCost);
+
+                BookingExtraService service = new BookingExtraService();
+                service.setBooking(booking);
+                service.setExtraService(extra);
+                service.setQuantity(req.getQuantity());
+                service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
+                extraServices.add(service);
+            }
+
+            booking.setBookingExtraServices(extraServices);
+        }
+
+        // ====== Gán tổng giá ======
+        booking.setPrice(trainingTotal.add(serviceTotal));
+
+        Booking saved = bookingRepository.save(booking);
+        return BookingResponse.convert(saved);
+    }
+
+    @Override
+    @Transactional
+    public Void cancelWhenPending(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
+            // Cập nhật trạng thái booking
+            Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+            booking.setStatus(cancelledStatus);
+
+            // Cộng lại tiền vào ví
+            Wallet wallet = booking.getCustomer().getWallet();
+            BigDecimal refundAmount = booking.getPrice();
+            wallet.setBalance(wallet.getBalance().add(refundAmount));
+
+            // Ghi nhận transaction hoàn tiền
+            Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+            WalletTransaction refundTransaction = WalletTransaction.builder()
+                    .wallet(wallet)
+                    .booking(booking)
+                    .type(WalletTransactionType.REFUND)
+                    .amount(refundAmount)
+                    .description("Refund for cancelled booking #" + booking.getId())
+                    .status(successStatus)
+                    .build();
+
+            wallet.getTransactions().add(refundTransaction);
+
+            bookingRepository.save(booking);
+        }
+
         return null;
     }
+
+
+
 }

@@ -103,7 +103,11 @@ public enum StatusEnum {
     // ================= PAYMENT =================
     PAYMENT_PAID(Payment.TYPE, Payment.PAID, "Đơn hàng đã thanh toán"),
     PAYMENT_NOT_PAID(Payment.TYPE, Payment.NOT_PAID, "Đơn hàng chưa được thanh toán"),
-    ;
+    // ================== TRAINING SESSION ===================
+    SESSION_NOT_STARTED(TrainingSession.TYPE, TrainingSession.NOT_STARTED, "Buổi tập chưa bắt đầu"),
+    SESSION_STARTED(TrainingSession.TYPE, TrainingSession.STARTED, "Buổi tập đã bắt đầu"),
+    SESSION_ABSENT(TrainingSession.TYPE, TrainingSession.ABSENT, "Buổi tập không hoàn thành"),
+    SESSION_SUCCESSFUL(TrainingSession.TYPE, TrainingSession.SUSSECCFUL, "Buổi tập hoàn thành");
     private final String type;
     private final String name;
     private final String description;
