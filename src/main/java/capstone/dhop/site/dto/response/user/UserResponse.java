@@ -1,6 +1,7 @@
 package capstone.dhop.site.dto.response.user;
 
 import capstone.dhop.site.dto.response.role.RoleResponse;
+import capstone.dhop.site.model.User;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,6 +25,23 @@ public class UserResponse implements Serializable {
     private String phone;
     private boolean active;
     private List<RoleResponse> role;
-    private boolean profileEmpty;
+    private Boolean profileEmpty;
     private BigDecimal walletBalance;
+
+    public static UserResponse ofUser(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(user.getRoles().stream()
+                        .map(response ->
+                                RoleResponse.builder().name(response.getName()).build())
+                        .toList())
+                .profileEmpty(null)
+                .build();
+    }
 }

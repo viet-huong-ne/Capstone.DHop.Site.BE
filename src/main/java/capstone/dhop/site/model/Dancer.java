@@ -1,11 +1,13 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.dto.request.auth.DancerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -16,8 +18,7 @@ import lombok.*;
 @Table(name = "dancer")
 public class Dancer extends AbstractBaseModel {
 
-    @Lob
-    @Column(name = "about")
+    @Column(name = "about", columnDefinition = "TEXT")
     private String about;
 
     @Column(name = "dance_crew_name")
@@ -70,28 +71,37 @@ public class Dancer extends AbstractBaseModel {
     @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ExtraService> extraServices = new LinkedHashSet<>();
 
+    public void dancerFillInformation(DancerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+        this.about = request.getAbout();
+        this.danceCrewName = request.getDanceCrewName();
+        this.price = request.getPrice();
+        this.teamSize = request.getTeamSize();
+        this.yearExperience = request.getYearExperience();
+        this.bankAccount = request.getBankAccount();
+        this.businessLicense = request.getBusinessLicense();
+        this.setAreas(areas);
+        this.setDanceTypes(danceTypes);
+    }
+
     public void setUser(User user) {
         this.user = user;
-        user.setDancer(this);
+        if (user != null) {
+            user.setDancer(this);
+        }
     }
 
-    public void addCrewMember(CrewDanceGroup member) {
-        crewDanceGroups.add(member);
-        member.setDancer(this);
+
+    public void setAreas(Set<Area> areas) {
+        this.areas.clear();
+        if (areas != null) {
+            this.areas.addAll(areas);
+        }
     }
 
-    public void removeCrewMember(CrewDanceGroup member) {
-        crewDanceGroups.remove(member);
-        member.setDancer(null);
-    }
-
-    public void addArea(Area area) {
-        areas.add(area);
-        area.getDancers().add(this);
-    }
-
-    public void removeArea(Area area) {
-        areas.remove(area);
-        area.getDancers().remove(this);
+    public void setDanceTypes(Set<DanceType> danceTypes) {
+        this.danceTypes.clear();
+        if (danceTypes != null) {
+            this.danceTypes.addAll(danceTypes);
+        }
     }
 }

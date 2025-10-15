@@ -15,11 +15,10 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
 @EntityScan({"capstone.dhop.site.model"})
 @EnableJpaRepositories(
         basePackages = "capstone.dhop.site.repository",
-        excludeFilters = @ComponentScan.Filter(
-                type = FilterType.ASSIGNABLE_TYPE,
-                classes = org.springframework.data.mongodb.repository.MongoRepository.class
-        )
-)
+        excludeFilters =
+                @ComponentScan.Filter(
+                        type = FilterType.ASSIGNABLE_TYPE,
+                        classes = org.springframework.data.mongodb.repository.MongoRepository.class))
 @EnableMongoRepositories(basePackages = "capstone.dhop.site.repository.nosql")
 public class ApplicationDataSource {
 

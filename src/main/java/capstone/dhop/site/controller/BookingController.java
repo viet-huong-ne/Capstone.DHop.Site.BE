@@ -26,10 +26,10 @@ public class BookingController {
 
     @PostMapping()
     @Operation(summary = "booking dành cho choreography")
-    public ResponseEntity<BookingResponse> addChoreographyBooking(@Valid @RequestBody ChoreographyBookingRequest request) {
+    public ResponseEntity<BookingResponse> addChoreographyBooking(
+            @Valid @RequestBody ChoreographyBookingRequest request) {
         BookingResponse bookingResponse = bookingService.createChoreography(request);
 
         return null;
     }
-
 }

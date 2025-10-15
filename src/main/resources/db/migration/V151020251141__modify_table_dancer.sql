@@ -1,0 +1,5 @@
+ALTER TABLE dancer
+    ALTER COLUMN about TYPE TEXT USING about::TEXT;
+
+ALTER TABLE users
+    ALTER COLUMN avatar TYPE TEXT USING avatar::TEXT;

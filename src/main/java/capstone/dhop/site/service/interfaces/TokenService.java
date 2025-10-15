@@ -6,7 +6,6 @@ import capstone.dhop.site.dto.response.auth.TokenPairResponse;
 import capstone.dhop.site.model.User;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
-
 import java.text.ParseException;
 
 public interface TokenService {
@@ -17,4 +16,6 @@ public interface TokenService {
     IntrospectResponse introspectToken(IntrospectRequest request);
 
     TokenPairResponse generateTokenPair(User user);
+
+    String generateResetToken(User user);
 }

@@ -3,6 +3,7 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Area;
 import java.util.List;
+import java.util.Set;
 
 public interface AreaService {
 
@@ -12,5 +13,5 @@ public interface AreaService {
 
     List<AreaResponse> getAreasByCity(String cityName);
 
-    List<Area> findBatchArea(List<Long> ids);
+    Set<Area> findBatchArea(List<Long> ids);
 }

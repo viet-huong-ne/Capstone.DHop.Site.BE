@@ -12,6 +12,7 @@ import lombok.Getter;
 public class ChoreographyBookingRequest {
     @Schema(example = "truyền cho t id người đặt")
     private Integer userId;
+
     private String fullname;
 
     @Schema(example = "điền nều muốn tập địa điểm riêng")

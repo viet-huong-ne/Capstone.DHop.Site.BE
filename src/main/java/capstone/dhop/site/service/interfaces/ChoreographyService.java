@@ -1,8 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
-
-import java.util.ArrayList;
 import java.util.List;
 
 public interface ChoreographyService {

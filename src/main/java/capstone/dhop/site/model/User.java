@@ -29,8 +29,7 @@ public class User extends AbstractBaseModel {
     @Column(name = "age")
     private Integer age;
 
-    @Lob
-    @Column(name = "avatar")
+    @Column(name = "avatar", columnDefinition = "TEXT")
     private String avatar;
 
     @Column(name = "email", unique = true)

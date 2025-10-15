@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -66,4 +67,19 @@ public class Choreography extends AbstractBaseModel {
             joinColumns = @JoinColumn(name = "choreography_id"),
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new HashSet<>();
+
+    public Choreography choreographyFillInformation(
+            ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+        this.nickName = request.getNickname();
+        this.about = request.getAbout();
+        this.price = request.getPrice();
+        this.about = request.getAbout();
+        this.yearExperience = request.getYearExperience();
+        this.bankAccount = request.getBankAccount();
+        this.businessLicense = request.getBusinessLicense();
+        this.areas = areas;
+        this.danceTypes = danceTypes;
+        this.extraServices = new HashSet<>();
+        return this;
+    }
 }

@@ -3,10 +3,9 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,13 +30,15 @@ public class DanceTypeServiceImpl implements DanceTypeService {
     }
 
     @Override
-    public List<DanceType> findBatchDanceType(List<Long> ids) {
+    public Set<DanceType> findBatchDanceType(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
-            return Collections.emptyList();
+            return new HashSet<>();
         }
 
-        List<Long> uniqueIds = new ArrayList<>(new LinkedHashSet<>(ids));
+        Set<Long> uniqueIds = new HashSet<>(ids);
 
-        return danceTypeRepository.findAllById(uniqueIds);
+        List<DanceType> list = danceTypeRepository.findAllById(uniqueIds);
+
+        return new HashSet<>(list);
     }
 }
