@@ -17,16 +17,17 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import jakarta.annotation.PostConstruct;
-import java.nio.charset.StandardCharsets;
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +42,9 @@ public class TokenServiceImpl implements TokenService {
 
     @Value("${dhop.site.refreshableDuration}")
     private long REFRESHABLE_DURATION;
+
+    @Value("${dhop.site.resetDuration}")
+    private long RESET_DURATION;
 
     private MACSigner signer;
     private MACVerifier verifier;
@@ -129,6 +133,11 @@ public class TokenServiceImpl implements TokenService {
             log.error("Token introspection error", e);
             return IntrospectResponse.builder().valid(false).build();
         }
+    }
+
+    @Override
+    public String generateResetToken(User user) {
+        return generateToken(user, RESET_DURATION, false);
     }
 
     private String generateToken(User user, Long expireIn, Boolean isRefreshToken) {

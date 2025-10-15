@@ -17,9 +17,6 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +25,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -175,10 +176,10 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
         log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
-        // TODO: Implement verifyForgotpassword
-        //        String resetToken = tokenService.generateToken(user, RESET_DURATION, false);
 
-        return ForgotPasswordResponse.builder().build();
+        return ForgotPasswordResponse.builder()
+                .resetToken(tokenService.generateResetToken(user))
+                .build();
     }
 
     @Override

@@ -16,4 +16,6 @@ public interface TokenService {
     IntrospectResponse introspectToken(IntrospectRequest request);
 
     TokenPairResponse generateTokenPair(User user);
+
+    String generateResetToken(User user);
 }
