@@ -3,7 +3,6 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.performance.PerformanceRequest;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
-
 import java.util.List;
 
 public interface PerformanceService {

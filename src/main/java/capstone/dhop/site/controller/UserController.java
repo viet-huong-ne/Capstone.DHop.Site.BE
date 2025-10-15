@@ -2,6 +2,7 @@ package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,5 +35,10 @@ public class UserController {
     @Operation(summary = "Get current user info")
     ResponseEntity<UserResponse> getCurrentUserInfo() {
         return ResponseEntity.ok(userService.getCurrentUserInfo());
+    }
+
+    @GetMapping("/{roleEnum}")
+    ResponseEntity<List<UserResponse>> getAllChoreographerOrDancer(@PathVariable RoleEnum roleEnum) {
+        return ResponseEntity.ok(userService.getAllChoreographerOrDancer(roleEnum));
     }
 }

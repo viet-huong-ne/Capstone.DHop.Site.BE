@@ -2,6 +2,7 @@ package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 
 public interface UserService {
@@ -15,4 +16,6 @@ public interface UserService {
     void defaultAdmin();
 
     void defaultStaff();
+
+    List<UserResponse> getAllChoreographerOrDancer(RoleEnum role);
 }

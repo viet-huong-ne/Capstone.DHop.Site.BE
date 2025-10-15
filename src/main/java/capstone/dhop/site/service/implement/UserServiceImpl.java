@@ -130,4 +130,18 @@ public class UserServiceImpl implements UserService {
             log.info("Staff user already exists, skipping initialization.");
         }
     }
+
+    @Override
+    public List<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum) {
+        if (roleEnum == RoleEnum.DANCER) {
+            return userRepository.findAllDancerByRoles(RoleEnum.DANCER).stream()
+                    .map(UserResponse::ofUser)
+                    .toList();
+        } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
+            return userRepository.findAllChoreographerByRoles(RoleEnum.CHOREOGRAPHY).stream()
+                    .map(UserResponse::ofUser)
+                    .toList();
+        }
+        return List.of();
+    }
 }

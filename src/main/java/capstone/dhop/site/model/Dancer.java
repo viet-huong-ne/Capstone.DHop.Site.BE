@@ -17,8 +17,7 @@ import lombok.*;
 @Table(name = "dancer")
 public class Dancer extends AbstractBaseModel {
 
-    @Lob
-    @Column(name = "about")
+    @Column(name = "about", columnDefinition = "TEXT")
     private String about;
 
     @Column(name = "dance_crew_name")

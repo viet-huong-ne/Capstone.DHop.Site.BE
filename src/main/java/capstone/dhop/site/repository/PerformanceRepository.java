@@ -11,6 +11,7 @@ public interface PerformanceRepository extends JpaRepository<Performance, Long> 
     @Query("SELECT p FROM Performance p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.status WHERE p.user = :user")
     List<Performance> findByUser(User user);
 
-    @Query("SELECT p FROM Performance p LEFT JOIN FETCH p.user LEFT JOIN FETCH  p.status WHERE p.user = :user AND p.status = :status")
+    @Query(
+            "SELECT p FROM Performance p LEFT JOIN FETCH p.user LEFT JOIN FETCH  p.status WHERE p.user = :user AND p.status = :status")
     List<Performance> findAllByUserAndStatus(User user, Status status);
 }
