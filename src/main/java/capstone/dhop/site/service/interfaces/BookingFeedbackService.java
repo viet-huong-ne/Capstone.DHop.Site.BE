@@ -16,5 +16,5 @@ public interface BookingFeedbackService {
 
     void deleteFeedback(Long id);
 
-    // removed duplicate method fetching by booking id
+    BookingFeedbackResponse getBookingFeedback(Long id);
 }

@@ -1,23 +1,19 @@
 package capstone.dhop.site.dto.response.complain;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.*;
+import lombok.Builder;
+import lombok.Getter;
 
 import java.time.LocalDateTime;
 
-@Builder
 @Getter
-@Setter
-@AllArgsConstructor
-@NoArgsConstructor
+@Builder
 public class ComplainResponse {
 
     private String content;
 
-    private String complainPerson;
+    private String complainPersonName;
 
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
-    LocalDateTime complainTime;
 
+    private LocalDateTime complain;
 
 }

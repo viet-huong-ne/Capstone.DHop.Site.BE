@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
-
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
     Optional<Dancer> findByUserId(Long id);
 

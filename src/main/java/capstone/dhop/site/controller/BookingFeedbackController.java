@@ -28,15 +28,6 @@ public class BookingFeedbackController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/by-booking")
-    @Operation(summary = "Lấy 1 feedback theo bookingId")
-    public ResponseEntity<BookingFeedbackResponse> getBookingFeedbackByBookingId(@RequestParam Long bookingId) {
-        BookingFeedbackResponse response = bookingFeedbackService.getBookingFeedbackByBookingId(bookingId);
-        return ResponseEntity.ok(response);
-    }
-
-    // removed duplicate endpoint fetching by id
-
     @PostMapping()
     @Operation(summary = "Tạo FeedBack")
     public ResponseEntity<BookingFeedbackResponse> createBookingFeedback(

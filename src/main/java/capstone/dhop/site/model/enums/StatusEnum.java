@@ -38,6 +38,7 @@ public enum StatusEnum {
     BOOKING_INCOMPLETE(Booking.TYPE, Booking.INCOMPLETE, "Đơn đặt chưa hoàn tất"),
     BOOKING_CANCELLED(Booking.TYPE, Booking.CANCELLED, "Đơn đặt đã hủy"),
     BOOKING_OUT_SLOT(Booking.TYPE, Booking.OUT_SLOT, "Đơn đặt hết chỗ"),
+    BOOKING_COMPLAIN(Booking.TYPE, Booking.COMPLAIN, "Đơn trong trạng thái khiếu nại"),
     BOOKING_DISPUTED(Booking.TYPE, Booking.DISPUTED, "Đơn đặt có tranh chấp"),
 
     // ================= BOOKING FEEDBACK =================
@@ -50,6 +51,13 @@ public enum StatusEnum {
     BOOKING_TRANSACTION_SUCCESS(BookingTransaction.TYPE, BookingTransaction.SUCCESS, "Giao dịch booking thành công"),
     BOOKING_TRANSACTION_FAILED(BookingTransaction.TYPE, BookingTransaction.FAILED, "Giao dịch booking thất bại"),
     BOOKING_TRANSACTION_REFUNDED(BookingTransaction.TYPE, BookingTransaction.REFUNDED, "Giao dịch booking hoàn tiền"),
+
+    // ================= Complain =================
+    COMPLAIN_REVIEW_PROGRESS(Complain.TYPE, Complain.COMPLAIN_REVIEW_PROGRESS, "Đơn đang được hệ thống xét duyệt"),
+    COMPLAIN_APPROVED(Complain.TYPE, Complain.COMPLAIN_APPROVED, "Khiếu nại về đơn đã được chấp nhận"),
+    COMPLAIN_DENY(Complain.TYPE, Complain.COMPLAIN_DENY, "Khiếu nại về đơn bị từ chối"),
+    COMPLAIN_COMPLEETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED,"Xử lý khiếu nại cho dịch vụ thành công"),
+
 
     // ================= PERFORMANCE =================
     PERFORMANCE_ACTIVE(Performance.TYPE, Performance.ACTIVE, "Buổi biểu diễn đang hoạt động"),
