@@ -71,7 +71,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .description("Nạp tiền vào ví")
                 .item(paymentLinkItem)
                 .returnUrl(frontEndUrl + "/wallets/success")
-                .cancelUrl(frontEndUrl + "/wallets/cancel")
+                .cancelUrl(frontEndUrl + "/wallets/fail")
                 .amount(Long.valueOf(request.getAmount()))
                 .build();
 
