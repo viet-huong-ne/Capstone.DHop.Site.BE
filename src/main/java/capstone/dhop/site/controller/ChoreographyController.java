@@ -17,6 +17,7 @@ import java.util.List;
 @Tag(name = "Choreography Controller")
 public class ChoreographyController {
     private final ChoreographyService chreographyService;
+
     @GetMapping("/schedule")
     @Operation(summary = "lấy các booking của biên đạo trong khoảng thời gian")
     public ResponseEntity<List<TrainingSessionResponse>> getChoreographyBookingSchedule(@RequestParam Long id) {

@@ -32,6 +32,7 @@ public class ChoreographyServiceImpl implements ChoreographyService {
         List<TrainingSession> choreographyBookingSchedule = trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
         return choreographyBookingSchedule.stream().map(list -> TrainingSessionResponse.builder()
+                .id(list.getId())
                 .durationMinutes(list.getDurationMinutes())
                 .scheduledTime(list.getScheduledTime())
                 .sessionNo(list.getSessionNo())

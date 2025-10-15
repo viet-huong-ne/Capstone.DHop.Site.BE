@@ -9,6 +9,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
@@ -40,13 +41,15 @@ public class BookingServiceImpl implements BookingService {
     private final AreaRepository areaRepository;
     private final ExtraServiceRepository extraServiceRepository;
     private final WalletService walletService;
+    private final StatusRepository statusRepository;
 
     @Override
-    public void updateStatus(Long bookingId, String status) {
+    public void updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING));
+        Status status = statusRepository.findByStatusName(statusName).orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        booking.setStatus(status);
         bookingRepository.save(booking);
     }
 
@@ -161,16 +164,40 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public Void cancelWhenPending(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
         if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
-            Status status = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
-            booking.setStatus(status);
-            //walletService.getWalletBalance()
+            // Cập nhật trạng thái booking
+            Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+            booking.setStatus(cancelledStatus);
+
+            // Cộng lại tiền vào ví
+            Wallet wallet = booking.getCustomer().getWallet();
+            BigDecimal refundAmount = booking.getPrice();
+            wallet.setBalance(wallet.getBalance().add(refundAmount));
+
+            // Ghi nhận transaction hoàn tiền
+            Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+            WalletTransaction refundTransaction = WalletTransaction.builder()
+                    .wallet(wallet)
+                    .booking(booking)
+                    .type(WalletTransactionType.REFUND)
+                    .amount(refundAmount)
+                    .description("Refund for cancelled booking #" + booking.getId())
+                    .status(successStatus)
+                    .build();
+
+            wallet.getTransactions().add(refundTransaction);
+
             bookingRepository.save(booking);
         }
+
         return null;
     }
+
 
 
 }

@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TrainingSessionResponse {
+    private Long id;
     private LocalDateTime scheduledTime;
     private Integer durationMinutes;
     private Integer sessionNo;

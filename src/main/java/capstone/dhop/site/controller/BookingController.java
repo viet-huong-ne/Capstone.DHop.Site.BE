@@ -6,6 +6,7 @@ import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
@@ -31,10 +32,11 @@ public class BookingController {
         BookingResponse bookingResponse = bookingService.createChoreographyBooking(request);
         return ResponseEntity.ok(bookingResponse);
     }
-    @PatchMapping()
+
+    @PatchMapping("/cancel")
     @Operation(summary = "Huỷ Booking khi đang đợi duyệt")
     public ResponseEntity<Void> cancelBooking(@RequestParam Long bookingId) {
         bookingService.cancelWhenPending(bookingId);
-        return null;
+        return ResponseEntity.noContent().build();
     }
 }
