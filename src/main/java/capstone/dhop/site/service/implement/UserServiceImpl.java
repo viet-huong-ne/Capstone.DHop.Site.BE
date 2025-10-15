@@ -18,16 +18,15 @@ import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -82,17 +81,16 @@ public class UserServiceImpl implements UserService {
     @Override
     public void defaultAdmin() {
         if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
-            Permission permission = Permission.builder()
-                    .name(PermissionEnum.CREATE_AREA)
-                    .build();
+            Permission permission =
+                    Permission.builder().name(PermissionEnum.CREATE_AREA).build();
             permissionRepository.save(permission);
 
-            Role role = Role.builder().name(RoleEnum.ADMIN)
+            Role role = Role.builder()
+                    .name(RoleEnum.ADMIN)
                     .permissions(Set.of(permission))
                     .build();
 
             roleRepository.save(role);
-
 
             Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
@@ -131,5 +129,19 @@ public class UserServiceImpl implements UserService {
         } else {
             log.info("Staff user already exists, skipping initialization.");
         }
+    }
+
+    @Override
+    public List<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum) {
+        if (roleEnum == RoleEnum.DANCER) {
+            return userRepository.findAllDancerByRoles(RoleEnum.DANCER).stream()
+                    .map(UserResponse::ofUser)
+                    .toList();
+        } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
+            return userRepository.findAllChoreographerByRoles(RoleEnum.CHOREOGRAPHY).stream()
+                    .map(UserResponse::ofUser)
+                    .toList();
+        }
+        return List.of();
     }
 }

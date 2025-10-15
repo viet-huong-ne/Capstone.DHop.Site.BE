@@ -1,9 +1,9 @@
 package capstone.dhop.site.dto.response.choreographer;
 
 import capstone.dhop.site.model.Choreography;
+import java.math.BigDecimal;
 import lombok.*;
 
-import java.math.BigDecimal;
 @Builder
 @Getter
 @Setter
@@ -19,6 +19,7 @@ public class ChoreographyResponse {
     private String status;
 
     private String username;
+
     public static ChoreographyResponse convert(Choreography choreography) {
         if (choreography == null) {
             return null;
@@ -32,5 +33,3 @@ public class ChoreographyResponse {
                 .build();
     }
 }
-
-

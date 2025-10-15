@@ -6,10 +6,7 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,14 +37,16 @@ public class AreaServiceImpl implements AreaService {
     }
 
     @Override
-    public List<Area> findBatchArea(List<Long> ids) {
+    public Set<Area> findBatchArea(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
-            return Collections.emptyList();
+            return Set.of();
         }
 
-        // Loại bỏ duplicates trước khi query
-        List<Long> uniqueIds = new ArrayList<>(new LinkedHashSet<>(ids));
-        return areaRepository.findAllById(uniqueIds);
+        Set<Long> uniqueIds = new HashSet<>(ids);
+
+        List<Area> areasList = areaRepository.findAllById(uniqueIds);
+
+        return new HashSet<>(areasList);
     }
 
     @Override

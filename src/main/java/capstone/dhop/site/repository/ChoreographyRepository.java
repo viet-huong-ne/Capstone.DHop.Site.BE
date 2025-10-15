@@ -3,12 +3,12 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
+import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-
-import java.util.Optional;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
@@ -23,4 +23,9 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                     WHERE c.status = :status
                     """)
     Page<ChoreographerResponse> findAllPendingChoreographer(Status status, Pageable pageable);
+
+    @NotNull
+    @Override
+    @Query("SELECT c FROM Choreography c LEFT JOIN FETCH c.user WHERE c.id = :id")
+    Optional<Choreography> findById(@NotNull Long id);
 }

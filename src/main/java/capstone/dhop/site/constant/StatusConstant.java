@@ -22,6 +22,7 @@ public class StatusConstant {
         public static final String FEED_BACK = "FEED_BACK";
         public static final String PAYMENT = "PAYMENT";
         public static final String TRAINING_SESSION = "TRAINING_SESSION";
+        public static final String COMPLAIN = "COMPLAIN";
 
         public static String of(String type, String name) {
             return type + "_" + name;
@@ -68,7 +69,9 @@ public class StatusConstant {
         public static final String INCOMPLETE = of(Type.BOOKING, "INCOMPLETE");
         public static final String CANCELLED = of(Type.BOOKING, "CANCELLED");
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
+        public static final String COMPLAIN = of(Type.BOOKING, "COMPLAIN");
         public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
+
     }
 
     public static class BookingFeedback {
@@ -84,6 +87,15 @@ public class StatusConstant {
         public static final String SUCCESS = of(TYPE, "SUCCESS");
         public static final String FAILED = of(TYPE, "FAILED");
         public static final String REFUNDED = of(TYPE, "REFUNDED");
+    }
+
+    public static class Complain {
+        public static final String TYPE = Type.COMPLAIN;
+        public static final String COMPLAIN_REVIEW_PROGRESS = of(TYPE, "COMPLAIN REVIEW PROGRESS");
+        public static final String COMPLAIN_APPROVED = of(TYPE, "COMPLAIN APPROVED");
+        public static final String COMPLAIN_DENY = of(TYPE, "COMPLAIN DENY");
+        public static final String COMPLAIN_COMPLETED = of(TYPE, "COMPLAIN COMPLETED");
+
     }
 
     public static class Performance {

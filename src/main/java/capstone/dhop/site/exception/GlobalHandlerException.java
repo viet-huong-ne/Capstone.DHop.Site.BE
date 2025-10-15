@@ -2,6 +2,11 @@ package capstone.dhop.site.exception;
 
 import capstone.dhop.site.dto.ResponseError;
 import jakarta.validation.ConstraintViolation;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Field;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
@@ -15,12 +20,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
-
-import java.lang.annotation.Annotation;
-import java.lang.reflect.Field;
-import java.util.Collections;
-import java.util.Map;
-import java.util.Objects;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
@@ -42,7 +41,7 @@ public class GlobalHandlerException {
     @ExceptionHandler(value = AccessDeniedException.class)
     public ResponseEntity<ResponseError> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
         log.error("{}", ex.toString());
-        
+
         ResponseError error = ResponseError.builder()
                 .code(HttpStatus.FORBIDDEN.value())
                 .message("Bạn không có quyền thực hiện hành động này")
