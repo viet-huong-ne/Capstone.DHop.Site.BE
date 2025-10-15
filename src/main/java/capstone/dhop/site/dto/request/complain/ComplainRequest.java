@@ -12,5 +12,4 @@ public class ComplainRequest {
     private String content;
 
     private Long bookingId;
-
 }

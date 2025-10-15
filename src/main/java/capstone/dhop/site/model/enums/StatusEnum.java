@@ -56,8 +56,7 @@ public enum StatusEnum {
     COMPLAIN_REVIEW_PROGRESS(Complain.TYPE, Complain.COMPLAIN_REVIEW_PROGRESS, "Đơn đang được hệ thống xét duyệt"),
     COMPLAIN_APPROVED(Complain.TYPE, Complain.COMPLAIN_APPROVED, "Khiếu nại về đơn đã được chấp nhận"),
     COMPLAIN_DENY(Complain.TYPE, Complain.COMPLAIN_DENY, "Khiếu nại về đơn bị từ chối"),
-    COMPLAIN_COMPLEETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED,"Xử lý khiếu nại cho dịch vụ thành công"),
-
+    COMPLAIN_COMPLEETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED, "Xử lý khiếu nại cho dịch vụ thành công"),
 
     // ================= PERFORMANCE =================
     PERFORMANCE_ACTIVE(Performance.TYPE, Performance.ACTIVE, "Buổi biểu diễn đang hoạt động"),
@@ -82,7 +81,6 @@ public enum StatusEnum {
     // ================= GENERAL STATUS =============
     ACTIVE(GeneralStatus.TYPE, GeneralStatus.ACTIVE, "Kích hoạt"),
     INACTIVE(GeneralStatus.TYPE, GeneralStatus.INACTIVE, GeneralStatus.INACTIVE),
-
     // ================= WALLET =================
     WALLET_STATUS_IN_WALLET(Wallet.TYPE, Wallet.IN_WALLET, "Tiền đang ở trong ví"),
     WALLET_STATUS_BOOKING_HOLDING(Wallet.TYPE, Wallet.BOOKING_HOLDING, "Đang được hold trong booking."),
@@ -99,10 +97,14 @@ public enum StatusEnum {
     // ================= FEED BACK =================
     FEED_BACK_ACTIVE(FeedBack.TYPE, FeedBack.ACTIVE, "Đánh giá được kích hoạt"),
     FEED_BACK_INACTIVE(FeedBack.TYPE, FeedBack.INACTIVE, "Đánh giá không được kích hoạt"),
-
     // ================= PAYMENT =================
     PAYMENT_PAID(Payment.TYPE, Payment.PAID, "Đơn hàng đã thanh toán"),
     PAYMENT_NOT_PAID(Payment.TYPE, Payment.NOT_PAID, "Đơn hàng chưa được thanh toán"),
+
+    // ================= WITHDRAW =================
+    WITHDRAW_SUCCESS(WithdrawalStatus.TYPE, WithdrawalStatus.SUCCESS, "Rút tiền thành công"),
+    WITHDRAW_FAIL(WithdrawalStatus.TYPE, WithdrawalStatus.FAIL, "Rút tiền không thàn công"),
+    WITHDRAW_REQUEST(WithdrawalStatus.TYPE, WithdrawalStatus.REQUEST, "Yêu cầu rút tiền"),
     ;
     private final String type;
     private final String name;
