@@ -95,4 +95,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     WHERE r.name IN :role
                     """)
     List<User> findAllDancerByRoles(RoleEnum role);
+
+    boolean existsByEmail(String email);
 }

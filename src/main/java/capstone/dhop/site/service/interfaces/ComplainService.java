@@ -12,5 +12,4 @@ public interface ComplainService {
     ComplainResponse approveBookingComplains(Long bookingId);
 
     ComplainResponse completeBookingComplains(Long bookingId);
-
 }

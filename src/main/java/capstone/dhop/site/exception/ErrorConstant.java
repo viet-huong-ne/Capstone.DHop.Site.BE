@@ -70,12 +70,17 @@ public enum ErrorConstant {
     CUSTOMER_CHECKED_IN(400, "Khách hàng đã check in rồi", HttpStatus.BAD_REQUEST),
     CHOREOGRAPHER_CHECKED_IN(400, "Biên đạo đã check in", HttpStatus.BAD_REQUEST),
     DANCER_NOT_REGISTER(403, "Dancer not register", HttpStatus.BAD_REQUEST),
-    CHOREOGRAPHER_NOT_REGISTER(403, "Choreographer not register", HttpStatus.BAD_REQUEST),
-    ROLE_NOT_FOUND(403, "Role not found", HttpStatus.BAD_REQUEST),
-    BOOKING_CANT_NOT_FEEDBACK(400,"Dịch vụ không thể đánh giá", HttpStatus.BAD_REQUEST),
+    CHOREOGRAPHER_NOT_REGISTER(400, "Choreographer not register", HttpStatus.BAD_REQUEST),
+    ROLE_NOT_FOUND(400, "Role not found", HttpStatus.BAD_REQUEST),
+    BOOKING_CANT_NOT_FEEDBACK(400, "Dịch vụ không thể đánh giá", HttpStatus.BAD_REQUEST),
     BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thây đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
-    CAN_NOT_COMPLAIN(403, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),;
+    CAN_NOT_COMPLAIN(400, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),
+    WITHDRAWAL_REQUEST_MIN_VALUE(400, "Withdrawal request at least {value}", HttpStatus.BAD_REQUEST),
+    WITHDRAWAL_NOT_FOUND(400, "Withdrawal not found", HttpStatus.BAD_REQUEST),
+    WITHDRAWAL_NOT_NOT_NULL(400, "Withdrawal note can't not be null", HttpStatus.BAD_REQUEST),
+    CURRENT_BALANCE_NOT_ENOUGH(
+            400, "Current balance not enough to withdraw, must at least 300000VND", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

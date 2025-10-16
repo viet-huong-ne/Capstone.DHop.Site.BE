@@ -1,15 +1,21 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.withdrawal.WithDrawlRequestDTO;
+import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
+import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
+import capstone.dhop.site.dto.response.withdrawal.WithdrawalResponse;
 import capstone.dhop.site.exception.ApplicationException;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.WithdrawalRequest;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.repository.WithdrawalRequestRepository;
+import capstone.dhop.site.model.enums.WalletTransactionType;
+import capstone.dhop.site.repository.WithdrawalRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.WithdrawalService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,26 +25,33 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j(topic = "Withdrawal Service")
 @Transactional(rollbackFor = ApplicationException.class)
-class WithdrawalServiceImpl {
+class WithdrawalServiceImpl implements WithdrawalService {
 
     private final AuthService authService;
     private final StatusHelperService statusHelperService;
-    private final WithdrawalRequestRepository withdrawalRequestRepository;
+    private final WithdrawalRepository withdrawalRepository;
 
-    ResponseData submitWithdrawalRequest(WithDrawlRequestDTO request) {
+    @Override
+    public ResponseData submitWithdrawalRequest(WithdrawalRequest request) {
         User user = authService.getCurrentUser();
 
-        Status status = statusHelperService.get(StatusEnum.WALLET_STATUS_WITHDRAW_REQUEST);
+        BigDecimal currentBalance = user.getWallet().getBalance();
 
-        WithdrawalRequest withdrawalRequest = WithdrawalRequest.builder()
+        if (currentBalance.compareTo(BigDecimal.valueOf(300000)) <= 0) {
+            throw new ApplicationException(ErrorConstant.CURRENT_BALANCE_NOT_ENOUGH);
+        }
+
+        Status withdrawalStatus = statusHelperService.get(StatusEnum.WITHDRAW_REQUEST);
+
+        Withdrawal withdrawal = Withdrawal.builder()
                 .user(user)
                 .bankAccount(request.getBankAccount())
                 .amount(request.getAmount())
                 .description(request.getDescription())
-                .status(status)
+                .status(withdrawalStatus)
                 .build();
 
-        withdrawalRequestRepository.save(withdrawalRequest);
+        withdrawalRepository.save(withdrawal);
 
         return ResponseData.builder()
                 .code(200)
@@ -46,4 +59,67 @@ class WithdrawalServiceImpl {
                 .build();
     }
 
+    @Override
+    public List<WithdrawalResponse> getAllPendingWithdrawals() {
+        Status status = statusHelperService.get(StatusEnum.WITHDRAW_REQUEST);
+        return withdrawalRepository.findAllByStatus(status).stream()
+                .map(WithdrawalResponse::of)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public WithdrawalResponse approveWithdrawal(long id) {
+        User processUser = authService.getCurrentUser();
+
+        Status withdrawalStatus = statusHelperService.get(StatusEnum.WITHDRAW_SUCCESS);
+        Status transactionStatus = statusHelperService.get(StatusEnum.TRANSACTION_PAID);
+
+        Withdrawal withdrawal = withdrawalRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.WITHDRAWAL_NOT_FOUND));
+
+        User user = withdrawal.getUser();
+        Wallet wallet = user.getWallet();
+        BigDecimal currentBalance = wallet.getBalance();
+        BigDecimal withdrawalAmount = withdrawal.getAmount();
+
+        wallet.setBalance(currentBalance.subtract(withdrawalAmount));
+
+        WalletTransaction walletTransaction = WalletTransaction.builder()
+                .type(WalletTransactionType.WITHDRAW)
+                .wallet(wallet)
+                .amount(withdrawalAmount.negate())
+                .description("Withdrawal approved by " + processUser.getName())
+                .status(transactionStatus)
+                .build();
+
+        wallet.getTransactions().add(walletTransaction);
+
+        withdrawal.setStatus(withdrawalStatus);
+        withdrawal.setProcessedAt(Instant.now());
+        withdrawal.setProcessedBy(processUser);
+        withdrawal.setWalletTransaction(walletTransaction);
+
+        return WithdrawalResponse.of(withdrawal);
+    }
+
+    @Override
+    public WithdrawalResponse denyWithdrawal(long id, WithdrawalNoteRequest request) {
+        User processUser = authService.getCurrentUser();
+
+        Status status = statusHelperService.get(StatusEnum.WITHDRAW_FAIL);
+
+        Withdrawal withdrawal = withdrawalRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.WITHDRAWAL_NOT_FOUND));
+        withdrawal.setProcessedAt(Instant.now());
+        withdrawal.setProcessedBy(processUser);
+        withdrawal.setNote(request.getNote());
+        withdrawal.setStatus(status);
+
+        withdrawalRepository.save(withdrawal);
+
+        return WithdrawalResponse.of(withdrawal);
+    }
 }

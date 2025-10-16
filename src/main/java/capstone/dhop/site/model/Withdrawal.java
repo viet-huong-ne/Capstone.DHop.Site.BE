@@ -18,7 +18,7 @@ import lombok.*;
             @Index(name = "idx_withdrawal_status_id", columnList = "status_id"),
             @Index(name = "idx_withdrawal_created_at", columnList = "created_at")
         })
-public class WithdrawalRequest extends AbstractBaseModel {
+public class Withdrawal extends AbstractBaseModel {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)

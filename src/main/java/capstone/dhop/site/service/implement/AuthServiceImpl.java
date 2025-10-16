@@ -17,9 +17,6 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +25,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -100,8 +101,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public ResponseData register(RegisterRequest request) {
-        User user = userRepository.findByEmail(request.getEmail()).orElseGet(() -> checkNewUser(request));
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
+        }
+
+        User user = checkNewUser(request);
+
         Status status;
+
         if (request.getRole().equals(RoleEnum.DANCER)) {
             status = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL);
             dancerRepository.save(Dancer.builder()

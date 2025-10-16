@@ -38,6 +38,7 @@ public class UserController {
     }
 
     @GetMapping("/{roleEnum}")
+    @Operation(summary = "Get all choreographer or dancer, only work for DANCER AND CHOREOGRAPHER")
     ResponseEntity<List<UserResponse>> getAllChoreographerOrDancer(@PathVariable RoleEnum roleEnum) {
         return ResponseEntity.ok(userService.getAllChoreographerOrDancer(roleEnum));
     }

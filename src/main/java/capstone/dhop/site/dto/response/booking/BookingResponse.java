@@ -1,22 +1,17 @@
 package capstone.dhop.site.dto.response.booking;
 
-import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
-import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.*;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
-
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.OneToMany;
 import lombok.*;
 
 @Getter
@@ -74,7 +69,8 @@ public class BookingResponse {
             }
         }
         Set<BookingExtraServiceResponse> extraServicesResponse = new LinkedHashSet<>();
-        if (booking.getBookingExtraServices() != null && !booking.getBookingExtraServices().isEmpty()) {
+        if (booking.getBookingExtraServices() != null
+                && !booking.getBookingExtraServices().isEmpty()) {
             for (BookingExtraService extra : booking.getBookingExtraServices()) {
                 extraServicesResponse.add(BookingExtraServiceResponse.builder()
                         .name(extra.getExtraService().getName())
@@ -84,7 +80,8 @@ public class BookingResponse {
             }
         }
         Set<TrainingSessionResponse> trainingSessionResponses = new LinkedHashSet<>();
-        if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+        if (booking.getTrainingSessions() != null
+                && !booking.getTrainingSessions().isEmpty()) {
             for (TrainingSession training : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .scheduledTime(training.getScheduledTime())
@@ -104,13 +101,13 @@ public class BookingResponse {
                 .endTime(booking.getEndTime())
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
-                .area(new AreaResponse(booking.getArea().getCity(), booking.getArea().getWard()))
-                .choreography(booking.getChoreography() != null
-                        ? ChoreographyResponse.convert(booking.getChoreography())
-                        : null)
-                .dancer(booking.getDancer() != null
-                        ? DancerResponse.buildDancerResponse(booking.getDancer())
-                        : null)
+                .area(new AreaResponse(
+                        booking.getArea().getCity(), booking.getArea().getWard()))
+                .choreography(
+                        booking.getChoreography() != null
+                                ? ChoreographyResponse.convert(booking.getChoreography())
+                                : null)
+                .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .bookingExtraServices(extraServicesResponse != null ? extraServicesResponse : null)
                 .trainingSessions(trainingSessionResponses != null ? trainingSessionResponses : null)
                 .statusName(booking.getStatus().getDescription())
