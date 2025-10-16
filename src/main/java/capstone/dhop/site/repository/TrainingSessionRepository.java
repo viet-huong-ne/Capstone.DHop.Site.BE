@@ -1,6 +1,7 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.TrainingSession;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public interface TrainingSessionRepository extends JpaRepository<TrainingSession, Long> {
     @Query("SELECT ts FROM TrainingSession ts " +
@@ -20,6 +22,16 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
             " LEFT JOIN FETCH b.area " +
             " WHERE ts.choreography.user.id = :userId " +
             " AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
-    List<TrainingSession> getChoreographyBookingSchedule(@Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime")  LocalDate  endTime);
+    List<TrainingSession> getChoreographyBookingSchedule(@Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime") LocalDate endTime);
+
+
+    @NotNull
+    @Override
+    @Query("""
+            SELECT ts FROM TrainingSession ts\s
+                LEFT JOIN FETCH ts.booking \s
+                LEFT JOIN FETCH ts.status \s
+                    WHERE ts.id = :id""")
+    Optional<TrainingSession> findById(@NotNull Long id);
 }
 

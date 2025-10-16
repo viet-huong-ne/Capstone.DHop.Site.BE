@@ -11,10 +11,7 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.BookingService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.service.interfaces.StatusService;
-import capstone.dhop.site.service.interfaces.WalletService;
+import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +33,7 @@ import java.util.stream.Collectors;
 public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
-    private final UserRepository userRepository;
+    private final AuthService authService;
     private final ChoreographyRepository choreographyRepository;
     private final AreaRepository areaRepository;
     private final ExtraServiceRepository extraServiceRepository;
@@ -56,10 +53,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public List<BookingResponse> getChoreographyBooking() {
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository
-                .findByUserUUID(userUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = authService.getCurrentUser();
         List<BookingResponse> responses = new ArrayList<>();
         if (user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
 
@@ -75,10 +69,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse createChoreographyBooking(ChoreographyBookingRequest request) {
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository
-                .findByUserUUID(userUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = authService.getCurrentUser();
 
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
@@ -169,7 +160,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
+        if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
             // Cập nhật trạng thái booking
             Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
             booking.setStatus(cancelledStatus);

@@ -26,7 +26,7 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
 
-    @PostMapping()
+    @PostMapping("/choreographer")
     @Operation(summary = "booking dành cho choreographer")
     public ResponseEntity<BookingResponse> addChoreographyBooking(@Valid @RequestBody ChoreographyBookingRequest request) {
         BookingResponse bookingResponse = bookingService.createChoreographyBooking(request);
