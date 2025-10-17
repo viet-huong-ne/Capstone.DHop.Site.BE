@@ -81,7 +81,8 @@ public enum ErrorConstant {
     WITHDRAWAL_NOT_NOT_NULL(400, "Withdrawal note can't not be null", HttpStatus.BAD_REQUEST),
     CURRENT_BALANCE_NOT_ENOUGH(
             400, "Current balance not enough to withdraw, must at least 300000VND", HttpStatus.BAD_REQUEST),
-    AREA_NOT_FOUND(404, "Area not found", HttpStatus.NOT_FOUND);
+    AREA_NOT_FOUND(404, "Area not found", HttpStatus.NOT_FOUND),
+    COMPLAIN_NOT_FOUND(404, "Complain not found", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;

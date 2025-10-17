@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,7 +25,8 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
 
-    @PostMapping()
+    @PostMapping("/choreographer")
+    @PreAuthorize("hasRole('ROLE_USER')")
     @Operation(summary = "booking dành cho choreographer")
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {

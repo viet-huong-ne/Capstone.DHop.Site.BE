@@ -13,6 +13,7 @@ public class TrainingSessionResponse {
     private Long id;
     private LocalDateTime scheduledTime;
     private Integer durationMinutes;
+    private LocalDateTime endTime;
     private Integer sessionNo;
     private String statusName;
     private BookingResponse bookingResponse;
