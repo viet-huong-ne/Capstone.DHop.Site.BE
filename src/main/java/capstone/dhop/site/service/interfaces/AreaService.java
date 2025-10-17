@@ -13,5 +13,7 @@ public interface AreaService {
 
     List<AreaResponse> getAreasByCity(String cityName);
 
+    AreaResponse getAreaById(Long id);
+
     Set<Area> findBatchArea(List<Long> ids);
 }

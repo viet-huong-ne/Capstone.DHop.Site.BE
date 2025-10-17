@@ -1,12 +1,16 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,17 +26,14 @@ public class AreaServiceImpl implements AreaService {
     @Override
     public List<AreaResponse> getAreas() {
         return areaRepository.findAllByStatus(statusHelperService.get(StatusEnum.AREA_ACTIVE)).stream()
-                .map(area -> AreaResponse.builder()
-                        .ward(area.getWard())
-                        .city(area.getCity())
-                        .build())
+                .map(AreaResponse::from)
                 .toList();
     }
 
     @Override
     public List<AreaResponse> getAreasByCity(String cityName) {
         return areaRepository.findAllByCityAndStatus(cityName, statusHelperService.get(StatusEnum.AREA_ACTIVE)).stream()
-                .map(area -> AreaResponse.builder().ward(area.getWard()).build())
+                .map(AreaResponse::from)
                 .toList();
     }
 
@@ -47,6 +48,14 @@ public class AreaServiceImpl implements AreaService {
         List<Area> areasList = areaRepository.findAllById(uniqueIds);
 
         return new HashSet<>(areasList);
+    }
+
+    @Override
+    public AreaResponse getAreaById(Long id) {
+        return areaRepository
+                .findById(id)
+                .map(AreaResponse::from)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
     }
 
     @Override
