@@ -1,9 +1,10 @@
 package capstone.dhop.site.dto.request.auth;
 
-import java.math.BigDecimal;
-import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Builder
@@ -24,6 +25,8 @@ public class ChoreographerRegisterRequest {
     private BigDecimal price;
 
     private String businessLicense;
+
+    private String identificationDocument;
 
     private String bankAccount;
 

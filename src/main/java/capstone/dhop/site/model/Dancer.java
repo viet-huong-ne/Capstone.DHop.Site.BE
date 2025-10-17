@@ -2,11 +2,12 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.auth.DancerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -37,6 +38,9 @@ public class Dancer extends AbstractBaseModel {
 
     @Column(name = "business_license")
     private String businessLicense;
+
+    @Column(name = "identification_document")
+    private String identificationDocument;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
@@ -77,6 +81,7 @@ public class Dancer extends AbstractBaseModel {
         this.teamSize = request.getTeamSize();
         this.yearExperience = request.getYearExperience();
         this.bankAccount = request.getBankAccount();
+        this.identificationDocument = request.getIdentificationDocument();
         this.businessLicense = request.getBusinessLicense();
         this.setAreas(areas);
         this.setDanceTypes(danceTypes);
