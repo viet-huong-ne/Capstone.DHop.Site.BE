@@ -100,6 +100,7 @@ public class BookingResponse {
                 .startTime(booking.getStartTime())
                 .endTime(booking.getEndTime())
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
+                .customer(UserResponse.ofUser(booking.getCustomer()))
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
                 .area(new AreaResponse(
                         booking.getArea().getCity(), booking.getArea().getWard()))
