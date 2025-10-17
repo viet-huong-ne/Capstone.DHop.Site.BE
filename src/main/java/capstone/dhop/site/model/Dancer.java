@@ -85,6 +85,12 @@ public class Dancer extends AbstractBaseModel {
         this.businessLicense = request.getBusinessLicense();
         this.setAreas(areas);
         this.setDanceTypes(danceTypes);
+
+        if (this.extraServices == null) {
+            this.extraServices = new HashSet<>();
+        } else {
+            this.extraServices.clear();
+        }
     }
 
     public void setUser(User user) {
@@ -92,11 +98,6 @@ public class Dancer extends AbstractBaseModel {
         if (user != null) {
             user.setDancer(this);
         }
-    }
-
-    public void addCrewMember(CrewDanceGroup member) {
-        crewDanceGroups.add(member);
-        member.setDancer(this);
     }
 
     public void setAreas(Set<Area> areas) {
