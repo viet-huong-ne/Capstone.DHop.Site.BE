@@ -89,6 +89,7 @@ public class BookingResponse {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .scheduledTime(training.getScheduledTime())
                         .durationMinutes(training.getDurationMinutes())
+                                .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
                         .sessionNo(training.getSessionNo())
                         .statusName(training.getStatus().getStatusName())
                         .build());

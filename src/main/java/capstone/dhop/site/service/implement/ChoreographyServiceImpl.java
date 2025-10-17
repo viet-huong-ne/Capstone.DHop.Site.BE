@@ -33,6 +33,7 @@ public class ChoreographyServiceImpl implements ChoreographyService {
                         .id(list.getId())
                         .durationMinutes(list.getDurationMinutes())
                         .scheduledTime(list.getScheduledTime())
+                        .endTime(list.getScheduledTime().plusMinutes(list.getDurationMinutes()))
                         .sessionNo(list.getSessionNo())
                         .statusName(list.getStatus().getDescription())
                         .build())
