@@ -13,6 +13,7 @@ public class ComplainResponse {
 
     private String complainPersonName;
 
+    private String statusName; 
 
     private LocalDateTime complain;
 

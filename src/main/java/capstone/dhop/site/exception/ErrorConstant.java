@@ -72,7 +72,8 @@ public enum ErrorConstant {
     BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thây đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
 
-    CAN_NOT_COMPLAIN(403, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),;
+    CAN_NOT_COMPLAIN(403, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),
+    COMPLAIN_NOT_FOUND(404, "Không tìm thấy khiếu nại", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;
