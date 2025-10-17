@@ -11,9 +11,7 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.BookingService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.service.interfaces.WalletService;
+import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,8 +21,11 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
-    private final UserRepository userRepository;
+    private final AuthService authService;
     private final ChoreographyRepository choreographyRepository;
     private final AreaRepository areaRepository;
     private final ExtraServiceRepository extraServiceRepository;
@@ -44,9 +45,7 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        Status status = statusRepository
-                .findByStatusName(statusName)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        Status status = statusRepository.findByStatusName(statusName).orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
         booking.setStatus(status);
         bookingRepository.save(booking);
     }
@@ -54,10 +53,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public List<BookingResponse> getChoreographyBooking() {
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository
-                .findByUserUUID(userUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = authService.getCurrentUser();
         List<BookingResponse> responses = new ArrayList<>();
         if (user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
 
@@ -73,10 +69,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse createChoreographyBooking(ChoreographyBookingRequest request) {
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository
-                .findByUserUUID(userUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = authService.getCurrentUser();
 
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
@@ -99,8 +92,7 @@ public class BookingServiceImpl implements BookingService {
         BigDecimal trainingTotal = BigDecimal.ZERO;
 
         // ====== Xử lý Training Sessions ======
-        if (request.getTrainingSessionRequests() != null
-                && !request.getTrainingSessionRequests().isEmpty()) {
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
             AtomicInteger counter = new AtomicInteger(1);
             Set<TrainingSession> sessions = new LinkedHashSet<>();
 
@@ -133,13 +125,11 @@ public class BookingServiceImpl implements BookingService {
 
         // ====== Xử lý Extra Services ======
         BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (request.getBookingExtraServiceRequests() != null
-                && !request.getBookingExtraServiceRequests().isEmpty()) {
+        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
             Set<BookingExtraService> extraServices = new HashSet<>();
 
             for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                ExtraService extra = extraServiceRepository
-                        .findById(req.getExtraServiceId())
+                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
 
                 // Cộng tổng tiền dịch vụ
@@ -167,11 +157,10 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public Void cancelWhenPending(Long bookingId) {
-        Booking booking = bookingRepository
-                .findById(bookingId)
+        Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
+        if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
             // Cập nhật trạng thái booking
             Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
             booking.setStatus(cancelledStatus);
@@ -199,4 +188,7 @@ public class BookingServiceImpl implements BookingService {
 
         return null;
     }
+
+
+
 }

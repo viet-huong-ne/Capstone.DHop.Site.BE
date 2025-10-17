@@ -1,22 +1,37 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.TrainingSession;
-import java.time.LocalDate;
-import java.util.List;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 public interface TrainingSessionRepository extends JpaRepository<TrainingSession, Long> {
-    @Query("SELECT ts FROM TrainingSession ts " + " LEFT JOIN FETCH ts.status "
-            + " LEFT JOIN FETCH ts.choreography c "
-            + " LEFT JOIN FETCH c.status "
-            + " LEFT JOIN FETCH c.user "
-            + " LEFT JOIN FETCH ts.booking b"
-            + " LEFT JOIN FETCH b.status "
-            + " LEFT JOIN FETCH b.area "
-            + " WHERE ts.choreography.user.id = :userId "
-            + " AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
-    List<TrainingSession> getChoreographyBookingSchedule(
-            @Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime") LocalDate endTime);
+    @Query("SELECT ts FROM TrainingSession ts " +
+            " LEFT JOIN FETCH ts.status " +
+            " LEFT JOIN FETCH ts.choreography c " +
+            " LEFT JOIN FETCH c.status " +
+            " LEFT JOIN FETCH c.user " +
+            " LEFT JOIN FETCH ts.booking b" +
+            " LEFT JOIN FETCH b.status " +
+            " LEFT JOIN FETCH b.area " +
+            " WHERE ts.choreography.user.id = :userId " +
+            " AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
+    List<TrainingSession> getChoreographyBookingSchedule(@Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime") LocalDate endTime);
+
+
+    @NotNull
+    @Override
+    @Query("""
+            SELECT ts FROM TrainingSession ts\s
+                LEFT JOIN FETCH ts.booking \s
+                LEFT JOIN FETCH ts.status \s
+                    WHERE ts.id = :id""")
+    Optional<TrainingSession> findById(@NotNull Long id);
 }
+

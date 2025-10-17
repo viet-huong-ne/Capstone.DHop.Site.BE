@@ -35,7 +35,7 @@ public class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public ComplainResponse bookingComplains(ComplainRequest complainRequest) {
+    public ComplainResponse createBookingComplains(ComplainRequest complainRequest) {
         // Lấy booking từ database
         Booking booking = bookingRepository
                 .findById(complainRequest.getBookingId())
@@ -96,17 +96,108 @@ public class ComplainServiceImpl implements ComplainService {
     }
 
     @Override
+    @Transactional
     public ComplainResponse cancelBookingComplains(Long bookingId) {
-        return null;
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        Complain latestComplain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        // revert booking status back to previous
+        booking.setBookingStatus(latestComplain.getPreviousStatus().getStatusName());
+        bookingRepository.save(booking);
+
+        // set complain status to previous status too (closed without action)
+        latestComplain.setStatus(latestComplain.getPreviousStatus());
+        complainRepository.save(latestComplain);
+
+        return ComplainResponse.builder()
+                .content(latestComplain.getContent())
+                .complainPersonName(latestComplain.getUser().getName())
+                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .build();
     }
 
     @Override
+    @Transactional
+    public ComplainResponse denyBookingComplains(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        Complain latestComplain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        // restore booking to previous status
+        booking.setBookingStatus(latestComplain.getPreviousStatus().getStatusName());
+        bookingRepository.save(booking);
+
+        // set complain status to DENY
+        latestComplain.setStatus(statusRepository
+                .findByStatusName(StatusConstant.Complain.COMPLAIN_DENY)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND)));
+        complainRepository.save(latestComplain);
+
+        return ComplainResponse.builder()
+                .content(latestComplain.getContent())
+                .complainPersonName(latestComplain.getUser().getName())
+                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .build();
+    }
+
+    @Override
+    @Transactional
     public ComplainResponse approveBookingComplains(Long bookingId) {
-        return null;
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        Complain latestComplain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        // ensure booking is in COMPLAIN state
+        booking.setBookingStatus(StatusConstant.Booking.COMPLAIN);
+        bookingRepository.save(booking);
+
+        // set complain status to REVIEW_PROGRESS
+        latestComplain.setStatus(statusRepository
+                .findByStatusName(StatusConstant.Complain.COMPLAIN_REVIEW_PROGRESS)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND)));
+        complainRepository.save(latestComplain);
+
+        return ComplainResponse.builder()
+                .content(latestComplain.getContent())
+                .complainPersonName(latestComplain.getUser().getName())
+                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .build();
     }
 
     @Override
+    @Transactional
     public ComplainResponse completeBookingComplains(Long bookingId) {
-        return null;
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        Complain latestComplain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        // move complain to COMPLETED
+        latestComplain.setStatus(statusRepository
+                .findByStatusName(StatusConstant.Complain.COMPLAIN_COMPLETED)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND)));
+        complainRepository.save(latestComplain);
+
+        // restore booking to previous status before COMPLAIN
+        booking.setBookingStatus(latestComplain.getPreviousStatus().getStatusName());
+        bookingRepository.save(booking);
+
+        return ComplainResponse.builder()
+                .content(latestComplain.getContent())
+                .complainPersonName(latestComplain.getUser().getName())
+                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .build();
     }
 }
