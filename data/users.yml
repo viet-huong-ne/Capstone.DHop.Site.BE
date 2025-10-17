@@ -1,0 +1,7 @@
+users:
+    admin:
+        email: hhhau1910@gmail.com
+        name: admin
+        password: $2a$11$lm2lfVE8D8o.DY2FdZYUBOCjevUCbwdMqJTNOfr3gn7oSKKgzLMqq
+        filter: ""
+        roles: ADMIN
