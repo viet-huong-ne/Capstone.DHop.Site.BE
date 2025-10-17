@@ -15,15 +15,16 @@ import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -79,11 +80,11 @@ public class BookingServiceImpl implements BookingService {
 
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Area area = areaRepository
                 .findById(request.getAreaId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
         Booking booking = Booking.builder()
                 .address(request.getLocation())
