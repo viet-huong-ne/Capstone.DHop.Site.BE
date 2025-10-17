@@ -79,8 +79,7 @@ public enum ErrorConstant {
     WITHDRAWAL_REQUEST_MIN_VALUE(400, "Withdrawal request at least {value}", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_FOUND(400, "Withdrawal not found", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_NOT_NULL(400, "Withdrawal note can't not be null", HttpStatus.BAD_REQUEST),
-    CURRENT_BALANCE_NOT_ENOUGH(
-            400, "Current balance not enough to withdraw, must at least 300000VND", HttpStatus.BAD_REQUEST),
+    CURRENT_BALANCE_NOT_ENOUGH(400, "Current balance not enough to withdraw, must at least 300000VND", HttpStatus.BAD_REQUEST),
     AREA_NOT_FOUND(404, "Area not found", HttpStatus.NOT_FOUND),
     COMPLAIN_NOT_FOUND(404, "Complain not found", HttpStatus.NOT_FOUND),
     DANCE_TYPE_NOT_FOUND(404, "Dance type not found", HttpStatus.NOT_FOUND);
