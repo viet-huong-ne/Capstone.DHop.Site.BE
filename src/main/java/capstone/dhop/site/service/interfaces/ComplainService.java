@@ -5,9 +5,11 @@ import capstone.dhop.site.dto.response.complain.ComplainResponse;
 
 public interface ComplainService {
 
-    ComplainResponse bookingComplains(ComplainRequest complainRequest);
+    ComplainResponse createBookingComplains(ComplainRequest complainRequest);
 
     ComplainResponse cancelBookingComplains(Long bookingId);
+
+    ComplainResponse denyBookingComplains(Long bookingId);
 
     ComplainResponse approveBookingComplains(Long bookingId);
 
