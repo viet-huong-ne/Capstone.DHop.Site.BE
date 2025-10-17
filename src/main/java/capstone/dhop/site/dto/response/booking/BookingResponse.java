@@ -7,7 +7,10 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
-import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.BookingExtraService;
+import capstone.dhop.site.model.CrewDanceGroup;
+import capstone.dhop.site.model.TrainingSession;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
@@ -102,10 +105,12 @@ public class BookingResponse {
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
                 .area(new AreaResponse(
-                        booking.getArea().getCity(), booking.getArea().getWard()))
+                        booking.getId(),
+                        booking.getArea().getCity(),
+                        booking.getArea().getWard()))
                 .choreography(
                         booking.getChoreography() != null
-                                ? ChoreographyResponse.convert(booking.getChoreography())
+                                ? ChoreographyResponse.mappingToDto(booking.getChoreography())
                                 : null)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .bookingExtraServices(extraServicesResponse != null ? extraServicesResponse : null)

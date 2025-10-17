@@ -1,6 +1,10 @@
 package capstone.dhop.site.dto.response.user;
 
+import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
+import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.role.RoleResponse;
+import capstone.dhop.site.model.Choreography;
+import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -27,6 +31,8 @@ public class UserResponse implements Serializable {
     private List<RoleResponse> role;
     private Boolean profileEmpty;
     private BigDecimal walletBalance;
+    private ChoreographerDetailResponse choreography;
+    private DancerDetailResponse dancer;
 
     public static UserResponse ofUser(User user) {
         return UserResponse.builder()
@@ -42,6 +48,44 @@ public class UserResponse implements Serializable {
                                 RoleResponse.builder().name(response.getName()).build())
                         .toList())
                 .profileEmpty(null)
+                .build();
+    }
+
+    public static UserResponse mappingUserAndDancer(User user, Dancer dancer) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(user.getRoles().stream()
+                        .map(response ->
+                                RoleResponse.builder().name(response.getName()).build())
+                        .toList())
+                .profileEmpty(null)
+                .choreography(null)
+                .dancer(dancer != null ? DancerDetailResponse.mappingToDto(dancer) : null)
+                .build();
+    }
+
+    public static UserResponse mappingUserAndChoreographer(User user, Choreography choreography) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(user.getRoles().stream()
+                        .map(response ->
+                                RoleResponse.builder().name(response.getName()).build())
+                        .toList())
+                .profileEmpty(null)
+                .dancer(null)
+                .choreography(choreography != null ? ChoreographerDetailResponse.mappingToDto(choreography) : null)
                 .build();
     }
 }

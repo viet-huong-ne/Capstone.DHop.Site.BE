@@ -10,6 +10,9 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ChoreographyResponse {
+
+    private Long choreographyId;
+
     private String about;
 
     private BigDecimal price;
@@ -20,11 +23,12 @@ public class ChoreographyResponse {
 
     private String username;
 
-    public static ChoreographyResponse convert(Choreography choreography) {
+    public static ChoreographyResponse mappingToDto(Choreography choreography) {
         if (choreography == null) {
             return null;
         }
         return ChoreographyResponse.builder()
+                .choreographyId(choreography.getId())
                 .about(choreography.getAbout())
                 .price(choreography.getPrice())
                 .yearExperience(choreography.getYearExperience())

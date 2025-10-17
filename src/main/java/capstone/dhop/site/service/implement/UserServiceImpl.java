@@ -135,11 +135,11 @@ public class UserServiceImpl implements UserService {
     public List<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum) {
         if (roleEnum == RoleEnum.DANCER) {
             return userRepository.findAllDancerByRoles(RoleEnum.DANCER).stream()
-                    .map(UserResponse::ofUser)
+                    .map(user -> UserResponse.mappingUserAndDancer(user, user.getDancer()))
                     .toList();
         } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
             return userRepository.findAllChoreographerByRoles(RoleEnum.CHOREOGRAPHY).stream()
-                    .map(UserResponse::ofUser)
+                    .map(user -> UserResponse.mappingUserAndChoreographer(user, user.getChoreography()))
                     .toList();
         }
         return List.of();
