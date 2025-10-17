@@ -7,30 +7,28 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/areas")
 @Tag(name = "Area Controller")
-public class AreaController {
+class AreaController {
 
     private final AreaService areaService;
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get all area")
-    public ResponseEntity<List<AreaResponse>> getAllAreas() {
+    ResponseEntity<List<AreaResponse>> getAllAreas() {
         return ResponseEntity.ok(areaService.getAreas());
     }
 
-    @GetMapping("/")
-    @PreAuthorize("hasAuthority('CREATE_AREA')")
-    public ResponseEntity<List<AreaResponse>> getAllAreasByStatus(@RequestParam("cityName") String cityName) {
-        return ResponseEntity.ok(areaService.getAreasByCity(cityName));
+    @GetMapping("/{id}")
+    @Operation(summary = "Get area by id")
+    ResponseEntity<AreaResponse> getAreaById(@PathVariable Long id) {
+        return ResponseEntity.ok(areaService.getAreaById(id));
     }
 }
