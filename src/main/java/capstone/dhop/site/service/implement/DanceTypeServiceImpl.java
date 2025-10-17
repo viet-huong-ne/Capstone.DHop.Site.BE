@@ -1,14 +1,18 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.response.DanceTypeResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -40,5 +44,17 @@ public class DanceTypeServiceImpl implements DanceTypeService {
         List<DanceType> list = danceTypeRepository.findAllById(uniqueIds);
 
         return new HashSet<>(list);
+    }
+
+    @Override
+    public List<DanceTypeResponse> getAllDanceType() {
+        return danceTypeRepository.findAll().stream().map(DanceTypeResponse::from).toList();
+    }
+
+    @Override
+    public DanceTypeResponse getDanceTypeById(long id) {
+        DanceType danceType = danceTypeRepository.findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+        return DanceTypeResponse.from(danceType);
     }
 }
