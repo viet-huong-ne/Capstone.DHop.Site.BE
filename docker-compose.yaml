@@ -1,4 +1,15 @@
 services:
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+    networks:
+      - my-network
+
   mongodb:
     image: mongo:6.0
     container_name: mongodb_container
