@@ -25,28 +25,34 @@ class PerformanceController {
         return ResponseEntity.ok(performanceService.submitPerformance(performanceRequest));
     }
 
-    @GetMapping("/{userId}")
-    @Operation(summary = "Get all performance of user")
-    ResponseEntity<List<PerformanceResponse>> getAllPerformance(@PathVariable long userId) {
-        return ResponseEntity.ok(performanceService.getAllPerformance(userId));
+    @GetMapping("/{choreographyId}")
+    @Operation(summary = "Get all performance of choreography")
+    ResponseEntity<List<PerformanceResponse>> getAllPerformanceOfChoreography(@PathVariable long choreographyId) {
+        return ResponseEntity.ok(performanceService.getAllPerformanceOfChoreography(choreographyId));
     }
 
-    @PatchMapping("/update/{id}")
+    @GetMapping("/{dancerId}")
+    @Operation(summary = "Get all performance of dancer")
+    ResponseEntity<List<PerformanceResponse>> getAllPerformanceOfDancer(@PathVariable long dancerId) {
+        return ResponseEntity.ok(performanceService.getAllPerformanceOfDancer(dancerId));
+    }
+
+    @PatchMapping("/update/{performanceId}")
     @Operation(summary = "Update performance")
     ResponseEntity<ResponseData> updatePerformance(
-            @PathVariable long id, @RequestBody PerformanceRequest performanceRequest) {
-        return ResponseEntity.ok(performanceService.updatePerformance(id, performanceRequest));
+            @PathVariable long performanceId, @RequestBody PerformanceRequest performanceRequest) {
+        return ResponseEntity.ok(performanceService.updatePerformance(performanceId, performanceRequest));
     }
 
-    @PatchMapping("/flag/{id}")
+    @PatchMapping("/flag/{performanceId}")
     @Operation(summary = "Flag performance")
-    ResponseEntity<ResponseData> flagPerformance(@PathVariable long id) {
-        return ResponseEntity.ok(performanceService.flagPerformance(id));
+    ResponseEntity<ResponseData> flagPerformance(@PathVariable long performanceId) {
+        return ResponseEntity.ok(performanceService.flagPerformance(performanceId));
     }
 
-    @PatchMapping("/delete/{id}")
+    @PatchMapping("/delete/{performanceId}")
     @Operation(summary = "Delete performance")
-    ResponseEntity<ResponseData> deletePerformance(@PathVariable long id) {
-        return ResponseEntity.ok(performanceService.deletePerformance(id));
+    ResponseEntity<ResponseData> deletePerformance(@PathVariable long performanceId) {
+        return ResponseEntity.ok(performanceService.deletePerformance(performanceId));
     }
 }

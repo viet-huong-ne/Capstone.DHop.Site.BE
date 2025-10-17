@@ -98,7 +98,8 @@ public class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public ComplainResponse cancelBookingComplains(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository
+                .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain latestComplain = complainRepository
@@ -123,7 +124,8 @@ public class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public ComplainResponse denyBookingComplains(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository
+                .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain latestComplain = complainRepository
@@ -150,7 +152,8 @@ public class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public ComplainResponse approveBookingComplains(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository
+                .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain latestComplain = complainRepository
@@ -177,7 +180,8 @@ public class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public ComplainResponse completeBookingComplains(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository
+                .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain latestComplain = complainRepository

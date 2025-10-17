@@ -9,11 +9,13 @@ public interface PerformanceService {
 
     ResponseData submitPerformance(PerformanceRequest request);
 
-    List<PerformanceResponse> getAllPerformance(long userId);
+    List<PerformanceResponse> getAllPerformanceOfChoreography(long choreographyId);
 
     ResponseData updatePerformance(long id, PerformanceRequest request);
 
     ResponseData flagPerformance(long id);
 
     ResponseData deletePerformance(long id);
+
+    List<PerformanceResponse> getAllPerformanceOfDancer(long dancerId);
 }

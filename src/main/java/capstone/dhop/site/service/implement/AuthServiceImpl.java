@@ -17,6 +17,9 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +28,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -119,10 +118,11 @@ public class AuthServiceImpl implements AuthService {
                     .build());
         } else if (request.getRole().equals(RoleEnum.CHOREOGRAPHY)) {
             status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
-            choreographyRepository.save(
-                    Choreography.builder().user(user)
-                            .identificationDocument("")
-                            .status(status).build());
+            choreographyRepository.save(Choreography.builder()
+                    .user(user)
+                    .identificationDocument("")
+                    .status(status)
+                    .build());
         }
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");

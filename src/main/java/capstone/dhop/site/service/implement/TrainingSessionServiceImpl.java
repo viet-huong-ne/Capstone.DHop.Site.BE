@@ -5,21 +5,16 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
-import capstone.dhop.site.repository.BookingRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
-import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
 
 @Service
 @RequiredArgsConstructor
@@ -29,16 +24,17 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
     private final StatusHelperService statusHelperService;
-    private final BookingRepository bookingRepository;
-    private final WalletService walletService;
-    private final ChoreographyRepository choreographyRepository;
 
     @Transactional
     @Override
     public void checkIn(Long sessionId, Long userId) {
         User choreographer = authService.getCurrentUser();
-        User user = userRepository.findById(userId).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        TrainingSession session = trainingSessionRepository.findById(sessionId).orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
+        User user = userRepository
+                .findById(userId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        TrainingSession session = trainingSessionRepository
+                .findById(sessionId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
         // Xác định vai trò
         boolean isCustomer = session.getBooking().getCustomer().equals(user);
         boolean isChoreographer = session.getChoreography().getUser().equals(choreographer);
@@ -63,22 +59,26 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         }
 
         // Nếu cả 2 đã check-in → chuyển status sang COMPLETED
-        if (Boolean.TRUE.equals(session.getCustomerChecked()) && Boolean.TRUE.equals(session.getChoreographerChecked())) {
+        if (Boolean.TRUE.equals(session.getCustomerChecked())
+                && Boolean.TRUE.equals(session.getChoreographerChecked())) {
             session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
         }
 
-        if (checkBookingSussessed(session.getBooking())) {
-            session.getChoreography().getUser().getWallet().setBalance(
-                    choreographer.getWallet().getBalance().add(
-                            session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8))
-                    ));
+        if (checkBookingAssessed(session.getBooking())) {
+            session.getChoreography()
+                    .getUser()
+                    .getWallet()
+                    .setBalance(choreographer
+                            .getWallet()
+                            .getBalance()
+                            .add(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8))));
             session.getBooking().setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLETE));
             Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
             WalletTransaction refundTransaction = WalletTransaction.builder()
                     .wallet(session.getChoreography().getUser().getWallet())
                     .booking(session.getBooking())
                     .type(WalletTransactionType.REFUND)
-                    .amount( session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
+                    .amount(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
                     .description("Refund for booking completed")
                     .status(successStatus)
                     .build();
@@ -88,13 +88,13 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         trainingSessionRepository.save(session);
     }
 
-
-    private boolean checkBookingSussessed(Booking booking) {
+    private boolean checkBookingAssessed(Booking booking) {
         boolean checkBookingSussessed = true;
         Status status = statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL);
         for (TrainingSession trainingSession : booking.getTrainingSessions()) {
             if (!trainingSession.getStatus().getStatusName().equals(status.getStatusName())) {
                 checkBookingSussessed = false;
+                break;
             }
         }
         return checkBookingSussessed;

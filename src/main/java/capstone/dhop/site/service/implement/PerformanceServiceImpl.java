@@ -5,12 +5,11 @@ import capstone.dhop.site.dto.request.performance.PerformanceRequest;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.Performance;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.PerformanceRepository;
-import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
@@ -27,7 +26,8 @@ public class PerformanceServiceImpl implements PerformanceService {
     private final AuthService authService;
     private final PerformanceRepository performanceRepository;
     private final StatusHelperService statusHelperService;
-    private final UserRepository userRepository;
+    private final DancerRepository dancerRepository;
+    private final ChoreographyRepository choreographyRepository;
 
     /**
      * Method for Dancer or Choreographer submit performance to Staff approve
@@ -56,14 +56,12 @@ public class PerformanceServiceImpl implements PerformanceService {
     }
 
     @Override
-    public List<PerformanceResponse> getAllPerformance(long userId) {
-        User user = userRepository
-                .findById(userId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    public List<PerformanceResponse> getAllPerformanceOfChoreography(long choreographyId) {
+        Choreography choreography = choreographyRepository
+                .findById(choreographyId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
-        Status status = statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE);
-
-        List<Performance> performances = performanceRepository.findAllByUserAndStatus(user, status);
+        List<Performance> performances = performanceRepository.findByUser(choreography.getUser());
 
         return performances.stream().map(PerformanceResponse::from).toList();
     }
@@ -108,5 +106,16 @@ public class PerformanceServiceImpl implements PerformanceService {
                 .code(200)
                 .message("Successfully deleted performance request")
                 .build();
+    }
+
+    @Override
+    public List<PerformanceResponse> getAllPerformanceOfDancer(long dancerId) {
+        Dancer dancer = dancerRepository
+                .findById(dancerId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        List<Performance> performances = performanceRepository.findByUser(dancer.getUser());
+
+        return performances.stream().map(PerformanceResponse::from).toList();
     }
 }
