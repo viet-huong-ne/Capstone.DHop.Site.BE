@@ -4,6 +4,9 @@ import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -11,18 +14,18 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.AuthService;
-import capstone.dhop.site.service.interfaces.BookingService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -35,17 +38,17 @@ public class BookingServiceImpl implements BookingService {
     private final AreaRepository areaRepository;
     private final ExtraServiceRepository extraServiceRepository;
     private final StatusRepository statusRepository;
+    private final TrainingSessionService trainingSessionService;
 
     @Override
-    public void updateStatus(Long bookingId, String statusName) {
+    public BookingResponse updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        Status status = statusRepository
-                .findByStatusName(statusName)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        Status status = statusRepository.findByStatusName(statusName).orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
         booking.setStatus(status);
         bookingRepository.save(booking);
+        return BookingResponse.convert(booking);
     }
 
     @Override
@@ -57,7 +60,7 @@ public class BookingServiceImpl implements BookingService {
 
             List<Booking> bookings = bookingRepository.findByUserId(user.getId());
             for (Booking booking : bookings) {
-                BookingResponse response = BookingResponse.convert(booking);
+                BookingResponse response = new BookingResponse().convert(booking);
                 responses.add(response);
             }
         }
@@ -71,11 +74,11 @@ public class BookingServiceImpl implements BookingService {
 
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         Area area = areaRepository
                 .findById(request.getAreaId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         Booking booking = Booking.builder()
                 .address(request.getLocation())
@@ -90,8 +93,8 @@ public class BookingServiceImpl implements BookingService {
         BigDecimal trainingTotal = BigDecimal.ZERO;
 
         // ====== Xử lý Training Sessions ======
-        if (request.getTrainingSessionRequests() != null
-                && !request.getTrainingSessionRequests().isEmpty()) {
+
+        if (trainingSessionService.checkSessionAvailable(request.getChoreographerId(), request.getTrainingSessionRequests())) {
             AtomicInteger counter = new AtomicInteger(1);
             Set<TrainingSession> sessions = new LinkedHashSet<>();
 
@@ -120,17 +123,15 @@ public class BookingServiceImpl implements BookingService {
 
             booking.setTrainingSessions(sessions);
             booking.setNumberOfTrainingSessions(counter.get() - 1);
-        }
+        } else throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
 
         // ====== Xử lý Extra Services ======
         BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (request.getBookingExtraServiceRequests() != null
-                && !request.getBookingExtraServiceRequests().isEmpty()) {
+        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
             Set<BookingExtraService> extraServices = new HashSet<>();
 
             for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                ExtraService extra = extraServiceRepository
-                        .findById(req.getExtraServiceId())
+                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
 
                 // Cộng tổng tiền dịch vụ
@@ -149,8 +150,30 @@ public class BookingServiceImpl implements BookingService {
         }
 
         // ====== Gán tổng giá ======
-        booking.setPrice(trainingTotal.add(serviceTotal));
+        trainingTotal = trainingTotal.add(serviceTotal);
+        booking.setPrice(trainingTotal);
+        if (user.getWallet().getBalance().compareTo(trainingTotal) < 0) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        }
 
+        booking.getCustomer().getWallet().setBalance(user.getWallet().getBalance().subtract(trainingTotal));
+        Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+        WalletTransaction holdTransaction = WalletTransaction.builder()
+                .wallet(user.getWallet())
+                .booking(booking)
+                .type(WalletTransactionType.HOLDING)
+                .amount(trainingTotal)
+                .description("hold money for booking")
+                .status(successStatus)
+                .build();
+        booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
+        BookingTransaction bookingTransaction = new BookingTransaction()
+                .builder()
+                .booking(booking)
+                .price(trainingTotal)
+                .type("Booking đã thanh toán tiên đang chờ xác nhận của biên đạo")
+                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING)).build();
+        booking.getBookingTransactions().add(bookingTransaction);
         Booking saved = bookingRepository.save(booking);
         return BookingResponse.convert(saved);
     }
@@ -158,8 +181,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public Void cancelWhenPending(Long bookingId) {
-        Booking booking = bookingRepository
-                .findById(bookingId)
+        Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
@@ -190,4 +212,59 @@ public class BookingServiceImpl implements BookingService {
 
         return null;
     }
+
+    @Override
+    public TotalPriceResponse getChoreographerBookingTotalPrice(ChoreographyBookingRequest request) {
+        TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
+        Choreography choreography = choreographyRepository
+                .findByUserId(request.getChoreographerId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        BigDecimal trainingTotal = BigDecimal.ZERO;
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+            AtomicInteger counter = new AtomicInteger(1);
+            Set<TrainingSessionResponse> sessions = new LinkedHashSet<>();
+
+            List<TrainingSessionRequest> sortedRequests = request.getTrainingSessionRequests().stream()
+                    .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
+                    .toList();
+
+            for (TrainingSessionRequest req : sortedRequests) {
+
+                BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
+                        .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+                trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
+                TrainingSessionResponse session = new TrainingSessionResponse().builder()
+                        .scheduledTime(req.getScheduledTime())
+                        .durationMinutes(req.getDurationMinutes())
+                        .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes())).build();
+                sessions.add(session);
+            }
+            totalPriceResponse.setTrainingSessions(sessions);
+        }
+        BigDecimal serviceTotal = BigDecimal.ZERO;
+        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
+            Set<ExtraServiceResponse> extraServices = new LinkedHashSet<>();
+            for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+
+                BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
+                serviceTotal = serviceTotal.add(extraCost);
+                ExtraServiceResponse service = new ExtraServiceResponse().builder()
+                        .price(extra.getPrice())
+                        .name(extra.getName())
+                        .description(extra.getDescription())
+                        .quantity(req.getQuantity()).build();
+                extraServices.add(service);
+            }
+            totalPriceResponse.setExtraServices(extraServices);
+        }
+        trainingTotal = trainingTotal.add(serviceTotal);
+        totalPriceResponse.setTotalPrice(trainingTotal);
+        totalPriceResponse.setPricePerHour(choreography.getPrice());
+
+        return totalPriceResponse;
+    }
+
+
 }
