@@ -1,4 +1,18 @@
 services:
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data/users.yml:/data/users.yml
+    environment:
+      DOZZLE_AUTH_PROVIDER: simple
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+    networks:
+      - my-network
+
   mongodb:
     image: mongo:6.0
     container_name: mongodb_container
@@ -24,7 +38,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_HOST_AUTH_METHOD: md5
     ports:
-      - "5433:5432"  # External:Internal
+      - "5433:5432"
     volumes:
       - ../files/pgdata:/var/lib/postgresql/data
     networks:
@@ -35,6 +49,19 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PG_ADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PG_ADMIN_PASS}
+    ports:
+      - "8082:80"
+    depends_on:
+      - postgres_vector
+    networks:
+      - my-network
 
   backend:
     build: .
@@ -49,7 +76,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres_vector:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-
+      PG_ADMIN_EMAIL: ${PG_ADMIN_EMAIL}
+      PG_ADMIN_PASS: ${PG_ADMIN_PASS}
       SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongodb_container:27017/${MONGO_DB}?authSource=admin
       PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID}
       PAYOS_APIKEY: ${PAYOS_APIKEY}

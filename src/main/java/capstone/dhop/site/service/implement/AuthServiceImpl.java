@@ -113,12 +113,16 @@ public class AuthServiceImpl implements AuthService {
             dancerRepository.save(Dancer.builder()
                     .user(user)
                     .status(status)
+                    .identificationDocument("")
                     .businessLicense("")
                     .build());
         } else if (request.getRole().equals(RoleEnum.CHOREOGRAPHY)) {
             status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
-            choreographyRepository.save(
-                    Choreography.builder().user(user).status(status).build());
+            choreographyRepository.save(Choreography.builder()
+                    .user(user)
+                    .identificationDocument("")
+                    .status(status)
+                    .build());
         }
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");

@@ -75,6 +75,9 @@ public class User extends AbstractBaseModel {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Choreography choreography;
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Performance> performances = new HashSet<>();
+
     @PrePersist
     public void prePersist() {
         if (userUUID == null) {

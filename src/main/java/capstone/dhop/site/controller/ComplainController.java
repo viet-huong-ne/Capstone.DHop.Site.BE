@@ -18,31 +18,30 @@ public class ComplainController {
 
     @PostMapping("/create-booking-complain")
     @Operation(summary = "Create complain for booking")
-    public ResponseEntity<ComplainResponse> createBookingComplain(@RequestBody ComplainRequest complainRequest){
+    public ResponseEntity<ComplainResponse> createBookingComplain(@RequestBody ComplainRequest complainRequest) {
         return ResponseEntity.ok(complainService.createBookingComplains(complainRequest));
     }
 
-    @PostMapping("/approve-booking-complain/{id}")
-    public ResponseEntity<ComplainResponse> approveBookingComplain(@PathVariable Long bookingId){
+    @PostMapping("/approve-booking-complain/{bookingId}")
+    public ResponseEntity<ComplainResponse> approveBookingComplain(@PathVariable Long bookingId) {
         return ResponseEntity.ok(complainService.approveBookingComplains(bookingId));
     }
 
-    @PostMapping("/cancel-booking-complain/{id}")
+    @PostMapping("/cancel-booking-complain/{bookingId}")
     @Operation(summary = "cancel complain for booking from user")
     public ResponseEntity<ComplainResponse> cancelBookingComplain(@PathVariable Long bookingId) {
         return ResponseEntity.ok(complainService.cancelBookingComplains(bookingId));
     }
 
-    @PostMapping("/deny-booking-complain/{id}")
+    @PostMapping("/deny-booking-complain/{bookingId}")
     @Operation(summary = "deny booking complain from staff")
     public ResponseEntity<ComplainResponse> denyBookingComplain(@PathVariable Long bookingId) {
         return ResponseEntity.ok(complainService.denyBookingComplains(bookingId));
     }
 
-    @PostMapping("/complete-booking-Complain/{id}")
+    @PostMapping("/complete-booking-Complain/{bookingId}")
     @Operation(summary = "complete booking complain from staff")
-    public ResponseEntity<ComplainResponse> completeBookingComplain(@PathVariable Long bookingId){
+    public ResponseEntity<ComplainResponse> completeBookingComplain(@PathVariable Long bookingId) {
         return ResponseEntity.ok(complainService.completeBookingComplains(bookingId));
     }
-
 }

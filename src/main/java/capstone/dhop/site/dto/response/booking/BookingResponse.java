@@ -89,13 +89,14 @@ public class BookingResponse {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .scheduledTime(training.getScheduledTime())
                         .durationMinutes(training.getDurationMinutes())
-                                .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
+                        .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
                         .sessionNo(training.getSessionNo())
                         .statusName(training.getStatus().getStatusName())
                         .build());
             }
         }
-        BookingResponse response = BookingResponse.builder()
+
+        return BookingResponse.builder()
                 .address(booking.getAddress())
                 .bookingDate(booking.getBookingDate())
                 .bookingStatus(booking.getBookingStatus())
@@ -115,12 +116,10 @@ public class BookingResponse {
                                 ? ChoreographyResponse.mappingToDto(booking.getChoreography())
                                 : null)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
-                .bookingExtraServices(extraServicesResponse != null ? extraServicesResponse : null)
-                .trainingSessions(trainingSessionResponses != null ? trainingSessionResponses : null)
+                .bookingExtraServices(extraServicesResponse)
+                .trainingSessions(trainingSessionResponses)
                 .statusName(booking.getStatus().getDescription())
-                .crewDanceGroups(crewResponses != null ? crewResponses : null)
+                .crewDanceGroups(crewResponses)
                 .build();
-
-        return response;
     }
 }

@@ -2,7 +2,6 @@ package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
-import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.service.interfaces.AuthService;
@@ -13,7 +12,6 @@ import jakarta.validation.Valid;
 import java.text.ParseException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -78,7 +76,6 @@ public class AuthController {
     }
 
     @PostMapping("/dancer")
-    @PreAuthorize("hasRole('ROLE_DANCER')")
     @Operation(summary = "API for dancer fill information")
     public ResponseEntity<ResponseData> dancerFillInformation(@RequestBody DancerRegisterRequest request) {
         return ResponseEntity.ok(authService.dancerFillInformation(request));

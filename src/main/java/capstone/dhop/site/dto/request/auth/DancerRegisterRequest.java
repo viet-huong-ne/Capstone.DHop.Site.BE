@@ -53,4 +53,6 @@ public class DancerRegisterRequest {
     private String bankAccount;
 
     private Integer yearExperience;
+
+    private String identificationDocument;
 }

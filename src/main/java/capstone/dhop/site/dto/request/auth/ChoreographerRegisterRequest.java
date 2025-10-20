@@ -25,6 +25,8 @@ public class ChoreographerRegisterRequest {
 
     private String businessLicense;
 
+    private String identificationDocument;
+
     private String bankAccount;
 
     private Integer yearExperience;

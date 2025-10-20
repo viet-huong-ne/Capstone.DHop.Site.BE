@@ -48,6 +48,9 @@ public class Choreography extends AbstractBaseModel {
     @Column(name = "business_license")
     private String businessLicense;
 
+    @Column(name = "identification_document")
+    private String identificationDocument;
+
     @Builder.Default
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -68,18 +71,34 @@ public class Choreography extends AbstractBaseModel {
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new HashSet<>();
 
-    public Choreography choreographyFillInformation(
+    public void choreographyFillInformation(
             ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
         this.nickName = request.getNickname();
         this.about = request.getAbout();
         this.price = request.getPrice();
-        this.about = request.getAbout();
         this.yearExperience = request.getYearExperience();
         this.bankAccount = request.getBankAccount();
         this.businessLicense = request.getBusinessLicense();
-        this.areas = areas;
-        this.danceTypes = danceTypes;
-        this.extraServices = new HashSet<>();
-        return this;
+        this.identificationDocument = request.getIdentificationDocument();
+
+        if (this.areas == null) {
+            this.areas = new HashSet<>();
+        } else {
+            this.areas.clear();
+        }
+        this.areas.addAll(areas);
+
+        if (this.danceTypes == null) {
+            this.danceTypes = new HashSet<>();
+        } else {
+            this.danceTypes.clear();
+        }
+        this.danceTypes.addAll(danceTypes);
+
+        if (this.extraServices == null) {
+            this.extraServices = new HashSet<>();
+        } else {
+            this.extraServices.clear();
+        }
     }
 }
