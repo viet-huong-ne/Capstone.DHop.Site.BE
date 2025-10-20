@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -20,6 +21,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -99,4 +105,28 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         return checkBookingSussessed;
     }
+    @Override
+    public boolean checkSessionAvailable(Long choreographerId ,List<TrainingSessionRequest> sessions) {
+        List<TrainingSession> existingSessions =
+                trainingSessionRepository.findActiveSessionsByChoreographer(choreographerId);
+        List<TrainingSessionRequest> sortedRequests = sessions.stream()
+                .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
+                .toList();
+        for (TrainingSessionRequest req : sortedRequests) {
+            LocalDateTime newStart = req.getScheduledTime();
+            LocalDateTime newEnd = newStart.plus(req.getDurationMinutes(), ChronoUnit.MINUTES);
+
+            for (TrainingSession existing : existingSessions) {
+                LocalDateTime existStart = existing.getScheduledTime();
+                LocalDateTime existEnd = existStart.plus(existing.getDurationMinutes(), ChronoUnit.MINUTES);
+
+                boolean overlap = newStart.isBefore(existEnd) && newEnd.isAfter(existStart);
+                if (overlap) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
 }

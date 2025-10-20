@@ -16,7 +16,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Override
     @Query("""
                     SELECT b FROM Booking b \s 
-                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.status \s
+                    LEFT JOIN FETCH b.choreography c
+                    LEFT JOIN FETCH c.status
+                    LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH b.crewDanceGroups
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.trainingSessions ts
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH ts.status
                     WHERE b.id = :bookingId
             """)
     Optional<Booking> findById(Long bookingId);

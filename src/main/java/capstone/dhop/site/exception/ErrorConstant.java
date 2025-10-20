@@ -82,8 +82,10 @@ public enum ErrorConstant {
     CURRENT_BALANCE_NOT_ENOUGH(
             400, "Current balance not enough to withdraw, must at least 300000VND", HttpStatus.BAD_REQUEST),
     AREA_NOT_FOUND(404, "Area not found", HttpStatus.NOT_FOUND),
-    COMPLAIN_NOT_FOUND(404, "Complain not found", HttpStatus.NOT_FOUND);
-
+    COMPLAIN_NOT_FOUND(404, "Complain not found", HttpStatus.NOT_FOUND),
+    INSUFFICIENT_BALLANCE(400, "Insufficient ballance to make booking", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_UNAVAILABLE(400, "Buổi tập đã có người đặt", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_NOT_NULL(400, "Buổi tập không được trống", HttpStatus.BAD_REQUEST),;
     private final int code;
     private final String message;
     private final HttpStatus status;

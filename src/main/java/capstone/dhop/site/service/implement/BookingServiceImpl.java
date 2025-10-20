@@ -4,6 +4,9 @@ import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -21,11 +24,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,17 +37,18 @@ public class BookingServiceImpl implements BookingService {
     private final ChoreographyRepository choreographyRepository;
     private final AreaRepository areaRepository;
     private final ExtraServiceRepository extraServiceRepository;
-    private final WalletService walletService;
     private final StatusRepository statusRepository;
+    private final TrainingSessionService trainingSessionService;
 
     @Override
-    public void updateStatus(Long bookingId, String statusName) {
+    public BookingResponse updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         Status status = statusRepository.findByStatusName(statusName).orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
         booking.setStatus(status);
         bookingRepository.save(booking);
+        return BookingResponse.convert(booking);
     }
 
     @Override
@@ -92,7 +93,8 @@ public class BookingServiceImpl implements BookingService {
         BigDecimal trainingTotal = BigDecimal.ZERO;
 
         // ====== Xử lý Training Sessions ======
-        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+
+        if (trainingSessionService.checkSessionAvailable(request.getChoreographerId(), request.getTrainingSessionRequests())) {
             AtomicInteger counter = new AtomicInteger(1);
             Set<TrainingSession> sessions = new LinkedHashSet<>();
 
@@ -121,7 +123,7 @@ public class BookingServiceImpl implements BookingService {
 
             booking.setTrainingSessions(sessions);
             booking.setNumberOfTrainingSessions(counter.get() - 1);
-        }
+        } else throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
 
         // ====== Xử lý Extra Services ======
         BigDecimal serviceTotal = BigDecimal.ZERO;
@@ -148,8 +150,30 @@ public class BookingServiceImpl implements BookingService {
         }
 
         // ====== Gán tổng giá ======
-        booking.setPrice(trainingTotal.add(serviceTotal));
+        trainingTotal = trainingTotal.add(serviceTotal);
+        booking.setPrice(trainingTotal);
+        if (user.getWallet().getBalance().compareTo(trainingTotal) < 0) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        }
 
+        booking.getCustomer().getWallet().setBalance(user.getWallet().getBalance().subtract(trainingTotal));
+        Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+        WalletTransaction holdTransaction = WalletTransaction.builder()
+                .wallet(user.getWallet())
+                .booking(booking)
+                .type(WalletTransactionType.HOLDING)
+                .amount(trainingTotal)
+                .description("hold money for booking")
+                .status(successStatus)
+                .build();
+        booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
+        BookingTransaction bookingTransaction = new BookingTransaction()
+                .builder()
+                .booking(booking)
+                .price(trainingTotal)
+                .type("Booking đã thanh toán tiên đang chờ xác nhận của biên đạo")
+                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING)).build();
+        booking.getBookingTransactions().add(bookingTransaction);
         Booking saved = bookingRepository.save(booking);
         return BookingResponse.convert(saved);
     }
@@ -189,6 +213,58 @@ public class BookingServiceImpl implements BookingService {
         return null;
     }
 
+    @Override
+    public TotalPriceResponse getChoreographerBookingTotalPrice(ChoreographyBookingRequest request) {
+        TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
+        Choreography choreography = choreographyRepository
+                .findByUserId(request.getChoreographerId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        BigDecimal trainingTotal = BigDecimal.ZERO;
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+            AtomicInteger counter = new AtomicInteger(1);
+            Set<TrainingSessionResponse> sessions = new LinkedHashSet<>();
+
+            List<TrainingSessionRequest> sortedRequests = request.getTrainingSessionRequests().stream()
+                    .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
+                    .toList();
+
+            for (TrainingSessionRequest req : sortedRequests) {
+
+                BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
+                        .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+                trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
+                TrainingSessionResponse session = new TrainingSessionResponse().builder()
+                        .scheduledTime(req.getScheduledTime())
+                        .durationMinutes(req.getDurationMinutes())
+                        .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes())).build();
+                sessions.add(session);
+            }
+            totalPriceResponse.setTrainingSessions(sessions);
+        }
+        BigDecimal serviceTotal = BigDecimal.ZERO;
+        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
+            Set<ExtraServiceResponse> extraServices = new LinkedHashSet<>();
+            for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+
+                BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
+                serviceTotal = serviceTotal.add(extraCost);
+                ExtraServiceResponse service = new ExtraServiceResponse().builder()
+                        .price(extra.getPrice())
+                        .name(extra.getName())
+                        .description(extra.getDescription())
+                        .quantity(req.getQuantity()).build();
+                extraServices.add(service);
+            }
+            totalPriceResponse.setExtraServices(extraServices);
+        }
+        trainingTotal = trainingTotal.add(serviceTotal);
+        totalPriceResponse.setTotalPrice(trainingTotal);
+        totalPriceResponse.setPricePerHour(choreography.getPrice());
+
+        return totalPriceResponse;
+    }
 
 
 }
