@@ -4,5 +4,6 @@ public enum WalletTransactionType {
     PAYMENT,
     DEPOSIT,
     WITHDRAW,
-    REFUND
+    REFUND,
+    HOLDING,
 }

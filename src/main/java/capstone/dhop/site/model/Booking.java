@@ -75,4 +75,8 @@ public class Booking extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<TrainingSession> trainingSessions = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<BookingTransaction> bookingTransactions = new LinkedHashSet<>();
 }
