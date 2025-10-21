@@ -1,21 +1,24 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
+import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
 @Tag(name = "User Controller")
 @RequestMapping("/users")
-public class UserController {
+class UserController {
 
     private final UserService userService;
 
@@ -41,5 +44,11 @@ public class UserController {
     @Operation(summary = "Get all choreographer or dancer, only work for DANCER AND CHOREOGRAPHER")
     ResponseEntity<List<UserResponse>> getAllChoreographerOrDancer(@PathVariable RoleEnum roleEnum) {
         return ResponseEntity.ok(userService.getAllChoreographerOrDancer(roleEnum));
+    }
+
+    @PostMapping("/staff")
+    @Operation(summary = "API to create new staff")
+    ResponseEntity<ResponseData> createStaff(@RequestBody CreateStaffRequest request) {
+        return ResponseEntity.ok(userService.createStaff(request));
     }
 }
