@@ -16,6 +16,7 @@ public class SocketConfig {
     @Bean(destroyMethod = "stop")
     public SocketIOServer socketIOServer() {
         var configuration = new com.corundumstudio.socketio.Configuration();
+        configuration.setHostname("0.0.0.0");
         configuration.setPort(8099);
         configuration.setOrigin(frontendUrl);
         return new SocketIOServer(configuration);

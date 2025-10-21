@@ -6,6 +6,7 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -106,4 +107,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
+    @EntityGraph(attributePaths = {
+            "roles",
+            "roles.permissions",
+            "wallet",
+            "choreography",
+            "choreography.areas",
+            "choreography.danceTypes",
+            "dancer",
+            "dancer.areas",
+            "dancer.danceTypes"
+    })
+    @Query("SELECT u FROM User u WHERE u.id IN :ids")
+    List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
 }

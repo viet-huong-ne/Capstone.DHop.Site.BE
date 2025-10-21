@@ -20,13 +20,13 @@ import capstone.dhop.site.repository.PermissionRepository;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
-import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,7 +35,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +50,6 @@ class UserServiceImpl implements UserService {
     private final StatusHelperService statusHelperService;
     private final PasswordEncoder passwordEncoder;
     private final PermissionRepository permissionRepository;
-    private final PaginationService paginationService;
 
     @Override
     public List<UserResponse> getAllUser() {
@@ -143,19 +144,35 @@ class UserServiceImpl implements UserService {
 
     @Override
     public Page<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
-        Specification<User> spec = (root, query, cb) -> null;
-        spec = spec.and(UserSpecification.fetchAllForDancerOrChoreographer())
-                .and(UserSpecification.hasRole(roleEnum))
-                .and(UserSpecification.filterBy(filter, roleEnum));
-        Page<User> users = userRepository.findAll(spec, pageable);
+        Specification<User> spec = Specification.allOf(
+                UserSpecification.hasRole(roleEnum),
+                UserSpecification.filterBy(filter, roleEnum)
+        );
 
-        return users.map(user -> {
-            if (roleEnum == RoleEnum.DANCER) {
-                return UserResponse.mappingUserAndDancer(user, user.getDancer());
-            } else {
-                return UserResponse.mappingUserAndChoreographer(user, user.getChoreography());
-            }
-        });
+        Page<User> userPage = userRepository.findAll(spec, pageable);
+        List<Long> ids = userPage.stream().map(User::getId).toList();
+
+        if (ids.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<User> fullUsers = userRepository.findAllWithRelationsByIdIn(ids);
+
+        Map<Long, User> userMap = fullUsers.stream()
+                .collect(Collectors.toMap(User::getId, u -> u));
+
+        List<UserResponse> responses = userPage.stream()
+                .map(u -> {
+                    User fullUser = userMap.get(u.getId());
+                    if (roleEnum == RoleEnum.DANCER) {
+                        return UserResponse.mappingUserAndDancer(fullUser, fullUser.getDancer());
+                    } else {
+                        return UserResponse.mappingUserAndChoreographer(fullUser, fullUser.getChoreography());
+                    }
+                })
+                .toList();
+
+        return new PageImpl<>(responses, pageable, userPage.getTotalElements());
     }
 
     @Override

@@ -92,6 +92,7 @@ services:
       TOKEN_RESET_DURATION: ${TOKEN_RESET_DURATION}
     ports:
       - "8080:8080"
+      - "8099:8099"
     networks:
       - my-network
 
