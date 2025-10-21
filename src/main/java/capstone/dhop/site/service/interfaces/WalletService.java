@@ -8,4 +8,6 @@ public interface WalletService {
     ResponseData getWalletBalance();
 
     ResponseData createRefundRequest(long userId, long bookingId);
+
+
 }
