@@ -3,6 +3,7 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
+import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.response.role.RoleResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
@@ -18,11 +19,16 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.PermissionRepository;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.repository.specification.UserSpecification;
+import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -42,6 +48,7 @@ class UserServiceImpl implements UserService {
     private final StatusHelperService statusHelperService;
     private final PasswordEncoder passwordEncoder;
     private final PermissionRepository permissionRepository;
+    private final PaginationService paginationService;
 
     @Override
     public List<UserResponse> getAllUser() {
@@ -135,17 +142,20 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum) {
-        if (roleEnum == RoleEnum.DANCER) {
-            return userRepository.findAllDancerByRoles(RoleEnum.DANCER).stream()
-                    .map(user -> UserResponse.mappingUserAndDancer(user, user.getDancer()))
-                    .toList();
-        } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
-            return userRepository.findAllChoreographerByRoles(RoleEnum.CHOREOGRAPHY).stream()
-                    .map(user -> UserResponse.mappingUserAndChoreographer(user, user.getChoreography()))
-                    .toList();
-        }
-        return List.of();
+    public Page<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
+        Specification<User> spec = (root, query, cb) -> null;
+        spec = spec.and(UserSpecification.fetchAllForDancerOrChoreographer())
+                .and(UserSpecification.hasRole(roleEnum))
+                .and(UserSpecification.filterBy(filter, roleEnum));
+        Page<User> users = userRepository.findAll(spec, pageable);
+
+        return users.map(user -> {
+            if (roleEnum == RoleEnum.DANCER) {
+                return UserResponse.mappingUserAndDancer(user, user.getDancer());
+            } else {
+                return UserResponse.mappingUserAndChoreographer(user, user.getChoreography());
+            }
+        });
     }
 
     @Override
