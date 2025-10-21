@@ -3,6 +3,8 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.util.List;
+import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,9 +13,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.List;
-import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -107,17 +106,18 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
-    @EntityGraph(attributePaths = {
-            "roles",
-            "roles.permissions",
-            "wallet",
-            "choreography",
-            "choreography.areas",
-            "choreography.danceTypes",
-            "dancer",
-            "dancer.areas",
-            "dancer.danceTypes"
-    })
+    @EntityGraph(
+            attributePaths = {
+                "roles",
+                "roles.permissions",
+                "wallet",
+                "choreography",
+                "choreography.areas",
+                "choreography.danceTypes",
+                "dancer",
+                "dancer.areas",
+                "dancer.danceTypes"
+            })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
     List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
 }

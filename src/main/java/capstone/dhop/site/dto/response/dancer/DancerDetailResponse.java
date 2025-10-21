@@ -3,12 +3,11 @@ package capstone.dhop.site.dto.response.dancer;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Dancer;
-import lombok.Builder;
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder
@@ -44,7 +43,9 @@ public class DancerDetailResponse {
                 .price(dancer.getPrice())
                 .yearExperience(dancer.getYearExperience())
                 .area(dancer.getAreas().stream().map(AreaResponse::from).collect(Collectors.toSet()))
-                .danceType(dancer.getDanceTypes().stream().map(DanceTypeResponse::from).collect(Collectors.toSet()))
+                .danceType(dancer.getDanceTypes().stream()
+                        .map(DanceTypeResponse::from)
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }

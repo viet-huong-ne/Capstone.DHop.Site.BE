@@ -10,12 +10,11 @@ import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import jakarta.transaction.Transactional;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -47,7 +46,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
 
     @Override
     public ChoreographerDetailResponse getChoreography(Long choreographerId) {
-        Choreography choreography = choreographyRepository.findById(choreographerId)
+        Choreography choreography = choreographyRepository
+                .findById(choreographerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
         return ChoreographerDetailResponse.mappingToDto(choreography);
     }

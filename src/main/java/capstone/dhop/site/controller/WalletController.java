@@ -1,21 +1,20 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.response.wallet.WalletTransactionResponse;
 import capstone.dhop.site.service.interfaces.WalletService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/wallets")
 @Tag(name = "Wallet Controller")
-public class WalletController {
+class WalletController {
 
     private final WalletService walletService;
 
@@ -32,5 +31,10 @@ public class WalletController {
     @Operation(summary = "Check balance of current user")
     ResponseEntity<ResponseData> checkBalance() {
         return ResponseEntity.ok(walletService.getWalletBalance());
+    }
+
+    @GetMapping("/history")
+    ResponseEntity<List<WalletTransactionResponse>> getWallTransactionHistory() {
+        return ResponseEntity.ok(walletService.getWalletTransactionHistory());
     }
 }

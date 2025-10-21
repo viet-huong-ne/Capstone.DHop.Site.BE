@@ -3,12 +3,11 @@ package capstone.dhop.site.dto.response.choreographer;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Choreography;
-import lombok.Builder;
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder
@@ -34,7 +33,6 @@ public class ChoreographerDetailResponse {
 
     private Set<DanceTypeResponse> danceType;
 
-
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
                 .choreographyId(choreography.getId())
@@ -46,7 +44,9 @@ public class ChoreographerDetailResponse {
                 .businessLicense(choreography.getBusinessLicense())
                 .identificationDocument(choreography.getIdentificationDocument())
                 .area(choreography.getAreas().stream().map(AreaResponse::from).collect(Collectors.toSet()))
-                .danceType(choreography.getDanceTypes().stream().map(DanceTypeResponse::from).collect(Collectors.toSet()))
+                .danceType(choreography.getDanceTypes().stream()
+                        .map(DanceTypeResponse::from)
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }

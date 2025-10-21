@@ -11,11 +11,10 @@ import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -53,8 +52,7 @@ class UserController {
             @RequestParam(required = false) List<Long> areas,
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize,
-            @RequestParam(required = false) String sortBy
-    ) {
+            @RequestParam(required = false) String sortBy) {
         UserFilterRequest filter = UserFilterRequest.builder()
                 .name(name)
                 .danceTypes(danceTypes)
@@ -62,13 +60,13 @@ class UserController {
                 .build();
 
         PageResponse<List<UserResponse>> response = paginationService.getPaginatedResponse(
-                pageNo, pageSize, sortBy,
-                pageable -> userService.getAllChoreographerOrDancer(roleEnum, filter, pageable)
-        );
+                pageNo,
+                pageSize,
+                sortBy,
+                pageable -> userService.getAllChoreographerOrDancer(roleEnum, filter, pageable));
 
         return ResponseEntity.ok(response);
     }
-
 
     @PostMapping("/staff")
     @Operation(summary = "API to create new staff")

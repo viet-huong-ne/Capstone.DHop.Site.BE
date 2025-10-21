@@ -22,6 +22,11 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -32,12 +37,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -143,11 +142,10 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Page<UserResponse> getAllChoreographerOrDancer(RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
-        Specification<User> spec = Specification.allOf(
-                UserSpecification.hasRole(roleEnum),
-                UserSpecification.filterBy(filter, roleEnum)
-        );
+    public Page<UserResponse> getAllChoreographerOrDancer(
+            RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
+        Specification<User> spec =
+                Specification.allOf(UserSpecification.hasRole(roleEnum), UserSpecification.filterBy(filter, roleEnum));
 
         Page<User> userPage = userRepository.findAll(spec, pageable);
         List<Long> ids = userPage.stream().map(User::getId).toList();
@@ -158,8 +156,7 @@ class UserServiceImpl implements UserService {
 
         List<User> fullUsers = userRepository.findAllWithRelationsByIdIn(ids);
 
-        Map<Long, User> userMap = fullUsers.stream()
-                .collect(Collectors.toMap(User::getId, u -> u));
+        Map<Long, User> userMap = fullUsers.stream().collect(Collectors.toMap(User::getId, u -> u));
 
         List<UserResponse> responses = userPage.stream()
                 .map(u -> {
@@ -200,6 +197,4 @@ class UserServiceImpl implements UserService {
                 .message("Create new staff successfully")
                 .build();
     }
-
-
 }

@@ -26,7 +26,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
 
     @NotNull
     @Override
-    @Query("""
+    @Query(
+            """
             SELECT c FROM Choreography c
             LEFT JOIN FETCH c.user
             LEFT JOIN FETCH c.areas

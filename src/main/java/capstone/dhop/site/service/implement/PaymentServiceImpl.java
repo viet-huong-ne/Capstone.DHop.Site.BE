@@ -24,7 +24,7 @@ import vn.payos.model.v2.paymentRequests.PaymentLinkItem;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Payment Service")
-public class PaymentServiceImpl implements PaymentService {
+class PaymentServiceImpl implements PaymentService {
 
     @Value("${dhop.security.frontendUrl}")
     private String frontEndUrl;
