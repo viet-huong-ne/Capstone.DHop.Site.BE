@@ -2,7 +2,7 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.staff.StaffRequest;
+import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Staff Service")
-public class StaffServiceImpl implements StaffService {
+class StaffServiceImpl implements StaffService {
 
     private final DancerRepository dancerRepository;
     private final ChoreographyRepository choreographyRepository;
@@ -61,71 +61,46 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     @Transactional
-    public ResponseData staffApproveDancer(StaffRequest request) {
+    public ResponseData processApprovalDancer(Long id, ApprovalAction action) {
         Dancer dancer = dancerRepository
-                .findById(request.getId())
+                .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        Status status = statusHelperService.get(StatusEnum.DANCER_ACTIVE);
+        Status newStatus =
+                switch (action) {
+                    case APPROVE -> statusHelperService.get(StatusEnum.DANCER_ACTIVE);
+                    case REJECT -> statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
+                };
 
-        dancer.setStatus(status);
+        dancer.setStatus(newStatus);
         dancerRepository.save(dancer);
 
         return ResponseData.builder()
                 .code(200)
-                .message("Approval dancer successfully!!")
+                .message(String.format(
+                        "Dancer has been %s successfully!", action.name().toLowerCase()))
                 .build();
     }
 
     @Override
-    public ResponseData staffDenyDancer(StaffRequest request) {
-        Dancer dancer = dancerRepository
-                .findById(request.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
-
-        Status status = statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
-
-        dancer.setStatus(status);
-        dancerRepository.save(dancer);
-
-        return ResponseData.builder()
-                .code(200)
-                .message("Deny approval dancer successfully!!")
-                .build();
-    }
-
-    @Override
-    public ResponseData staffDenyChoreographer(StaffRequest request) {
+    public ResponseData processApprovalChoreographer(Long id, ApprovalAction action) {
         Choreography choreography = choreographyRepository
-                .findById(request.getId())
+                .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
-        Status status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
+        Status newStatus =
+                switch (action) {
+                    case APPROVE -> statusHelperService.get(StatusEnum.DANCER_ACTIVE);
+                    case REJECT -> statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
+                };
 
-        choreography.setStatus(status);
+        choreography.setStatus(newStatus);
         choreographyRepository.save(choreography);
 
         return ResponseData.builder()
                 .code(200)
-                .message("Approval choreography successfully!!")
-                .build();
-    }
-
-    @Override
-    @Transactional
-    public ResponseData staffApproveChoreographer(StaffRequest request) {
-        Choreography choreography = choreographyRepository
-                .findById(request.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-
-        Status status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
-
-        choreography.setStatus(status);
-        choreographyRepository.save(choreography);
-
-        return ResponseData.builder()
-                .code(200)
-                .message("Approval choreography successfully!!")
+                .message(String.format(
+                        "choreographer has been %s successfully!", action.name().toLowerCase()))
                 .build();
     }
 

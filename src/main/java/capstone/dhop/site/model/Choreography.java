@@ -34,7 +34,7 @@ public class Choreography extends AbstractBaseModel {
     @Column(name = "year_experience")
     private Integer yearExperience;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 

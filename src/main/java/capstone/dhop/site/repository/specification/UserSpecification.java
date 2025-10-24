@@ -3,6 +3,7 @@ package capstone.dhop.site.repository.specification;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
@@ -50,6 +51,20 @@ public class UserSpecification {
                             .get("id")
                             .in(filter.getAreas()));
                 }
+            }
+
+            if (roleEnum == RoleEnum.DANCER) {
+                predicates.add(cb.notEqual(
+                        root.join("dancer", JoinType.LEFT)
+                                .join("status", JoinType.LEFT)
+                                .get("statusName"),
+                        StatusEnum.DANCER_PENDING_APPROVAL.getName()));
+            } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
+                predicates.add(cb.notEqual(
+                        root.join("choreography", JoinType.LEFT)
+                                .join("status", JoinType.LEFT)
+                                .get("statusName"),
+                        StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL.getName()));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

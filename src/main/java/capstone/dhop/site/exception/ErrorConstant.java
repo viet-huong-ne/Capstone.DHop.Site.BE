@@ -87,7 +87,8 @@ public enum ErrorConstant {
     TRAINING_SESSION_UNAVAILABLE(400, "Buổi tập đã có người đặt", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_NOT_NULL(400, "Buổi tập không được trống", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_FOUND(404, "Dance type not found", HttpStatus.NOT_FOUND),
-    STAFF_ALREADY_EXIST(400, "This email already exist", HttpStatus.BAD_REQUEST);
+    STAFF_ALREADY_EXIST(400, "This email already exist", HttpStatus.BAD_REQUEST),
+    WALLET_TRANSACTION_NOT_FOUND(404, "Wallet transaction not found", HttpStatus.NOT_FOUND);
     private final int code;
     private final String message;
     private final HttpStatus status;

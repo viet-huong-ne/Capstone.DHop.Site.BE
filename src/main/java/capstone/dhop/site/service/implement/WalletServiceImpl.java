@@ -1,7 +1,6 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.response.wallet.WalletTransactionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -15,7 +14,6 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -112,12 +110,5 @@ class WalletServiceImpl implements WalletService {
                 .message("Balance fetched successfully")
                 .result(user.getWallet().getBalance())
                 .build();
-    }
-
-    @Override
-    public List<WalletTransactionResponse> getWalletTransactionHistory() {
-        List<WalletTransaction> list = walletTransactionRepository.findAllByUserUUIDAndStatus(
-                SecurityContextHolder.getContext().getAuthentication().getName(), StatusEnum.PAYMENT_PAID.name());
-        return list.stream().map(WalletTransactionResponse::from).toList();
     }
 }

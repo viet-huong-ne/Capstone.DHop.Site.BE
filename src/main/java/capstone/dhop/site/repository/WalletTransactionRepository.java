@@ -16,6 +16,7 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
                 JOIN FETCH wt.wallet w
                 JOIN FETCH w.user u
                 LEFT JOIN FETCH wt.booking b
+                LEFT JOIN FETCH wt.payment
                 WHERE u.userUUID = :uuid
                   AND s.statusName = :statusName
             """)
