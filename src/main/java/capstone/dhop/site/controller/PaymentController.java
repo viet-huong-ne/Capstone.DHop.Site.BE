@@ -16,12 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/payment")
 @Tag(name = "Payment Controller")
-public class PaymentController {
+class PaymentController {
 
     private final PaymentService paymentService;
 
     @PostMapping("/checkout")
-    public ResponseEntity<ResponseData> checkout(@Valid @RequestBody PaymentRequest request) {
+    ResponseEntity<ResponseData> checkout(@Valid @RequestBody PaymentRequest request) {
         return ResponseEntity.ok(paymentService.createCheckoutUrl(request));
     }
 }

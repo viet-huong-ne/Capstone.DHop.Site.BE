@@ -1,7 +1,11 @@
 package capstone.dhop.site.dto.response.choreographer;
 
+import capstone.dhop.site.dto.response.DanceTypeResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Choreography;
 import java.math.BigDecimal;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -23,15 +27,26 @@ public class ChoreographerDetailResponse {
 
     private String businessLicense;
 
-    public static ChoreographerDetailResponse mappingToDto(Choreography request) {
+    private String identificationDocument;
+
+    private Set<AreaResponse> area;
+
+    private Set<DanceTypeResponse> danceType;
+
+    public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
-                .choreographyId(request.getId())
-                .about(request.getAbout())
-                .price(request.getPrice())
-                .yearExperience(request.getYearExperience())
-                .nickname(request.getNickName())
-                .bankAccount(request.getBankAccount())
-                .businessLicense(request.getBusinessLicense())
+                .choreographyId(choreography.getId())
+                .about(choreography.getAbout())
+                .price(choreography.getPrice())
+                .yearExperience(choreography.getYearExperience())
+                .nickname(choreography.getNickName())
+                .bankAccount(choreography.getBankAccount())
+                .businessLicense(choreography.getBusinessLicense())
+                .identificationDocument(choreography.getIdentificationDocument())
+                .area(choreography.getAreas().stream().map(AreaResponse::from).collect(Collectors.toSet()))
+                .danceType(choreography.getDanceTypes().stream()
+                        .map(DanceTypeResponse::from)
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }

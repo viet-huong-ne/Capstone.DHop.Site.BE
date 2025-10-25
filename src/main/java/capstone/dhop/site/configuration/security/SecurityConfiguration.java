@@ -44,6 +44,8 @@ class SecurityConfiguration {
                         // Public endpoints
                         .requestMatchers(HttpMethod.OPTIONS, "/**")
                         .permitAll()
+                        .requestMatchers("/socket.io/**")
+                        .permitAll()
                         .requestMatchers(securityProperties.getPublicEndpoints())
                         .permitAll()
 

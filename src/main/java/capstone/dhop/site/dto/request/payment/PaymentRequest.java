@@ -10,7 +10,7 @@ import lombok.Getter;
 @Builder
 public class PaymentRequest {
 
-    @Min(value = 50000)
+    @Min(value = 5000)
     @ErrorKey(@ErrorKey.Mapping(constraint = Min.class, error = ErrorConstant.PAYMENT_MIN_VALUE_ERROR))
     private Integer amount;
 }

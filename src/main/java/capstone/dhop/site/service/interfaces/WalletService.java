@@ -6,6 +6,4 @@ public interface WalletService {
     ResponseData depositMoneyIntoWallet(String payOsStatus, Long orderCode);
 
     ResponseData getWalletBalance();
-
-    ResponseData createRefundRequest(long userId, long bookingId);
 }

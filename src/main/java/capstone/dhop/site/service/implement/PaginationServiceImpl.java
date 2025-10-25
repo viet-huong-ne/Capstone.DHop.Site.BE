@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
-public class PaginationServiceImpl implements PaginationService {
+class PaginationServiceImpl implements PaginationService {
 
     private static final String REGEX_SORT_BY = "^([a-zA-Z0-9_.]+)(,)?(ASC|DESC)?$";
 
@@ -46,10 +46,5 @@ public class PaginationServiceImpl implements PaginationService {
             }
         }
         return PageRequest.of(pageIndex, pageSize, Sort.by(orders));
-    }
-
-    @FunctionalInterface
-    public interface PaginationQuery<T> {
-        Page<T> execute(Pageable pageable);
     }
 }

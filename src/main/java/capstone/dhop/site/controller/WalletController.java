@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/wallets")
 @Tag(name = "Wallet Controller")
-public class WalletController {
+class WalletController {
 
     private final WalletService walletService;
 

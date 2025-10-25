@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Wallet Service")
-public class WalletServiceImpl implements WalletService {
+class WalletServiceImpl implements WalletService {
 
     private final WalletRepository walletRepository;
     private final PaymentRepository paymentRepository;
@@ -110,10 +110,5 @@ public class WalletServiceImpl implements WalletService {
                 .message("Balance fetched successfully")
                 .result(user.getWallet().getBalance())
                 .build();
-    }
-
-    @Override
-    public ResponseData createRefundRequest(long userId, long bookingId) {
-        return null;
     }
 }

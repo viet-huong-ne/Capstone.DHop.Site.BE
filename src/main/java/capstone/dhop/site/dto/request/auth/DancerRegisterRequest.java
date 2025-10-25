@@ -46,6 +46,7 @@ public class DancerRegisterRequest {
 
     private BigDecimal price;
 
+    // TODO: validation teamSize
     private Integer teamSize;
 
     private String businessLicense;

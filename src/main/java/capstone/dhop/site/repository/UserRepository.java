@@ -6,11 +6,15 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
             """
                     SELECT u FROM User u
@@ -72,29 +76,33 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query(
             """
-                SELECT DISTINCT u
-                FROM User u
-                LEFT JOIN FETCH u.roles r
-                LEFT JOIN FETCH u.choreography
-                LEFT JOIN FETCH u.dancer
-                LEFT JOIN FETCH u.wallet
-                LEFT JOIN FETCH r.permissions
-                WHERE r.name IN :role
-            """)
-    List<User> findAllChoreographerByRoles(RoleEnum role);
+                        SELECT DISTINCT u
+                        FROM User u
+                        LEFT JOIN FETCH u.roles r
+                        LEFT JOIN FETCH u.choreography c
+                        LEFT JOIN FETCH u.dancer
+                        LEFT JOIN FETCH u.wallet
+                        LEFT JOIN FETCH r.permissions
+                        LEFT JOIN FETCH c.areas
+                        LEFT JOIN FETCH c.danceTypes
+                        WHERE r.name IN :role
+                    """)
+    Page<User> findAllChoreographerByRoles(RoleEnum role, Pageable pageable);
 
     @Query(
             """
-                    SELECT DISTINCT u
-                    FROM User u
-                    LEFT JOIN FETCH u.roles r
-                    LEFT JOIN FETCH u.choreography
-                    LEFT JOIN FETCH u.dancer
-                    LEFT JOIN FETCH u.wallet
-                    LEFT JOIN FETCH r.permissions
-                    WHERE r.name IN :role
+                        SELECT DISTINCT u
+                        FROM User u
+                        LEFT JOIN FETCH u.roles r
+                        LEFT JOIN FETCH u.choreography
+                        LEFT JOIN FETCH u.dancer c
+                        LEFT JOIN FETCH u.wallet
+                        LEFT JOIN FETCH r.permissions
+                        LEFT JOIN FETCH c.areas
+                        LEFT JOIN FETCH c.danceTypes
+                        WHERE r.name IN :role
                     """)
-    List<User> findAllDancerByRoles(RoleEnum role);
+    Page<User> findAllDancerByRoles(RoleEnum role, Pageable pageable);
 
     boolean existsByEmail(String email);
 
@@ -109,4 +117,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     LEFT JOIN FETCH c.status
                     """)
     List<User> findAll();
+
+    @EntityGraph(
+            attributePaths = {
+                "roles",
+                "roles.permissions",
+                "wallet",
+                "choreography",
+                "choreography.areas",
+                "choreography.danceTypes",
+                "dancer",
+                "dancer.areas",
+                "dancer.danceTypes"
+            })
+    @Query("SELECT u FROM User u WHERE u.id IN :ids")
+    List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
 }

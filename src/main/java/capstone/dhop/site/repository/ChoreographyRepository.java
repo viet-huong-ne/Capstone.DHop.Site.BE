@@ -26,6 +26,13 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
 
     @NotNull
     @Override
-    @Query("SELECT c FROM Choreography c LEFT JOIN FETCH c.user WHERE c.id = :id")
+    @Query(
+            """
+            SELECT c FROM Choreography c
+            LEFT JOIN FETCH c.user
+            LEFT JOIN FETCH c.areas
+            LEFT JOIN FETCH c.danceTypes
+            WHERE c.id = :id
+            """)
     Optional<Choreography> findById(@NotNull Long id);
 }

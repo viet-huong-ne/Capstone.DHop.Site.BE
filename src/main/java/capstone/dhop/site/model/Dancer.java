@@ -41,7 +41,7 @@ public class Dancer extends AbstractBaseModel {
     @Column(name = "identification_document")
     private String identificationDocument;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
