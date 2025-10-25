@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "Application JWT Access Denied Handler")
-public class ApplicationJwtDeniedHandler implements AccessDeniedHandler {
+class ApplicationJwtDeniedHandler implements AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
 

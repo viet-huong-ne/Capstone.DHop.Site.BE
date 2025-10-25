@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/roles")
 @Tag(name = "Role Controller")
-public class RoleController {
+class RoleController {
 
     private final RoleService roleService;
 

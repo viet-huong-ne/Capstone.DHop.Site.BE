@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "QR Service")
-public class QrCodeServiceImpl implements QrCodeService {
+class QrCodeServiceImpl implements QrCodeService {
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
     private String backendUrl;

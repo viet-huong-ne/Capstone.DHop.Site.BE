@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @RequiredArgsConstructor
-public class SwaggerConfiguration {
+class SwaggerConfiguration {
 
     @Value("${dhop.security.backendUrl}")
     private String backendUrl;

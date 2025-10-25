@@ -9,11 +9,11 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Notification Service")
-public class NotificationServiceImpl implements NotificationService {
+class NotificationServiceImpl implements NotificationService {
 
     /*
     TODO: push notification for update status
-    TODO: push notification for current user
-    **/
+     TODO: push notification for current user
+    */
     private final UserRepository userRepository;
 }

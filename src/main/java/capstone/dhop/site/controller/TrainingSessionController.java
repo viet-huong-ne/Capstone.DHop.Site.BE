@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/training_session")
 @Tag(name = "Training Session Controller")
-public class TrainingSessionController {
+class TrainingSessionController {
     private final TrainingSessionService trainingSessionService;
     private final QrCodeService qrCodeService;
 

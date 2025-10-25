@@ -12,7 +12,7 @@ import vn.payos.PayOS;
 @EnableAsync
 @Configuration
 @RequiredArgsConstructor
-public class ApplicationConfiguration {
+class ApplicationConfiguration {
 
     @Value("${dhop.site.payosClientId}")
     private String clientId;

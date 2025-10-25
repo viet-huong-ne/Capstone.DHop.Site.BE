@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Dance Type")
-public class DanceTypeServiceImpl implements DanceTypeService {
+class DanceTypeServiceImpl implements DanceTypeService {
 
     private final DanceTypeRepository danceTypeRepository;
 

@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @RequiredArgsConstructor
 @Slf4j(topic = "Application Data Initializer")
-public class ApplicationDataInitializer implements CommandLineRunner {
+class ApplicationDataInitializer implements CommandLineRunner {
 
     private final UserService userService;
     private final AreaService areaService;

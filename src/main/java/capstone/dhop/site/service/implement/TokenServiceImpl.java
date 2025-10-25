@@ -31,7 +31,7 @@ import org.springframework.util.CollectionUtils;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Token Service")
-public class TokenServiceImpl implements TokenService {
+class TokenServiceImpl implements TokenService {
 
     @Value("${dhop.site.jwtKey}")
     private String KEY;

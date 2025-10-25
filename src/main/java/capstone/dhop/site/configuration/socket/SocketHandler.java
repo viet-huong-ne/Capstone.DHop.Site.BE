@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "Socket Handler")
-public class SocketHandler {
+class SocketHandler {
 
     private final SocketIOServer server;
     private final TokenService tokenService;

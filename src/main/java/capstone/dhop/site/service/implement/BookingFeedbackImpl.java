@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Booking Feedback Service")
-public class BookingFeedbackImpl implements BookingFeedbackService {
+class BookingFeedbackImpl implements BookingFeedbackService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;

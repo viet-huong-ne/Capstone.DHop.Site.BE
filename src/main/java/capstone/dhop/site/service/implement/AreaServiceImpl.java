@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Area Service")
-public class AreaServiceImpl implements AreaService {
+class AreaServiceImpl implements AreaService {
 
     private final AreaRepository areaRepository;
     private final StatusHelperService statusHelperService;

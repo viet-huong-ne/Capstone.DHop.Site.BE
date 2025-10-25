@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @RequiredArgsConstructor
-public class SocketConfig {
+class SocketConfig {
 
     @Value("${dhop.security.frontendUrl}")
     private String frontendUrl;

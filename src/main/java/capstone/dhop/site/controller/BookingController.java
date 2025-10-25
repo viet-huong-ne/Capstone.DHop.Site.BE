@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/booking")
 @Tag(name = "Booking Controller")
-public class BookingController {
+class BookingController {
     private final BookingService bookingService;
 
     @GetMapping("/choreographer/status")

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/auth")
 @Tag(name = "Auth Controller")
-public class AuthController {
+class AuthController {
 
     private final AuthService authService;
 
