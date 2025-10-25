@@ -1,6 +1,7 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
+import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.UserService;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,5 +43,12 @@ public class UserController {
     @Operation(summary = "Get all choreographer or dancer, only work for DANCER AND CHOREOGRAPHER")
     ResponseEntity<List<UserResponse>> getAllChoreographerOrDancer(@PathVariable RoleEnum roleEnum) {
         return ResponseEntity.ok(userService.getAllChoreographerOrDancer(roleEnum));
+    }
+
+    @GetMapping("/statistics")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "get thống kê cho hệ thống")
+    ResponseEntity<UserStatisticResponse> getStatistics() {
+       return ResponseEntity.ok(userService.getStatistics());
     }
 }

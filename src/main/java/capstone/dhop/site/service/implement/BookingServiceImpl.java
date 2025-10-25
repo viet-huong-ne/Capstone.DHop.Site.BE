@@ -16,16 +16,14 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -45,7 +43,9 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepository
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        Status status = statusRepository.findByStatusName(statusName).orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        Status status = statusRepository
+                .findByStatusName(statusName)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
         booking.setStatus(status);
         bookingRepository.save(booking);
         return BookingResponse.convert(booking);
@@ -94,7 +94,8 @@ public class BookingServiceImpl implements BookingService {
 
         // ====== Xử lý Training Sessions ======
 
-        if (trainingSessionService.checkSessionAvailable(request.getChoreographerId(), request.getTrainingSessionRequests())) {
+        if (trainingSessionService.checkSessionAvailable(
+                request.getChoreographerId(), request.getTrainingSessionRequests())) {
             AtomicInteger counter = new AtomicInteger(1);
             Set<TrainingSession> sessions = new LinkedHashSet<>();
 
@@ -127,11 +128,13 @@ public class BookingServiceImpl implements BookingService {
 
         // ====== Xử lý Extra Services ======
         BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
+        if (request.getBookingExtraServiceRequests() != null
+                && !request.getBookingExtraServiceRequests().isEmpty()) {
             Set<BookingExtraService> extraServices = new HashSet<>();
 
             for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
+                ExtraService extra = extraServiceRepository
+                        .findById(req.getExtraServiceId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
 
                 // Cộng tổng tiền dịch vụ
@@ -156,7 +159,9 @@ public class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
 
-        booking.getCustomer().getWallet().setBalance(user.getWallet().getBalance().subtract(trainingTotal));
+        booking.getCustomer()
+                .getWallet()
+                .setBalance(user.getWallet().getBalance().subtract(trainingTotal));
         Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
         WalletTransaction holdTransaction = WalletTransaction.builder()
                 .wallet(user.getWallet())
@@ -172,7 +177,8 @@ public class BookingServiceImpl implements BookingService {
                 .booking(booking)
                 .price(trainingTotal)
                 .type("Booking đã thanh toán tiên đang chờ xác nhận của biên đạo")
-                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING)).build();
+                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
+                .build();
         booking.getBookingTransactions().add(bookingTransaction);
         Booking saved = bookingRepository.save(booking);
         return BookingResponse.convert(saved);
@@ -181,7 +187,8 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public Void cancelWhenPending(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository
+                .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
@@ -220,7 +227,8 @@ public class BookingServiceImpl implements BookingService {
                 .findByUserId(request.getChoreographerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         BigDecimal trainingTotal = BigDecimal.ZERO;
-        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+        if (request.getTrainingSessionRequests() != null
+                && !request.getTrainingSessionRequests().isEmpty()) {
             AtomicInteger counter = new AtomicInteger(1);
             Set<TrainingSessionResponse> sessions = new LinkedHashSet<>();
 
@@ -233,28 +241,34 @@ public class BookingServiceImpl implements BookingService {
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
-                TrainingSessionResponse session = new TrainingSessionResponse().builder()
+                TrainingSessionResponse session = new TrainingSessionResponse()
+                        .builder()
                         .scheduledTime(req.getScheduledTime())
                         .durationMinutes(req.getDurationMinutes())
-                        .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes())).build();
+                        .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes()))
+                        .build();
                 sessions.add(session);
             }
             totalPriceResponse.setTrainingSessions(sessions);
         }
         BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (request.getBookingExtraServiceRequests() != null && !request.getBookingExtraServiceRequests().isEmpty()) {
+        if (request.getBookingExtraServiceRequests() != null
+                && !request.getBookingExtraServiceRequests().isEmpty()) {
             Set<ExtraServiceResponse> extraServices = new LinkedHashSet<>();
             for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                ExtraService extra = extraServiceRepository.findById(req.getExtraServiceId())
+                ExtraService extra = extraServiceRepository
+                        .findById(req.getExtraServiceId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
 
                 BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
-                ExtraServiceResponse service = new ExtraServiceResponse().builder()
+                ExtraServiceResponse service = new ExtraServiceResponse()
+                        .builder()
                         .price(extra.getPrice())
                         .name(extra.getName())
                         .description(extra.getDescription())
-                        .quantity(req.getQuantity()).build();
+                        .quantity(req.getQuantity())
+                        .build();
                 extraServices.add(service);
             }
             totalPriceResponse.setExtraServices(extraServices);
@@ -265,6 +279,4 @@ public class BookingServiceImpl implements BookingService {
 
         return totalPriceResponse;
     }
-
-
 }

@@ -97,4 +97,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllDancerByRoles(RoleEnum role);
 
     boolean existsByEmail(String email);
+
+    @Override
+    @Query(
+            """
+                    SELECT u FROM User u
+                    LEFT JOIN FETCH u.roles
+                    LEFT JOIN FETCH u.dancer d
+                    LEFT JOIN FETCH d.status
+                    LEFT JOIN FETCH u.choreography c
+                    LEFT JOIN FETCH c.status
+                    """)
+    List<User> findAll();
 }

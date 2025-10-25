@@ -15,17 +15,14 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -43,8 +40,12 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
     @Override
     public void checkIn(Long sessionId, Long userId) {
         User choreographer = authService.getCurrentUser();
-        User user = userRepository.findById(userId).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        TrainingSession session = trainingSessionRepository.findById(sessionId).orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
+        User user = userRepository
+                .findById(userId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        TrainingSession session = trainingSessionRepository
+                .findById(sessionId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
         // Xác định vai trò
         boolean isCustomer = session.getBooking().getCustomer().equals(user);
         boolean isChoreographer = session.getChoreography().getUser().equals(choreographer);
@@ -69,22 +70,26 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         }
 
         // Nếu cả 2 đã check-in → chuyển status sang COMPLETED
-        if (Boolean.TRUE.equals(session.getCustomerChecked()) && Boolean.TRUE.equals(session.getChoreographerChecked())) {
+        if (Boolean.TRUE.equals(session.getCustomerChecked())
+                && Boolean.TRUE.equals(session.getChoreographerChecked())) {
             session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
         }
 
         if (checkBookingSussessed(session.getBooking())) {
-            session.getChoreography().getUser().getWallet().setBalance(
-                    choreographer.getWallet().getBalance().add(
-                            session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8))
-                    ));
+            session.getChoreography()
+                    .getUser()
+                    .getWallet()
+                    .setBalance(choreographer
+                            .getWallet()
+                            .getBalance()
+                            .add(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8))));
             session.getBooking().setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLETE));
             Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
             WalletTransaction refundTransaction = WalletTransaction.builder()
                     .wallet(session.getChoreography().getUser().getWallet())
                     .booking(session.getBooking())
                     .type(WalletTransactionType.REFUND)
-                    .amount( session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
+                    .amount(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
                     .description("Refund for booking completed")
                     .status(successStatus)
                     .build();
@@ -93,7 +98,6 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         trainingSessionRepository.save(session);
     }
-
 
     private boolean checkBookingSussessed(Booking booking) {
         boolean checkBookingSussessed = true;
@@ -105,8 +109,9 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         return checkBookingSussessed;
     }
+
     @Override
-    public boolean checkSessionAvailable(Long choreographerId ,List<TrainingSessionRequest> sessions) {
+    public boolean checkSessionAvailable(Long choreographerId, List<TrainingSessionRequest> sessions) {
         List<TrainingSession> existingSessions =
                 trainingSessionRepository.findActiveSessionsByChoreographer(choreographerId);
         List<TrainingSessionRequest> sortedRequests = sessions.stream()
@@ -128,5 +133,4 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         return true;
     }
-
 }
