@@ -8,6 +8,6 @@ import lombok.Getter;
 public class NotificationPayload {
     private String title;
     private String message;
-    private String type;
+    private NotificationType type;
     private Object data;
 }
