@@ -11,17 +11,6 @@ public class GeminiConfig {
     private String apiKey;
     @Bean
     public Client geminiClient() {
-        if (apiKey == null || apiKey.isBlank()) {
-            // fallback: đọc từ biến môi trường
-            apiKey = System.getenv("GOOGLE_API_KEY");
-        }
-
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalStateException(
-                    "❌ Gemini API key is missing. Set google.gemini.api-key or GOOGLE_API_KEY environment variable."
-            );
-        }
-
         return Client.builder()
                 .apiKey(apiKey)
                 .build();
