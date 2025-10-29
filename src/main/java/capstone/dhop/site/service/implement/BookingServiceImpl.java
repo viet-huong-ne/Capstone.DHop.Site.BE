@@ -245,6 +245,7 @@ public class BookingServiceImpl implements BookingService {
                         .builder()
                         .scheduledTime(req.getScheduledTime())
                         .durationMinutes(req.getDurationMinutes())
+                        .totalPrice(choreography.getPrice().multiply(durationHours))
                         .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes()))
                         .build();
                 sessions.add(session);
