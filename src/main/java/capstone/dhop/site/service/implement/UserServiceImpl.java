@@ -2,26 +2,33 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
+import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
+import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.response.role.RoleResponse;
+import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.Permission;
-import capstone.dhop.site.model.Role;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.PermissionEnum;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.PermissionRepository;
 import capstone.dhop.site.repository.RoleRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +56,7 @@ class UserServiceImpl implements UserService {
     private final StatusHelperService statusHelperService;
     private final PasswordEncoder passwordEncoder;
     private final PermissionRepository permissionRepository;
+    private final BookingRepository bookingRepository;
 
     @Override
     public List<UserResponse> getAllUser() {
@@ -196,5 +204,62 @@ class UserServiceImpl implements UserService {
                 .code(200)
                 .message("Create new staff successfully")
                 .build();
+    }
+
+    @Override
+    public UserStatisticResponse getStatistics() {
+        List<User> users = userRepository.findAll();
+        List<ChoreographyResponse> choreographyResponses = new ArrayList<>();
+        List<DancerResponse> dancerResponses = new ArrayList<>();
+        List<UserResponse> userResponses = new ArrayList<>();
+        for (User user : users) {
+            if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
+                choreographyResponses.add(ChoreographyResponse.mappingToDto(user.getChoreography()));
+            } else if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.DANCER)) {
+                dancerResponses.add(DancerResponse.buildDancerResponse(user.getDancer()));
+            } else if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.USER)) {
+                userResponses.add(UserResponse.ofUser(user));
+            }
+        }
+        List<Booking> bookings = bookingRepository.findAll();
+        BigDecimal revenueInMonth = BigDecimal.ZERO;
+        BigDecimal revenueTotal = BigDecimal.ZERO;
+        List<Booking> bookingsInThisMonth = bookings.stream()
+                .filter(booking -> {
+                    if (booking.getBookingDate() == null || !booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString())) return false;
+
+                    // Lấy bookingDate ra dạng LocalDate theo múi giờ hệ thống
+                    LocalDate bookingLocalDate = booking.getBookingDate()
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate();
+
+                    LocalDate now = LocalDate.now();
+
+                    return bookingLocalDate.getYear() == now.getYear() &&
+                            bookingLocalDate.getMonth() == now.getMonth();
+                })
+                .collect(Collectors.toList());
+        for (Booking booking : bookingsInThisMonth){
+            if (booking.getPrice() != null){
+                revenueInMonth = revenueInMonth.add(booking.getPrice());
+            }
+        }
+        for (Booking booking : bookings){
+            if(booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString())){
+                revenueTotal = revenueTotal.add(booking.getPrice());
+            }
+        }
+
+        UserStatisticResponse response = new UserStatisticResponse().builder()
+                .userTotal(users.size())
+                .bookingTotal(bookings.size())
+                .revenueInMonth(revenueInMonth)
+                .revenueTotal(revenueTotal)
+                .choreographyResponses(choreographyResponses)
+                .dancerResponses(dancerResponses)
+                .userResponses(userResponses)
+                .build();
+
+        return response;
     }
 }

@@ -7,7 +7,10 @@ import capstone.dhop.site.service.interfaces.BookingFeedbackService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+
 import java.util.ArrayList;
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +25,9 @@ class BookingFeedbackController {
 
     @GetMapping()
     @Operation(summary = "Lấy toàn bộ Feedback")
-    public ResponseEntity<ArrayList<BookingFeedbackResponse>> getBookingFeedback(
+    public ResponseEntity<List<BookingFeedbackResponse>> getBookingFeedback(
             @RequestParam(required = false) Long bookingId) {
-        ArrayList<BookingFeedbackResponse> response = bookingFeedbackService.getAllBookingFeedback(bookingId);
+        List<BookingFeedbackResponse> response = bookingFeedbackService.getAllBookingFeedback(bookingId);
         return ResponseEntity.ok(response);
     }
 

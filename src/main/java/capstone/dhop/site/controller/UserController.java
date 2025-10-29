@@ -3,6 +3,7 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
+import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.response.user.UserResponse;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -72,5 +74,12 @@ class UserController {
     @Operation(summary = "API to create new staff")
     ResponseEntity<ResponseData> createStaff(@RequestBody CreateStaffRequest request) {
         return ResponseEntity.ok(userService.createStaff(request));
+    }
+
+    @GetMapping("/statistics")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "get thống kê cho hệ thống")
+    ResponseEntity<UserStatisticResponse> getStatistics() {
+       return ResponseEntity.ok(userService.getStatistics());
     }
 }

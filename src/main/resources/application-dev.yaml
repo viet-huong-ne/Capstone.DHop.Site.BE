@@ -100,3 +100,7 @@ dhop:
       - "https://api.dhop.io.vn"
     frontendUrl: ${FRONTEND_URL}
     backendUrl: ${BACKEND_URL}
+# Gemini Chat box
+google:
+  gemini:
+    api-key: ${GEMINI_API_KEY}
