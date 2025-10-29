@@ -34,13 +34,17 @@ class SocketHandler {
         if (introspectResponse != null) {
             if (introspectResponse.isValid()) {
 
+                String userUUID = introspectResponse.getUserUUID();
+
                 Session session = Session.builder()
                         .sessionId(client.getSessionId().toString())
-                        .userUUID(introspectResponse.getUserUUID())
+                        .userUUID(userUUID)
                         .createdAt(Instant.now())
                         .build();
 
                 sessionService.create(session);
+
+                client.joinRoom(userUUID);
             } else {
                 log.info("Client JWT not valid: {}", client.getSessionId());
                 client.disconnect();
