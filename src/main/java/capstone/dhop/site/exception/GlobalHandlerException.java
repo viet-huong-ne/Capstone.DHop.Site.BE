@@ -24,7 +24,7 @@ import org.springframework.web.context.request.WebRequest;
 @RestControllerAdvice
 @RequiredArgsConstructor
 @Slf4j(topic = "Global Handler Exception")
-class GlobalHandlerException {
+public class GlobalHandlerException {
 
     @Order(value = 1)
     @ExceptionHandler(value = ApplicationException.class)

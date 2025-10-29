@@ -1,8 +1,8 @@
 package capstone.dhop.site.dto.response.chat_box;
 
+import java.math.BigDecimal;
 import lombok.Data;
 
-import java.math.BigDecimal;
 @Data
 public class RecommendationRequest {
     private String role;

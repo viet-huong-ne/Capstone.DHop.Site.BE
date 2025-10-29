@@ -9,14 +9,13 @@ import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.text.ParseException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.text.ParseException;
 
 @RestController
 @RequiredArgsConstructor
@@ -34,8 +33,7 @@ class AuthController {
 
     @PostMapping("/refresh")
     @Operation(summary = "Refresh lại token")
-    ResponseEntity<AuthResponse> refresh(@RequestBody TokenRequest request)
-            throws ParseException, JOSEException {
+    ResponseEntity<AuthResponse> refresh(@RequestBody TokenRequest request) throws ParseException, JOSEException {
         return ResponseEntity.ok(authService.refreshToken(request));
     }
 
@@ -84,8 +82,7 @@ class AuthController {
 
     @PostMapping("/choreographer")
     @Operation(summary = "API for choreographer fill information")
-    ResponseEntity<ResponseData> choreographerFillInformation(
-            @RequestBody ChoreographerRegisterRequest request) {
+    ResponseEntity<ResponseData> choreographerFillInformation(@RequestBody ChoreographerRegisterRequest request) {
         return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

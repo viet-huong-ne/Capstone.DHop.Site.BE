@@ -16,14 +16,15 @@ import org.springframework.stereotype.Service;
 public class GeminiServiceImpl implements GeminiService {
     @Value("${google.gemini.api-key}")
     private String apiKey;
+
     private final Client client;
     private final Gson gson = new Gson();
 
     @Override
     public RecommendationRequest extractIntent(String message) {
 
-
-        String prompt = """
+        String prompt =
+                """
             Phân tích xem người dùng có đang hỏi thuê nhóm nhảy hoặc biên đạo không.
             Nếu có, trả về JSON dạng:
             {
@@ -35,10 +36,13 @@ public class GeminiServiceImpl implements GeminiService {
             }
             Nếu không, trả về {"isRecommendation": false}.
             Tin nhắn: "%s"
-        """.formatted(message);
+        """
+                        .formatted(message);
 
         try {
-            String json = client.models.generateContent("gemini-2.5-flash", "Explain how AI works in a few words", null).text();
+            String json = client.models
+                    .generateContent("gemini-2.5-flash", "Explain how AI works in a few words", null)
+                    .text();
             return gson.fromJson(json, RecommendationRequest.class);
         } catch (Exception e) {
             RecommendationRequest intent = new RecommendationRequest();
@@ -49,7 +53,8 @@ public class GeminiServiceImpl implements GeminiService {
 
     @Override
     public String generateChatResponse(String prompt) {
-        GenerateContentResponse response = client.models.generateContent("gemini-2.5-flash", "Explain how AI works in a few words", null);
+        GenerateContentResponse response =
+                client.models.generateContent("gemini-2.5-flash", "Explain how AI works in a few words", null);
         return response.text();
     }
 }

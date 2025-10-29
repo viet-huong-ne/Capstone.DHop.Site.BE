@@ -1,6 +1,8 @@
 package capstone.dhop.site.configuration.security;
 
 import capstone.dhop.site.constant.SecurityProperties;
+import java.util.Arrays;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +20,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
-import java.util.List;
-
 /**
  * Security configuration class that sets up password encoding and method security.
  */
@@ -35,7 +34,7 @@ class SecurityConfiguration {
     private final ApplicationJwtEntrypoint applicationJwtEntrypoint;
     private final ApplicationJwtDeniedHandler applicationJwtDeniedHandler;
     private final ApplicationJwtConverter applicationJwtConverter;
-    
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))

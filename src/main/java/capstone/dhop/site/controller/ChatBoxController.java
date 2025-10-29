@@ -9,6 +9,4 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/chat-box")
 @Tag(name = "Chat Message Controller")
-public class ChatBoxController {
-
-}
+public class ChatBoxController {}

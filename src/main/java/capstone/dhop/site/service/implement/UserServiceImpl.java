@@ -2,10 +2,10 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
-import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
-import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
+import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
+import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.role.RoleResponse;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
@@ -23,9 +23,7 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
-
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -215,7 +213,8 @@ class UserServiceImpl implements UserService {
         for (User user : users) {
             if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
                 choreographyResponses.add(ChoreographyResponse.mappingToDto(user.getChoreography()));
-            } else if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.DANCER)) {
+            } else if (user.isActive()
+                    && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.DANCER)) {
                 dancerResponses.add(DancerResponse.buildDancerResponse(user.getDancer()));
             } else if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.USER)) {
                 userResponses.add(UserResponse.ofUser(user));
@@ -226,7 +225,9 @@ class UserServiceImpl implements UserService {
         BigDecimal revenueTotal = BigDecimal.ZERO;
         List<Booking> bookingsInThisMonth = bookings.stream()
                 .filter(booking -> {
-                    if (booking.getBookingDate() == null || !booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString())) return false;
+                    if (booking.getBookingDate() == null
+                            || !booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString()))
+                        return false;
 
                     // Lấy bookingDate ra dạng LocalDate theo múi giờ hệ thống
                     LocalDate bookingLocalDate = booking.getBookingDate()
@@ -235,22 +236,22 @@ class UserServiceImpl implements UserService {
 
                     LocalDate now = LocalDate.now();
 
-                    return bookingLocalDate.getYear() == now.getYear() &&
-                            bookingLocalDate.getMonth() == now.getMonth();
+                    return bookingLocalDate.getYear() == now.getYear() && bookingLocalDate.getMonth() == now.getMonth();
                 })
                 .collect(Collectors.toList());
-        for (Booking booking : bookingsInThisMonth){
-            if (booking.getPrice() != null){
+        for (Booking booking : bookingsInThisMonth) {
+            if (booking.getPrice() != null) {
                 revenueInMonth = revenueInMonth.add(booking.getPrice());
             }
         }
-        for (Booking booking : bookings){
-            if(booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString())){
+        for (Booking booking : bookings) {
+            if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString())) {
                 revenueTotal = revenueTotal.add(booking.getPrice());
             }
         }
 
-        UserStatisticResponse response = new UserStatisticResponse().builder()
+        UserStatisticResponse response = new UserStatisticResponse()
+                .builder()
                 .userTotal(users.size())
                 .bookingTotal(bookings.size())
                 .revenueInMonth(revenueInMonth)

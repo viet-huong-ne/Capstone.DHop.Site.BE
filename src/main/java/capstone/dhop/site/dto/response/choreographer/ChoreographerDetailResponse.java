@@ -43,7 +43,6 @@ public class ChoreographerDetailResponse {
 
     private String email;
 
-
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
                 .choreographyId(choreography.getId())
