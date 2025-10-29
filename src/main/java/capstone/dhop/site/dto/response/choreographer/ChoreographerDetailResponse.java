@@ -33,6 +33,17 @@ public class ChoreographerDetailResponse {
 
     private Set<DanceTypeResponse> danceType;
 
+    private String avatar;
+
+    private String name;
+
+    private String phone;
+
+    private int age;
+
+    private String email;
+
+
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
                 .choreographyId(choreography.getId())
@@ -47,6 +58,11 @@ public class ChoreographerDetailResponse {
                 .danceType(choreography.getDanceTypes().stream()
                         .map(DanceTypeResponse::from)
                         .collect(Collectors.toSet()))
+                .phone(choreography.getUser().getPhone())
+                .email(choreography.getUser().getEmail())
+                .avatar(choreography.getUser().getAvatar())
+                .name(choreography.getUser().getName())
+                .age(choreography.getUser().getAge())
                 .build();
     }
 }
