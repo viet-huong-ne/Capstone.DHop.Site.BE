@@ -24,6 +24,8 @@ import lombok.*;
 @NoArgsConstructor
 public class BookingResponse {
 
+    private Long id;
+
     private String address;
 
     private Instant bookingDate;
@@ -97,6 +99,7 @@ public class BookingResponse {
         }
 
         return BookingResponse.builder()
+                .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(booking.getBookingDate())
                 .bookingStatus(booking.getBookingStatus())
