@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @AllArgsConstructor
 @Slf4j(topic = "Complain Service")
-public class ComplainServiceImpl implements ComplainService {
+class ComplainServiceImpl implements ComplainService {
 
     private final BookingRepository bookingRepository;
     private final ComplainRepository complainRepository;

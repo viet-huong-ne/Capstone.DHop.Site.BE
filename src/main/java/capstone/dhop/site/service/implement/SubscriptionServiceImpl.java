@@ -18,7 +18,6 @@ import capstone.dhop.site.repository.StatusRepository;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
-import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import java.time.Instant;
@@ -34,9 +33,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Subscription Service")
-public class SubscriptionServiceImpl implements SubscriptionService {
+class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
-    private final AuthService authService;
     private final UserRepository userRepository;
     private final StatusRepository statusRepository;
     private final ModelMapper mapper;

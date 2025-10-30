@@ -5,6 +5,8 @@ import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.dto.response.auth.TokenPairResponse;
+import capstone.dhop.site.event.EventPublisher;
+import capstone.dhop.site.event.UserLoginEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -17,9 +19,6 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -29,11 +28,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Auth Service")
 @Transactional(rollbackOn = {ApplicationException.class, Exception.class})
-public class AuthServiceImpl implements AuthService {
+class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -46,6 +49,7 @@ public class AuthServiceImpl implements AuthService {
     private final DanceTypeService danceTypeService;
     private final DancerRepository dancerRepository;
     private final ChoreographyRepository choreographyRepository;
+    private final EventPublisher eventPublisher;
 
     @NonFinal
     @Value("${dhop.site.refreshableDuration}")
@@ -72,6 +76,12 @@ public class AuthServiceImpl implements AuthService {
         }
 
         log.info("User {} login successfully", user.getEmail());
+
+        eventPublisher.publishLoginEvent(UserLoginEvent.builder()
+                .userUUID(user.getUserUUID())
+                .email(user.getEmail())
+                .message("Welcome to DHop Site")
+                .build());
 
         TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
 

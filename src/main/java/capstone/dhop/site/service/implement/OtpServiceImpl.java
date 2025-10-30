@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "OTP Service")
-public class OtpServiceImpl implements OtpService {
+class OtpServiceImpl implements OtpService {
 
     private static final Long OTP_EXPIRATION_MINUTES = 5L;
     private static final SecureRandom secureRandom = new SecureRandom();

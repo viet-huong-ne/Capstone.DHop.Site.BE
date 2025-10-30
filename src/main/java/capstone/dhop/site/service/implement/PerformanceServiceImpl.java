@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Performance Service")
-public class PerformanceServiceImpl implements PerformanceService {
+class PerformanceServiceImpl implements PerformanceService {
 
     private final AuthService authService;
     private final PerformanceRepository performanceRepository;

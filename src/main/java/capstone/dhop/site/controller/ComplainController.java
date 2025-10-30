@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/complain")
 @Tag(name = "Complain Controller")
-public class ComplainController {
+class ComplainController {
     private final ComplainService complainService;
 
     @PostMapping("/create-booking-complain")

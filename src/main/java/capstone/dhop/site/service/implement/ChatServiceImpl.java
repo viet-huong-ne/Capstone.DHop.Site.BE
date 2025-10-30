@@ -31,7 +31,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Chat Message Service")
-public class ChatServiceImpl implements ChatService {
+class ChatServiceImpl implements ChatService {
     private final ConversationRepository conversationRepository;
     private final ChatRepository chatRepository;
     private final SocketIOServer socketIOServer;

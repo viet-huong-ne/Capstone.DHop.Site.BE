@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Training Session Service")
-public class TrainingSessionServiceImpl implements TrainingSessionService {
+class TrainingSessionServiceImpl implements TrainingSessionService {
     private final AuthService authService;
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;

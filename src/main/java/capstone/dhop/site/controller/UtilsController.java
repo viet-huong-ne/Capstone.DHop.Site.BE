@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/utils")
 @Tag(name = "Utils Controller")
-public class UtilsController {
+class UtilsController {
 
     @GetMapping("/error-readme")
     public void exportErrorCodeToReadme(HttpServletResponse response) {

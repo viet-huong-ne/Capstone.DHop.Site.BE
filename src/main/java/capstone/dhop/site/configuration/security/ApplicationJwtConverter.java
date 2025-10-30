@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j(topic = "Application JWT Authentication Converter")
-public class ApplicationJwtConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
+class ApplicationJwtConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
     @Override
     public Collection<GrantedAuthority> convert(Jwt jwt) {

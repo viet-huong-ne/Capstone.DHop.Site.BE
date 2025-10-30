@@ -16,7 +16,7 @@ import org.thymeleaf.context.Context;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Mail Service")
-public class MailServiceImpl implements MailService {
+class MailServiceImpl implements MailService {
 
     private final TemplateEngine templateEngine;
     private final JavaMailSender mailSender;

@@ -1,7 +1,6 @@
 package capstone.dhop.site.dto.response.training;
 
 import capstone.dhop.site.dto.response.booking.BookingResponse;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import lombok.*;

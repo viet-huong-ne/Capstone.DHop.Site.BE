@@ -28,7 +28,7 @@ public class GlobalHandlerException {
 
     @Order(value = 1)
     @ExceptionHandler(value = ApplicationException.class)
-    public ResponseEntity<ResponseError> handleBusinessException(ApplicationException ex) {
+    ResponseEntity<ResponseError> handleBusinessException(ApplicationException ex) {
         ErrorConstant errorConstant = ex.getErrorConstant();
         log.error("{}", ex.toString());
         return ResponseEntity.status(errorConstant.getStatus())
@@ -39,7 +39,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(value = AccessDeniedException.class)
-    public ResponseEntity<ResponseError> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
+    ResponseEntity<ResponseError> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
         log.error("{}", ex.toString());
 
         ResponseError error = ResponseError.builder()
@@ -52,7 +52,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(InsufficientAuthenticationException.class)
-    public ResponseEntity<ResponseError> handleInsufficientAuthenticationException(
+    ResponseEntity<ResponseError> handleInsufficientAuthenticationException(
             InsufficientAuthenticationException ex, WebRequest request) {
         log.warn("Insufficient authentication: {}", ex.getMessage());
 
@@ -66,7 +66,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ResponseError> handleAuthenticationException(AuthenticationException ex, WebRequest request) {
+    ResponseEntity<ResponseError> handleAuthenticationException(AuthenticationException ex, WebRequest request) {
         log.error("Authentication error: {}", ex.getMessage());
 
         ResponseError error = ResponseError.builder()
@@ -79,7 +79,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
-    public ResponseEntity<ResponseError> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+    ResponseEntity<ResponseError> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         FieldError fieldError = ex.getBindingResult().getFieldError();
 
         if (fieldError == null) {
@@ -111,7 +111,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(value = IllegalStateException.class)
-    public ResponseEntity<ResponseError> handleIllegalStateException(IllegalStateException e) {
+    ResponseEntity<ResponseError> handleIllegalStateException(IllegalStateException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ResponseError.builder()
                         .code(HttpStatus.FORBIDDEN.value())
@@ -156,7 +156,7 @@ public class GlobalHandlerException {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ResponseError> handleGenericException(Exception ex, WebRequest request) {
+    ResponseEntity<ResponseError> handleGenericException(Exception ex, WebRequest request) {
         log.error("Unexpected error occurred", ex);
 
         ResponseError error = ResponseError.builder()

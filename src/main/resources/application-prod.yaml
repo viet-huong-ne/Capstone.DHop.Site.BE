@@ -69,6 +69,8 @@ springdoc:
 # Application Secret
 dhop:
   site:
+    socketHost: "0.0.0.0"
+    socketPort: 8099
     jwtKey: ${TOKEN_JWT}
     validDuration: ${TOKEN_VALID_DURATION}
     refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
@@ -80,6 +82,10 @@ dhop:
     publicEndpoints:
       - "/auth/register"
       - "/auth/login"
+      - "/areas"
+      - "/areas/**"
+      - "/dance-types"
+      - "/dance-types/**"
       - "/auth/refresh"
       - "/auth/resend-otp"
       - "/auth/verify-otp"

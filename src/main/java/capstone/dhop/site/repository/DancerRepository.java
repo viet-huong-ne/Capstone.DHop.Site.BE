@@ -3,7 +3,6 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +33,9 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Override
     @Query("SELECT d FROM Dancer d LEFT JOIN FETCH d.user u WHERE d.id = :id")
     Optional<Dancer> findById(@NotNull Long id);
-    @Query("""
+
+    @Query(
+            """
         SELECT DISTINCT d FROM Dancer d
         JOIN d.danceTypes dt
         JOIN d.areas a
@@ -42,7 +43,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
           AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
           AND (:maxPrice IS NULL OR d.price <= :maxPrice)
     """)
-    List<Dancer> searchByCriteria(@Param("danceType") String danceType,
-                                  @Param("location") String location,
-                                  @Param("maxPrice") BigDecimal maxPrice);
+    List<Dancer> searchByCriteria(
+            @Param("danceType") String danceType,
+            @Param("location") String location,
+            @Param("maxPrice") BigDecimal maxPrice);
 }

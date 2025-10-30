@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j(topic = "Application JwtDecoder")
-public class ApplicationJwtDecoder implements JwtDecoder {
+class ApplicationJwtDecoder implements JwtDecoder {
 
     @Value("${dhop.site.jwtKey}")
     private String KEY;

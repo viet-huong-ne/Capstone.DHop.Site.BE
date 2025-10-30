@@ -40,27 +40,14 @@ class SecurityConfiguration {
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        // Public endpoints
-                        .requestMatchers(HttpMethod.OPTIONS, "/**")
+                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.OPTIONS, "/**")
                         .permitAll()
                         .requestMatchers("/socket.io/**")
                         .permitAll()
                         .requestMatchers(securityProperties.getPublicEndpoints())
                         .permitAll()
-
-                        //                        // Role-based authorization (Example)
-                        //                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        //                        .requestMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole("ADMIN",
-                        // "USER")
-                        //                        .requestMatchers(HttpMethod.POST, "/api/users/**").hasRole("ADMIN")
-                        //
-                        //                        // Permission-based authorization (Example)
-                        //
-                        // .requestMatchers("/api/bookings/create").hasAuthority("CREATE_BOOKING")
-                        //                        .requestMatchers("/api/payments/**").hasAuthority("MANAGE_PAYMENT")
-
-                        // All other requests need authentication
+                        .requestMatchers("/users/{roleEnum}")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(applicationJwtDecoder)
@@ -92,7 +79,6 @@ class SecurityConfiguration {
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
-
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
