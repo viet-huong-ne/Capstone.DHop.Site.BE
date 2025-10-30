@@ -13,11 +13,17 @@ class SocketConfig {
     @Value("${dhop.security.frontendUrl}")
     private String frontendUrl;
 
+    @Value("${dhop.site.socketHost}")
+    private String socketHost;
+
+    @Value("${dhop.site.socketPort}")
+    private int socketPort;
+
     @Bean(destroyMethod = "stop")
     public SocketIOServer socketIOServer() {
         var configuration = new com.corundumstudio.socketio.Configuration();
-        configuration.setHostname("0.0.0.0");
-        configuration.setPort(8099);
+        configuration.setHostname(socketHost);
+        configuration.setPort(socketPort);
         configuration.setOrigin(frontendUrl);
         return new SocketIOServer(configuration);
     }
