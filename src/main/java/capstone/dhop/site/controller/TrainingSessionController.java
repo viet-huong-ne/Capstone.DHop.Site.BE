@@ -27,8 +27,8 @@ class TrainingSessionController {
 
     @PostMapping()
     @Operation(summary = "api gọi khi biên đạo quét ")
-    ResponseEntity<Void> checkIn(@RequestParam Long trainingSessionId, @RequestParam Long userId) {
-        trainingSessionService.checkIn(trainingSessionId, userId);
-        return ResponseEntity.noContent().build();
+    ResponseEntity<String> checkIn(@RequestParam Long trainingSessionId, @RequestParam Long userId) {
+
+        return ResponseEntity.ok(trainingSessionService.checkIn(trainingSessionId, userId));
     }
 }
