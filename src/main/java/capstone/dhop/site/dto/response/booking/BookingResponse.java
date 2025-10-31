@@ -11,10 +11,12 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.TrainingSession;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
+
 import lombok.*;
 
 @Getter
@@ -89,6 +91,7 @@ public class BookingResponse {
                 && !booking.getTrainingSessions().isEmpty()) {
             for (TrainingSession training : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
+                        .id(training.getId())
                         .scheduledTime(training.getScheduledTime())
                         .durationMinutes(training.getDurationMinutes())
                         .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
