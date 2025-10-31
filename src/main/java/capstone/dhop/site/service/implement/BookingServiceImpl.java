@@ -116,6 +116,8 @@ class BookingServiceImpl implements BookingService {
                         .choreography(choreography)
                         .sessionNo(counter.getAndIncrement())
                         .status(statusHelperService.get(StatusEnum.SESSION_NOT_STARTED))
+                        .choreographerChecked(false)
+                        .customerChecked(false)
                         .build();
 
                 sessions.add(session);
