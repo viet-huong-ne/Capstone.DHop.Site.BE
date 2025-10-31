@@ -38,7 +38,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
     @Transactional
     @Override
-    public void checkIn(Long sessionId, Long userId) {
+    public String checkIn(Long sessionId, Long userId) {
         User choreographer = authService.getCurrentUser();
         User user = userRepository
                 .findById(userId)
@@ -97,6 +97,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             session.getChoreography().getUser().getWallet().getTransactions().add(refundTransaction);
         }
         trainingSessionRepository.save(session);
+        return "Check in completed";
     }
 
     private boolean checkBookingSussessed(Booking booking) {
