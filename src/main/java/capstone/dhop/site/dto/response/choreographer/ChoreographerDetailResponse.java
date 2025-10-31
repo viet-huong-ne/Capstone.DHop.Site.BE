@@ -13,6 +13,8 @@ import lombok.Getter;
 @Builder
 public class ChoreographerDetailResponse {
 
+    private Long userId;
+
     private Long choreographyId;
 
     private String about;
@@ -39,8 +41,6 @@ public class ChoreographerDetailResponse {
 
     private String phone;
 
-    private int age;
-
     private String email;
 
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
@@ -61,7 +61,7 @@ public class ChoreographerDetailResponse {
                 .email(choreography.getUser().getEmail())
                 .avatar(choreography.getUser().getAvatar())
                 .name(choreography.getUser().getName())
-                .age(choreography.getUser().getAge())
+                .userId(choreography.getUser().getId())
                 .build();
     }
 }
