@@ -20,14 +20,14 @@ class TrainingSessionController {
     @GetMapping("/generating-QR")
     @Operation(summary = "tạo QR để check in buổi tập")
     @PreAuthorize("hasRole('USER')")
-    private ResponseEntity<String> generateQrCode(@RequestParam Long trainingSessionId) {
+    ResponseEntity<String> generateQrCode(@RequestParam Long trainingSessionId) {
         String qrCode = qrCodeService.generateSessionQr(trainingSessionId);
         return ResponseEntity.ok(qrCode);
     }
 
     @PostMapping()
     @Operation(summary = "api gọi khi biên đạo quét ")
-    private ResponseEntity<Void> checkIn(@RequestParam Long trainingSessionId, @RequestParam Long userId) {
+    ResponseEntity<Void> checkIn(@RequestParam Long trainingSessionId, @RequestParam Long userId) {
         trainingSessionService.checkIn(trainingSessionId, userId);
         return ResponseEntity.noContent().build();
     }
