@@ -16,11 +16,13 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -56,13 +58,10 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getChoreographyBooking() {
         User user = authService.getCurrentUser();
         List<BookingResponse> responses = new ArrayList<>();
-        if (user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
-
-            List<Booking> bookings = bookingRepository.findByUserId(user.getId());
-            for (Booking booking : bookings) {
-                BookingResponse response = new BookingResponse().convert(booking);
-                responses.add(response);
-            }
+        List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        for (Booking booking : bookings) {
+            BookingResponse response = new BookingResponse().convert(booking);
+            responses.add(response);
         }
         return responses;
     }
