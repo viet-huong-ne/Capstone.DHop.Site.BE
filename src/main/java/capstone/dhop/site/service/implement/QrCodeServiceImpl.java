@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 class QrCodeServiceImpl implements QrCodeService {
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
-    private String backendUrl;
 
     @Override
     public String generateSessionQr(Long sessionId) {
