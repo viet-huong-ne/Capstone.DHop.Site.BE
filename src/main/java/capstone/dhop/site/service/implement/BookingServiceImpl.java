@@ -10,22 +10,23 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
-import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.*;
+import capstone.dhop.site.service.interfaces.AuthService;
+import capstone.dhop.site.service.interfaces.BookingService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -60,7 +61,7 @@ class BookingServiceImpl implements BookingService {
         List<BookingResponse> responses = new ArrayList<>();
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
         for (Booking booking : bookings) {
-            BookingResponse response = new BookingResponse().convert(booking);
+            BookingResponse response = BookingResponse.convert(booking);
             responses.add(response);
         }
         return responses;
@@ -173,7 +174,7 @@ class BookingServiceImpl implements BookingService {
                 .status(successStatus)
                 .build();
         booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
-        BookingTransaction bookingTransaction = new BookingTransaction()
+        BookingTransaction bookingTransaction = BookingTransaction
                 .builder()
                 .booking(booking)
                 .price(trainingTotal)
@@ -242,7 +243,7 @@ class BookingServiceImpl implements BookingService {
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
-                TrainingSessionResponse session = new TrainingSessionResponse()
+                TrainingSessionResponse session = TrainingSessionResponse
                         .builder()
                         .scheduledTime(req.getScheduledTime())
                         .durationMinutes(req.getDurationMinutes())
@@ -264,7 +265,7 @@ class BookingServiceImpl implements BookingService {
 
                 BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
-                ExtraServiceResponse service = new ExtraServiceResponse()
+                ExtraServiceResponse service = ExtraServiceResponse
                         .builder()
                         .price(extra.getPrice())
                         .name(extra.getName())
