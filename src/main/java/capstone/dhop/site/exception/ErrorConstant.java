@@ -83,9 +83,10 @@ public enum ErrorConstant {
             400, "Current balance not enough to withdraw, must at least 300000VND", HttpStatus.BAD_REQUEST),
     AREA_NOT_FOUND(404, "Area not found", HttpStatus.NOT_FOUND),
     COMPLAIN_NOT_FOUND(404, "Complain not found", HttpStatus.NOT_FOUND),
-    INSUFFICIENT_BALLANCE(400, "Insufficient ballance to make booking", HttpStatus.BAD_REQUEST),
+    INSUFFICIENT_BALLANCE(39, "Bạn không đủ tiền để đặt đơn", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_UNAVAILABLE(400, "Buổi tập đã có người đặt", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_NOT_NULL(400, "Buổi tập không được trống", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_NOT_FOUND(400, "Không tìm thấy buổi tập", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_FOUND(404, "Dance type not found", HttpStatus.NOT_FOUND),
     STAFF_ALREADY_EXIST(400, "This email already exist", HttpStatus.BAD_REQUEST),
     WALLET_TRANSACTION_NOT_FOUND(404, "Wallet transaction not found", HttpStatus.NOT_FOUND);
