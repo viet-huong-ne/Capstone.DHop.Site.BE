@@ -3,6 +3,7 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Booking;
@@ -20,6 +21,9 @@ import java.time.ZoneId;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -203,5 +207,28 @@ public class ComplainServiceImpl implements ComplainService {
                 .complainPersonName(latestComplain.getUser().getName())
                 .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<java.util.List<ComplainResponse>> listComplaints(Integer pageNo, Integer pageSize, String statusName) {
+        int safePageNo = pageNo == null || pageNo < 0 ? 0 : pageNo;
+        int safePageSize = pageSize == null || pageSize <= 0 ? 20 : pageSize;
+        Pageable pageable = PageRequest.of(safePageNo, safePageSize);
+
+        Page<Complain> page = (statusName == null || statusName.isBlank())
+                ? complainRepository.findAll(pageable)
+                : complainRepository.findAllByStatus_StatusName(statusName, pageable);
+
+        PageResponse<java.util.List<ComplainResponse>> response = PageResponse.of(
+                safePageNo,
+                safePageSize,
+                page.map(c -> ComplainResponse.builder()
+                        .content(c.getContent())
+                        .complainPersonName(c.getUser().getName())
+                        .statusName(c.getStatus().getStatusName())
+                        .complain(LocalDateTime.ofInstant(c.getTime(), ZoneId.systemDefault()))
+                        .build()));
+        return response;
     }
 }
