@@ -13,15 +13,17 @@ import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
-import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Wallet Service")
+@Transactional(rollbackOn = {ApplicationException.class, Exception.class})
 class WalletServiceImpl implements WalletService {
 
     private final WalletRepository walletRepository;
@@ -31,7 +33,6 @@ class WalletServiceImpl implements WalletService {
     private final UserRepository userRepository;
 
     @Override
-    @Transactional
     public ResponseData depositMoneyIntoWallet(String payOsStatus, Long orderCode) {
         Payment payment = paymentRepository
                 .findByOrderCode(String.valueOf(orderCode))
@@ -57,27 +58,31 @@ class WalletServiceImpl implements WalletService {
         if ("PAID".equalsIgnoreCase(payOsStatus)) {
             newStatus = statusHelperService.get(StatusEnum.PAYMENT_PAID);
 
-            wallet.setBalance(wallet.getBalance().add(BigDecimal.valueOf(payment.getAmount())));
-            walletRepository.save(wallet);
+            BigDecimal amountToDeposit = BigDecimal.valueOf(payment.getAmount());
+
+            BigDecimal updatedBalance = wallet.getBalance().add(amountToDeposit);
+
+            wallet.setBalance(updatedBalance);
 
             payment.setStatus(newStatus);
-            paymentRepository.save(payment);
 
             Status walletTransactionStatus = statusHelperService.get(StatusEnum.TRANSACTION_PAID);
 
             WalletTransaction walletTransaction = WalletTransaction.builder()
                     .wallet(wallet)
-                    .amount(BigDecimal.valueOf(payment.getAmount()))
+                    .amount(amountToDeposit)
                     .payment(payment)
                     .type(WalletTransactionType.DEPOSIT)
-                    .amount(BigDecimal.valueOf(payment.getAmount()))
+                    .amount(amountToDeposit)
                     .status(walletTransactionStatus)
                     .description("Nạp tiền từ PayOS order " + orderCode)
                     .build();
 
-            walletTransactionRepository.save(walletTransaction);
             payment.setWalletTransaction(walletTransaction);
-            paymentRepository.save(payment);
+
+            this.walletRepository.save(wallet);
+            this.walletTransactionRepository.save(walletTransaction);
+            this.paymentRepository.save(payment);
 
             return ResponseData.builder()
                     .code(200)
@@ -99,10 +104,8 @@ class WalletServiceImpl implements WalletService {
 
     @Override
     public ResponseData getWalletBalance() {
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-
         User user = userRepository
-                .findByUserUUID(userUUID)
+                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         return ResponseData.builder()
