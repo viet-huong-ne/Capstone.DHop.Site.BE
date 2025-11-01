@@ -169,7 +169,7 @@ class BookingServiceImpl implements BookingService {
                 .booking(booking)
                 .type(WalletTransactionType.HOLDING)
                 .amount(trainingTotal)
-                .description("hold money for booking")
+                .description("Giữ tiền đơn hàng")
                 .status(successStatus)
                 .build();
         booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
@@ -177,7 +177,7 @@ class BookingServiceImpl implements BookingService {
                 .builder()
                 .booking(booking)
                 .price(trainingTotal)
-                .type("Booking đã thanh toán tiên đang chờ xác nhận của biên đạo")
+                .type("Đơn hàng đã thanh toán tiên đang chờ xác nhận của biên đạo")
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
@@ -209,7 +209,7 @@ class BookingServiceImpl implements BookingService {
                     .booking(booking)
                     .type(WalletTransactionType.REFUND)
                     .amount(refundAmount)
-                    .description("Refund for cancelled booking #" + booking.getId())
+                    .description("Trả lại tiền sau khi huỷ đơn #" + booking.getId())
                     .status(successStatus)
                     .build();
 
