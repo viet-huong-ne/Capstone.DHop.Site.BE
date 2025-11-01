@@ -15,6 +15,7 @@ class NotificationServiceImpl implements NotificationService {
     private final SocketIOServer server;
     private static final String NOTIFICATION_EVENT = "new_notification";
 
+    @Override
     public void sendNotificationToUser(String userUUID, NotificationPayload payload) {
         if (userUUID == null || userUUID.isEmpty()) {
             log.warn("Không thể gửi thông báo: userUUID rỗng.");
