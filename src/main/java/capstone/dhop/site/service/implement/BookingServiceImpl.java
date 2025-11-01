@@ -174,7 +174,7 @@ class BookingServiceImpl implements BookingService {
                 .status(successStatus)
                 .build();
         booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
-        BookingTransaction bookingTransaction = new BookingTransaction()
+        BookingTransaction bookingTransaction = BookingTransaction
                 .builder()
                 .booking(booking)
                 .price(trainingTotal)
@@ -243,7 +243,7 @@ class BookingServiceImpl implements BookingService {
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
-                TrainingSessionResponse session = new TrainingSessionResponse()
+                TrainingSessionResponse session = TrainingSessionResponse
                         .builder()
                         .scheduledTime(req.getScheduledTime())
                         .durationMinutes(req.getDurationMinutes())
@@ -265,7 +265,7 @@ class BookingServiceImpl implements BookingService {
 
                 BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
-                ExtraServiceResponse service = new ExtraServiceResponse()
+                ExtraServiceResponse service = ExtraServiceResponse
                         .builder()
                         .price(extra.getPrice())
                         .name(extra.getName())
