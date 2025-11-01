@@ -1,11 +1,12 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -25,8 +26,7 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "booking_status")
     private String bookingStatus;
 
-    @Lob
-    @Column(name = "detail")
+    @Column(name = "detail", columnDefinition = "TEXT")
     private String detail;
 
     @Column(name = "end_time")

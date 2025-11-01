@@ -24,6 +24,9 @@ class WalletTransactionServiceImpl implements WalletTransactionService {
     public List<WalletTransactionResponse> getWalletTransactionHistory() {
         List<WalletTransaction> list = walletTransactionRepository.findAllByUserUUIDAndStatus(
                 SecurityContextHolder.getContext().getAuthentication().getName());
+        if (list.isEmpty()) {
+            return List.of();
+        }
         return list.stream().map(WalletTransactionResponse::from).toList();
     }
 
