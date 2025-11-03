@@ -1,8 +1,9 @@
 package capstone.dhop.site.dto.response.complain;
 
-import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
+
+import java.time.Instant;
 
 @Getter
 @Builder
@@ -14,5 +15,5 @@ public class ComplainResponse {
 
     private String statusName;
 
-    private LocalDateTime complain;
+    private Instant complain;
 }
