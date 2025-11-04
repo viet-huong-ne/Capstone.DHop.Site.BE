@@ -10,6 +10,8 @@ import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import jakarta.transaction.Transactional;
+
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +27,11 @@ class ChoreographyServiceImpl implements ChoreographyService {
 
     @Override
     @Transactional
-    public List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id) {
+    public List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id, LocalDate startTime, LocalDate endTime) {
+        if (startTime.isAfter(endTime)) {
+            throw new ApplicationException(ErrorConstant.START_BEFORE_END);
+        }
 
-        LocalDate startTime = LocalDate.now().minusDays(10);
-        LocalDate endTime = startTime.plusDays(20);
         List<TrainingSession> choreographyBookingSchedule =
                 trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
