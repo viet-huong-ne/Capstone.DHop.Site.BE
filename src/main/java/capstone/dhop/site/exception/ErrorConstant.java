@@ -89,7 +89,9 @@ public enum ErrorConstant {
     TRAINING_SESSION_NOT_FOUND(400, "Không tìm thấy buổi tập", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_FOUND(404, "Không tìm thấy thể loại nhảy", HttpStatus.NOT_FOUND),
     STAFF_ALREADY_EXIST(400, "Email nhân viên này đã tồn tại", HttpStatus.BAD_REQUEST),
-    WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND);
+    WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
+    DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
+    START_BEFORE_END(400,"Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),;
     private final int code;
     private final String message;
     private final HttpStatus status;

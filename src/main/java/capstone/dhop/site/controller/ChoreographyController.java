@@ -5,8 +5,13 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.time.LocalDate;
 import java.util.List;
+
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,8 +24,10 @@ class ChoreographyController {
 
     @GetMapping("/schedule")
     @Operation(summary = "lấy các booking của biên đạo trong khoảng thời gian")
-    public ResponseEntity<List<TrainingSessionResponse>> getChoreographyBookingSchedule(@RequestParam Long id) {
-        List<TrainingSessionResponse> responses = choreographyService.getChoreographyBookingSchedule(id);
+    public ResponseEntity<List<TrainingSessionResponse>> getChoreographyBookingSchedule(        @RequestParam @NotNull Long id,
+                                                                                                @RequestParam @NotNull @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startTime,
+                                                                                                @RequestParam @NotNull @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endTime) {
+        List<TrainingSessionResponse> responses = choreographyService.getChoreographyBookingSchedule(id, startTime, endTime);
         return ResponseEntity.ok(responses);
     }
 
