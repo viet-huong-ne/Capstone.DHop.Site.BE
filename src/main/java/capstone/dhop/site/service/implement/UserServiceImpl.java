@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
+import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
@@ -254,5 +255,13 @@ class UserServiceImpl implements UserService {
                 .dancerResponses(dancerResponses)
                 .userResponses(userResponses)
                 .build();
+    }
+
+    @Override
+    public void userUpdateProfile(UserUpdateRequest request) {
+        User user = userRepository.findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        user.update(request);
+        userRepository.save(user);
     }
 }

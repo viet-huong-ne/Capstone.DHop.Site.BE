@@ -1,0 +1,26 @@
+package capstone.dhop.site.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Getter
+@Setter
+@Entity
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "dancer_experiences")
+public class DancerExperiences extends AbstractBaseModel {
+    @Column(name = "title")
+    private String title;
+
+    @Column(name = "subject")
+    private String subject;
+
+    @Column(name = "years")
+    private int years;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_id", nullable = false)
+    private DancerProfile experiencesProfile;
+}

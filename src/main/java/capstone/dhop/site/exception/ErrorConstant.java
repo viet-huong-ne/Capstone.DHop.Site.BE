@@ -93,7 +93,7 @@ public enum ErrorConstant {
     WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
     START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
-    ;
+    PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND);
     private final int code;
     private final String message;
     private final HttpStatus status;
