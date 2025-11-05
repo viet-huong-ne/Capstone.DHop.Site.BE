@@ -14,12 +14,11 @@ import capstone.dhop.site.repository.ComplainRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
 
 @Service
 @AllArgsConstructor
@@ -40,8 +39,9 @@ class ComplainServiceImpl implements ComplainService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // Kiểm tra trạng thái booking có thể complain không
-        boolean checkBookingStatus = statusHelperService.get(StatusEnum.BOOKING_INACTIVATE).equals(booking.getStatus()) ||
-                statusHelperService.get(StatusEnum.BOOKING_PENDING).equals(booking.getStatus());
+        boolean checkBookingStatus =
+                statusHelperService.get(StatusEnum.BOOKING_INACTIVATE).equals(booking.getStatus())
+                        || statusHelperService.get(StatusEnum.BOOKING_PENDING).equals(booking.getStatus());
         if (checkBookingStatus) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
         }
@@ -89,7 +89,8 @@ class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain complain = complainRepository.findComplainByBooking(booking)
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
         // revert booking status back to previous
         booking.setStatus(complain.getPreviousStatus());
@@ -113,7 +114,8 @@ class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain complain = complainRepository.findComplainByBooking(booking)
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         // restore booking to previous status
@@ -138,7 +140,8 @@ class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain complain = complainRepository.findComplainByBooking(booking)
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         // ensure booking is in COMPLAIN state
@@ -163,7 +166,8 @@ class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain complain = complainRepository.findComplainByBooking(booking)
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         // move complain to COMPLETED

@@ -6,10 +6,8 @@ import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
-import capstone.dhop.site.dto.response.role.RoleResponse;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
-import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -23,15 +21,6 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -42,6 +31,15 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -76,22 +74,19 @@ class UserServiceImpl implements UserService {
     public UserResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        UserWithProfileDTO dto = userRepository
-                .findUserWithProfile(userUUID)
+        User user = userRepository
+                .findUserWithAllDetails(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
-        boolean profileEmpty = dto.isProfileEmpty();
-
-        return UserResponse.builder()
-                .id(dto.getUserId())
-                .userUUID(dto.getUserUUID())
-                .name(dto.getName())
-                .email(dto.getEmail())
-                .active(dto.isActive())
-                .role(Collections.singletonList(new RoleResponse(dto.getRole())))
-                .profileEmpty(profileEmpty)
-                .walletBalance(dto.getWalletBalance())
-                .build();
+        Choreography choreography = user.getChoreography();
+        Dancer dancer = user.getDancer();
+        if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
+            boolean profileEmpty = (choreography == null);
+            return UserResponse.mappingUserAndChoreographer(user, choreography, profileEmpty);
+        } else if (user.hasRole(RoleEnum.DANCER)) {
+            boolean profileEmpty = (dancer == null);
+            return UserResponse.mappingUserAndDancer(user, dancer, profileEmpty);
+        }
+        return UserResponse.ofUser(user);
     }
 
     @Override
@@ -238,7 +233,7 @@ class UserServiceImpl implements UserService {
 
                     return bookingLocalDate.getYear() == now.getYear() && bookingLocalDate.getMonth() == now.getMonth();
                 })
-                .collect(Collectors.toList());
+                .toList();
         for (Booking booking : bookingsInThisMonth) {
             if (booking.getPrice() != null) {
                 revenueInMonth = revenueInMonth.add(booking.getPrice());
@@ -250,8 +245,7 @@ class UserServiceImpl implements UserService {
             }
         }
 
-        UserStatisticResponse response = new UserStatisticResponse()
-                .builder()
+        return UserStatisticResponse.builder()
                 .userTotal(users.size())
                 .bookingTotal(bookings.size())
                 .revenueInMonth(revenueInMonth)
@@ -260,7 +254,5 @@ class UserServiceImpl implements UserService {
                 .dancerResponses(dancerResponses)
                 .userResponses(userResponses)
                 .build();
-
-        return response;
     }
 }
