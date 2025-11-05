@@ -16,9 +16,9 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -208,7 +208,7 @@ class ComplainServiceImpl implements ComplainService {
                         .content(c.getContent())
                         .complainPersonName(c.getUser().getName())
                         .statusName(c.getStatus().getStatusName())
-                        .complain(LocalDateTime.ofInstant(c.getTime(), ZoneId.systemDefault()))
+                        .complain(c.getTime())
                         .build()));
         return response;
     }
