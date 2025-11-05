@@ -23,9 +23,6 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "booking_date")
     private Instant bookingDate;
 
-    @Column(name = "booking_status")
-    private String bookingStatus;
-
     @Column(name = "detail", columnDefinition = "TEXT")
     private String detail;
 
@@ -64,6 +61,10 @@ public class Booking extends AbstractBaseModel {
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "previous_status_id", nullable = false)
+    private Status previousStatus;
+
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CrewDanceGroup> crewDanceGroups = new LinkedHashSet<>();
@@ -83,4 +84,8 @@ public class Booking extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<BookingFeedback> bookingFeedbacks = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Complain> bookingComplain = new LinkedHashSet<>();
 }

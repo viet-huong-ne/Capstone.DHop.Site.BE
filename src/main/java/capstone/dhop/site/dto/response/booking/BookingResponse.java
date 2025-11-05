@@ -105,7 +105,7 @@ public class BookingResponse {
                 .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(booking.getBookingDate())
-                .bookingStatus(booking.getBookingStatus())
+                .bookingStatus(booking.getStatus().getStatusName())
                 .price(booking.getPrice())
                 .detail(booking.getDetail())
                 .startTime(booking.getStartTime())

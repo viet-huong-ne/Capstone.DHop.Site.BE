@@ -9,6 +9,7 @@ public interface BookingService {
     BookingResponse updateStatus(Long bookingId, String status);
 
     List<BookingResponse> getChoreographyBooking();
+    List<BookingResponse> getAllBooking(Long id);
 
     BookingResponse createChoreographyBooking(ChoreographyBookingRequest request);
 

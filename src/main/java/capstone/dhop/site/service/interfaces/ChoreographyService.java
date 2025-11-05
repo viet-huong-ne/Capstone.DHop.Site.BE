@@ -2,10 +2,13 @@ package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface ChoreographyService {
-    List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id);
+    List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id, LocalDate startTime, LocalDate endTime);
 
     ChoreographerDetailResponse getChoreography(Long id);
 }

@@ -32,7 +32,10 @@ class BookingController {
     public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
-
+    @GetMapping()
+    public ResponseEntity<List<BookingResponse>> getAllBookings(@RequestParam(required = false) Long bookingId) {
+        return ResponseEntity.ok(bookingService.getAllBooking(bookingId));
+    }
     @PostMapping("/choreographer/total-price")
     public ResponseEntity<TotalPriceResponse> getChoreographerBookingTotalPrice(
             @Valid @RequestBody ChoreographyBookingRequest request) {
