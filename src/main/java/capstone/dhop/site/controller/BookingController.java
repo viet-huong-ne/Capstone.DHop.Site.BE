@@ -7,11 +7,12 @@ import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -32,10 +33,12 @@ class BookingController {
     public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
+
     @GetMapping()
     public ResponseEntity<List<BookingResponse>> getAllBookings(@RequestParam(required = false) Long bookingId) {
         return ResponseEntity.ok(bookingService.getAllBooking(bookingId));
     }
+
     @PostMapping("/choreographer/total-price")
     public ResponseEntity<TotalPriceResponse> getChoreographerBookingTotalPrice(
             @Valid @RequestBody ChoreographyBookingRequest request) {
