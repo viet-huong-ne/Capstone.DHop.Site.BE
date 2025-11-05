@@ -104,7 +104,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     "choreography.danceTypes",
                     "dancer",
                     "dancer.areas",
-                    "dancer.danceTypes"
+                    "dancer.danceTypes",
+                    "choreography.profiles"
             })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
     List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
