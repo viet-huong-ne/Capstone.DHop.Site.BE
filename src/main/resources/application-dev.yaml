@@ -29,7 +29,7 @@ spring:
   # MongoDB Configuration
   data:
     mongodb:
-      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27017/${MONGO_DB}?authSource=${MONGO_DB}
+      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27017/${MONGO_DB}?authSource=admin
       auto-index-creation: true
 
   # Mail Configuration
@@ -69,6 +69,8 @@ springdoc:
 # Application Secret
 dhop:
   site:
+    socketHost: "0.0.0.0"
+    socketPort: 8099
     jwtKey: ${TOKEN_JWT}
     validDuration: ${TOKEN_VALID_DURATION}
     refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
@@ -80,6 +82,10 @@ dhop:
     publicEndpoints:
       - "/auth/register"
       - "/auth/login"
+      - "/areas"
+      - "/areas/**"
+      - "/dance-types"
+      - "/dance-types/**"
       - "/auth/refresh"
       - "/auth/resend-otp"
       - "/auth/verify-otp"
@@ -98,5 +104,9 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
-    frontendUrl: "http://localhost:8080"
+    frontendUrl: ${FRONTEND_URL}
     backendUrl: ${BACKEND_URL}
+# Gemini Chat box
+google:
+  gemini:
+    api-key: ${GEMINI_API_KEY}

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/subscription")
 @Tag(name = "Subscription Controller")
-public class SubscriptionController {
+class SubscriptionController {
     private final SubscriptionService subscriptionService;
 
     @GetMapping()

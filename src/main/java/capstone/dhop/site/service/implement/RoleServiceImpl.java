@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Role Service")
-public class RoleServiceImpl implements RoleService {
+class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roleRepository;
 

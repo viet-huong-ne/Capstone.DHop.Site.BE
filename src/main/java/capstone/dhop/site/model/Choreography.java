@@ -34,7 +34,7 @@ public class Choreography extends AbstractBaseModel {
     @Column(name = "year_experience")
     private Integer yearExperience;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
@@ -70,6 +70,10 @@ public class Choreography extends AbstractBaseModel {
             joinColumns = @JoinColumn(name = "choreography_id"),
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new HashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "choreography", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<ChoreographerProfile> profiles = new LinkedHashSet<>();
 
     public void choreographyFillInformation(
             ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {

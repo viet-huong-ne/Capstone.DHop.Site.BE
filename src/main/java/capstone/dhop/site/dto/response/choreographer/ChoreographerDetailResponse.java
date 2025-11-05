@@ -1,13 +1,19 @@
 package capstone.dhop.site.dto.response.choreographer;
 
+import capstone.dhop.site.dto.response.DanceTypeResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Choreography;
 import java.math.BigDecimal;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Getter;
 
 @Getter
 @Builder
 public class ChoreographerDetailResponse {
+
+    private Long userId;
 
     private Long choreographyId;
 
@@ -23,15 +29,44 @@ public class ChoreographerDetailResponse {
 
     private String businessLicense;
 
-    public static ChoreographerDetailResponse mappingToDto(Choreography request) {
+    private String identificationDocument;
+
+    private Set<AreaResponse> area;
+
+    private Set<DanceTypeResponse> danceType;
+
+    private String avatar;
+
+    private String name;
+
+    private String phone;
+
+    private String email;
+
+    private Set<ChoreographerProfileResponse> profiles;
+
+    public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
-                .choreographyId(request.getId())
-                .about(request.getAbout())
-                .price(request.getPrice())
-                .yearExperience(request.getYearExperience())
-                .nickname(request.getNickName())
-                .bankAccount(request.getBankAccount())
-                .businessLicense(request.getBusinessLicense())
+                .choreographyId(choreography.getId())
+                .about(choreography.getAbout())
+                .price(choreography.getPrice())
+                .yearExperience(choreography.getYearExperience())
+                .nickname(choreography.getNickName())
+                .bankAccount(choreography.getBankAccount())
+                .businessLicense(choreography.getBusinessLicense())
+                .identificationDocument(choreography.getIdentificationDocument())
+                .area(choreography.getAreas().stream().map(AreaResponse::from).collect(Collectors.toSet()))
+                .danceType(choreography.getDanceTypes().stream()
+                        .map(DanceTypeResponse::from)
+                        .collect(Collectors.toSet()))
+                .phone(choreography.getUser().getPhone())
+                .email(choreography.getUser().getEmail())
+                .avatar(choreography.getUser().getAvatar())
+                .name(choreography.getUser().getName())
+                .userId(choreography.getUser().getId())
+                .profiles(choreography.getProfiles().stream()
+                        .map(ChoreographerProfileResponse::from)
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }

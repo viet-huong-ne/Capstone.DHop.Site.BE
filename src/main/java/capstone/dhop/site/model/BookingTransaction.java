@@ -15,8 +15,7 @@ public class BookingTransaction extends AbstractBaseModel {
     @Column(name = "price", nullable = false, precision = 15, scale = 2)
     private BigDecimal price;
 
-    @Lob
-    @Column(name = "type", nullable = false)
+    @Column(name = "type", nullable = false, columnDefinition = "TEXT")
     private String type;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

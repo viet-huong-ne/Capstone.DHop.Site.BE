@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Booking Feedback Service")
-public class BookingFeedbackImpl implements BookingFeedbackService {
+class BookingFeedbackImpl implements BookingFeedbackService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
@@ -33,7 +33,7 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
     private final StatusHelperService statusHelperService;
 
     @Override
-    public ArrayList<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
+    public List<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
         List<BookingFeedback> bookingFeedbacks = bookingFeedbackRepository.findAll();
         if (bookingId != null) {
             bookingFeedbacks = bookingFeedbacks.stream()
@@ -47,12 +47,6 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
             responses.add(bookingFeedbackResponse);
         }
         return responses;
-    }
-
-    @Override
-    public BookingFeedbackResponse getBookingFeedbackByBookingId(Long id) {
-
-        return null;
     }
 
     @Override
@@ -121,10 +115,5 @@ public class BookingFeedbackImpl implements BookingFeedbackService {
                 .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         bookingFeedbackRepository.delete(bookingFeedback);
-    }
-
-    @Override
-    public BookingFeedbackResponse getBookingFeedback(Long id) {
-        return null;
     }
 }

@@ -1,30 +1,39 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.ChoreographerProfile;
+import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.TrainingSession;
+import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
-import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 @Slf4j(topic = "Choreography Service")
-public class ChoreographyServiceImpl implements ChoreographyService {
+class ChoreographyServiceImpl implements ChoreographyService {
     private final TrainingSessionRepository trainingSessionRepository;
-    private final ModelMapper modelMapper;
+    private final ChoreographyRepository choreographyRepository;
 
     @Override
-    @Transactional
-    public List<TrainingSessionResponse> getChoreographyBookingSchedule(Long id) {
+    public List<TrainingSessionResponse> getChoreographyBookingSchedule(
+            Long id, LocalDate startTime, LocalDate endTime) {
+        if (startTime.isAfter(endTime)) {
+            throw new ApplicationException(ErrorConstant.START_BEFORE_END);
+        }
 
-        LocalDate startTime = LocalDate.now().minusDays(10);
-        LocalDate endTime = startTime.plusDays(20);
         List<TrainingSession> choreographyBookingSchedule =
                 trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
@@ -38,5 +47,38 @@ public class ChoreographyServiceImpl implements ChoreographyService {
                         .statusName(list.getStatus().getDescription())
                         .build())
                 .toList();
+    }
+
+    @Override
+    public ChoreographerDetailResponse getChoreography(Long choreographerId) {
+        Choreography choreography = choreographyRepository
+                .findById(choreographerId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+        return ChoreographerDetailResponse.mappingToDto(choreography);
+    }
+
+    @Override
+    public void choreographerUpdateProfile(UserUpdateProfile request) {
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        Choreography choreography = choreographyRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+
+        choreography.setAbout(request.getBio());
+
+        ChoreographerProfile profile;
+        if (choreography.getProfiles().isEmpty()) {
+            profile = ChoreographerProfile.builder().choreography(choreography).build();
+            choreography.getProfiles().add(profile);
+        } else {
+            profile = choreography.getProfiles().iterator().next();
+        }
+
+        profile.updatePerformances(request.getPerformances());
+
+        profile.updateAchievements(request.getAchievements());
+
+        profile.updateExperiences(request.getExperiences());
     }
 }

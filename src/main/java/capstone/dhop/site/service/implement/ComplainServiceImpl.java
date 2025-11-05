@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
 import capstone.dhop.site.dto.PageResponse;
@@ -10,14 +9,13 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.Complain;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.ComplainRepository;
-import capstone.dhop.site.repository.StatusRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,12 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @AllArgsConstructor
 @Slf4j(topic = "Complain Service")
-public class ComplainServiceImpl implements ComplainService {
+class ComplainServiceImpl implements ComplainService {
 
     private final BookingRepository bookingRepository;
     private final ComplainRepository complainRepository;
-    private final StatusRepository statusRepository;
-    private final UserRepository userRepository;
+    private final StatusHelperService statusHelperService;
+    private final AuthService authService;
 
     @Override
     @Transactional
@@ -46,36 +44,26 @@ public class ComplainServiceImpl implements ComplainService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // Kiểm tra trạng thái booking có thể complain không
-        if (StatusConstant.Booking.INACTIVATE.equals(booking.getBookingStatus())
-                || StatusConstant.Booking.PENDING.equals(booking.getBookingStatus())) {
+        boolean checkBookingStatus =
+                statusHelperService.get(StatusEnum.BOOKING_INACTIVATE).equals(booking.getStatus())
+                        || statusHelperService.get(StatusEnum.BOOKING_PENDING).equals(booking.getStatus());
+        if (checkBookingStatus) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
         }
 
-        // Lấy current user từ SecurityContext
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-
         // Lấy User entity từ database bằng userUUID
-        User currentUser = userRepository
-                .findByUserUUID(userUUID)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
+        User currentUser = authService.getCurrentUser();
         // Lấy previous status của booking để lưu lại
-        Status previousStatus = statusRepository
-                .findByStatusName(booking.getBookingStatus())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
-
+        Status previousStatus = booking.getStatus();
         // Lấy status DISPUTED để cập nhật cho booking
-        Status disputedStatus = statusRepository
-                .findByStatusName(StatusConstant.Booking.COMPLAIN)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
-
+        Status newStatus = statusHelperService.get(StatusEnum.BOOKING_DISPUTED);
         // Tạo complain mới
         Complain complain = Complain.builder()
                 .content(complainRequest.getContent())
                 .time(Instant.now())
                 .booking(booking)
                 .previousStatus(previousStatus)
-                .status(disputedStatus)
+                .status(newStatus)
                 .user(currentUser)
                 .build();
 
@@ -83,7 +71,7 @@ public class ComplainServiceImpl implements ComplainService {
         Complain savedComplain = complainRepository.save(complain);
 
         // Cập nhật trạng thái booking thành DISPUTED
-        booking.setBookingStatus(StatusConstant.Booking.COMPLAIN);
+        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_DISPUTED));
         bookingRepository.save(booking);
 
         log.info(
@@ -95,7 +83,7 @@ public class ComplainServiceImpl implements ComplainService {
         return ComplainResponse.builder()
                 .content(savedComplain.getContent())
                 .complainPersonName(currentUser.getName())
-                .complain(LocalDateTime.ofInstant(savedComplain.getTime(), ZoneId.systemDefault()))
+                .complain(savedComplain.getTime())
                 .build();
     }
 
@@ -106,22 +94,21 @@ public class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain latestComplain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
-
         // revert booking status back to previous
-        booking.setBookingStatus(latestComplain.getPreviousStatus().getStatusName());
+        booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
 
         // set complain status to previous status too (closed without action)
-        latestComplain.setStatus(latestComplain.getPreviousStatus());
-        complainRepository.save(latestComplain);
+        complain.setStatus(complain.getPreviousStatus());
+        complainRepository.save(complain);
 
         return ComplainResponse.builder()
-                .content(latestComplain.getContent())
-                .complainPersonName(latestComplain.getUser().getName())
-                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .content(complain.getContent())
+                .complainPersonName(complain.getUser().getName())
+                .complain(complain.getTime())
                 .build();
     }
 
@@ -132,24 +119,22 @@ public class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain latestComplain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         // restore booking to previous status
-        booking.setBookingStatus(latestComplain.getPreviousStatus().getStatusName());
+        booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
 
         // set complain status to DENY
-        latestComplain.setStatus(statusRepository
-                .findByStatusName(StatusConstant.Complain.COMPLAIN_DENY)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND)));
-        complainRepository.save(latestComplain);
+        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
+        complainRepository.save(complain);
 
         return ComplainResponse.builder()
-                .content(latestComplain.getContent())
-                .complainPersonName(latestComplain.getUser().getName())
-                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .content(complain.getContent())
+                .complainPersonName(complain.getUser().getName())
+                .complain(complain.getTime())
                 .build();
     }
 
@@ -160,24 +145,22 @@ public class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain latestComplain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         // ensure booking is in COMPLAIN state
-        booking.setBookingStatus(StatusConstant.Booking.COMPLAIN);
+        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLAIN));
         bookingRepository.save(booking);
 
         // set complain status to REVIEW_PROGRESS
-        latestComplain.setStatus(statusRepository
-                .findByStatusName(StatusConstant.Complain.COMPLAIN_REVIEW_PROGRESS)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND)));
-        complainRepository.save(latestComplain);
+        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_REVIEW_PROGRESS));
+        complainRepository.save(complain);
 
         return ComplainResponse.builder()
-                .content(latestComplain.getContent())
-                .complainPersonName(latestComplain.getUser().getName())
-                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .content(complain.getContent())
+                .complainPersonName(complain.getUser().getName())
+                .complain(complain.getTime())
                 .build();
     }
 
@@ -188,24 +171,22 @@ public class ComplainServiceImpl implements ComplainService {
                 .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        Complain latestComplain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(booking.getId())
+        Complain complain = complainRepository
+                .findComplainByBooking(booking)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         // move complain to COMPLETED
-        latestComplain.setStatus(statusRepository
-                .findByStatusName(StatusConstant.Complain.COMPLAIN_COMPLETED)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND)));
-        complainRepository.save(latestComplain);
+        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_COMPLEETED));
+        complainRepository.save(complain);
 
         // restore booking to previous status before COMPLAIN
-        booking.setBookingStatus(latestComplain.getPreviousStatus().getStatusName());
+        booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
 
         return ComplainResponse.builder()
-                .content(latestComplain.getContent())
-                .complainPersonName(latestComplain.getUser().getName())
-                .complain(LocalDateTime.ofInstant(latestComplain.getTime(), ZoneId.systemDefault()))
+                .content(complain.getContent())
+                .complainPersonName(complain.getUser().getName())
+                .complain(complain.getTime())
                 .build();
     }
 

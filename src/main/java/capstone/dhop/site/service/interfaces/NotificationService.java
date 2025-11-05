@@ -1,3 +1,7 @@
 package capstone.dhop.site.service.interfaces;
 
-public interface NotificationService {}
+import capstone.dhop.site.dto.payload.NotificationPayload;
+
+public interface NotificationService {
+    void sendNotificationToUser(String userUUID, NotificationPayload payload);
+}

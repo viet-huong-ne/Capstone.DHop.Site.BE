@@ -3,16 +3,22 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
+
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE u.userUUID = :userUUID")
+    Optional<Choreography> findByUserUUID(String userUUID);
 
     @Query(
             """
@@ -26,6 +32,27 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
 
     @NotNull
     @Override
-    @Query("SELECT c FROM Choreography c LEFT JOIN FETCH c.user WHERE c.id = :id")
+    @Query(
+            """
+                    SELECT c FROM Choreography c
+                    LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH c.areas
+                    LEFT JOIN FETCH c.danceTypes
+                    WHERE c.id = :id
+                    """)
     Optional<Choreography> findById(@NotNull Long id);
+
+    @Query(
+            """
+                        SELECT DISTINCT c FROM Choreography c
+                        JOIN c.danceTypes dt
+                        JOIN c.areas a
+                        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
+                          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
+                          AND (:maxPrice IS NULL OR c.price <= :maxPrice)
+                    """)
+    List<Choreography> searchByCriteria(
+            @Param("danceType") String danceType,
+            @Param("location") String location,
+            @Param("maxPrice") BigDecimal maxPrice);
 }

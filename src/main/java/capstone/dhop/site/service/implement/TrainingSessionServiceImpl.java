@@ -1,17 +1,25 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
+import capstone.dhop.site.repository.BookingRepository;
+import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
+import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,15 +27,18 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Training Session Service")
-public class TrainingSessionServiceImpl implements TrainingSessionService {
+class TrainingSessionServiceImpl implements TrainingSessionService {
     private final AuthService authService;
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
     private final StatusHelperService statusHelperService;
+    private final BookingRepository bookingRepository;
+    private final WalletService walletService;
+    private final ChoreographyRepository choreographyRepository;
 
     @Transactional
     @Override
-    public void checkIn(Long sessionId, Long userId) {
+    public String checkIn(Long sessionId, Long userId) {
         User choreographer = authService.getCurrentUser();
         User user = userRepository
                 .findById(userId)
@@ -64,7 +75,7 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
             session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
         }
 
-        if (checkBookingAssessed(session.getBooking())) {
+        if (checkBookingSussessed(session.getBooking())) {
             session.getChoreography()
                     .getUser()
                     .getWallet()
@@ -86,17 +97,41 @@ public class TrainingSessionServiceImpl implements TrainingSessionService {
             session.getChoreography().getUser().getWallet().getTransactions().add(refundTransaction);
         }
         trainingSessionRepository.save(session);
+        return "Check in completed";
     }
 
-    private boolean checkBookingAssessed(Booking booking) {
+    private boolean checkBookingSussessed(Booking booking) {
         boolean checkBookingSussessed = true;
         Status status = statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL);
         for (TrainingSession trainingSession : booking.getTrainingSessions()) {
             if (!trainingSession.getStatus().getStatusName().equals(status.getStatusName())) {
                 checkBookingSussessed = false;
-                break;
             }
         }
         return checkBookingSussessed;
+    }
+
+    @Override
+    public boolean checkSessionAvailable(Long choreographerId, List<TrainingSessionRequest> sessions) {
+        List<TrainingSession> existingSessions =
+                trainingSessionRepository.findActiveSessionsByChoreographer(choreographerId);
+        List<TrainingSessionRequest> sortedRequests = sessions.stream()
+                .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
+                .toList();
+        for (TrainingSessionRequest req : sortedRequests) {
+            LocalDateTime newStart = req.getScheduledTime();
+            LocalDateTime newEnd = newStart.plus(req.getDurationMinutes(), ChronoUnit.MINUTES);
+
+            for (TrainingSession existing : existingSessions) {
+                LocalDateTime existStart = existing.getScheduledTime();
+                LocalDateTime existEnd = existStart.plus(existing.getDurationMinutes(), ChronoUnit.MINUTES);
+
+                boolean overlap = newStart.isBefore(existEnd) && newEnd.isAfter(existStart);
+                if (overlap) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "Application Jwt Entrypoint")
-public class ApplicationJwtEntrypoint implements AuthenticationEntryPoint {
+class ApplicationJwtEntrypoint implements AuthenticationEntryPoint {
 
     private final ObjectMapper objectMapper;
 

@@ -8,16 +8,47 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
-    @Query("SELECT b FROM Booking b WHERE b.choreography.user.id = :userId")
+    @Query("SELECT b FROM Booking b WHERE b.choreography.user.id = :userId OR b.customer.id = :userId")
     List<Booking> findByUserId(Long userId);
 
     @NotNull
     @Override
     @Query(
             """
-                    SELECT b FROM Booking b \s
-                    LEFT JOIN FETCH b.status
-                    WHERE b.id = :bookingId
-            """)
+                            SELECT b FROM Booking b
+                            LEFT JOIN FETCH b.status
+                            LEFT JOIN FETCH b.choreography c
+                            LEFT JOIN FETCH c.status
+                            LEFT JOIN FETCH c.user
+                            LEFT JOIN FETCH b.crewDanceGroups
+                            LEFT JOIN FETCH b.area
+                            LEFT JOIN FETCH b.bookingExtraServices be
+                            LEFT JOIN FETCH be.extraService
+                            LEFT JOIN FETCH b.trainingSessions ts
+                            LEFT JOIN FETCH b.customer cu
+                            LEFT JOIN FETCH cu.roles
+                            LEFT JOIN FETCH ts.status
+                            LEFT JOIN FETCH b.bookingComplain
+                            WHERE b.id = :bookingId
+                    """)
     Optional<Booking> findById(@NotNull Long bookingId);
+    @Override
+    @Query(
+            """
+                            SELECT b FROM Booking b
+                            LEFT JOIN FETCH b.status
+                            LEFT JOIN FETCH b.choreography c
+                            LEFT JOIN FETCH c.status
+                            LEFT JOIN FETCH c.user
+                            LEFT JOIN FETCH b.crewDanceGroups
+                            LEFT JOIN FETCH b.area
+                            LEFT JOIN FETCH b.bookingExtraServices be
+                            LEFT JOIN FETCH be.extraService
+                            LEFT JOIN FETCH b.trainingSessions ts
+                            LEFT JOIN FETCH b.customer cu
+                            LEFT JOIN FETCH cu.roles
+                            LEFT JOIN FETCH ts.status
+                            LEFT JOIN FETCH b.bookingComplain
+                    """)
+    List<Booking> findAll();
 }

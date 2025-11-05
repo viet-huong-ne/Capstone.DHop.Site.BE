@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/extraservice")
 @Tag(name = "Extra Service Controller")
-public class ExtraServiceController {
+class ExtraServiceController {
     private final ExtraServiceService extraServiceService;
 
     @GetMapping()

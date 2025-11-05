@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Extra Service")
-public class ExtraServiceServiceImpl implements ExtraServiceService {
+class ExtraServiceServiceImpl implements ExtraServiceService {
     private final UserRepository userRepository;
     private final DancerRepository dancerRepository;
     private final ChoreographyRepository choreographyRepository;

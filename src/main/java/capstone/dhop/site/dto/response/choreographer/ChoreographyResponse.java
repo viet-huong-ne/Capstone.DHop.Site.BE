@@ -1,8 +1,9 @@
 package capstone.dhop.site.dto.response.choreographer;
 
 import capstone.dhop.site.model.Choreography;
-import java.math.BigDecimal;
 import lombok.*;
+
+import java.math.BigDecimal;
 
 @Builder
 @Getter
@@ -12,6 +13,8 @@ import lombok.*;
 public class ChoreographyResponse {
 
     private Long choreographyId;
+
+    private String userUUID;
 
     private String about;
 
@@ -34,6 +37,7 @@ public class ChoreographyResponse {
                 .yearExperience(choreography.getYearExperience())
                 .status(choreography.getStatus().getDescription())
                 .username(choreography.getUser().getName())
+                .userUUID(choreography.getUser().getUserUUID())
                 .build();
     }
 }

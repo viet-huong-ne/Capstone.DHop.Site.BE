@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Socket Session")
-public class SessionServiceImpl implements SessionService {
+class SessionServiceImpl implements SessionService {
     private final SessionRepository sessionRepository;
 
     @Override

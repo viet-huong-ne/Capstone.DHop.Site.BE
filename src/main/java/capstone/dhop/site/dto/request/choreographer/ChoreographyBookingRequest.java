@@ -1,11 +1,16 @@
 package capstone.dhop.site.dto.request.choreographer;
 
+import static capstone.dhop.site.exception.ErrorConstant.TRAINING_SESSION_NOT_NULL;
+
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.exception.ErrorKey;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
+import org.jetbrains.annotations.NotNull;
 
 @Getter
 @Builder
@@ -21,6 +26,11 @@ public class ChoreographyBookingRequest {
 
     private String detail;
 
+    @ErrorKey({
+        @ErrorKey.Mapping(constraint = NotNull.class, error = TRAINING_SESSION_NOT_NULL),
+        @ErrorKey.Mapping(constraint = NotEmpty.class, error = TRAINING_SESSION_NOT_NULL)
+    })
+    @NotEmpty
     private List<TrainingSessionRequest> trainingSessionRequests;
 
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;

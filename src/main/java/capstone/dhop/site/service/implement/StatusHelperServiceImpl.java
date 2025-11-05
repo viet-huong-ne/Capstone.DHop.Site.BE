@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Status Helper")
-public class StatusHelperServiceImpl implements StatusHelperService {
+class StatusHelperServiceImpl implements StatusHelperService {
 
     private final StatusService statusService;
 

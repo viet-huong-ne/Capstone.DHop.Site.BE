@@ -24,6 +24,8 @@ import lombok.*;
 @NoArgsConstructor
 public class BookingResponse {
 
+    private Long id;
+
     private String address;
 
     private Instant bookingDate;
@@ -87,6 +89,7 @@ public class BookingResponse {
                 && !booking.getTrainingSessions().isEmpty()) {
             for (TrainingSession training : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
+                        .id(training.getId())
                         .scheduledTime(training.getScheduledTime())
                         .durationMinutes(training.getDurationMinutes())
                         .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
@@ -97,9 +100,10 @@ public class BookingResponse {
         }
 
         return BookingResponse.builder()
+                .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(booking.getBookingDate())
-                .bookingStatus(booking.getBookingStatus())
+                .bookingStatus(booking.getStatus().getStatusName())
                 .price(booking.getPrice())
                 .detail(booking.getDetail())
                 .startTime(booking.getStartTime())
