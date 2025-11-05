@@ -73,6 +73,10 @@ public class Dancer extends AbstractBaseModel {
     @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ExtraService> extraServices = new LinkedHashSet<>();
 
+    @Builder.Default
+    @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<DancerProfile> profiles = new LinkedHashSet<>();
+
     public void dancerFillInformation(DancerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
         this.about = request.getAbout();
         this.danceCrewName = request.getDanceCrewName();
