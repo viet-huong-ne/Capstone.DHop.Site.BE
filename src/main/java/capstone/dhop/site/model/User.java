@@ -105,11 +105,6 @@ public class User extends AbstractBaseModel {
         this.phone = request.getPhone();
     }
 
-    public void updateBasicInfo(String avatar, String phone) {
-        this.avatar = avatar;
-        this.phone = phone;
-    }
-
     public void setDancer(Dancer dancer) {
         this.dancer = dancer;
         if (dancer != null && dancer.getUser() != this) {

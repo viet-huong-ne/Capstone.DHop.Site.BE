@@ -116,35 +116,5 @@ public class Choreography extends AbstractBaseModel {
             user.setChoreography(this);
         }
     }
-
-    public void choreographyFillInformation(
-            ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
-        this.nickName = request.getNickname();
-        this.about = request.getAbout();
-        this.price = request.getPrice();
-        this.yearExperience = request.getYearExperience();
-        this.bankAccount = request.getBankAccount();
-        this.businessLicense = request.getBusinessLicense();
-        this.identificationDocument = request.getIdentificationDocument();
-
-        if (this.areas == null) {
-            this.areas = new HashSet<>();
-        } else {
-            this.areas.clear();
-        }
-        this.areas.addAll(areas);
-
-        if (this.danceTypes == null) {
-            this.danceTypes = new HashSet<>();
-        } else {
-            this.danceTypes.clear();
-        }
-        this.danceTypes.addAll(danceTypes);
-
-        if (this.extraServices == null) {
-            this.extraServices = new HashSet<>();
-        } else {
-            this.extraServices.clear();
-        }
-    }
+    
 }
