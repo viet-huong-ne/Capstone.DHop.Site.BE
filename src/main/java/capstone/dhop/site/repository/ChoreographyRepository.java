@@ -17,6 +17,9 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
 
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE u.userUUID = :userUUID")
+    Optional<Choreography> findByUserUUID(String userUUID);
+
     @Query(
             """
                     SELECT new capstone.dhop.site.dto.response.choreographer.ChoreographerResponse
@@ -31,23 +34,23 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Override
     @Query(
             """
-            SELECT c FROM Choreography c
-            LEFT JOIN FETCH c.user
-            LEFT JOIN FETCH c.areas
-            LEFT JOIN FETCH c.danceTypes
-            WHERE c.id = :id
-            """)
+                    SELECT c FROM Choreography c
+                    LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH c.areas
+                    LEFT JOIN FETCH c.danceTypes
+                    WHERE c.id = :id
+                    """)
     Optional<Choreography> findById(@NotNull Long id);
 
     @Query(
             """
-        SELECT DISTINCT c FROM Choreography c
-        JOIN c.danceTypes dt
-        JOIN c.areas a
-        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
-          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
-          AND (:maxPrice IS NULL OR c.price <= :maxPrice)
-    """)
+                        SELECT DISTINCT c FROM Choreography c
+                        JOIN c.danceTypes dt
+                        JOIN c.areas a
+                        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
+                          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
+                          AND (:maxPrice IS NULL OR c.price <= :maxPrice)
+                    """)
     List<Choreography> searchByCriteria(
             @Param("danceType") String danceType,
             @Param("location") String location,

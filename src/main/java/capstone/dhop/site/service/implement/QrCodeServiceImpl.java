@@ -41,7 +41,8 @@ class QrCodeServiceImpl implements QrCodeService {
                     .findByUserUUID(userUUID)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-            TrainingSession trainingSession = trainingSessionRepository.findById(sessionId)
+            TrainingSession trainingSession = trainingSessionRepository
+                    .findById(sessionId)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_NULL));
 
             TrainingSessionResponse trainingSessionResponse = TrainingSessionResponse.builder()
@@ -70,12 +71,8 @@ class QrCodeServiceImpl implements QrCodeService {
             hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
 
             BitMatrix bitMatrix = qrCodeWriter.encode(
-                    qrContent,
-                    BarcodeFormat.QR_CODE,
-                    200,
-                    200,
-                    hints // ✅ here
-            );
+                    qrContent, BarcodeFormat.QR_CODE, 200, 200, hints // ✅ here
+                    );
 
             ByteArrayOutputStream pngOutput = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(bitMatrix, "PNG", pngOutput);
@@ -88,5 +85,4 @@ class QrCodeServiceImpl implements QrCodeService {
             throw new ApplicationException(ErrorConstant.GENERATE_QR_FAILED);
         }
     }
-
 }

@@ -191,8 +191,7 @@ class BookingServiceImpl implements BookingService {
                 .status(successStatus)
                 .build();
         booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
-        BookingTransaction bookingTransaction = BookingTransaction
-                .builder()
+        BookingTransaction bookingTransaction = BookingTransaction.builder()
                 .booking(booking)
                 .price(trainingTotal)
                 .type("Đơn hàng đã thanh toán tiên đang chờ xác nhận của biên đạo")
@@ -248,7 +247,6 @@ class BookingServiceImpl implements BookingService {
         BigDecimal trainingTotal = BigDecimal.ZERO;
         if (request.getTrainingSessionRequests() != null
                 && !request.getTrainingSessionRequests().isEmpty()) {
-            AtomicInteger counter = new AtomicInteger(1);
             Set<TrainingSessionResponse> sessions = new LinkedHashSet<>();
 
             List<TrainingSessionRequest> sortedRequests = request.getTrainingSessionRequests().stream()
@@ -260,8 +258,7 @@ class BookingServiceImpl implements BookingService {
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
-                TrainingSessionResponse session = TrainingSessionResponse
-                        .builder()
+                TrainingSessionResponse session = TrainingSessionResponse.builder()
                         .scheduledTime(req.getScheduledTime())
                         .durationMinutes(req.getDurationMinutes())
                         .totalPrice(choreography.getPrice().multiply(durationHours))
@@ -282,8 +279,7 @@ class BookingServiceImpl implements BookingService {
 
                 BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
-                ExtraServiceResponse service = ExtraServiceResponse
-                        .builder()
+                ExtraServiceResponse service = ExtraServiceResponse.builder()
                         .price(extra.getPrice())
                         .name(extra.getName())
                         .description(extra.getDescription())

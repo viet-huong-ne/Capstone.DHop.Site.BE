@@ -25,7 +25,8 @@ public enum ErrorConstant {
     USER_NOT_ACTIVE(401, "Tài khoản chưa được kích hoạt", HttpStatus.UNAUTHORIZED),
     INVALID_OTP(403, "Mã OTP không hợp lệ", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(403, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
-    EXPIRED_OTP_GENERATE_NEW(403, "Mã OTP đã hết hạn, vui lòng nhập mã OTP mới được gửi qua email", HttpStatus.FORBIDDEN),
+    EXPIRED_OTP_GENERATE_NEW(
+            403, "Mã OTP đã hết hạn, vui lòng nhập mã OTP mới được gửi qua email", HttpStatus.FORBIDDEN),
     SENT_EMAIL_ERROR(400, "Gửi email thất bại", HttpStatus.BAD_REQUEST),
     OTP_NOT_MATCHES(403, "Mã OTP không đúng", HttpStatus.FORBIDDEN),
     CONVERSATION_NOT_FOUND(404, "Không tìm thấy hội thoại", HttpStatus.NOT_FOUND),
@@ -91,7 +92,8 @@ public enum ErrorConstant {
     STAFF_ALREADY_EXIST(400, "Email nhân viên này đã tồn tại", HttpStatus.BAD_REQUEST),
     WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
-    START_BEFORE_END(400,"Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),;
+    START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
+    ;
     private final int code;
     private final String message;
     private final HttpStatus status;

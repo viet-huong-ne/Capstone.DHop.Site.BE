@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -90,5 +91,12 @@ public class User extends AbstractBaseModel {
                     .transactions(new HashSet<>())
                     .build();
         }
+    }
+
+    public boolean hasRole(RoleEnum role) {
+        if (this.roles == null) {
+            return false;
+        }
+        return this.roles.stream().anyMatch(r -> r.getName() == role);
     }
 }

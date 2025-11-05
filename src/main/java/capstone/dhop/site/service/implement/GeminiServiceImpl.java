@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 class GeminiServiceImpl implements GeminiService {
     @Value("${google.gemini.api-key}")
     private String apiKey;
+
     private final Client client;
     private final Gson gson = new Gson();
     private static final String MODEL_NAME = "gemini-1.5-flash";
@@ -23,7 +24,8 @@ class GeminiServiceImpl implements GeminiService {
     @Override
     public RecommendationRequest extractIntent(String message) {
 
-        String prompt = """
+        String prompt =
+                """
                 Phân tích xem người dùng có đang hỏi thuê nhóm nhảy hoặc biên đạo không.
                 Nếu có, trả về JSON dạng:
                 {
@@ -36,26 +38,27 @@ class GeminiServiceImpl implements GeminiService {
                 Nếu không, trả về {"isRecommendation": false}.
                 Tin nhắn: %s
                 Chỉ trả JSON, không giải thích thêm.
-                """.formatted(message);
+                """
+                        .formatted(message);
 
         try {
-//            GenerateContentResponse response = client.models
-//                    .generateContent(
-//                            GenerateContentRequest.builder()
-//                                    .model(MODEL_NAME)
-//                                    .contents(
-//                                            List.of(
-//                                                    Content.builder()
-//                                                            .role("user")
-//                                                            .parts(List.of(Part.fromText(prompt)))
-//                                                            .build()
-//                                            )
-//                                    )
-//                                    .build()
-//                    );
-//
-//            String result = response.text();
-//            log.info("Gemini raw output: {}", result);
+            //            GenerateContentResponse response = client.models
+            //                    .generateContent(
+            //                            GenerateContentRequest.builder()
+            //                                    .model(MODEL_NAME)
+            //                                    .contents(
+            //                                            List.of(
+            //                                                    Content.builder()
+            //                                                            .role("user")
+            //                                                            .parts(List.of(Part.fromText(prompt)))
+            //                                                            .build()
+            //                                            )
+            //                                    )
+            //                                    .build()
+            //                    );
+            //
+            //            String result = response.text();
+            //            log.info("Gemini raw output: {}", result);
 
             return gson.fromJson("result", RecommendationRequest.class);
 
@@ -69,7 +72,8 @@ class GeminiServiceImpl implements GeminiService {
 
     @Override
     public String generateChatResponse(String prompt) {
-        GenerateContentResponse response = client.models.generateContent("gemini-2.5-flash", "Explain how AI works in a few words", null);
+        GenerateContentResponse response =
+                client.models.generateContent("gemini-2.5-flash", "Explain how AI works in a few words", null);
         return response.text();
     }
 }
