@@ -1,29 +1,33 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.response.wallet.WalletTransactionResponse;
-import capstone.dhop.site.service.interfaces.WalletTransactionService;
-import java.util.List;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+    import capstone.dhop.site.dto.response.wallet.WalletTransactionResponse;
+    import capstone.dhop.site.service.interfaces.WalletTransactionService;
+    import java.util.List;
 
-@RestController
-@RequiredArgsConstructor
-@RequestMapping("/wallet/transactions")
-class WalletTransactionController {
+    import io.swagger.v3.oas.annotations.Operation;
+    import lombok.RequiredArgsConstructor;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.GetMapping;
+    import org.springframework.web.bind.annotation.PathVariable;
+    import org.springframework.web.bind.annotation.RequestMapping;
+    import org.springframework.web.bind.annotation.RestController;
 
-    private final WalletTransactionService walletTransactionService;
+    @RestController
+    @RequiredArgsConstructor
+    @RequestMapping("/wallet/transactions")
+    class WalletTransactionController {
 
-    @GetMapping
-    ResponseEntity<List<WalletTransactionResponse>> getWalletTransactionHistory() {
-        return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistory());
+        private final WalletTransactionService walletTransactionService;
+
+        @GetMapping
+        @Operation(summary = "Get wallet transaction history")
+        ResponseEntity<List<WalletTransactionResponse>> getWalletTransactionHistory() {
+            return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistory());
+        }
+
+        @GetMapping("/{id}")
+        @Operation(summary = "Get wallet transaction by ID")
+        ResponseEntity<WalletTransactionResponse> getWalletTransactionById(@PathVariable Long id) {
+            return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistoryById(id));
+        }
     }
-
-    @GetMapping("/{id}")
-    ResponseEntity<WalletTransactionResponse> getWalletTransactionById(@PathVariable Long id) {
-        return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistoryById(id));
-    }
-}

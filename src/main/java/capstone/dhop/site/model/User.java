@@ -1,12 +1,14 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -17,10 +19,10 @@ import lombok.*;
 @Table(
         name = "users",
         indexes = {
-            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
-            @Index(name = "idx_user_email", columnList = "email"),
-            @Index(name = "idx_user_status", columnList = "status_id"),
-            @Index(name = "idx_user_area", columnList = "area_id")
+                @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+                @Index(name = "idx_user_email", columnList = "email"),
+                @Index(name = "idx_user_status", columnList = "status_id"),
+                @Index(name = "idx_user_area", columnList = "area_id")
         })
 public class User extends AbstractBaseModel {
 
@@ -76,9 +78,6 @@ public class User extends AbstractBaseModel {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Choreography choreography;
 
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Performance> performances = new HashSet<>();
-
     @PrePersist
     public void prePersist() {
         if (userUUID == null) {
@@ -98,5 +97,11 @@ public class User extends AbstractBaseModel {
             return false;
         }
         return this.roles.stream().anyMatch(r -> r.getName() == role);
+    }
+
+    public void update(UserUpdateRequest request) {
+        this.avatar = request.getAvatar();
+        this.name = request.getName();
+        this.phone = request.getPhone();
     }
 }

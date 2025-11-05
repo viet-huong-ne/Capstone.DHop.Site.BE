@@ -3,6 +3,9 @@ package capstone.dhop.site.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -14,11 +17,17 @@ public class Performance extends AbstractBaseModel {
     @Column(name = "description")
     private String description;
 
-    @Column(name = "media_type")
-    private String mediaType;
+    @Builder.Default
+    @ElementCollection
+    @Column(name = "video_url")
+    @CollectionTable(name = "performance_videos", joinColumns = @JoinColumn(name = "performance_id"))
+    private Set<String> videos = new HashSet<>();
 
-    @Column(name = "media_url")
-    private String mediaUrl;
+    @Builder.Default
+    @ElementCollection
+    @Column(name = "image_url")
+    @CollectionTable(name = "performance_images", joinColumns = @JoinColumn(name = "performance_id"))
+    private Set<String> images = new HashSet<>();
 
     @Column(name = "purpose")
     private String purpose;
@@ -31,7 +40,11 @@ public class Performance extends AbstractBaseModel {
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dancer_id")
+    private Dancer dancer;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "choreographer_id")
+    private Choreography choreographer;
 }

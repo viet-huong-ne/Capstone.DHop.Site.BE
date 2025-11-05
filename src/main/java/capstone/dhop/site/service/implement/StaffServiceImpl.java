@@ -15,15 +15,16 @@ import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
-import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +35,6 @@ class StaffServiceImpl implements StaffService {
     private final ChoreographyRepository choreographyRepository;
     private final StatusHelperService statusHelperService;
     private final PaginationService paginationService;
-    private final PerformanceRepository performanceRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -110,9 +110,7 @@ class StaffServiceImpl implements StaffService {
         Dancer dancer = dancerRepository
                 .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
-
-        List<Performance> performances = performanceRepository.findByUser(dancer.getUser());
-
+        Set<Performance> performances = dancer.getPerformances();
         return performances.stream().map(PerformanceResponse::from).toList();
     }
 
@@ -122,9 +120,7 @@ class StaffServiceImpl implements StaffService {
         Choreography choreography = choreographyRepository
                 .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-
-        List<Performance> performances = performanceRepository.findByUser(choreography.getUser());
-
+        Set<Performance> performances = choreography.getPerformances();
         return performances.stream().map(PerformanceResponse::from).toList();
     }
 }

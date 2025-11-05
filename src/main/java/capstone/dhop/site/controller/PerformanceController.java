@@ -6,10 +6,11 @@ import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,13 +26,13 @@ class PerformanceController {
         return ResponseEntity.ok(performanceService.submitPerformance(performanceRequest));
     }
 
-    @GetMapping("/{choreographyId}")
+    @GetMapping("/choreographers/{choreographyId}")
     @Operation(summary = "Get all performance of choreography")
     ResponseEntity<List<PerformanceResponse>> getAllPerformanceOfChoreography(@PathVariable long choreographyId) {
         return ResponseEntity.ok(performanceService.getAllPerformanceOfChoreography(choreographyId));
     }
 
-    @GetMapping("/{dancerId}")
+    @GetMapping("/dancers/{dancerId}")
     @Operation(summary = "Get all performance of dancer")
     ResponseEntity<List<PerformanceResponse>> getAllPerformanceOfDancer(@PathVariable long dancerId) {
         return ResponseEntity.ok(performanceService.getAllPerformanceOfDancer(dancerId));

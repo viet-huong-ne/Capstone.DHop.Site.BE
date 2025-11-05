@@ -31,7 +31,20 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
 
     @NotNull
     @Override
-    @Query("SELECT d FROM Dancer d LEFT JOIN FETCH d.user u WHERE d.id = :id")
+    @Query("""
+            SELECT d FROM Dancer d
+            LEFT JOIN FETCH d.user u
+            LEFT JOIN FETCH d.performances p
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.status
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH d.extraServices
+            LEFT JOIN FETCH d.profiles
+            LEFT JOIN FETCH d.areas
+            LEFT JOIN FETCH d.danceTypes
+            LEFT JOIN FETCH d.crewDanceGroups
+            WHERE d.id = :id
+            """)
     Optional<Dancer> findById(@NotNull Long id);
 
     @Query(
@@ -47,4 +60,7 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             @Param("danceType") String danceType,
             @Param("location") String location,
             @Param("maxPrice") BigDecimal maxPrice);
+
+    @Query("SELECT d FROM Dancer d LEFT JOIN d.user LEFT JOIN d.profiles WHERE d.user.userUUID = :userUUID")
+    Optional<Dancer> findByUserUUID(String userUUID);
 }

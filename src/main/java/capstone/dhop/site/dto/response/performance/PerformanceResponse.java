@@ -4,6 +4,8 @@ import capstone.dhop.site.model.Performance;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.Set;
+
 @Getter
 @Builder
 public class PerformanceResponse {
@@ -12,11 +14,9 @@ public class PerformanceResponse {
 
     private String description;
 
-    private String mediaUrl;
+    private Set<String> videos;
 
-    private String mediaType;
-
-    private String purpose;
+    private Set<String> images;
 
     private String status;
 
@@ -24,9 +24,8 @@ public class PerformanceResponse {
         return PerformanceResponse.builder()
                 .id(performance.getId())
                 .description(performance.getDescription())
-                .mediaUrl(performance.getMediaUrl())
-                .purpose(performance.getPurpose())
-                .mediaType(performance.getMediaType())
+                .images(performance.getImages())
+                .videos(performance.getVideos())
                 .status(performance.getStatus().getStatusName())
                 .build();
     }

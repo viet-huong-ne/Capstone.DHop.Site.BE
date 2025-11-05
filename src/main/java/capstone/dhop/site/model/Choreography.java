@@ -2,11 +2,12 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -17,8 +18,8 @@ import lombok.*;
 @Table(
         name = "choreography",
         indexes = {
-            @Index(name = "idx_choreography_nick_name", columnList = "nick_name"),
-            @Index(name = "idx_cd_dance_type_id", columnList = "dance_type_id")
+                @Index(name = "idx_choreography_nick_name", columnList = "nick_name"),
+                @Index(name = "idx_cd_dance_type_id", columnList = "dance_type_id")
         })
 public class Choreography extends AbstractBaseModel {
 
@@ -74,6 +75,10 @@ public class Choreography extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "choreography", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<ChoreographerProfile> profiles = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "choreographer", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Performance> performances = new LinkedHashSet<>();
 
     public void choreographyFillInformation(
             ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
