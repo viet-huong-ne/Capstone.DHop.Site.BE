@@ -27,6 +27,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -65,6 +66,22 @@ class BookingServiceImpl implements BookingService {
             responses.add(response);
         }
         return responses;
+    }
+
+    @Override
+    public List<BookingResponse> getAllBooking(Long bookingId) {
+        List<Booking> bookings = bookingRepository.findAll();
+        if (bookingId != null) {
+            bookings = bookings.stream()
+                    .filter(bf -> bf.getId().equals(bookingId))
+                    .collect(Collectors.toList());
+        }
+        List<BookingResponse> responses = new ArrayList<>();
+        for (Booking booking : bookings) {
+            BookingResponse response = BookingResponse.convert(booking);
+            responses.add(response);
+        }
+        return responses    ;
     }
 
     @Override
