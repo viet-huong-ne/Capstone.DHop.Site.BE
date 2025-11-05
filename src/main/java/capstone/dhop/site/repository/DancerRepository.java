@@ -36,13 +36,13 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
 
     @Query(
             """
-        SELECT DISTINCT d FROM Dancer d
-        JOIN d.danceTypes dt
-        JOIN d.areas a
-        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
-          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
-          AND (:maxPrice IS NULL OR d.price <= :maxPrice)
-    """)
+                        SELECT DISTINCT d FROM Dancer d
+                        JOIN d.danceTypes dt
+                        JOIN d.areas a
+                        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
+                          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
+                          AND (:maxPrice IS NULL OR d.price <= :maxPrice)
+                    """)
     List<Dancer> searchByCriteria(
             @Param("danceType") String danceType,
             @Param("location") String location,

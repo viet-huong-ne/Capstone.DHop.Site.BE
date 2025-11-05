@@ -71,6 +71,10 @@ public class Choreography extends AbstractBaseModel {
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new HashSet<>();
 
+    @Builder.Default
+    @OneToMany(mappedBy = "choreography", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<ChoreographerProfile> profiles = new LinkedHashSet<>();
+
     public void choreographyFillInformation(
             ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
         this.nickName = request.getNickname();

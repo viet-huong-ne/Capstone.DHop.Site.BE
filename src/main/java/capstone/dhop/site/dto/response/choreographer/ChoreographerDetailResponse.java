@@ -43,6 +43,8 @@ public class ChoreographerDetailResponse {
 
     private String email;
 
+    private Set<ChoreographerProfileResponse> profiles;
+
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
                 .choreographyId(choreography.getId())
@@ -62,6 +64,9 @@ public class ChoreographerDetailResponse {
                 .avatar(choreography.getUser().getAvatar())
                 .name(choreography.getUser().getName())
                 .userId(choreography.getUser().getId())
+                .profiles(choreography.getProfiles().stream()
+                        .map(ChoreographerProfileResponse::from)
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }
