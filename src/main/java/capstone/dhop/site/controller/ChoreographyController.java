@@ -1,6 +1,7 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
@@ -41,9 +42,15 @@ class ChoreographyController {
     }
 
     @PatchMapping("/profile")
-    @Operation(summary = "Update choreographer profile")
+    @Operation(summary = "Create or update choreographer profile")
     ResponseEntity<ResponseData> updateChoreographyProfile(@RequestBody UserUpdateProfile request) {
         choreographyService.choreographerUpdateProfile(request);
-        return ResponseEntity.ok(ResponseData.builder().message("Thành công").build());
+        return ResponseEntity.ok(ResponseData.builder().code(null).message("Thành công").build());
+    }
+
+    @PatchMapping("/information")
+    ResponseEntity<ResponseData> updateChoreographyInformation(@RequestBody ChoreographerUpdateRequest request) {
+        choreographyService.choreographerUpdateInformation(request);
+        return ResponseEntity.ok(ResponseData.builder().code(null).message("Thành công").build());
     }
 }

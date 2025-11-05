@@ -19,8 +19,15 @@ public class CrewDanceGroup extends AbstractBaseModel {
     @Column(name = "dancer_name", nullable = false)
     private String dancerName;
 
-    @Column(name = "dancer_status", nullable = false)
-    private String dancerStatus;
+    @Column(name = "sex")
+    private boolean sex;
+
+    @Column(name = "description")
+    private String description;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private Status status;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dancer_id", nullable = false)

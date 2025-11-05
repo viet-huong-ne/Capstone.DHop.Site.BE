@@ -3,15 +3,15 @@ package capstone.dhop.site.dto.request.performance;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.List;
+
 @Getter
 @Builder
 public class PerformanceRequest {
 
     private String description;
 
-    private String mediaUrl;
+    private List<String> images;
 
-    private String purpose;
-
-    private String mediaType;
+    private List<String> videos;
 }
