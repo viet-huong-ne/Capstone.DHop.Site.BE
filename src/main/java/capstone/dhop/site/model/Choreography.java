@@ -80,6 +80,43 @@ public class Choreography extends AbstractBaseModel {
     @OneToMany(mappedBy = "choreographer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Performance> performances = new LinkedHashSet<>();
 
+    public void updateFromRequest(ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+        updateBasicInfo(request);
+        replaceAreas(areas);
+        replaceDanceTypes(danceTypes);
+    }
+
+    private void updateBasicInfo(ChoreographerRegisterRequest request) {
+        this.about = request.getAbout();
+        this.nickName = request.getNickname();
+        this.price = request.getPrice();
+        this.yearExperience = request.getYearExperience();
+        this.bankAccount = request.getBankAccount();
+        this.identificationDocument = request.getIdentificationDocument();
+        this.businessLicense = request.getBusinessLicense();
+    }
+
+    public void replaceAreas(Set<Area> newAreas) {
+        this.areas.clear();
+        if (newAreas != null && !newAreas.isEmpty()) {
+            this.areas.addAll(newAreas);
+        }
+    }
+
+    public void replaceDanceTypes(Set<DanceType> newDanceTypes) {
+        this.danceTypes.clear();
+        if (newDanceTypes != null && !newDanceTypes.isEmpty()) {
+            this.danceTypes.addAll(newDanceTypes);
+        }
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+        if (user != null && user.getChoreography() != this) {
+            user.setChoreography(this);
+        }
+    }
+
     public void choreographyFillInformation(
             ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
         this.nickName = request.getNickname();

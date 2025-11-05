@@ -19,9 +19,6 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +27,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -239,20 +240,7 @@ class AuthServiceImpl implements AuthService {
     @Transactional
     public ResponseData dancerFillInformation(DancerRegisterRequest request) {
         User user = getCurrentUser();
-        user.setAvatar(request.getAvatar());
-        user.setPhone(request.getPhone());
-
-        Set<Area> batchArea = areaService.findBatchArea(request.getAreaId());
-        Set<DanceType> batchDanceType = danceTypeService.findBatchDanceType(request.getDanceType());
-
-        Dancer dancer = dancerRepository
-                .findByUserId(user.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_REGISTER));
-
-        dancer.dancerFillInformation(request, batchArea, batchDanceType);
-
-        userRepository.save(user);
-        dancerRepository.save(dancer);
+        dancerUpdateInformation(request, user);
 
         return ResponseData.builder()
                 .code(HttpStatus.OK.value())
@@ -260,30 +248,20 @@ class AuthServiceImpl implements AuthService {
                 .build();
     }
 
+
     @Override
     @Transactional
     public ResponseData choreographerFillInformation(ChoreographerRegisterRequest request) {
         User user = getCurrentUser();
-        user.setAvatar(request.getAvatar());
-        user.setPhone(request.getPhone());
 
-        Set<Area> batchArea = areaService.findBatchArea(request.getAreaId());
-        Set<DanceType> batchDanceType = danceTypeService.findBatchDanceType(request.getDanceType());
-
-        Choreography choreography = choreographyRepository
-                .findByUserId(user.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_REGISTER));
-
-        choreography.choreographyFillInformation(request, batchArea, batchDanceType);
-
-        choreographyRepository.save(choreography);
-        userRepository.save(user);
+        choreographerUpdateInformation(request, user);
 
         return ResponseData.builder()
                 .code(HttpStatus.OK.value())
                 .message("Choreographer register successfully, waiting for staff approve")
                 .build();
     }
+
 
     @Override
     public User getCurrentUser() {
@@ -307,6 +285,38 @@ class AuthServiceImpl implements AuthService {
                 .build();
 
         mailService.sendEmail(emailRequest);
+    }
+
+    private void dancerUpdateInformation(DancerRegisterRequest request, User user) {
+        user.setAvatar(request.getAvatar());
+        user.setPhone(request.getPhone());
+        userRepository.save(user);
+
+        Dancer dancer = dancerRepository
+                .findByUser(user)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_REGISTER));
+
+        Set<Area> areas = areaService.findBatchArea(request.getAreaId());
+        Set<DanceType> danceTypes = danceTypeService.findBatchDanceType(request.getDanceType());
+
+        dancer.updateFromRequest(request, areas, danceTypes);
+        dancerRepository.save(dancer);
+    }
+
+    private void choreographerUpdateInformation(ChoreographerRegisterRequest request, User user) {
+        user.setAvatar(request.getAvatar());
+        user.setPhone(request.getPhone());
+
+        Set<Area> batchArea = areaService.findBatchArea(request.getAreaId());
+        Set<DanceType> batchDanceType = danceTypeService.findBatchDanceType(request.getDanceType());
+
+        Choreography choreography = choreographyRepository
+                .findByUserId(user.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_REGISTER));
+
+        choreography.updateFromRequest(request, batchArea, batchDanceType);
+        choreographyRepository.save(choreography);
+        userRepository.save(user);
     }
 
     private User checkNewUser(RegisterRequest request) {

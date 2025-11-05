@@ -82,32 +82,6 @@ public class Dancer extends AbstractBaseModel {
     @OneToMany(mappedBy = "dancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Performance> performances = new LinkedHashSet<>();
 
-    public void dancerFillInformation(DancerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
-        this.about = request.getAbout();
-        this.danceCrewName = request.getDanceCrewName();
-        this.price = request.getPrice();
-        this.teamSize = request.getTeamSize();
-        this.yearExperience = request.getYearExperience();
-        this.bankAccount = request.getBankAccount();
-        this.identificationDocument = request.getIdentificationDocument();
-        this.businessLicense = request.getBusinessLicense();
-        this.setAreas(areas);
-        this.setDanceTypes(danceTypes);
-
-        if (this.extraServices == null) {
-            this.extraServices = new HashSet<>();
-        } else {
-            this.extraServices.clear();
-        }
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-        if (user != null) {
-            user.setDancer(this);
-        }
-    }
-
     public void setAreas(Set<Area> areas) {
         this.areas.clear();
         if (areas != null) {
@@ -119,6 +93,44 @@ public class Dancer extends AbstractBaseModel {
         this.danceTypes.clear();
         if (danceTypes != null) {
             this.danceTypes.addAll(danceTypes);
+        }
+    }
+
+    public void updateFromRequest(DancerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+        updateBasicInfo(request);
+        replaceAreas(areas);
+        replaceDanceTypes(danceTypes);
+    }
+
+    private void updateBasicInfo(DancerRegisterRequest request) {
+        this.about = request.getAbout();
+        this.danceCrewName = request.getDanceCrewName();
+        this.price = request.getPrice();
+        this.teamSize = request.getTeamSize();
+        this.yearExperience = request.getYearExperience();
+        this.bankAccount = request.getBankAccount();
+        this.identificationDocument = request.getIdentificationDocument();
+        this.businessLicense = request.getBusinessLicense();
+    }
+
+    public void replaceAreas(Set<Area> newAreas) {
+        this.areas.clear();
+        if (newAreas != null && !newAreas.isEmpty()) {
+            this.areas.addAll(newAreas);
+        }
+    }
+
+    public void replaceDanceTypes(Set<DanceType> newDanceTypes) {
+        this.danceTypes.clear();
+        if (newDanceTypes != null && !newDanceTypes.isEmpty()) {
+            this.danceTypes.addAll(newDanceTypes);
+        }
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+        if (user != null && user.getDancer() != this) {
+            user.setDancer(this);
         }
     }
 }
