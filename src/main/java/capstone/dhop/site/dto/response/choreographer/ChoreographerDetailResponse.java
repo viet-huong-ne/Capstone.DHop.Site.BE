@@ -3,11 +3,13 @@ package capstone.dhop.site.dto.response.choreographer;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Choreography;
-import java.math.BigDecimal;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.Getter;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Getter
 @Builder
@@ -43,7 +45,7 @@ public class ChoreographerDetailResponse {
 
     private String email;
 
-    private Set<ChoreographerProfileResponse> profiles;
+    private List<ChoreographerProfileResponse> profiles;
 
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
@@ -64,9 +66,6 @@ public class ChoreographerDetailResponse {
                 .avatar(choreography.getUser().getAvatar())
                 .name(choreography.getUser().getName())
                 .userId(choreography.getUser().getId())
-                .profiles(choreography.getProfiles().stream()
-                        .map(ChoreographerProfileResponse::from)
-                        .collect(Collectors.toSet()))
                 .build();
     }
 }
