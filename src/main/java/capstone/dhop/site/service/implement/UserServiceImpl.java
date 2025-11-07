@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
+import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -56,10 +57,9 @@ class UserServiceImpl implements UserService {
     private final BookingRepository bookingRepository;
 
     @Override
-    public List<UserResponse> getAllUser() {
-        return userRepository.findAll().stream()
-                .map(user -> modelMapper.map(user, UserResponse.class))
-                .toList();
+    public Page<UserDetailResponse> getAllUser() {
+        List<User> users = userRepository.findAllUsers();
+        return new PageImpl<>(users.stream().map(UserDetailResponse::from).toList());
     }
 
     @Override
@@ -259,7 +259,9 @@ class UserServiceImpl implements UserService {
 
     @Override
     public void userUpdateProfile(UserUpdateRequest request) {
-        User user = userRepository.findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+        User user = userRepository
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.update(request);
         userRepository.save(user);

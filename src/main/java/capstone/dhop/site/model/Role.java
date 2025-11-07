@@ -10,7 +10,6 @@ import lombok.*;
 @NoArgsConstructor
 @Getter
 @Setter
-@ToString
 @Entity
 @Table(name = "role")
 public class Role extends AbstractBaseModel {
@@ -18,10 +17,10 @@ public class Role extends AbstractBaseModel {
     @Enumerated(EnumType.STRING)
     private RoleEnum name;
 
-    @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "roles_permissions",
             joinColumns = @JoinColumn(name = "role_id"),
             inverseJoinColumns = @JoinColumn(name = "permission_id"))
+    @ManyToMany(fetch = FetchType.LAZY)
     private Set<Permission> permissions;
 }

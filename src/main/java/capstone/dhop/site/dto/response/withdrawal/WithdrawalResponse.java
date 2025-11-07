@@ -30,6 +30,8 @@ public class WithdrawalResponse {
 
     private String note;
 
+    private String bankAccount;
+
     public static WithdrawalResponse of(Withdrawal request) {
         return WithdrawalResponse.builder()
                 .withdrawalId(request.getId())
@@ -45,6 +47,7 @@ public class WithdrawalResponse {
                                 ? ""
                                 : request.getProcessedBy().getName())
                 .processedAt(request.getProcessedAt() == null ? null : request.getProcessedAt())
+                .bankAccount(request.getBankAccount())
                 .build();
     }
 }

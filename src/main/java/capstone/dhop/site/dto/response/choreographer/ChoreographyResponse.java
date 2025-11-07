@@ -1,9 +1,8 @@
 package capstone.dhop.site.dto.response.choreographer;
 
 import capstone.dhop.site.model.Choreography;
-import lombok.*;
-
 import java.math.BigDecimal;
+import lombok.*;
 
 @Builder
 @Getter

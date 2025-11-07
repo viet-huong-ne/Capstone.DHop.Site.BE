@@ -3,6 +3,7 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.User;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +32,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
 
     @NotNull
     @Override
-    @Query("""
+    @Query(
+            """
             SELECT d FROM Dancer d
             LEFT JOIN FETCH d.user u
             LEFT JOIN FETCH d.performances p
@@ -46,6 +48,23 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             WHERE d.id = :id
             """)
     Optional<Dancer> findById(@NotNull Long id);
+
+    @Query(
+            """
+            SELECT d FROM Dancer d
+            LEFT JOIN FETCH d.user u
+            LEFT JOIN FETCH d.performances p
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.status
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH d.extraServices
+            LEFT JOIN FETCH d.profiles
+            LEFT JOIN FETCH d.areas
+            LEFT JOIN FETCH d.danceTypes
+            LEFT JOIN FETCH d.crewDanceGroups
+            WHERE d.user = :user
+            """)
+    Optional<Dancer> findByUser(User user);
 
     @Query(
             """

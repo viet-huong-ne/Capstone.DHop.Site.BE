@@ -3,12 +3,11 @@ package capstone.dhop.site.model;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -19,10 +18,10 @@ import java.util.UUID;
 @Table(
         name = "users",
         indexes = {
-                @Index(name = "idx_user_uuid", columnList = "user_uuid"),
-                @Index(name = "idx_user_email", columnList = "email"),
-                @Index(name = "idx_user_status", columnList = "status_id"),
-                @Index(name = "idx_user_area", columnList = "area_id")
+            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+            @Index(name = "idx_user_email", columnList = "email"),
+            @Index(name = "idx_user_status", columnList = "status_id"),
+            @Index(name = "idx_user_area", columnList = "area_id")
         })
 public class User extends AbstractBaseModel {
 
@@ -103,5 +102,12 @@ public class User extends AbstractBaseModel {
         this.avatar = request.getAvatar();
         this.name = request.getName();
         this.phone = request.getPhone();
+    }
+
+    public void setDancer(Dancer dancer) {
+        this.dancer = dancer;
+        if (dancer != null && dancer.getUser() != this) {
+            dancer.setUser(this);
+        }
     }
 }

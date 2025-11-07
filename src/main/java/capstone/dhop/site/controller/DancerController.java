@@ -25,13 +25,15 @@ class DancerController {
     @Operation(summary = "Update dancer profile")
     ResponseEntity<ResponseData> updateProfile(@RequestBody UserUpdateProfile request) {
         dancerService.dancerUpdateProfile(request);
-        return ResponseEntity.ok(ResponseData.builder().code(null).message("Thành công").build());
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
     }
 
     @PatchMapping("/information")
     @Operation(summary = "Update dancer personal information")
     ResponseEntity<ResponseData> updatePersonalInformation(@RequestBody DancerUpdateRequest request) {
         dancerService.dancerUpdateInformation(request);
-        return ResponseEntity.ok(ResponseData.builder().code(null).message("Thành công").build());
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
     }
 }

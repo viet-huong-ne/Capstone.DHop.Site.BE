@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
+import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
@@ -14,7 +15,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface UserService {
 
-    List<UserResponse> getAllUser();
+    Page<UserDetailResponse> getAllUser();
 
     List<UserResponse> searchUser(SearchUserRequest request);
 

@@ -29,12 +29,6 @@ class UserController {
     private final UserService userService;
     private final PaginationService paginationService;
 
-    @GetMapping
-    @Operation(summary = "Get all users")
-    ResponseEntity<List<UserResponse>> getAllUser() {
-        return ResponseEntity.ok(userService.getAllUser());
-    }
-
     @PostMapping("/search")
     @Operation(summary = "Search user by name")
     ResponseEntity<List<UserResponse>> searchUser(@RequestBody SearchUserRequest request) {

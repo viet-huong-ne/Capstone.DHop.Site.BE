@@ -18,15 +18,14 @@ import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -71,9 +70,8 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getAllBooking(Long bookingId) {
         List<Booking> bookings = bookingRepository.findAll();
         if (bookingId != null) {
-            bookings = bookings.stream()
-                    .filter(bf -> bf.getId().equals(bookingId))
-                    .toList();
+            bookings =
+                    bookings.stream().filter(bf -> bf.getId().equals(bookingId)).toList();
         }
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {

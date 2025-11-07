@@ -9,13 +9,12 @@ import capstone.dhop.site.service.interfaces.ChoreographyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -45,12 +44,14 @@ class ChoreographyController {
     @Operation(summary = "Create or update choreographer profile")
     ResponseEntity<ResponseData> updateChoreographyProfile(@RequestBody UserUpdateProfile request) {
         choreographyService.choreographerUpdateProfile(request);
-        return ResponseEntity.ok(ResponseData.builder().code(null).message("Thành công").build());
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
     }
 
     @PatchMapping("/information")
     ResponseEntity<ResponseData> updateChoreographyInformation(@RequestBody ChoreographerUpdateRequest request) {
         choreographyService.choreographerUpdateInformation(request);
-        return ResponseEntity.ok(ResponseData.builder().code(null).message("Thành công").build());
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
     }
 }

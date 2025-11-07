@@ -3,7 +3,6 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
-
 import java.util.List;
 
 public interface BookingService {

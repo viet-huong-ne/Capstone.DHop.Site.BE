@@ -35,4 +35,12 @@ public class Area extends AbstractBaseModel {
     @Builder.Default
     @ManyToMany(mappedBy = "areas", fetch = FetchType.LAZY)
     private Set<Choreography> choreographers = new HashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "area", fetch = FetchType.LAZY)
+    private Set<Booking> bookings = new HashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "area", fetch = FetchType.LAZY)
+    private Set<User> users = new HashSet<>();
 }
