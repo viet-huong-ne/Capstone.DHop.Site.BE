@@ -1,13 +1,13 @@
 package capstone.dhop.site.model;
 
-import capstone.dhop.site.dto.request.user.UserAchievementsUpdate;
 import capstone.dhop.site.dto.request.user.UserExperienceUpdate;
 import capstone.dhop.site.dto.request.user.UserPerformanceUpdate;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.*;
 
 @Getter
 @Setter
@@ -58,12 +58,11 @@ public class DancerProfile extends AbstractBaseModel {
         }
     }
 
-    public void updateAchievements(UserAchievementsUpdate achievementsRequest) {
-        if (achievementsRequest != null) {
+    public void updateAchievements(List<String> achievements) {
+        if (achievements != null) {
             this.getAchievements().clear();
-
-            if (achievementsRequest.getAchievements() != null) {
-                this.getAchievements().addAll(achievementsRequest.getAchievements());
+            if (!achievements.isEmpty()) {
+                this.getAchievements().addAll(achievements);
             }
         }
     }

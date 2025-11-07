@@ -19,7 +19,7 @@ public class ChoreographerExperiences extends AbstractBaseModel {
     private String subject;
 
     @Column(name = "years")
-    private int years;
+    private String years;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_id", nullable = false)

@@ -32,4 +32,6 @@ public interface UserService {
     ResponseData createStaff(CreateStaffRequest request);
 
     void userUpdateProfile(UserUpdateRequest request);
+
+    void banUser(Long id);
 }

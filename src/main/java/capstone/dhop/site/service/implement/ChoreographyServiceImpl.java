@@ -136,6 +136,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
+        User user = choreography.getUser();
+        user.setAvatar(request.getAvatar());
         choreography.setNickName(request.getNickname());
         choreography.setPrice(request.getPrice());
         choreography.setYearExperience(request.getYearExperience());

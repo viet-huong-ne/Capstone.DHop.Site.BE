@@ -20,4 +20,6 @@ public class ChoreographerUpdateRequest {
     private List<Long> danceType;
 
     private List<Long> area;
+
+    private String avatar;
 }

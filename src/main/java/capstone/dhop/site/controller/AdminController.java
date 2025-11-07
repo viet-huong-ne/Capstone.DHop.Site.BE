@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import static org.springframework.http.ResponseEntity.noContent;
 import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
@@ -75,10 +76,16 @@ class AdminController {
 
     @GetMapping("/users")
     @Operation(summary = "Get paginated list of users")
-    public ResponseEntity<PageResponse<List<UserDetailResponse>>> getAllUsers(
+    ResponseEntity<PageResponse<List<UserDetailResponse>>> getAllUsers(
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) String sortBy) {
         return ok(paginationService.getPaginatedResponse(pageNo, pageSize, sortBy, pageable -> userService.getAllUser()));
+    }
+
+    @PatchMapping("/users/{userId}/ban")
+    ResponseEntity<Void> banUser(@PathVariable Long userId) {
+        userService.banUser(userId);
+        return noContent().build();
     }
 }

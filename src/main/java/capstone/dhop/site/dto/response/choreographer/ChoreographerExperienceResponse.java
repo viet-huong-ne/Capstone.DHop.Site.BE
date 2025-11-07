@@ -10,7 +10,7 @@ public class ChoreographerExperienceResponse {
     private Long id;
     private String title;
     private String subject;
-    private int years;
+    private String years;
 
     public static ChoreographerExperienceResponse from(ChoreographerExperiences entity) {
         return ChoreographerExperienceResponse.builder()

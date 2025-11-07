@@ -266,4 +266,13 @@ class UserServiceImpl implements UserService {
         user.update(request);
         userRepository.save(user);
     }
+
+    @Override
+    public void banUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
+        user.setActive(false);
+        userRepository.save(user);
+    }
 }

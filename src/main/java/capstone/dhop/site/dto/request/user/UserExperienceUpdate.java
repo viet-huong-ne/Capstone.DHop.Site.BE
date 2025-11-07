@@ -8,5 +8,5 @@ import lombok.Getter;
 public class UserExperienceUpdate {
     private String title;
     private String subject;
-    private int year;
+    private String year;
 }

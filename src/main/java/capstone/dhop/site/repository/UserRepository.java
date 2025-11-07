@@ -72,6 +72,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH r.permissions
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.status
+                    LEFT JOIN FETCH u.area
+                    LEFT JOIN FETCH u.roles
                     WHERE u.id = :id
                     """)
     Optional<User> findById(@NotNull Long id);
