@@ -1,22 +1,18 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
-import capstone.dhop.site.dto.request.subscription.UpdateSubscriptionRequest;
-import capstone.dhop.site.dto.request.subscription.UserSubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
-import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
-import java.util.ArrayList;
+
+import java.util.List;
 
 public interface SubscriptionService {
-    ArrayList<SubscriptionResponse> getAllSubscription();
+    SubscriptionResponse createSubscription(SubscriptionRequest request);
 
-    SubscriptionResponse addSubscription(SubscriptionRequest model);
-
-    SubscriptionResponse updateSubscription(UpdateSubscriptionRequest model);
-
-    void deleteSubscription(Long id);
-
-    UserSubscriptionResponse subcribeMembership(UserSubscriptionRequest model);
+    List<SubscriptionResponse> getAllSubscriptions();
 
     SubscriptionResponse getSubscription(Long id);
+
+    SubscriptionResponse updateSubscription(Long id, SubscriptionRequest request);
+
+    void deleteSubscription(Long id);
 }

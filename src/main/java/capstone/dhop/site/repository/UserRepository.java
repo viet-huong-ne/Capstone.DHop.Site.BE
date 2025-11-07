@@ -1,11 +1,6 @@
 package capstone.dhop.site.repository;
 
-import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
 import capstone.dhop.site.model.enums.RoleEnum;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -13,6 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -102,31 +100,31 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @EntityGraph(
             attributePaths = {
-                "roles",
-                "roles.permissions",
-                "wallet",
-                "choreography",
-                "choreography.areas",
-                "choreography.danceTypes",
-                "dancer",
-                "dancer.areas",
-                "dancer.danceTypes",
-                "choreography.profiles"
+                    "roles",
+                    "roles.permissions",
+                    "wallet",
+                    "choreography",
+                    "choreography.areas",
+                    "choreography.danceTypes",
+                    "dancer",
+                    "dancer.areas",
+                    "dancer.danceTypes",
+                    "choreography.profiles"
             })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
     List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
 
     @Query(
             """
-            SELECT u FROM User u
-            LEFT JOIN FETCH u.status
-            LEFT JOIN FETCH u.roles
-            LEFT JOIN FETCH u.dancer
-            LEFT JOIN FETCH u.choreography
-            LEFT JOIN FETCH u.area
-            LEFT JOIN FETCH u.wallet
-            LEFT JOIN FETCH u.userSubscriptions
-            """)
+                    SELECT u FROM User u
+                    LEFT JOIN FETCH u.status
+                    LEFT JOIN FETCH u.roles
+                    LEFT JOIN FETCH u.dancer
+                    LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.area
+                    LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.userSubscriptions
+                    """)
     List<User> findAllUsers();
 
     @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")

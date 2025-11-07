@@ -13,7 +13,6 @@ import lombok.Getter;
 @Getter
 @Builder
 public class UpdateSubscriptionRequest {
-    private Long id;
     private String content;
 
     @Min(value = 1)
