@@ -13,12 +13,11 @@ import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import jakarta.transaction.Transactional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -32,7 +31,8 @@ class DancerServiceImpl implements DancerService {
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        Dancer dancer = dancerRepository.findByUserUUID(userUUID)
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
         dancer.setAbout(request.getBio());
 
@@ -52,7 +52,8 @@ class DancerServiceImpl implements DancerService {
     @Override
     public void dancerUpdateInformation(DancerUpdateRequest request) {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        Dancer dancer = dancerRepository.findByUserUUID(userUUID)
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         dancer.setDanceCrewName(request.getDanceCrewName());

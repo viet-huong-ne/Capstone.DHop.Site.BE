@@ -19,6 +19,9 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -27,10 +30,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -248,7 +247,6 @@ class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-
     @Override
     @Transactional
     public ResponseData choreographerFillInformation(ChoreographerRegisterRequest request) {
@@ -261,7 +259,6 @@ class AuthServiceImpl implements AuthService {
                 .message("Choreographer register successfully, waiting for staff approve")
                 .build();
     }
-
 
     @Override
     public User getCurrentUser() {

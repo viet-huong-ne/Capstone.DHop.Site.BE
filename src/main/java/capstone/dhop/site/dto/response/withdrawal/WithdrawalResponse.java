@@ -1,11 +1,10 @@
 package capstone.dhop.site.dto.response.withdrawal;
 
 import capstone.dhop.site.model.Withdrawal;
-import lombok.Builder;
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.time.Instant;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder

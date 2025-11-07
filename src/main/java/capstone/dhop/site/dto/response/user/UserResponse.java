@@ -6,11 +6,10 @@ import capstone.dhop.site.dto.response.role.RoleResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
-import lombok.*;
-
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
+import lombok.*;
 
 /**
  * DTO for {@link capstone.dhop.site.model.User}

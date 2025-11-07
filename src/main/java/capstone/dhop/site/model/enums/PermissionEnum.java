@@ -17,5 +17,4 @@ public enum PermissionEnum {
     ;
 
     private final String permissionName;
-
 }

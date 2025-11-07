@@ -1,7 +1,9 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.area.AreaRequest;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.model.Area;
+
 import java.util.List;
 import java.util.Set;
 
@@ -11,7 +13,13 @@ public interface AreaService {
 
     void importAreas(String cityName, List<String> ward);
 
-    List<AreaResponse> getAreasByCity(String cityName);
+    AreaResponse createArea(AreaRequest request);
+
+    void updateArea(Long id, AreaRequest request);
+
+    void disableArea(Long id);
+
+    List<AreaResponse> getAllAreaCity();
 
     AreaResponse getAreaById(Long id);
 
