@@ -2,22 +2,21 @@ package capstone.dhop.site.configuration.application;
 
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.dto.response.role.RoleResponse;
-import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.model.BookingFeedback;
 import capstone.dhop.site.model.Role;
-import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.UserSubscription;
-import java.util.List;
-import java.util.Set;
 import org.modelmapper.Converter;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeMap;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+import java.util.Set;
 
 @Configuration
 class ModelMapperConfig {
@@ -43,8 +42,8 @@ class ModelMapperConfig {
         Converter<Set<Role>, List<RoleResponse>> roleConverter = ctx -> ctx.getSource() == null
                 ? List.of()
                 : ctx.getSource().stream()
-                        .map(role -> RoleResponse.builder().name(role.getName()).build())
-                        .toList();
+                .map(role -> RoleResponse.builder().name(role.getName()).build())
+                .toList();
 
         mapper.typeMap(User.class, UserResponse.class)
                 .addMappings(m -> m.using(roleConverter).map(User::getRoles, UserResponse::setRole));

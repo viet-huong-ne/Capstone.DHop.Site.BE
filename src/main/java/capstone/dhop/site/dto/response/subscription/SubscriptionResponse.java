@@ -1,12 +1,10 @@
 package capstone.dhop.site.dto.response.subscription;
 
-import java.math.BigDecimal;
-
 import capstone.dhop.site.model.Subscription;
 import lombok.Builder;
-import lombok.Data;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 
 @Getter
 @Builder
