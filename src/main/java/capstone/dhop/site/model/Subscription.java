@@ -33,6 +33,27 @@ public class Subscription extends AbstractBaseModel {
     private Status status;
 
     @Builder.Default
-    @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<SubscriptionPermission> permissions = new HashSet<>();
+
+    public void addPermission(String permission) {
+        SubscriptionPermission subscriptionPermission = new SubscriptionPermission();
+        subscriptionPermission.setPermission(permission);
+        subscriptionPermission.setSubscription(this);
+        this.permissions.add(subscriptionPermission);
+    }
+
+    public void addPermissions(Set<String> permissions) {
+        permissions.forEach(this::addPermission);
+    }
+
+    public void removePermission(String permission) {
+        this.permissions.removeIf(p -> p.getPermission().equalsIgnoreCase(permission));
+    }
+
+    public void clearPermissions() {
+        this.permissions.clear();
+    }
+
+
 }
