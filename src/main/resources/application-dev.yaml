@@ -104,8 +104,9 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
+      - "https://zane-unclimbing-rewardingly.ngrok-free.dev"
     frontendUrl: ${FRONTEND_URL}
-    backendUrl: ${BACKEND_URL}
+    backendUrl: ${BACKEND_URL:http://localhost:8080}
 # Gemini Chat box
 google:
   gemini:

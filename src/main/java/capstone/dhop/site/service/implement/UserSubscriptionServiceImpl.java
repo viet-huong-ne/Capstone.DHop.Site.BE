@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
     @Override
-    public Object userSubscribe(Object request) {
-        return null;
+    public void userSubscribe(long id) {
+
     }
 }

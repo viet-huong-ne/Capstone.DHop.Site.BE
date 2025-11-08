@@ -45,7 +45,33 @@ public class ChoreographerDetailResponse {
 
     private String email;
 
+    private String userUUID;
+
     private List<ChoreographerProfileResponse> profiles;
+
+    public static ChoreographerDetailResponse mappingToDto(Choreography choreography, List<ChoreographerProfileResponse> profiles) {
+        return ChoreographerDetailResponse.builder()
+                .choreographyId(choreography.getId())
+                .about(choreography.getAbout())
+                .price(choreography.getPrice())
+                .yearExperience(choreography.getYearExperience())
+                .nickname(choreography.getNickName())
+                .bankAccount(choreography.getBankAccount())
+                .businessLicense(choreography.getBusinessLicense())
+                .identificationDocument(choreography.getIdentificationDocument())
+                .area(choreography.getAreas().stream().map(AreaResponse::from).collect(Collectors.toSet()))
+                .danceType(choreography.getDanceTypes().stream()
+                        .map(DanceTypeResponse::from)
+                        .collect(Collectors.toSet()))
+                .phone(choreography.getUser().getPhone())
+                .email(choreography.getUser().getEmail())
+                .avatar(choreography.getUser().getAvatar())
+                .userUUID(choreography.getUser().getUserUUID())
+                .name(choreography.getUser().getName())
+                .profiles(profiles)
+                .userId(choreography.getUser().getId())
+                .build();
+    }
 
     public static ChoreographerDetailResponse mappingToDto(Choreography choreography) {
         return ChoreographerDetailResponse.builder()
@@ -64,6 +90,7 @@ public class ChoreographerDetailResponse {
                 .phone(choreography.getUser().getPhone())
                 .email(choreography.getUser().getEmail())
                 .avatar(choreography.getUser().getAvatar())
+                .userUUID(choreography.getUser().getUserUUID())
                 .name(choreography.getUser().getName())
                 .userId(choreography.getUser().getId())
                 .build();

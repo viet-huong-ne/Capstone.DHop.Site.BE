@@ -9,4 +9,6 @@ public interface ConversationService {
     List<ConversationResponse> myConversations();
 
     ConversationResponse create(ConversationRequest request);
+
+    void updateParticipantsInfo(String userUUID, String newAvatar, String newName);
 }
