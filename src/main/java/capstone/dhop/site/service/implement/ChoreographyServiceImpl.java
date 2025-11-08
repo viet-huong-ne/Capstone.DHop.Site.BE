@@ -15,15 +15,14 @@ import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Set;
 
 @Service
 @Transactional
@@ -65,8 +64,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         List<ChoreographerProfileResponse> profiles =
-                choreographerProfileRepository.findByChoreography(choreography)
-                        .stream()
+                choreographerProfileRepository.findByChoreography(choreography).stream()
                         .map(p -> ChoreographerProfileResponse.builder()
                                 .profileId(p.getId())
                                 .experiences(p.getExperiences().stream()
@@ -75,13 +73,11 @@ class ChoreographyServiceImpl implements ChoreographyService {
                                 .achievements(p.getAchievements())
                                 .videos(p.getVideos())
                                 .images(p.getImages())
-                                .build()
-                        )
+                                .build())
                         .toList();
 
         return ChoreographerDetailResponse.mappingToDto(choreography, profiles);
     }
-
 
     @Override
     public void choreographerUpdateProfile(UserUpdateProfile request) {

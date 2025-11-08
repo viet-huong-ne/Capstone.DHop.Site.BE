@@ -1,6 +1,5 @@
 package capstone.dhop.site.event;
 
-import lombok.Builder;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 

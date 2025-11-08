@@ -1,7 +1,6 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Payment;
-
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

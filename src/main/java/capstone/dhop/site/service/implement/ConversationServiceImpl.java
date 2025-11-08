@@ -10,11 +10,6 @@ import capstone.dhop.site.model.nosql.ParticipantInfo;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ConversationService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -24,6 +19,10 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -94,8 +93,7 @@ class ConversationServiceImpl implements ConversationService {
         try {
             log.info("Starting to update participant info for user: {}", userUUID);
 
-            List<Conversation> conversations = conversationRepository
-                    .findAllByParticipantsIdContains(userUUID);
+            List<Conversation> conversations = conversationRepository.findAllByParticipantsIdContains(userUUID);
 
             if (conversations.isEmpty()) {
                 log.info("No conversations found for user: {}", userUUID);
@@ -109,8 +107,8 @@ class ConversationServiceImpl implements ConversationService {
                 boolean hasChanges = false;
                 for (ParticipantInfo participant : participants) {
                     if (userUUID.equals(participant.getUserUUID())) {
-                        if (!Objects.equals(participant.getAvatar(), newAvatar) ||
-                                !Objects.equals(participant.getName(), newName)) {
+                        if (!Objects.equals(participant.getAvatar(), newAvatar)
+                                || !Objects.equals(participant.getName(), newName)) {
                             participant.setAvatar(newAvatar);
                             participant.setName(newName);
                             hasChanges = true;

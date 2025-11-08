@@ -24,6 +24,14 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -35,15 +43,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -269,18 +268,14 @@ class UserServiceImpl implements UserService {
         user.update(request);
         userRepository.save(user);
         log.info("User {} updated profile successfully", user.getUserUUID());
-        applicationEventPublisher.publishEvent(new UserProfileUpdateEvent(
-                this,
-                user.getUserUUID(),
-                user.getAvatar(),
-                user.getName()
-        ));
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
     }
 
     @Override
     public void banUser(Long id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user =
+                userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
         user.setActive(false);
         userRepository.save(user);

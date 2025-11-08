@@ -10,12 +10,11 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -40,19 +39,23 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     public List<SubscriptionResponse> getAllSubscriptions() {
-        return subscriptionRepository.getAllByStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE)).stream().map(SubscriptionResponse::toDto).toList();
+        return subscriptionRepository.getAllByStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE)).stream()
+                .map(SubscriptionResponse::toDto)
+                .toList();
     }
 
     @Override
     public SubscriptionResponse getSubscription(Long id) {
-        return subscriptionRepository.findById(id)
+        return subscriptionRepository
+                .findById(id)
                 .map(SubscriptionResponse::toDto)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
     }
 
     @Override
     public SubscriptionResponse updateSubscription(Long id, SubscriptionRequest request) {
-        Subscription subscription = subscriptionRepository.findById(id)
+        Subscription subscription = subscriptionRepository
+                .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.setName(request.getName());
         subscription.setContent(request.getContent());
@@ -63,7 +66,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     public void deleteSubscription(Long id) {
-        Subscription subscription = subscriptionRepository.findById(id)
+        Subscription subscription = subscriptionRepository
+                .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.setStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_INACTIVE));
         subscriptionRepository.save(subscription);

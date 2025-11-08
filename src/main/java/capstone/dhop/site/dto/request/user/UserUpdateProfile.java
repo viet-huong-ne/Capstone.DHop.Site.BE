@@ -1,10 +1,9 @@
 package capstone.dhop.site.dto.request.user;
 
-import lombok.Builder;
-import lombok.Getter;
-
 import java.io.Serializable;
 import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder
