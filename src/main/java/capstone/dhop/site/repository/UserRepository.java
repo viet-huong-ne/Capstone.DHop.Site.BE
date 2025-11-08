@@ -1,6 +1,7 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
@@ -114,14 +115,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @Query(
             """
-            SELECT u FROM User u
-            LEFT JOIN FETCH u.status
-            LEFT JOIN FETCH u.roles
-            LEFT JOIN FETCH u.dancer
-            LEFT JOIN FETCH u.choreography
-            LEFT JOIN FETCH u.area
-            LEFT JOIN FETCH u.wallet
-            LEFT JOIN FETCH u.userSubscriptions
-            """)
+                    SELECT u FROM User u
+                    LEFT JOIN FETCH u.status
+                    LEFT JOIN FETCH u.roles
+                    LEFT JOIN FETCH u.dancer
+                    LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.area
+                    LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.userSubscriptions
+                    """)
     List<User> findAllUsers();
+
+    @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
+    long countByRoles(RoleEnum roleEnum);
 }

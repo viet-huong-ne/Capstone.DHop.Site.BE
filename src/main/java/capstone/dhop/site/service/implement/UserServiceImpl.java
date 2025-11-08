@@ -10,6 +10,7 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -23,17 +24,6 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -42,6 +32,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -55,6 +56,7 @@ class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final PermissionRepository permissionRepository;
     private final BookingRepository bookingRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -265,12 +267,15 @@ class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.update(request);
         userRepository.save(user);
+        log.info("User {} updated profile successfully", user.getUserUUID());
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
     }
 
     @Override
     public void banUser(Long id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user =
+                userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
         user.setActive(false);
         userRepository.save(user);

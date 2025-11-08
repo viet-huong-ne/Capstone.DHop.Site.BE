@@ -3,6 +3,7 @@ package capstone.dhop.site.dto.request.subscription;
 import static capstone.dhop.site.exception.ErrorConstant.*;
 
 import capstone.dhop.site.exception.ErrorKey;
+import capstone.dhop.site.model.Subscription;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
@@ -41,4 +42,13 @@ public class SubscriptionRequest {
         @ErrorKey.Mapping(constraint = DecimalMin.class, error = PRICE_VALUE)
     })
     private BigDecimal price;
+
+    public static Subscription toEntity(SubscriptionRequest request) {
+        return Subscription.builder()
+                .content(request.getContent())
+                .duration(request.getDuration())
+                .name(request.getName())
+                .price(request.getPrice())
+                .build();
+    }
 }

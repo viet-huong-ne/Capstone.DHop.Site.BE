@@ -5,7 +5,6 @@ import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.dto.response.auth.TokenPairResponse;
-import capstone.dhop.site.event.EventPublisher;
 import capstone.dhop.site.event.UserLoginEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -26,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,7 +48,7 @@ class AuthServiceImpl implements AuthService {
     private final DanceTypeService danceTypeService;
     private final DancerRepository dancerRepository;
     private final ChoreographyRepository choreographyRepository;
-    private final EventPublisher eventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @NonFinal
     @Value("${dhop.site.refreshableDuration}")
@@ -76,11 +76,8 @@ class AuthServiceImpl implements AuthService {
 
         log.info("User {} login successfully", user.getEmail());
 
-        eventPublisher.publishLoginEvent(UserLoginEvent.builder()
-                .userUUID(user.getUserUUID())
-                .email(user.getEmail())
-                .message("Welcome to DHop Site")
-                .build());
+        applicationEventPublisher.publishEvent(
+                new UserLoginEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
 
         TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
 

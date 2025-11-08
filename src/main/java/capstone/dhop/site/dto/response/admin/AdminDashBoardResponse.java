@@ -1,5 +1,6 @@
 package capstone.dhop.site.dto.response.admin;
 
+import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -9,7 +10,7 @@ public class AdminDashBoardResponse {
     private Long feedBackTotal;
     private Long bookingTotal;
     private Long usersTotal;
-    private Long revenueTotal;
+    private BigDecimal revenueTotal;
     private Long userRefundRequest;
     private Long userWithdrawalRequest;
     private Long dancerTotal;

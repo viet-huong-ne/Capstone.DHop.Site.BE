@@ -2,12 +2,10 @@ package capstone.dhop.site.configuration.application;
 
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.dto.response.role.RoleResponse;
-import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.model.BookingFeedback;
 import capstone.dhop.site.model.Role;
-import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.UserSubscription;
 import java.util.List;
@@ -25,12 +23,6 @@ class ModelMapperConfig {
     public ModelMapper modelMapper() {
         ModelMapper mapper = new ModelMapper();
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        // Mapping Subscription -> SubscriptionResponse
-        TypeMap<Subscription, SubscriptionResponse> subscriptionMap =
-                mapper.createTypeMap(Subscription.class, SubscriptionResponse.class);
-        subscriptionMap.addMappings(
-                m -> m.map(src -> src.getStatus().getStatusName(), SubscriptionResponse::setStatusName));
-
         TypeMap<UserSubscription, UserSubscriptionResponse> userSubscriptionMapper =
                 mapper.createTypeMap(UserSubscription.class, UserSubscriptionResponse.class);
 

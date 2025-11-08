@@ -3,11 +3,10 @@ package capstone.dhop.site.model;
 import capstone.dhop.site.dto.request.user.UserExperienceUpdate;
 import capstone.dhop.site.dto.request.user.UserPerformanceUpdate;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.*;
 
 @Getter
 @Setter
