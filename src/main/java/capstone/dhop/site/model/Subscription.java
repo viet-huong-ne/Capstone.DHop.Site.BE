@@ -1,15 +1,19 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import lombok.*;
 
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
+
+
 @Getter
 @Setter
 @Entity
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "subscription")
 public class Subscription extends AbstractBaseModel {
     @Column(name = "content")
@@ -27,4 +31,8 @@ public class Subscription extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL)
+    private Set<SubscriptionPermission> permissions = new HashSet<>();
 }
