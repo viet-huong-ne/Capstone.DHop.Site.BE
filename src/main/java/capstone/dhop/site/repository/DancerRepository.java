@@ -82,4 +82,7 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
 
     @Query("SELECT d FROM Dancer d LEFT JOIN d.user LEFT JOIN d.profiles WHERE d.user.userUUID = :userUUID")
     Optional<Dancer> findByUserUUID(String userUUID);
+
+    @Query("SELECT d FROM Dancer d LEFT JOIN d.user LEFT JOIN d.profiles WHERE d.id = :id")
+    Optional<Dancer> findByDancerId(Long id);
 }

@@ -16,6 +16,9 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
 
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.id = :id")
+    Optional<Choreography> findByChoreographerId(Long id);
+
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE u.userUUID = :userUUID")
     Optional<Choreography> findByUserUUID(String userUUID);
 
