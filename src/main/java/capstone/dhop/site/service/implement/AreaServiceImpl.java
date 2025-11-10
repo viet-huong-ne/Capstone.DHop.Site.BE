@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.constant.PermissionFactory;
+import capstone.dhop.site.constant.PermissionRule;
 import capstone.dhop.site.dto.request.area.AreaRequest;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -9,12 +11,16 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static capstone.dhop.site.constant.PermissionFactory.BASE;
+import static capstone.dhop.site.constant.PermissionFactory.TEAM_SIZE_LIMIT;
 
 @Service
 @RequiredArgsConstructor

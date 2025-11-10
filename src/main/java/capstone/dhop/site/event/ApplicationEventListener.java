@@ -1,9 +1,14 @@
 package capstone.dhop.site.event;
 
+import capstone.dhop.site.constant.PermissionFactory;
 import capstone.dhop.site.dto.payload.NotificationPayload;
 import capstone.dhop.site.dto.payload.NotificationType;
+import capstone.dhop.site.model.Subscription;
+import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.ConversationService;
 import capstone.dhop.site.service.interfaces.NotificationService;
+import capstone.dhop.site.service.interfaces.SubscriptionService;
+import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -17,6 +22,8 @@ class ApplicationEventListener {
 
     private final NotificationService notificationService;
     private final ConversationService conversationService;
+    private final SubscriptionService subscriptionService;
+    private final UserSubscriptionService userSubscriptionService;
 
     @Async
     @EventListener
@@ -40,6 +47,27 @@ class ApplicationEventListener {
             conversationService.updateParticipantsInfo(event.getUserUUID(), event.getNewAvatar(), event.getNewName());
         } catch (Exception e) {
             log.error("Failed to update participants info: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    @EventListener
+    void handleChoreographerOrDancerRegisterEvent(UserRegisterEvent event) {
+        try {
+            User user = event.getUser();
+
+            if (!user.getUserSubscriptions().isEmpty()) {
+                return;
+            }
+
+            Subscription subscription = subscriptionService.getSubscriptionByName(PermissionFactory.BASE);
+
+            if (subscription != null) {
+                userSubscriptionService.userSubscribe(user, subscription);
+                log.info("Assigned default package '{}' to user ID: {}", PermissionFactory.BASE, user.getId());
+            }
+        } catch (Exception e) {
+            log.error("Failed to send register notification: {}", e.getMessage());
         }
     }
 }

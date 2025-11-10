@@ -16,4 +16,6 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     @Query("SELECT s FROM Subscription s LEFT JOIN FETCH s.permissions LEFT JOIN FETCH s.status WHERE s.id = :id")
     Optional<Subscription> findBySubscriptionId(long id);
+
+    Optional<Subscription> findByName(String name);
 }

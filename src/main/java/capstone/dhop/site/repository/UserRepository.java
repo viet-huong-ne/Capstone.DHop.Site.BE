@@ -20,6 +20,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH r.permissions
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.userSubscriptions us
+                    LEFT JOIN FETCH us.subscription s
+                    LEFT JOIN FETCH s.permissions sp
                     WHERE u.email = :email
                     """)
     Optional<User> findByEmail(String email);

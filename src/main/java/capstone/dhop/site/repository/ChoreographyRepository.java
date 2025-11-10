@@ -3,18 +3,23 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
+import capstone.dhop.site.model.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
+
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
+    Optional<Choreography> findChoreographyByUser(User user);
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.id = :id")
     Optional<Choreography> findByChoreographerId(Long id);
@@ -34,19 +39,19 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
 
     @Query(
             """
-                SELECT DISTINCT c FROM Choreography c
-                LEFT JOIN FETCH c.user
-                LEFT JOIN FETCH c.areas
-                LEFT JOIN FETCH c.danceTypes
-                LEFT JOIN FETCH c.performances p
-                LEFT JOIN FETCH p.videos
-                LEFT JOIN FETCH p.status
-                LEFT JOIN FETCH p.images
-                LEFT JOIN FETCH c.status
-                LEFT JOIN FETCH c.profiles pr
-                LEFT JOIN FETCH c.extraServices
-                WHERE c.id = :id
-            """)
+                        SELECT DISTINCT c FROM Choreography c
+                        LEFT JOIN FETCH c.user
+                        LEFT JOIN FETCH c.areas
+                        LEFT JOIN FETCH c.danceTypes
+                        LEFT JOIN FETCH c.performances p
+                        LEFT JOIN FETCH p.videos
+                        LEFT JOIN FETCH p.status
+                        LEFT JOIN FETCH p.images
+                        LEFT JOIN FETCH c.status
+                        LEFT JOIN FETCH c.profiles pr
+                        LEFT JOIN FETCH c.extraServices
+                        WHERE c.id = :id
+                    """)
     Optional<Choreography> findDetailById(Long id);
 
     @Query(

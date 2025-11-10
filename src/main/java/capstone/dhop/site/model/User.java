@@ -122,7 +122,7 @@ public class User extends AbstractBaseModel {
 
         userSubscriptions.stream()
                 .filter(userSubscription -> userSubscription.getStatus() != null && userSubscription.getStatus()
-                        .getStatusName().equals(StatusEnum.SUBSCRIPTION_ACTIVE.getName()))
+                        .getStatusName().equals(StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName()))
                 .map(UserSubscription::getSubscription)
                 .filter(subscription -> subscription.getPermissions() != null)
                 .forEach(subscriptionPermissions -> subscriptionPermissions.getPermissions()

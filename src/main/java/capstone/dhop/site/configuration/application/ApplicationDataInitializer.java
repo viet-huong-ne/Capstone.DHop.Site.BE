@@ -2,10 +2,7 @@ package capstone.dhop.site.configuration.application;
 
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.service.interfaces.AdminService;
-import capstone.dhop.site.service.interfaces.AreaService;
-import capstone.dhop.site.service.interfaces.DanceTypeService;
-import capstone.dhop.site.service.interfaces.StatusService;
+import capstone.dhop.site.service.interfaces.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -25,6 +22,7 @@ class ApplicationDataInitializer implements CommandLineRunner {
     private final AreaService areaService;
     private final DanceTypeService danceTypeService;
     private final StatusService statusService;
+    private final SubscriptionService subscriptionService;
 
     @Override
     public void run(String... args) {
@@ -40,6 +38,7 @@ class ApplicationDataInitializer implements CommandLineRunner {
 
         log.info("Loading status cache from database successful.");
         adminService.defaultAdmin();
+        subscriptionService.defaultSubscriptionPack();
         adminService.defaultStaff();
     }
 

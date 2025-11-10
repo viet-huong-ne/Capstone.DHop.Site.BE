@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.constant.PermissionFactory;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -15,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
@@ -102,4 +104,45 @@ class SubscriptionServiceImpl implements SubscriptionService {
         subscription.removePermission(permission);
         return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
     }
+
+    @Override
+    public void defaultSubscriptionPack() {
+        boolean existsBaseSubscription = subscriptionRepository.existsByName(PermissionFactory.BASE);
+        if (!existsBaseSubscription) {
+            Subscription subscription = Subscription.builder()
+                    .content("Base subscription")
+                    .duration(30)
+                    .name(PermissionFactory.BASE)
+                    .price(BigDecimal.ZERO)
+                    .status(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE))
+                    .build();
+            subscription.addPermissions(PermissionFactory.keysFor(PermissionFactory.BASE));
+            subscriptionRepository.save(subscription);
+        }
+
+        boolean existsVipSubscription = subscriptionRepository.existsByName(PermissionFactory.VIP);
+        if (!existsVipSubscription) {
+            Subscription subscription = Subscription.builder()
+                    .content("Vip subscription")
+                    .duration(30)
+                    .name(PermissionFactory.VIP)
+                    .price(BigDecimal.valueOf(50000))
+                    .status(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE))
+                    .build();
+            subscription.addPermissions(PermissionFactory.keysFor(PermissionFactory.VIP));
+            subscriptionRepository.save(subscription);
+        }
+    }
+
+    @Override
+    public Subscription getSubscriptionByName(String name) {
+        return subscriptionRepository.findByName(name)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
+    }
+
+    //PermissionRule teamSize = PermissionFactory.get(BASE, TEAM_SIZE_LIMIT);
+    //int limit = teamSize.asInt(); // 15
+    //
+    //PermissionRule urgent = PermissionFactory.get(VIP, URGENT_BOOKING);
+    //boolean allowed = urgent.asBoolean(); // true
 }
