@@ -4,16 +4,19 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * Prefix: [Subscription Name + Feature]
+ * Prefix: [Role Name + Feature]
  *
  */
 @Getter
 @AllArgsConstructor
 public enum PermissionEnum {
     CREATE_AREA("CREATE_AREA"),
-    BASE_LIMIT_TEAM_SIZE("BASE_LIMIT_TEAM_SIZE"),
-    BASE_LIMIT_BOOKING("BASE_LIMIT_BOOKING"),
-    BASE_DISABLE_URGENT_BOOKING("BASE_DISABLE_URGENT_BOOKING"),
+    EDIT_AREA("EDIT_AREA"),
+    DISABLE_AREA("DISABLE_AREA"),
+    VIEW_USER("VIEW_USER"),
+    CREATE_STAFF_ACCOUNT("CREATE_STAFF_ACCOUNT"),
+    UPDATE_USER_STATUS("UPDATE_USER_STATUS"),
+    MANAGE_DASHBOARD("MANAGE_DASHBOARD"),
     ;
 
     private final String permissionName;

@@ -21,17 +21,10 @@ public interface UserService {
 
     UserResponse getCurrentUserInfo();
 
-    void defaultAdmin();
-
-    void defaultStaff();
-
     UserStatisticResponse getStatistics();
 
     Page<UserResponse> getAllChoreographerOrDancer(RoleEnum role, UserFilterRequest filter, Pageable pageable);
 
-    ResponseData createStaff(CreateStaffRequest request);
-
     void userUpdateProfile(UserUpdateRequest request);
 
-    void banUser(Long id);
 }

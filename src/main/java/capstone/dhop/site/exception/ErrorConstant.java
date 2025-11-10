@@ -95,7 +95,7 @@ public enum ErrorConstant {
     START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
     PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND),
     AREA_IN_USE(409, "Khu vực đang được sử dụng", HttpStatus.CONFLICT),
-    ;
+    DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT);
     private final int code;
     private final String message;
     private final HttpStatus status;

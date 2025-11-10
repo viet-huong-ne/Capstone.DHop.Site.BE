@@ -2,12 +2,14 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -18,10 +20,10 @@ import lombok.*;
 @Table(
         name = "users",
         indexes = {
-            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
-            @Index(name = "idx_user_email", columnList = "email"),
-            @Index(name = "idx_user_status", columnList = "status_id"),
-            @Index(name = "idx_user_area", columnList = "area_id")
+                @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+                @Index(name = "idx_user_email", columnList = "email"),
+                @Index(name = "idx_user_status", columnList = "status_id"),
+                @Index(name = "idx_user_area", columnList = "area_id")
         })
 public class User extends AbstractBaseModel {
 
@@ -68,8 +70,9 @@ public class User extends AbstractBaseModel {
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
 
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
-    private Set<UserSubscription> userSubscriptions;
+    @Builder.Default
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<UserSubscription> userSubscriptions = new HashSet<>();
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Dancer dancer;
@@ -110,4 +113,23 @@ public class User extends AbstractBaseModel {
             dancer.setUser(this);
         }
     }
+
+    public Set<String> getCurrentUserSubscriptionsPermissions() {
+        Set<String> permissions = new HashSet<>();
+        if (userSubscriptions == null || userSubscriptions.isEmpty()) {
+            return permissions;
+        }
+
+        userSubscriptions.stream()
+                .filter(userSubscription -> userSubscription.getStatus() != null && userSubscription.getStatus()
+                        .getStatusName().equals(StatusEnum.SUBSCRIPTION_ACTIVE.getName()))
+                .map(UserSubscription::getSubscription)
+                .filter(subscription -> subscription.getPermissions() != null)
+                .forEach(subscriptionPermissions -> subscriptionPermissions.getPermissions()
+                        .forEach(sp -> permissions.add(sp.getPermission()))
+                );
+
+        return permissions;
+    }
+
 }
