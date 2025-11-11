@@ -1,7 +1,9 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.chat.ConversationRequest;
+import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.response.chat.ConversationResponse;
+import capstone.dhop.site.dto.response.chat.ConversationSearchResult;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.User;
@@ -9,7 +11,14 @@ import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
+import capstone.dhop.site.repository.specification.ConversationSpecification;
+import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ConversationService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,10 +28,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +35,8 @@ import org.springframework.stereotype.Service;
 class ConversationServiceImpl implements ConversationService {
 
     private final ConversationRepository conversationRepository;
+    private final AuthService authService;
+    private final ConversationSpecification conversationSpecification;
     private final UserRepository userRepository;
 
     @Override
@@ -89,8 +96,10 @@ class ConversationServiceImpl implements ConversationService {
     }
 
     @Override
-    public List<ConversationResponse> searchConversation(String conversationName) {
-        return List.of();
+    public List<ConversationSearchResult> search(SearchUserRequest request) {
+        String currentUserUUID = authService.getCurrentUser().getUserUUID();
+        String keyword = request.getKeyword() == null ? "" : request.getKeyword();
+        return conversationSpecification.searchConversationOfUser(currentUserUUID, keyword);
     }
 
     @Override
@@ -139,7 +148,6 @@ class ConversationServiceImpl implements ConversationService {
             throw e; // Re-throw để có thể retry nếu cần
         }
     }
-
 
 
     private String generateParticipantHash(List<String> ids) {

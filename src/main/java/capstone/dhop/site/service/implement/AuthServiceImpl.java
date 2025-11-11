@@ -49,7 +49,6 @@ class AuthServiceImpl implements AuthService {
     private final AreaService areaService;
     private final DanceTypeService danceTypeService;
     private final DancerRepository dancerRepository;
-    private final UserSubscriptionService userSubscriptionService;
     private final ChoreographyRepository choreographyRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 

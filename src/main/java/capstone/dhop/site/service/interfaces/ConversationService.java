@@ -1,7 +1,9 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.chat.ConversationRequest;
+import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.response.chat.ConversationResponse;
+import capstone.dhop.site.dto.response.chat.ConversationSearchResult;
 
 import java.util.List;
 
@@ -11,7 +13,7 @@ public interface ConversationService {
 
     ConversationResponse create(ConversationRequest request);
 
-    List<ConversationResponse> searchConversation(String conversationName);
+    List<ConversationSearchResult> search(SearchUserRequest request);
 
     void updateParticipantsInfo(String userUUID, String newAvatar, String newName);
 }
