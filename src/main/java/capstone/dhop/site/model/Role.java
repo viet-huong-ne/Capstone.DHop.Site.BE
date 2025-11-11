@@ -1,14 +1,13 @@
 package capstone.dhop.site.model;
 
+import static jakarta.persistence.CascadeType.PERSIST;
+
 import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
-
-import static jakarta.persistence.CascadeType.PERSIST;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor

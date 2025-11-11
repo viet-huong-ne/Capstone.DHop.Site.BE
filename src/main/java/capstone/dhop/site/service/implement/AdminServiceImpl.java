@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.PermissionEnum.*;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
@@ -13,16 +15,13 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AdminService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.math.BigDecimal;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.Set;
-
-import static capstone.dhop.site.model.enums.PermissionEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -71,14 +70,15 @@ class AdminServiceImpl implements AdminService {
                     Permission.builder().name(VIEW_USER).build(),
                     Permission.builder().name(CREATE_STAFF_ACCOUNT).build(),
                     Permission.builder().name(UPDATE_USER_STATUS).build(),
-                    Permission.builder().name(MANAGE_DASHBOARD).build()
-            );
+                    Permission.builder().name(MANAGE_DASHBOARD).build());
 
-            Role role = roleRepository.findByName(RoleEnum.ADMIN)
-                    .orElse(null);
+            Role role = roleRepository.findByName(RoleEnum.ADMIN).orElse(null);
 
             if (role == null) {
-                role = Role.builder().name(RoleEnum.ADMIN).permissions(permissions).build();
+                role = Role.builder()
+                        .name(RoleEnum.ADMIN)
+                        .permissions(permissions)
+                        .build();
             } else {
                 role.addPermissions(permissions);
             }
@@ -98,8 +98,7 @@ class AdminServiceImpl implements AdminService {
     @Override
     public void defaultStaff() {
         if (userRepository.findByEmail(STAFF_DEFAULT_EMAIL).isEmpty()) {
-            Role role = roleRepository.findByName(RoleEnum.STAFF)
-                    .orElse(null);
+            Role role = roleRepository.findByName(RoleEnum.STAFF).orElse(null);
 
             if (role == null) {
                 role = Role.builder().name(RoleEnum.STAFF).build();
@@ -123,8 +122,7 @@ class AdminServiceImpl implements AdminService {
             throw new ApplicationException(ErrorConstant.STAFF_ALREADY_EXIST);
         }
 
-        Role role = roleRepository.findByName(RoleEnum.STAFF)
-                .orElse(null);
+        Role role = roleRepository.findByName(RoleEnum.STAFF).orElse(null);
 
         if (role == null) {
             role = Role.builder().name(RoleEnum.STAFF).build();
@@ -146,7 +144,8 @@ class AdminServiceImpl implements AdminService {
 
     @Override
     public void banUser(Long id) {
-        User user = userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user =
+                userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
         user.setActive(false);
         userRepository.save(user);

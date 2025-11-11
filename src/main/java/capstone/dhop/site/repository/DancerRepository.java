@@ -4,6 +4,10 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,11 +15,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
@@ -90,7 +89,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     Optional<Dancer> findByDancerId(Long id);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
                 UPDATE Dancer d
                 SET d.danceCrewName = :danceCrewName,
                     d.teamSize = :teamSize,
@@ -99,36 +99,49 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     d.bankAccount = :bankAccount
                 WHERE d.id = :id
             """)
-    void updateBasicInfo(Long id, String danceCrewName, BigDecimal price, Integer teamSize, String bankAccount, Integer yearExperience);
+    void updateBasicInfo(
+            Long id,
+            String danceCrewName,
+            BigDecimal price,
+            Integer teamSize,
+            String bankAccount,
+            Integer yearExperience);
 
     @Modifying
-    @Query(value = "DELETE FROM dancer_dance_type WHERE dancer_id = :dancerId",
-            nativeQuery = true)
+    @Query(value = "DELETE FROM dancer_dance_type WHERE dancer_id = :dancerId", nativeQuery = true)
     void deleteDanceTypes(Long dancerId);
 
     @Modifying
-    @Query(value = """
+    @Query(
+            value =
+                    """
             INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
             VALUES (:dancer_id, :danceTypeId)
-            """, nativeQuery = true)
+            """,
+            nativeQuery = true)
     void insertDanceType(Long dancer_id, Long danceTypeId);
 
     @Modifying
-    @Query(value = """
+    @Query(
+            value =
+                    """
             INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
             SELECT :dancer_id, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
-            """, nativeQuery = true)
+            """,
+            nativeQuery = true)
     void insertDanceTypes(Long dancer_id, Set<Long> danceTypeIds);
 
     @Modifying
-    @Query(value = "DELETE FROM dancers_work_area_list WHERE dancer_id = :dancer_id",
-            nativeQuery = true)
+    @Query(value = "DELETE FROM dancers_work_area_list WHERE dancer_id = :dancer_id", nativeQuery = true)
     void deleteAreas(Long dancer_id);
 
     @Modifying
-    @Query(value = """
+    @Query(
+            value =
+                    """
             INSERT INTO dancers_work_area_list (dancer_id, area_id)
             SELECT :dancer_id, a.id FROM area a WHERE a.id IN :areaIds
-            """, nativeQuery = true)
+            """,
+            nativeQuery = true)
     void insertAreas(Long dancer_id, Set<Long> areaIds);
 }

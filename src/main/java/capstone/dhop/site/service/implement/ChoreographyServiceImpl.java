@@ -19,14 +19,13 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @Transactional
@@ -126,8 +125,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 request.getNickname(),
                 request.getPrice(),
                 request.getYearExperience(),
-                request.getBankAccount()
-        );
+                request.getBankAccount());
 
         choreographyRepository.deleteDanceTypes(choreography.getId());
         if (!request.getDanceType().isEmpty()) {

@@ -1,5 +1,7 @@
 package capstone.dhop.site.controller;
 
+import static org.springframework.http.ResponseEntity.ok;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
@@ -11,13 +13,10 @@ import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
-import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequiredArgsConstructor
