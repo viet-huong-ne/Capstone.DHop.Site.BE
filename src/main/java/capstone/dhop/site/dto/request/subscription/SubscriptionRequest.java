@@ -1,5 +1,7 @@
 package capstone.dhop.site.dto.request.subscription;
 
+import static capstone.dhop.site.exception.ErrorConstant.*;
+
 import capstone.dhop.site.exception.ErrorKey;
 import capstone.dhop.site.model.Subscription;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -7,13 +9,10 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Builder;
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.util.Set;
-
-import static capstone.dhop.site.exception.ErrorConstant.*;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder
@@ -21,15 +20,15 @@ import static capstone.dhop.site.exception.ErrorConstant.*;
 public class SubscriptionRequest {
     @NotBlank
     @ErrorKey({
-            @ErrorKey.Mapping(constraint = NotBlank.class, error = CONTENT_SUBSCRIPTION_NOT_BLANK),
+        @ErrorKey.Mapping(constraint = NotBlank.class, error = CONTENT_SUBSCRIPTION_NOT_BLANK),
     })
     private String content;
 
     @NotNull
     @Min(value = 1)
     @ErrorKey({
-            @ErrorKey.Mapping(constraint = NotNull.class, error = DURATION_MIN_VALUE),
-            @ErrorKey.Mapping(constraint = Min.class, error = DURATION_MIN_VALUE)
+        @ErrorKey.Mapping(constraint = NotNull.class, error = DURATION_MIN_VALUE),
+        @ErrorKey.Mapping(constraint = Min.class, error = DURATION_MIN_VALUE)
     })
     private Integer duration;
 
@@ -40,8 +39,8 @@ public class SubscriptionRequest {
     @NotNull
     @DecimalMin(value = "0.0", inclusive = false)
     @ErrorKey({
-            @ErrorKey.Mapping(constraint = NotNull.class, error = PRICE_VALUE),
-            @ErrorKey.Mapping(constraint = DecimalMin.class, error = PRICE_VALUE)
+        @ErrorKey.Mapping(constraint = NotNull.class, error = PRICE_VALUE),
+        @ErrorKey.Mapping(constraint = DecimalMin.class, error = PRICE_VALUE)
     })
     private BigDecimal price;
 

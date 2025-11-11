@@ -1,11 +1,9 @@
 package capstone.dhop.site.dto.request.choreographer;
 
+import java.math.BigDecimal;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Set;
 
 @Getter
 @Builder

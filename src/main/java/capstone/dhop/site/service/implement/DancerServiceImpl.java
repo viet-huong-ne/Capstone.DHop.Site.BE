@@ -48,7 +48,8 @@ class DancerServiceImpl implements DancerService {
     @Override
     public void dancerUpdateInformation(DancerUpdateRequest request) {
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         User user = dancer.getUser();
@@ -60,8 +61,7 @@ class DancerServiceImpl implements DancerService {
                 request.getPrice(),
                 request.getTeamSize(),
                 request.getBankAccount(),
-                request.getYearExperience()
-        );
+                request.getYearExperience());
 
         dancerRepository.deleteDanceTypes(dancer.getId());
         if (!request.getDanceType().isEmpty()) {

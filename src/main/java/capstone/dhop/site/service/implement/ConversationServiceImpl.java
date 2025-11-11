@@ -14,11 +14,6 @@ import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.repository.specification.ConversationSpecification;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ConversationService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -28,6 +23,10 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -148,7 +147,6 @@ class ConversationServiceImpl implements ConversationService {
             throw e; // Re-throw để có thể retry nếu cần
         }
     }
-
 
     private String generateParticipantHash(List<String> ids) {
         String rawUserUUID = ids.stream().sorted().collect(Collectors.joining("_"));

@@ -14,6 +14,5 @@ public interface AdminService {
 
     ResponseData createStaff(CreateStaffRequest request);
 
-
     void banUser(Long id);
 }

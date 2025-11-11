@@ -18,5 +18,4 @@ public interface DanceTypeService {
     DanceTypeResponse createDanceType(DanceTypeRequest request);
 
     DanceTypeResponse updateDanceType(long id, DanceTypeRequest request);
-
 }

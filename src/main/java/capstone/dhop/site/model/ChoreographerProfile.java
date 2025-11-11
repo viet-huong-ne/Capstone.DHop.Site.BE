@@ -3,14 +3,13 @@ package capstone.dhop.site.model;
 import capstone.dhop.site.dto.request.user.UserExperienceUpdate;
 import capstone.dhop.site.dto.request.user.UserPerformanceUpdate;
 import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.Fetch;
-import org.hibernate.annotations.FetchMode;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 @Getter
 @Setter
@@ -51,7 +50,6 @@ public class ChoreographerProfile extends AbstractBaseModel {
     @OrderColumn(name = "experience_index")
     @OneToMany(mappedBy = "experiencesProfile", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ChoreographerExperiences> experiences = new ArrayList<>();
-
 
     public void updatePerformances(UserPerformanceUpdate performancesRequest) {
         if (performancesRequest != null) {
