@@ -2,8 +2,13 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.model.enums.RoleEnum;
 import jakarta.persistence.*;
-import java.util.Set;
 import lombok.*;
+
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+
+import static jakarta.persistence.CascadeType.PERSIST;
 
 @Builder
 @AllArgsConstructor
@@ -17,10 +22,17 @@ public class Role extends AbstractBaseModel {
     @Enumerated(EnumType.STRING)
     private RoleEnum name;
 
+    @Builder.Default
     @JoinTable(
             name = "roles_permissions",
             joinColumns = @JoinColumn(name = "role_id"),
             inverseJoinColumns = @JoinColumn(name = "permission_id"))
-    @ManyToMany(fetch = FetchType.LAZY)
-    private Set<Permission> permissions;
+    @ManyToMany(fetch = FetchType.EAGER, cascade = PERSIST)
+    private Set<Permission> permissions = new HashSet<>();
+
+    public void addPermissions(Collection<Permission> perms) {
+        if (perms == null || perms.isEmpty()) return;
+        if (this.permissions == null) this.permissions = new HashSet<>();
+        this.permissions.addAll(perms);
+    }
 }

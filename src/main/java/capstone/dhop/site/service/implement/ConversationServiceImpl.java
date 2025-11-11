@@ -89,6 +89,11 @@ class ConversationServiceImpl implements ConversationService {
     }
 
     @Override
+    public List<ConversationResponse> searchConversation(String conversationName) {
+        return List.of();
+    }
+
+    @Override
     public void updateParticipantsInfo(String userUUID, String newAvatar, String newName) {
         try {
             log.info("Starting to update participant info for user: {}", userUUID);
@@ -134,6 +139,8 @@ class ConversationServiceImpl implements ConversationService {
             throw e; // Re-throw để có thể retry nếu cần
         }
     }
+
+
 
     private String generateParticipantHash(List<String> ids) {
         String rawUserUUID = ids.stream().sorted().collect(Collectors.joining("_"));

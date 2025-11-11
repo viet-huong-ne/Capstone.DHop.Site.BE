@@ -3,10 +3,12 @@ package capstone.dhop.site.model;
 import capstone.dhop.site.dto.request.user.UserExperienceUpdate;
 import capstone.dhop.site.dto.request.user.UserPerformanceUpdate;
 import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.*;
 
 @Getter
 @Setter
@@ -40,8 +42,10 @@ public class DancerProfile extends AbstractBaseModel {
     private Set<String> achievements = new HashSet<>();
 
     @Builder.Default
+    @OrderBy("experienceIndex ASC")
+    @OrderColumn(name = "experience_index")
     @OneToMany(mappedBy = "experiencesProfile", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<DancerExperiences> experiences = new HashSet<>();
+    private List<DancerExperiences> experiences = new ArrayList<>();
 
     public void updatePerformances(UserPerformanceUpdate performancesRequest) {
         if (performancesRequest != null) {
@@ -73,14 +77,18 @@ public class DancerProfile extends AbstractBaseModel {
 
         this.getExperiences().clear();
 
+        int index = 0;
         for (UserExperienceUpdate experienceDto : experiencesRequest) {
             DancerExperiences newExperience = DancerExperiences.builder()
                     .title(experienceDto.getTitle())
                     .subject(experienceDto.getSubject())
                     .years(experienceDto.getYear())
                     .experiencesProfile(this)
+                    .experienceIndex(index)
                     .build();
-            this.getExperiences().add(newExperience);
+
+            this.experiences.add(newExperience);
+            index++;
         }
     }
 }

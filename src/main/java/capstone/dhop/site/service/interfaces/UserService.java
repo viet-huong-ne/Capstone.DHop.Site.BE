@@ -1,8 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
-import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
@@ -17,21 +15,14 @@ public interface UserService {
 
     Page<UserDetailResponse> getAllUser();
 
-    List<UserResponse> searchUser(SearchUserRequest request);
+    List<UserDetailResponse> searchUser(SearchUserRequest request);
 
     UserResponse getCurrentUserInfo();
-
-    void defaultAdmin();
-
-    void defaultStaff();
 
     UserStatisticResponse getStatistics();
 
     Page<UserResponse> getAllChoreographerOrDancer(RoleEnum role, UserFilterRequest filter, Pageable pageable);
 
-    ResponseData createStaff(CreateStaffRequest request);
-
     void userUpdateProfile(UserUpdateRequest request);
 
-    void banUser(Long id);
 }

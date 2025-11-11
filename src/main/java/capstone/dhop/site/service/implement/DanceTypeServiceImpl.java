@@ -1,17 +1,19 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.danceType.DanceTypeRequest;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -58,5 +60,28 @@ class DanceTypeServiceImpl implements DanceTypeService {
                 .findById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
         return DanceTypeResponse.from(danceType);
+    }
+
+    @Override
+    public DanceTypeResponse createDanceType(DanceTypeRequest request) {
+        boolean typeExists = danceTypeRepository.existsByTypeIgnoreCase(request.getType());
+        if (typeExists) {
+            throw new ApplicationException(ErrorConstant.DANCE_TYPE_EXISTS);
+        }
+
+        DanceType danceType = danceTypeRepository
+                .save(DanceType.builder()
+                        .type(request.getType()).description(request.getDescription()).build());
+
+        return DanceTypeResponse.from(danceType);
+    }
+
+    @Override
+    public DanceTypeResponse updateDanceType(long id, DanceTypeRequest request) {
+        DanceType danceType = danceTypeRepository.findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+        danceType.setType(request.getType());
+        danceType.setDescription(request.getDescription());
+        return DanceTypeResponse.from(danceTypeRepository.save(danceType));
     }
 }

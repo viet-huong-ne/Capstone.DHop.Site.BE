@@ -2,14 +2,12 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.repository.query.Param;
+
 import java.util.List;
 import java.util.Optional;
-import org.jetbrains.annotations.NotNull;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -20,6 +18,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH r.permissions
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.userSubscriptions us
+                    LEFT JOIN FETCH us.subscription s
+                    LEFT JOIN FETCH s.permissions sp
                     WHERE u.email = :email
                     """)
     Optional<User> findByEmail(String email);
@@ -80,12 +81,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findById(@NotNull Long id);
 
-    List<User> findAllByNameLike(String name);
+    @EntityGraph(attributePaths = {"roles", "choreography", "dancer", "wallet"})
+    @Query("SELECT u FROM User u WHERE LOWER(u.name) LIKE LOWER(:name)")
+    List<User> findUsersByName(@Param("name") String name);
+
+    @Modifying
+    @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar WHERE u.id = :id")
+    void updateBasicInfo(Long id, String name, String avatar);
+
 
     boolean existsByEmail(String email);
 
-    @NotNull
-    @Override
     @Query(
             """
                     SELECT u FROM User u
@@ -95,20 +101,20 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH u.choreography c
                     LEFT JOIN FETCH c.status
                     """)
-    List<User> findAll();
+    List<User> findAllUser();
 
     @EntityGraph(
             attributePaths = {
-                "roles",
-                "roles.permissions",
-                "wallet",
-                "choreography",
-                "choreography.areas",
-                "choreography.danceTypes",
-                "dancer",
-                "dancer.areas",
-                "dancer.danceTypes",
-                "choreography.profiles"
+                    "roles",
+                    "roles.permissions",
+                    "wallet",
+                    "choreography",
+                    "choreography.areas",
+                    "choreography.danceTypes",
+                    "dancer",
+                    "dancer.areas",
+                    "dancer.danceTypes",
+                    "choreography.profiles"
             })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
     List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);

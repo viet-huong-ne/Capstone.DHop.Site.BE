@@ -8,21 +8,25 @@ import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileRespons
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.ChoreographerProfile;
+import capstone.dhop.site.model.Choreography;
+import capstone.dhop.site.model.TrainingSession;
+import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.ChoreographerProfileRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
+import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @Transactional
@@ -34,6 +38,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
     private final AreaService areaService;
     private final DanceTypeService danceTypeService;
     private final ChoreographerProfileRepository choreographerProfileRepository;
+    private final UserRepository userRepository;
 
     @Override
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(
@@ -105,6 +110,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
     }
 
     @Override
+    @Transactional
     public void choreographerUpdateInformation(ChoreographerUpdateRequest request) {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
 
@@ -113,17 +119,24 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         User user = choreography.getUser();
-        user.setAvatar(request.getAvatar());
-        choreography.setNickName(request.getNickname());
-        choreography.setPrice(request.getPrice());
-        choreography.setYearExperience(request.getYearExperience());
-        choreography.setBankAccount(request.getBankAccount());
 
-        Set<DanceType> danceType = danceTypeService.findBatchDanceType(request.getDanceType());
-        choreography.setDanceTypes(danceType);
-        Set<Area> area = areaService.findBatchArea(request.getArea());
-        choreography.setAreas(area);
+        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
+        choreographyRepository.updateBasicInfo(
+                choreography.getId(),
+                request.getNickname(),
+                request.getPrice(),
+                request.getYearExperience(),
+                request.getBankAccount()
+        );
 
-        choreographyRepository.save(choreography);
+        choreographyRepository.deleteDanceTypes(choreography.getId());
+        if (!request.getDanceType().isEmpty()) {
+            choreographyRepository.insertDanceTypes(choreography.getId(), request.getDanceType());
+        }
+
+        choreographyRepository.deleteAreas(choreography.getId());
+        if (!request.getArea().isEmpty()) {
+            choreographyRepository.insertAreas(choreography.getId(), request.getArea());
+        }
     }
 }

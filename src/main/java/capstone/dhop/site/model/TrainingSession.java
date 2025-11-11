@@ -1,8 +1,9 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 import lombok.*;
+
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -13,9 +14,9 @@ import lombok.*;
 @Table(
         name = "training_session",
         uniqueConstraints = {
-            @UniqueConstraint(
-                    name = "uq_booking_session",
-                    columnNames = {"booking_id", "session_no"})
+                @UniqueConstraint(
+                        name = "uq_booking_session",
+                        columnNames = {"booking_id", "session_no"})
         },
         indexes = {@Index(name = "idx_training_session_choreography", columnList = "choreography_id")})
 public class TrainingSession extends AbstractBaseModel {
@@ -47,9 +48,11 @@ public class TrainingSession extends AbstractBaseModel {
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
+    @Builder.Default
     @Column(name = "customer_checked")
     private Boolean customerChecked = false;
 
+    @Builder.Default
     @Column(name = "choreographer_checked")
     private Boolean choreographerChecked = false;
 }

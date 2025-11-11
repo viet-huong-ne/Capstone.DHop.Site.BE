@@ -18,12 +18,13 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -62,7 +63,7 @@ class StaffServiceImpl implements StaffService {
     @Transactional
     public ResponseData processApprovalDancer(Long id, ApprovalAction action) {
         Dancer dancer = dancerRepository
-                .findById(id)
+                .findByDancerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status newStatus =
@@ -84,7 +85,7 @@ class StaffServiceImpl implements StaffService {
     @Override
     public ResponseData processApprovalChoreographer(Long id, ApprovalAction action) {
         Choreography choreography = choreographyRepository
-                .findById(id)
+                .findByChoreographerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Status newStatus =
@@ -107,7 +108,7 @@ class StaffServiceImpl implements StaffService {
     @Transactional(readOnly = true)
     public List<PerformanceResponse> viewPerformanceOfDancer(long id) {
         Dancer dancer = dancerRepository
-                .findById(id)
+                .findByDancerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
         Set<Performance> performances = dancer.getPerformances();
         return performances.stream().map(PerformanceResponse::from).toList();
@@ -117,7 +118,7 @@ class StaffServiceImpl implements StaffService {
     @Transactional(readOnly = true)
     public List<PerformanceResponse> viewPerformanceOfChoreographer(long id) {
         Choreography choreography = choreographyRepository
-                .findById(id)
+                .findByChoreographerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
         Set<Performance> performances = choreography.getPerformances();
         return performances.stream().map(PerformanceResponse::from).toList();
