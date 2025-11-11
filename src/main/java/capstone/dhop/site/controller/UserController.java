@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.PaginationService;
@@ -29,7 +30,7 @@ class UserController {
 
     @PostMapping("/search")
     @Operation(summary = "Search user by name")
-    ResponseEntity<List<UserResponse>> searchUser(@RequestBody SearchUserRequest request) {
+    ResponseEntity<List<UserDetailResponse>> searchUser(@RequestBody SearchUserRequest request) {
         return ok(userService.searchUser(request));
     }
 

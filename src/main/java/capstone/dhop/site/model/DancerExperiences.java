@@ -11,6 +11,10 @@ import lombok.*;
 @AllArgsConstructor
 @Table(name = "dancer_experiences")
 public class DancerExperiences extends AbstractBaseModel {
+
+    @Column(name = "experience_index", insertable = false, updatable = false)
+    private Integer experienceIndex;
+
     @Column(name = "title")
     private String title;
 

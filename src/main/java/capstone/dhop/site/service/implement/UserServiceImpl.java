@@ -20,11 +20,9 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.specification.UserSpecification;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -47,8 +45,6 @@ import java.util.stream.Collectors;
 class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final ModelMapper modelMapper;
-    private final StatusHelperService statusHelperService;
     private final BookingRepository bookingRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
@@ -59,9 +55,12 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<UserResponse> searchUser(SearchUserRequest request) {
+    public List<UserDetailResponse> searchUser(SearchUserRequest request) {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findAllByNameLike(request.getKeyword()).stream().filter(user -> !user.getUserUUID().equals(userUUID)).map(user -> modelMapper.map(user, UserResponse.class)).toList();
+        return userRepository.findUsersByName("%" + request.getKeyword() + "%").stream()
+                .filter(user -> !user.getUserUUID().equals(userUUID))
+                .map(UserDetailResponse::from)
+                .toList();
     }
 
     @Override
@@ -110,7 +109,7 @@ class UserServiceImpl implements UserService {
 
     @Override
     public UserStatisticResponse getStatistics() {
-        List<User> users = userRepository.findAll();
+        List<User> users = userRepository.findAllUser();
         List<ChoreographyResponse> choreographyResponses = new ArrayList<>();
         List<DancerResponse> dancerResponses = new ArrayList<>();
         List<UserResponse> userResponses = new ArrayList<>();

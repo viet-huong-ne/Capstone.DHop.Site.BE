@@ -26,7 +26,6 @@ class SubscriptionController {
 
     @GetMapping
     @Operation(summary = "Lấy toàn bộ subscription")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
     ResponseEntity<List<SubscriptionResponse>> getAllSubscription() {
         return ok(subscriptionService.getAllSubscriptions());
     }
