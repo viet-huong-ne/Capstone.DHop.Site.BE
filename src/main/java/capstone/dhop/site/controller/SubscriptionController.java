@@ -1,19 +1,21 @@
 package capstone.dhop.site.controller;
 
-import static org.springframework.http.ResponseEntity.noContent;
-import static org.springframework.http.ResponseEntity.ok;
-
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.springframework.http.ResponseEntity.noContent;
+import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,7 +26,6 @@ class SubscriptionController {
 
     @GetMapping
     @Operation(summary = "Lấy toàn bộ subscription")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
     ResponseEntity<List<SubscriptionResponse>> getAllSubscription() {
         return ok(subscriptionService.getAllSubscriptions());
     }
@@ -58,5 +59,19 @@ class SubscriptionController {
     @PreAuthorize("hasRole('ROLE_STAFF')")
     public ResponseEntity<SubscriptionResponse> getSubscription(@PathVariable Long id) {
         return ok(subscriptionService.getSubscription(id));
+    }
+
+    @PatchMapping("/{id}/permissions")
+    @Operation(summary = "Thêm quyền cho subscription")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    public ResponseEntity<SubscriptionResponse> addPermissions(@PathVariable Long id, @RequestBody Set<String> permissions) {
+        return ok(subscriptionService.addPermissionToExistSubscription(id, permissions));
+    }
+
+    @DeleteMapping("/{id}/permissions/{permission}")
+    @Operation(summary = "Xóa quyền của subscription")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    public ResponseEntity<SubscriptionResponse> removePermission(@PathVariable Long id, @PathVariable String permission) {
+        return ok(subscriptionService.removePermissionToExistsSubscription(id, permission));
     }
 }

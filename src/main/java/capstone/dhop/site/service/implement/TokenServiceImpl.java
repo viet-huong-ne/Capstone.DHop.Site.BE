@@ -17,16 +17,17 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import jakarta.annotation.PostConstruct;
-import java.nio.charset.StandardCharsets;
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
+import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -163,6 +164,7 @@ class TokenServiceImpl implements TokenService {
             if (!isRefreshToken) {
                 List<PermissionEnum> permissions = buildPermissions(user);
                 claimsBuilder.claim("permissions", permissions);
+                claimsBuilder.claim("subscriptions", buildPermissionSubscription(user));
             }
 
             JWTClaimsSet jwtClaimsSet = claimsBuilder.build();
@@ -195,5 +197,13 @@ class TokenServiceImpl implements TokenService {
                 .flatMap(role ->
                         role.getPermissions().stream().map(Permission::getName).distinct())
                 .toList();
+    }
+
+    private Set<String> buildPermissionSubscription(User user) {
+        if (CollectionUtils.isEmpty(user.getCurrentUserSubscriptionsPermissions())) {
+            return Collections.emptySet();
+        }
+
+        return user.getCurrentUserSubscriptionsPermissions();
     }
 }
