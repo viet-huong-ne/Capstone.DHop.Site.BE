@@ -2,12 +2,11 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.util.List;
+import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-
-import java.util.List;
-import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -89,7 +88,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar WHERE u.id = :id")
     void updateBasicInfo(Long id, String name, String avatar);
 
-
     boolean existsByEmail(String email);
 
     @Query(
@@ -105,16 +103,16 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @EntityGraph(
             attributePaths = {
-                    "roles",
-                    "roles.permissions",
-                    "wallet",
-                    "choreography",
-                    "choreography.areas",
-                    "choreography.danceTypes",
-                    "dancer",
-                    "dancer.areas",
-                    "dancer.danceTypes",
-                    "choreography.profiles"
+                "roles",
+                "roles.permissions",
+                "wallet",
+                "choreography",
+                "choreography.areas",
+                "choreography.danceTypes",
+                "dancer",
+                "dancer.areas",
+                "dancer.danceTypes",
+                "choreography.profiles"
             })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
     List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);

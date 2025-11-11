@@ -1,12 +1,10 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
-
+import lombok.*;
 
 @Getter
 @Setter
@@ -54,6 +52,4 @@ public class Subscription extends AbstractBaseModel {
     public void clearPermissions() {
         this.permissions.clear();
     }
-
-
 }

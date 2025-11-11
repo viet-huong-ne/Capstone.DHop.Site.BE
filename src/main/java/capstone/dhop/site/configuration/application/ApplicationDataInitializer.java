@@ -3,12 +3,11 @@ package capstone.dhop.site.configuration.application;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.service.interfaces.*;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
-
-import java.util.List;
 
 /**
  * This class is responsible for initializing application data at startup.

@@ -19,5 +19,4 @@ public record PermissionRule(String key, String type, String name, Object value)
     public String asString() {
         return value.toString();
     }
-
 }

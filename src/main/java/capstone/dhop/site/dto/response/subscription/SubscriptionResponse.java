@@ -2,12 +2,11 @@ package capstone.dhop.site.dto.response.subscription;
 
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.SubscriptionPermission;
-import lombok.Builder;
-import lombok.Getter;
-
 import java.math.BigDecimal;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder
@@ -29,7 +28,8 @@ public class SubscriptionResponse {
                 .price(subscription.getPrice())
                 .statusName(subscription.getStatus().getStatusName())
                 .subscriptionPermission(subscription.getPermissions().stream()
-                        .map(SubscriptionPermission::getPermission).collect(Collectors.toSet()))
+                        .map(SubscriptionPermission::getPermission)
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }

@@ -24,5 +24,4 @@ public interface UserService {
     Page<UserResponse> getAllChoreographerOrDancer(RoleEnum role, UserFilterRequest filter, Pageable pageable);
 
     void userUpdateProfile(UserUpdateRequest request);
-
 }

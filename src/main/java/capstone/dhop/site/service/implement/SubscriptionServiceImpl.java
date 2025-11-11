@@ -11,14 +11,13 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -42,7 +41,6 @@ class SubscriptionServiceImpl implements SubscriptionService {
         subscription.setStatus(status);
         return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
     }
-
 
     @Override
     @Transactional
@@ -90,7 +88,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public SubscriptionResponse addPermissionToExistSubscription(Long id, Set<String> permissions) {
-        Subscription subscription = subscriptionRepository.findBySubscriptionId(id)
+        Subscription subscription = subscriptionRepository
+                .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.addPermissions(permissions);
         return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
@@ -99,7 +98,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public SubscriptionResponse removePermissionToExistsSubscription(Long id, String permission) {
-        Subscription subscription = subscriptionRepository.findBySubscriptionId(id)
+        Subscription subscription = subscriptionRepository
+                .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.removePermission(permission);
         return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
@@ -136,13 +136,14 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     public Subscription getSubscriptionByName(String name) {
-        return subscriptionRepository.findByName(name)
+        return subscriptionRepository
+                .findByName(name)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
     }
 
-    //PermissionRule teamSize = PermissionFactory.get(BASE, TEAM_SIZE_LIMIT);
-    //int limit = teamSize.asInt(); // 15
+    // PermissionRule teamSize = PermissionFactory.get(BASE, TEAM_SIZE_LIMIT);
+    // int limit = teamSize.asInt(); // 15
     //
-    //PermissionRule urgent = PermissionFactory.get(VIP, URGENT_BOOKING);
-    //boolean allowed = urgent.asBoolean(); // true
+    // PermissionRule urgent = PermissionFactory.get(VIP, URGENT_BOOKING);
+    // boolean allowed = urgent.asBoolean(); // true
 }

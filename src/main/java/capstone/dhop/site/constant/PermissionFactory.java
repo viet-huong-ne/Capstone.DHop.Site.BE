@@ -8,7 +8,7 @@ public class PermissionFactory {
     public static final String BASE = "BASE";
     public static final String VIP = "VIP";
 
-    //Permission types
+    // Permission types
     public static final String TEAM_SIZE_LIMIT = "TEAM_SIZE_LIMIT";
     public static final String MAX_BOOKING_LIMIT = "MAX_BOOKING_LIMIT";
     public static final String URGENT_BOOKING = "URGENT_BOOKING_FEATURE";
@@ -49,8 +49,6 @@ public class PermissionFactory {
     }
 
     public static List<PermissionRule> rulesFor(String type) {
-        return RULES.values().stream()
-                .filter(r -> r.type().equals(type))
-                .toList();
+        return RULES.values().stream().filter(r -> r.type().equals(type)).toList();
     }
 }
