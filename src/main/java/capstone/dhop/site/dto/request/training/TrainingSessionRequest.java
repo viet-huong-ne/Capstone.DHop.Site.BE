@@ -22,4 +22,8 @@ public class TrainingSessionRequest {
     private Integer durationMinutes;
 
     private LocalDateTime scheduledTime;
+
+    private Long trainingSessionId;
+
+    private  String status;
 }

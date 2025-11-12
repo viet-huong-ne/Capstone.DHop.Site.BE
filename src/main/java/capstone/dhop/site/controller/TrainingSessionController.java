@@ -1,5 +1,7 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,5 +32,11 @@ class TrainingSessionController {
     ResponseEntity<String> checkIn(@RequestParam Long trainingSessionId, @RequestParam Long userId) {
 
         return ResponseEntity.ok(trainingSessionService.checkIn(trainingSessionId, userId));
+    }
+
+    @PostMapping("/training_status")
+    @Operation(summary = "api cập nhập trạng thái cho training session")
+    ResponseEntity<TrainingSessionResponse> updateStausforTrainingSession(@RequestBody TrainingSessionRequest request) {
+        return ResponseEntity.ok(trainingSessionService.updateStatus(request));
     }
 }

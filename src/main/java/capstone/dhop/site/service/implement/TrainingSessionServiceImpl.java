@@ -1,15 +1,13 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
-import capstone.dhop.site.repository.BookingRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.TrainingSessionRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
@@ -28,6 +26,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Training Session Service")
 class TrainingSessionServiceImpl implements TrainingSessionService {
+    private final StatusRepository statusRepository;
     private final AuthService authService;
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
@@ -133,5 +132,19 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             }
         }
         return true;
+    }
+
+    @Override
+    public TrainingSessionResponse updateStatus(TrainingSessionRequest request) {
+        TrainingSession session = trainingSessionRepository.findById(request.getTrainingSessionId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+
+        Status status = statusRepository.findByStatusName(request.getStatus())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+        session.setStatus(status);
+        trainingSessionRepository.save(session);
+        return TrainingSessionResponse.builder().build();
+
     }
 }

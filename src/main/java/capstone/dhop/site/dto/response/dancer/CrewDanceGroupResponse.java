@@ -8,6 +8,8 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CrewDanceGroupResponse {
+    private Long crewId;
+
     private String dancerName;
 
     private String dancerStatus;

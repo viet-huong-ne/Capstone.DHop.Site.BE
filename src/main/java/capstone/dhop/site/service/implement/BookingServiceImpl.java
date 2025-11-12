@@ -1,9 +1,11 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
@@ -31,6 +33,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Booking Feedback Service")
 class BookingServiceImpl implements BookingService {
+    private final DancerRepository dancerRepository;
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
@@ -39,6 +42,7 @@ class BookingServiceImpl implements BookingService {
     private final ExtraServiceRepository extraServiceRepository;
     private final StatusRepository statusRepository;
     private final TrainingSessionService trainingSessionService;
+    private final CrewDanceGroupRepository crewDanceGroupRepository;
 
     @Override
     public BookingResponse updateStatus(Long bookingId, String statusName) {
@@ -67,6 +71,187 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    public List<BookingResponse> getDancerBooking() {
+        User user = authService.getCurrentUser();
+        List<BookingResponse> responses = new ArrayList<>();
+        List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        for (Booking booking : bookings) {
+            BookingResponse response = BookingResponse.convert(booking);
+            responses.add(response);
+        }
+        return responses;
+    }
+
+    @Override
+    @Transactional
+    public DancerBookingCreateResponse createBookingForDancer(DancerBookingCreateRequest request) {
+        User user = authService.getCurrentUser();
+
+        // Fetch dancer with crewDanceGroups
+        Dancer dancer = dancerRepository.findById(request.getDancerId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        Area area = areaRepository
+                .findById(request.getAreaId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+
+        // ====== Kiểm tra số lượng thành viên có đủ không ======
+        if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
+        }
+
+        // Đếm số lượng crew members đang active
+        long activeCrewCount = dancer.getCrewDanceGroups().stream()
+                .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.toString()))
+                .count();
+
+        // Kiểm tra xem có đủ số lượng thành viên không
+        if (activeCrewCount < request.getNumberOfPeople()) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
+        }
+
+        // ====== Xử lý chọn thành viên cụ thể (nếu có) ======
+        Set<CrewDanceGroup> selectedCrews = new LinkedHashSet<>();
+        if (request.getCrewId() != null && !request.getCrewId().isEmpty()) {
+            // Validate số lượng crew được chọn phải bằng với numberOfPeople
+            if (request.getCrewId().size() != request.getNumberOfPeople()) {
+                throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
+            }
+
+            // Validate và lấy các crew members được chọn
+            for (CrewDanceGroup crewRequest : request.getCrewId()) {
+                if (crewRequest.getId() == null) {
+                    throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
+                }
+                CrewDanceGroup crew = crewDanceGroupRepository.findById(crewRequest.getId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+                // Kiểm tra crew này thuộc về dancer này
+                if (!crew.getDancer().getId().equals(dancer.getId())) {
+                    throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+                }
+
+                // Kiểm tra crew này đang active
+                if (!crew.getStatus().getStatusName().equals(StatusEnum.ACTIVE.toString())) {
+                    throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
+                }
+
+                selectedCrews.add(crew);
+            }
+        } else {
+            // Nếu không chọn cụ thể, lấy số lượng crew đầu tiên đang active
+            selectedCrews = dancer.getCrewDanceGroups().stream()
+                    .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.ACTIVE.toString()))
+                    .limit(request.getNumberOfPeople())
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        }
+
+        Booking booking = Booking.builder()
+                .address(request.getLocation())
+                .detail(request.getDetail())
+                .area(area)
+                .bookingDate(Instant.now())
+                .customer(user)
+                .dancer(dancer)
+                .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .numberOfTeamMember(request.getNumberOfPeople())
+                .build();
+
+        // ====== Tính giá theo thời gian ======
+        BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
+        long durationMinutes = java.time.Duration.between(request.getStartTime(), request.getEndTime()).toMinutes();
+        BigDecimal durationHours = BigDecimal.valueOf(durationMinutes)
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
+
+        // ====== Xử lý Extra Services ======
+        BigDecimal serviceTotal = BigDecimal.ZERO;
+        if (request.getBookingExtraServiceRequests() != null
+                && !request.getBookingExtraServiceRequests().isEmpty()) {
+            Set<BookingExtraService> extraServices = new HashSet<>();
+
+            for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                ExtraService extra = extraServiceRepository
+                        .findById(req.getExtraServiceId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+
+                // Cộng tổng tiền dịch vụ
+                BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
+                serviceTotal = serviceTotal.add(extraCost);
+
+                BookingExtraService service = new BookingExtraService();
+                service.setBooking(booking);
+                service.setExtraService(extra);
+                service.setQuantity(req.getQuantity());
+                service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
+                extraServices.add(service);
+            }
+
+            booking.setBookingExtraServices(extraServices);
+        }
+
+        // ====== Tạo CrewDanceGroup cho booking ======
+        Set<CrewDanceGroup> bookingCrews = new LinkedHashSet<>();
+        for (CrewDanceGroup selectedCrew : selectedCrews) {
+            CrewDanceGroup bookingCrew = CrewDanceGroup.builder()
+                    .booking(booking)
+                    .dancerName(selectedCrew.getDancerName())
+                    .sex(selectedCrew.isSex())
+                    .description(selectedCrew.getDescription())
+                    .status(statusHelperService.get(StatusEnum.ACTIVE))
+                    .dancer(dancer)
+                    .build();
+            bookingCrews.add(bookingCrew);
+        }
+        booking.setCrewDanceGroups(bookingCrews);
+
+        // ====== Gán tổng giá ======
+        bookingTotal = bookingTotal.add(serviceTotal);
+        booking.setPrice(bookingTotal);
+
+        // ====== Kiểm tra số dư ví ======
+        if (user.getWallet().getBalance().compareTo(bookingTotal) < 0) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        }
+
+        // ====== Trừ tiền từ ví ======
+        booking.getCustomer()
+                .getWallet()
+                .setBalance(user.getWallet().getBalance().subtract(bookingTotal));
+
+        // ====== Tạo WalletTransaction ======
+        Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+        WalletTransaction holdTransaction = WalletTransaction.builder()
+                .wallet(user.getWallet())
+                .booking(booking)
+                .type(WalletTransactionType.HOLDING)
+                .amount(bookingTotal)
+                .description("Giữ tiền đơn hàng dancer")
+                .status(successStatus)
+                .build();
+        booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
+
+        // ====== Tạo BookingTransaction ======
+        BookingTransaction bookingTransaction = BookingTransaction.builder()
+                .booking(booking)
+                .price(bookingTotal)
+                .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer")
+                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
+                .build();
+        booking.getBookingTransactions().add(bookingTransaction);
+
+        // ====== Lưu booking ======
+        Booking saved = bookingRepository.save(booking);
+
+        // ====== Convert sang response ======
+        return DancerBookingCreateResponse.convert(saved);
+    }
+
+
+    @Override
     public List<BookingResponse> getAllBooking(Long bookingId) {
         List<Booking> bookings = bookingRepository.findAll();
         if (bookingId != null) {
@@ -92,7 +277,7 @@ class BookingServiceImpl implements BookingService {
 
         Area area = areaRepository
                 .findById(request.getAreaId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
         Booking booking = Booking.builder()
                 .address(request.getLocation())
