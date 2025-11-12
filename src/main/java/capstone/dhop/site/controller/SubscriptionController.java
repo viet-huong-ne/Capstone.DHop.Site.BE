@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -63,7 +64,7 @@ class SubscriptionController {
     @Operation(summary = "Lấy subscription theo ID")
     public ResponseEntity<SubscriptionResponse> getSubscription(@PathVariable Long id) {
         return ok(subscriptionService.getSubscription(id)
-                .map(SubscriptionResponse::toDto)
+                .map(SubscriptionMapper::build)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND)));
     }
 

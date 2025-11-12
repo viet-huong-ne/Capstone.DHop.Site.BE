@@ -90,41 +90,26 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
-    @Query(
-            """
-                    SELECT u FROM User u
-                    LEFT JOIN FETCH u.roles
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH u.choreography c
-                    LEFT JOIN FETCH c.status
-                    """)
-    List<User> findAllUser();
-
-    @EntityGraph(
-            attributePaths = {
-                    "roles",
-                    "roles.permissions",
-                    "wallet",
-                    "choreography",
-                    "choreography.areas",
-                    "choreography.danceTypes",
-                    "dancer",
-                    "dancer.areas",
-                    "dancer.danceTypes",
-                    "choreography.profiles",
-                    "userSubscriptions.subscription",
-                    "userSubscriptions.subscription.permissions",
-                    "userSubscriptions.status",
-                    "status",
-            })
+    // 1. Lấy IDs + phân trang (nhanh, chỉ select ID)
     @Query("""
-                SELECT u
-                FROM User u
-                JOIN u.roles r
-                WHERE r.name = :roleEnum
+            SELECT u.id 
+            FROM User u 
+            JOIN u.roles r 
+            WHERE r.name = :roleEnum
             """)
-    Page<User> findByRoleWithRelations(RoleEnum roleEnum, Pageable pageable);
+    Page<Long> findUserIdsByRole(RoleEnum roleEnum, Pageable pageable);
+
+    // 2. Lấy full entity theo list ID với EntityGraph
+    @EntityGraph(attributePaths = {
+            "roles", "roles.permissions", "wallet",
+            "choreography", "choreography.areas", "choreography.danceTypes",
+            "dancer", "dancer.areas", "dancer.danceTypes",
+            "choreography.profiles",
+            "userSubscriptions.subscription", "userSubscriptions.subscription.permissions",
+            "userSubscriptions.status", "status"
+    })
+    @Query("SELECT u FROM User u WHERE u.id IN :ids")
+    List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
 
 
     @Query(

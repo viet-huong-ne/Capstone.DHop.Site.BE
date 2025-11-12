@@ -26,6 +26,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -72,9 +76,28 @@ class UserServiceImpl implements UserService {
     @Override
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
-        Page<User> userPage = userRepository.findByRoleWithRelations(roleEnum, pageable);
 
-        List<UserResponse> responses = userPage.stream()
+        // B1: Lấy phân trang IDs (nhanh, chỉ ID)
+        Page<Long> idPage = userRepository.findUserIdsByRole(roleEnum, pageable);
+
+        if (idPage.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, 0);
+        }
+
+        // B2: Lấy full data theo IDs
+        List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
+
+        // Sắp xếp theo thứ tự ID gốc (giữ nguyên thứ tự phân trang)
+        Map<Long, User> userMap = users.stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+
+        List<User> sortedUsers = idPage.getContent().stream()
+                .map(userMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        // B3: Map sang Response + xử lý boost
+        List<UserResponse> responses = sortedUsers.stream()
                 .map(user -> {
                     UserResponse userResponse = UserMapper.buildUserResponse(user);
                     if (roleEnum == RoleEnum.DANCER) {
@@ -88,12 +111,12 @@ class UserServiceImpl implements UserService {
                     boolean aHasBoost = a.getSubscriptions().contains(PermissionFactory.BASE_BOOST);
                     boolean bHasBoost = b.getSubscriptions().contains(PermissionFactory.BASE_BOOST);
                     if (aHasBoost && !bHasBoost) return -1;
-                    else if (!aHasBoost && bHasBoost) return 1;
-                    else return 0;
+                    if (!aHasBoost && bHasBoost) return 1;
+                    return 0;
                 })
                 .toList();
 
-        return new PageImpl<>(responses, pageable, userPage.getTotalElements());
+        return new PageImpl<>(responses, pageable, idPage.getTotalElements());
     }
 
     @Override
