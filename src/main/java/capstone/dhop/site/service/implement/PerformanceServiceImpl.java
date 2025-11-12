@@ -5,6 +5,8 @@ import capstone.dhop.site.dto.request.performance.PerformanceRequest;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.CommonMapper;
+import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
@@ -14,13 +16,14 @@ import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -64,11 +67,7 @@ class PerformanceServiceImpl implements PerformanceService {
                 .build();
 
         performanceRepository.save(performance);
-
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully submitted performance request")
-                .build();
+        return CommonMapper.successResponse("Successfully submitted performance request", null);
     }
 
     @Override
@@ -77,7 +76,7 @@ class PerformanceServiceImpl implements PerformanceService {
                 .findById(choreographyId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
         Set<Performance> performances = choreography.getPerformances();
-        return performances.stream().map(PerformanceResponse::from).toList();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 
     @Override
@@ -100,11 +99,7 @@ class PerformanceServiceImpl implements PerformanceService {
         performance.getVideos().addAll(safeVideos);
 
         performanceRepository.save(performance);
-
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully updated performance")
-                .build();
+        return CommonMapper.successResponse("Successfully updated performance", null);
     }
 
     @Override
@@ -116,10 +111,7 @@ class PerformanceServiceImpl implements PerformanceService {
         performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED));
         performanceRepository.save(performance);
 
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully flagged performance")
-                .build();
+        return CommonMapper.successResponse("Successfully flagged performance", null);
     }
 
     @Override
@@ -131,10 +123,7 @@ class PerformanceServiceImpl implements PerformanceService {
         performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
         performanceRepository.save(performance);
 
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully deleted performance")
-                .build();
+        return CommonMapper.successResponse("Successfully deleted performance", null);
     }
 
     @Override
@@ -143,6 +132,6 @@ class PerformanceServiceImpl implements PerformanceService {
                 .findById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
         Set<Performance> performances = dancer.getPerformances();
-        return performances.stream().map(PerformanceResponse::from).toList();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 }

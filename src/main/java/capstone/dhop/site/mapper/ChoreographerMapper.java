@@ -1,0 +1,34 @@
+package capstone.dhop.site.mapper;
+
+import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
+import capstone.dhop.site.model.Choreography;
+import org.springframework.stereotype.Component;
+
+import java.util.stream.Collectors;
+
+@Component
+public class ChoreographerMapper {
+    public static ChoreographerDetailResponse buildChoreographerDetailResponse(Choreography choreography) {
+        return ChoreographerDetailResponse.builder()
+                .choreographyId(choreography.getId())
+                .about(choreography.getAbout())
+                .price(choreography.getPrice())
+                .yearExperience(choreography.getYearExperience())
+                .nickname(choreography.getNickName())
+                .bankAccount(choreography.getBankAccount())
+                .businessLicense(choreography.getBusinessLicense())
+                .identificationDocument(choreography.getIdentificationDocument())
+                .area(choreography.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet()))
+                .danceType(choreography.getDanceTypes().stream()
+                        .map(DanceTypeMapper::build)
+                        .collect(Collectors.toSet()))
+                .phone(choreography.getUser().getPhone())
+                .email(choreography.getUser().getEmail())
+                .avatar(choreography.getUser().getAvatar())
+                .userUUID(choreography.getUser().getUserUUID())
+                .name(choreography.getUser().getName())
+                .userId(choreography.getUser().getId())
+                .profiles(null)
+                .build();
+    }
+}

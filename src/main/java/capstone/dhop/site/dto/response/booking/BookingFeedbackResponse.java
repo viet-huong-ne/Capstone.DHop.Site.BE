@@ -1,13 +1,14 @@
 package capstone.dhop.site.dto.response.booking;
 
-import java.time.Instant;
 import lombok.*;
+
+import java.time.Instant;
 
 @Getter
 @Setter
 @Builder
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 public class BookingFeedbackResponse {
     private Long id;
 

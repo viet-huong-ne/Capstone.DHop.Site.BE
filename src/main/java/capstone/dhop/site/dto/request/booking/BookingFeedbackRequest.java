@@ -1,12 +1,12 @@
 package capstone.dhop.site.dto.request.booking;
 
-import static capstone.dhop.site.exception.ErrorConstant.*;
-
 import capstone.dhop.site.exception.ErrorKey;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Getter;
+
+import static capstone.dhop.site.exception.ErrorConstant.*;
 
 @Getter
 @Builder
@@ -22,10 +22,6 @@ public class BookingFeedbackRequest {
     @NotNull
     @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
     private Long bookingId;
-
-    @NotNull
-    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
-    private Long fromUserId;
 
     @NotNull
     @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))

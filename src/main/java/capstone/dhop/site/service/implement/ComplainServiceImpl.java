@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.ComplainMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.Complain;
 import capstone.dhop.site.model.Status;
@@ -14,11 +15,12 @@ import capstone.dhop.site.repository.ComplainRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
 
 @Service
 @AllArgsConstructor
@@ -37,8 +39,6 @@ class ComplainServiceImpl implements ComplainService {
         Booking booking = bookingRepository
                 .findBookingById(complainRequest.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
-        // Kiểm tra trạng thái booking có thể complain không
         boolean checkBookingStatus =
                 statusHelperService.get(StatusEnum.BOOKING_INACTIVATE).equals(booking.getStatus())
                         || statusHelperService.get(StatusEnum.BOOKING_PENDING).equals(booking.getStatus());
@@ -52,18 +52,15 @@ class ComplainServiceImpl implements ComplainService {
         Status previousStatus = booking.getStatus();
         // Lấy status DISPUTED để cập nhật cho booking
         Status newStatus = statusHelperService.get(StatusEnum.BOOKING_DISPUTED);
-        // Tạo complain mới
-        Complain complain = Complain.builder()
+        // Lưu complain vào database
+        Complain complain = complainRepository.save(Complain.builder()
                 .content(complainRequest.getContent())
                 .time(Instant.now())
                 .booking(booking)
                 .previousStatus(previousStatus)
                 .status(newStatus)
                 .user(currentUser)
-                .build();
-
-        // Lưu complain vào database
-        Complain savedComplain = complainRepository.save(complain);
+                .build());
 
         // Cập nhật trạng thái booking thành DISPUTED
         booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_DISPUTED));
@@ -74,12 +71,7 @@ class ComplainServiceImpl implements ComplainService {
                 booking.getId(),
                 currentUser.getUserUUID());
 
-        // Trả về response
-        return ComplainResponse.builder()
-                .content(savedComplain.getContent())
-                .complainPersonName(currentUser.getName())
-                .complain(savedComplain.getTime())
-                .build();
+        return ComplainMapper.build(complain, currentUser.getName());
     }
 
     @Override
@@ -100,11 +92,7 @@ class ComplainServiceImpl implements ComplainService {
         complain.setStatus(complain.getPreviousStatus());
         complainRepository.save(complain);
 
-        return ComplainResponse.builder()
-                .content(complain.getContent())
-                .complainPersonName(complain.getUser().getName())
-                .complain(complain.getTime())
-                .build();
+        return ComplainMapper.build(complain, complain.getUser().getName());
     }
 
     @Override
@@ -126,11 +114,7 @@ class ComplainServiceImpl implements ComplainService {
         complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
         complainRepository.save(complain);
 
-        return ComplainResponse.builder()
-                .content(complain.getContent())
-                .complainPersonName(complain.getUser().getName())
-                .complain(complain.getTime())
-                .build();
+        return ComplainMapper.build(complain, complain.getUser().getName());
     }
 
     @Override
@@ -152,11 +136,7 @@ class ComplainServiceImpl implements ComplainService {
         complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_REVIEW_PROGRESS));
         complainRepository.save(complain);
 
-        return ComplainResponse.builder()
-                .content(complain.getContent())
-                .complainPersonName(complain.getUser().getName())
-                .complain(complain.getTime())
-                .build();
+        return ComplainMapper.build(complain, complain.getUser().getName());
     }
 
     @Override
@@ -178,10 +158,7 @@ class ComplainServiceImpl implements ComplainService {
         booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
 
-        return ComplainResponse.builder()
-                .content(complain.getContent())
-                .complainPersonName(complain.getUser().getName())
-                .complain(complain.getTime())
-                .build();
+        return ComplainMapper.build(complain, complain.getUser().getName());
+
     }
 }

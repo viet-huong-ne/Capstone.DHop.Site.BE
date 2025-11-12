@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.area;
 
-import capstone.dhop.site.model.Area;
 import lombok.*;
 
 @Getter
@@ -15,12 +14,4 @@ public class AreaResponse {
     private String city;
 
     private String ward;
-
-    public static AreaResponse from(Area area) {
-        return AreaResponse.builder()
-                .id(area.getId())
-                .city(area.getCity())
-                .ward(area.getWard())
-                .build();
-    }
 }

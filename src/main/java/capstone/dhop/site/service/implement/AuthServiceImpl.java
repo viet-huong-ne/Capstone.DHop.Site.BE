@@ -4,11 +4,12 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
-import capstone.dhop.site.dto.response.auth.TokenPairResponse;
 import capstone.dhop.site.event.UserLoginEvent;
 import capstone.dhop.site.event.UserRegisterEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.AuthMapper;
+import capstone.dhop.site.mapper.CommonMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
@@ -19,18 +20,18 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -80,12 +81,7 @@ class AuthServiceImpl implements AuthService {
         applicationEventPublisher.publishEvent(
                 new UserLoginEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
 
-        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
-
-        return AuthResponse.builder()
-                .accessToken(tokenPair.getAccessToken())
-                .refreshToken(tokenPair.getRefreshToken())
-                .build();
+        return AuthMapper.from(tokenService.generateTokenPair(user));
     }
 
     @Override
@@ -97,12 +93,7 @@ class AuthServiceImpl implements AuthService {
                 .findByUserUUID(signedJWT.getSubject())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
 
-        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
-
-        return AuthResponse.builder()
-                .accessToken(tokenPair.getAccessToken())
-                .refreshToken(tokenPair.getRefreshToken())
-                .build();
+        return AuthMapper.from(tokenService.generateTokenPair(user));
     }
 
     @Override
@@ -134,10 +125,7 @@ class AuthServiceImpl implements AuthService {
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
 
-        return ResponseData.builder()
-                .code(HttpStatus.OK.value())
-                .message("Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn")
-                .build();
+        return CommonMapper.successResponse("Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
     }
 
     @Override
@@ -157,12 +145,7 @@ class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
 
-        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
-
-        return AuthResponse.builder()
-                .accessToken(tokenPair.getAccessToken())
-                .refreshToken(tokenPair.getRefreshToken())
-                .build();
+        return AuthMapper.from(tokenService.generateTokenPair(user));
     }
 
     @Override
@@ -176,10 +159,7 @@ class AuthServiceImpl implements AuthService {
 
         sendOtpEmail(user.getEmail(), user.getName(), "Đặt lại mật khẩu");
 
-        return ResponseData.builder()
-                .code(HttpStatus.OK.value())
-                .message("Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn")
-                .build();
+        return CommonMapper.successResponse("Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn", null);
     }
 
     @Override
@@ -193,9 +173,7 @@ class AuthServiceImpl implements AuthService {
 
         log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
 
-        return ForgotPasswordResponse.builder()
-                .resetToken(tokenService.generateResetToken(user))
-                .build();
+        return AuthMapper.build(tokenService.generateResetToken(user));
     }
 
     @Override
@@ -210,12 +188,7 @@ class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        TokenPairResponse tokenPair = tokenService.generateTokenPair(user);
-
-        return AuthResponse.builder()
-                .accessToken(tokenPair.getAccessToken())
-                .refreshToken(tokenPair.getRefreshToken())
-                .build();
+        return AuthMapper.from(tokenService.generateTokenPair(user));
     }
 
     @Override
@@ -227,10 +200,7 @@ class AuthServiceImpl implements AuthService {
 
         sendOtpEmail(user.getEmail(), user.getName(), "Gửi lại OTP");
 
-        return ResponseData.builder()
-                .code(HttpStatus.OK.value())
-                .message("Gửi lại OTP thành công, vui lòng xác nhận OTP được gửi đến email của bạn")
-                .build();
+        return CommonMapper.successResponse("Gửi lại OTP thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
     }
 
     @Override
@@ -239,10 +209,7 @@ class AuthServiceImpl implements AuthService {
         User user = getCurrentUser();
         dancerUpdateInformation(request, user);
 
-        return ResponseData.builder()
-                .code(HttpStatus.OK.value())
-                .message("Dancer register successfully, you must create performance for staff to review")
-                .build();
+        return CommonMapper.successResponse("Nhóm nhảy đã đăng ký thành công", null);
     }
 
     @Override
@@ -252,10 +219,7 @@ class AuthServiceImpl implements AuthService {
 
         choreographerUpdateInformation(request, user);
 
-        return ResponseData.builder()
-                .code(HttpStatus.OK.value())
-                .message("Choreographer register successfully, waiting for staff approve")
-                .build();
+        return CommonMapper.successResponse("Biên đạo đã đăng ký thành công", null);
     }
 
     @Override

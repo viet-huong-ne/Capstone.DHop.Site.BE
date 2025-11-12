@@ -41,7 +41,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     public String checkIn(Long sessionId, Long userId) {
         User choreographer = authService.getCurrentUser();
         User user = userRepository
-                .findById(userId)
+                .findUserById(userId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         TrainingSession session = trainingSessionRepository
                 .findById(sessionId)

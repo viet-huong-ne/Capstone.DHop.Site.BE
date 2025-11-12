@@ -31,23 +31,4 @@ public class WithdrawalResponse {
     private String note;
 
     private String bankAccount;
-
-    public static WithdrawalResponse of(Withdrawal request) {
-        return WithdrawalResponse.builder()
-                .withdrawalId(request.getId())
-                .avatar(request.getUser().getAvatar())
-                .name(request.getUser().getName())
-                .email(request.getUser().getEmail())
-                .amount(request.getAmount())
-                .description(request.getDescription())
-                .note(request.getNote())
-                .status(request.getStatus().getStatusName())
-                .processedBy(
-                        request.getProcessedBy() == null
-                                ? ""
-                                : request.getProcessedBy().getName())
-                .processedAt(request.getProcessedAt() == null ? null : request.getProcessedAt())
-                .bankAccount(request.getBankAccount())
-                .build();
-    }
 }

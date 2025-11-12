@@ -152,7 +152,7 @@ class AdminServiceImpl implements AdminService {
     @Override
     public void banUser(Long id) {
         User user =
-                userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+                userRepository.findUserById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
         user.setActive(false);
         userRepository.save(user);

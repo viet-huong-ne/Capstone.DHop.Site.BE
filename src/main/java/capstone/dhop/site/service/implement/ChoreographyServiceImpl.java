@@ -3,12 +3,14 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
-import capstone.dhop.site.dto.response.choreographer.ChoreographerExperienceResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.ChoreographerMapper;
+import capstone.dhop.site.mapper.ChoreographerProfileMapper;
+import capstone.dhop.site.mapper.TrainingSessionMapper;
 import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.TrainingSession;
@@ -17,9 +19,7 @@ import capstone.dhop.site.repository.ChoreographerProfileRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
-import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
-import capstone.dhop.site.service.interfaces.DanceTypeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -37,8 +37,6 @@ import java.util.List;
 class ChoreographyServiceImpl implements ChoreographyService {
     private final TrainingSessionRepository trainingSessionRepository;
     private final ChoreographyRepository choreographyRepository;
-    private final AreaService areaService;
-    private final DanceTypeService danceTypeService;
     private final ChoreographerProfileRepository choreographerProfileRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
@@ -54,14 +52,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
         return choreographyBookingSchedule.stream()
-                .map(list -> TrainingSessionResponse.builder()
-                        .id(list.getId())
-                        .durationMinutes(list.getDurationMinutes())
-                        .scheduledTime(list.getScheduledTime())
-                        .endTime(list.getScheduledTime().plusMinutes(list.getDurationMinutes()))
-                        .sessionNo(list.getSessionNo())
-                        .statusName(list.getStatus().getDescription())
-                        .build())
+                .map(TrainingSessionMapper::buildTrainingSession)
                 .toList();
     }
 
@@ -73,18 +64,12 @@ class ChoreographyServiceImpl implements ChoreographyService {
 
         List<ChoreographerProfileResponse> profiles =
                 choreographerProfileRepository.findByChoreography(choreography).stream()
-                        .map(p -> ChoreographerProfileResponse.builder()
-                                .profileId(p.getId())
-                                .experiences(p.getExperiences().stream()
-                                        .map(ChoreographerExperienceResponse::from)
-                                        .toList())
-                                .achievements(p.getAchievements())
-                                .videos(p.getVideos())
-                                .images(p.getImages())
-                                .build())
+                        .map(ChoreographerProfileMapper::build)
                         .toList();
 
-        return ChoreographerDetailResponse.mappingToDto(choreography, profiles);
+        ChoreographerDetailResponse choreographerDetailResponse = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
+        choreographerDetailResponse.setProfiles(profiles);
+        return choreographerDetailResponse;
     }
 
     @Override

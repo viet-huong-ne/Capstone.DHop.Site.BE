@@ -18,14 +18,4 @@ public class PerformanceResponse {
     private Set<String> images;
 
     private String status;
-
-    public static PerformanceResponse from(Performance performance) {
-        return PerformanceResponse.builder()
-                .id(performance.getId())
-                .description(performance.getDescription())
-                .images(performance.getImages())
-                .videos(performance.getVideos())
-                .status(performance.getStatus().getStatusName())
-                .build();
-    }
 }

@@ -1,22 +1,19 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.constant.PermissionFactory;
-import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.payment.PaymentRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
-import capstone.dhop.site.service.interfaces.PaymentService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,16 +40,18 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
         Subscription subscription = SubscriptionRequest.toEntity(request);
         subscription.addPermissions(request.getSubscriptionPermission());
+
         Status status = statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE);
         subscription.setStatus(status);
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
     @Transactional
     public List<SubscriptionResponse> getAllSubscriptions() {
         return subscriptionRepository.getAllByStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE)).stream()
-                .map(SubscriptionResponse::toDto)
+                .map(SubscriptionMapper::build)
                 .toList();
     }
 
@@ -75,7 +74,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
         subscription.setDuration(request.getDuration());
         subscription.clearPermissions();
         subscription.addPermissions(request.getSubscriptionPermission());
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
@@ -96,7 +96,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.addPermissions(permissions);
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
@@ -106,7 +106,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.removePermission(permission);
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override

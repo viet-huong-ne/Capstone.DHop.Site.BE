@@ -4,17 +4,19 @@ import capstone.dhop.site.dto.request.area.AreaRequest;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.AreaMapper;
 import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -27,32 +29,28 @@ class AreaServiceImpl implements AreaService {
     @Override
     public List<AreaResponse> getAreas() {
         return areaRepository.findAllByStatus(statusHelperService.get(StatusEnum.AREA_ACTIVE)).stream()
-                .map(AreaResponse::from)
+                .map(AreaMapper::from)
                 .toList();
     }
 
     @Override
     public AreaResponse createArea(AreaRequest request) {
-        Area area = Area.builder()
-                .city(request.getCity())
-                .ward(request.getWard())
-                .status(statusHelperService.get(StatusEnum.AREA_ACTIVE))
-                .build();
-        return AreaResponse.from(areaRepository.save(area));
+        Area area = AreaMapper.to(request);
+        area.setStatus(statusHelperService.get(StatusEnum.AREA_ACTIVE));
+        return AreaMapper.from(areaRepository.save(area));
     }
 
     @Override
     public List<AreaResponse> getAllAreaCity() {
         return areaRepository.findAll().stream()
-                .map(area ->
-                        AreaResponse.builder().city(area.getCity()).ward(null).build())
+                .map(AreaMapper::from)
                 .toList();
     }
 
     @Override
     public void updateArea(Long id, AreaRequest request) {
-        Area area =
-                areaRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+        Area area = areaRepository.findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
         area.setWard(request.getWard());
         area.setCity(request.getCity());
         areaRepository.save(area);
@@ -94,7 +92,7 @@ class AreaServiceImpl implements AreaService {
     public AreaResponse getAreaById(Long id) {
         return areaRepository
                 .findById(id)
-                .map(AreaResponse::from)
+                .map(AreaMapper::from)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
     }
 
