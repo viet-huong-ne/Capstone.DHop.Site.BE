@@ -7,12 +7,16 @@ public class PermissionFactory {
 
     public static final String BASE = "BASE";
     public static final String VIP = "VIP";
+    public static final String BASE_BOOST = "BASE_BOOST";
+    public static final String VIP_BOOST = "VIP_BOOST";
 
     // Permission types
     public static final String TEAM_SIZE_LIMIT = "TEAM_SIZE_LIMIT";
     public static final String MAX_BOOKING_LIMIT = "MAX_BOOKING_LIMIT";
     public static final String URGENT_BOOKING = "URGENT_BOOKING_FEATURE";
     public static final String VIEW_STATISTICS = "VIEW_STATISTICS_FEATURE";
+    public static final String BOOST = "BOOST";
+
 
     private static final Map<String, PermissionRule> RULES = new HashMap<>();
 
@@ -28,6 +32,12 @@ public class PermissionFactory {
         register(VIP, MAX_BOOKING_LIMIT, "UNLIMITED");
         register(VIP, URGENT_BOOKING, "ALLOWED");
         register(VIP, VIEW_STATISTICS, "ALLOWED");
+
+        //BASE BOOST - lưu theo tin còn ở subscription lưu theo ngày
+        register(BASE_BOOST, BOOST, 1);
+
+        //VIP BOOST - lưu theo tin còn ở subscription lưu theo ngày
+        register(VIP_BOOST, BOOST, 5);
     }
 
     private static void register(String type, String name, Object value) {

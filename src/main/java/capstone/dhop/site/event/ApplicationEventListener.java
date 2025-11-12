@@ -60,7 +60,7 @@ class ApplicationEventListener {
                 return;
             }
 
-            Subscription subscription = subscriptionService.getSubscriptionByName(PermissionFactory.BASE);
+            Subscription subscription = subscriptionService.getBaseSubscription(PermissionFactory.BASE);
 
             if (subscription != null) {
                 userSubscriptionService.userSubscribe(user, subscription);

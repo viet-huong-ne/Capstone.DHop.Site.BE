@@ -4,11 +4,14 @@ import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import lombok.*;
+import java.util.stream.Collectors;
 
 @Builder
 @AllArgsConstructor
@@ -19,10 +22,10 @@ import lombok.*;
 @Table(
         name = "users",
         indexes = {
-            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
-            @Index(name = "idx_user_email", columnList = "email"),
-            @Index(name = "idx_user_status", columnList = "status_id"),
-            @Index(name = "idx_user_area", columnList = "area_id")
+                @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+                @Index(name = "idx_user_email", columnList = "email"),
+                @Index(name = "idx_user_status", columnList = "status_id"),
+                @Index(name = "idx_user_area", columnList = "area_id")
         })
 public class User extends AbstractBaseModel {
 
@@ -114,22 +117,18 @@ public class User extends AbstractBaseModel {
     }
 
     public Set<String> getCurrentUserSubscriptionsPermissions() {
-        Set<String> permissions = new HashSet<>();
         if (userSubscriptions == null || userSubscriptions.isEmpty()) {
-            return permissions;
+            return Set.of();
         }
 
-        userSubscriptions.stream()
-                .filter(userSubscription -> userSubscription.getStatus() != null
-                        && userSubscription
-                                .getStatus()
-                                .getStatusName()
-                                .equals(StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName()))
+        return userSubscriptions.stream()
+                .filter(us -> us.getStatus() != null
+                        && StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName().equals(us.getStatus().getStatusName()))
                 .map(UserSubscription::getSubscription)
-                .filter(subscription -> subscription.getPermissions() != null)
-                .forEach(subscriptionPermissions ->
-                        subscriptionPermissions.getPermissions().forEach(sp -> permissions.add(sp.getPermission())));
-
-        return permissions;
+                .filter(sub -> sub.getPermissions() != null && !sub.getPermissions().isEmpty())
+                .flatMap(sub -> sub.getPermissions().stream())
+                .map(SubscriptionPermission::getPermission)
+                .collect(Collectors.toSet());
     }
+
 }

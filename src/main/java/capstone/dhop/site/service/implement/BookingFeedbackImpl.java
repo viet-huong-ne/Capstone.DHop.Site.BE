@@ -59,7 +59,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
                 .findById(model.getToUserId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         Booking booking = bookingRepository
-                .findById(model.getBookingId())
+                .findBookingById(model.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         if (!fromUser.equals(booking.getCustomer())) {
             throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
@@ -95,7 +95,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         }
         if (model.getBookingId() != null) {
             Booking booking = bookingRepository
-                    .findById(model.getBookingId())
+                    .findBookingById(model.getBookingId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
             bookingFeedback.setBooking(booking);
         }

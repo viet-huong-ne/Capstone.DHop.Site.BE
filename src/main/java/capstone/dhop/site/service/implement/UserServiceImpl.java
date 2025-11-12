@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.constant.PermissionFactory;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -19,24 +20,21 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserRepository;
-import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -84,28 +82,22 @@ class UserServiceImpl implements UserService {
     @Override
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
-        Specification<User> spec =
-                Specification.allOf(UserSpecification.hasRole(roleEnum), UserSpecification.filterBy(filter, roleEnum));
-
-        Page<User> userPage = userRepository.findAll(spec, pageable);
-        List<Long> ids = userPage.stream().map(User::getId).toList();
-
-        if (ids.isEmpty()) {
-            return Page.empty(pageable);
-        }
-
-        List<User> fullUsers = userRepository.findAllWithRelationsByIdIn(ids);
-
-        Map<Long, User> userMap = fullUsers.stream().collect(Collectors.toMap(User::getId, u -> u));
+        Page<User> userPage = userRepository.findByRoleWithRelations(roleEnum, pageable);
 
         List<UserResponse> responses = userPage.stream()
                 .map(u -> {
-                    User fullUser = userMap.get(u.getId());
                     if (roleEnum == RoleEnum.DANCER) {
-                        return UserResponse.mappingUserAndDancer(fullUser, fullUser.getDancer());
+                        return UserResponse.mappingUserAndDancer(u, u.getDancer());
                     } else {
-                        return UserResponse.mappingUserAndChoreographer(fullUser, fullUser.getChoreography());
+                        return UserResponse.mappingUserAndChoreographer(u, u.getChoreography());
                     }
+                })
+                .sorted((a, b) -> {
+                    boolean aHasBoost = a.getSubscriptions().contains(PermissionFactory.BASE_BOOST);
+                    boolean bHasBoost = b.getSubscriptions().contains(PermissionFactory.BASE_BOOST);
+                    if (aHasBoost && !bHasBoost) return -1;
+                    else if (!aHasBoost && bHasBoost) return 1;
+                    else return 0;
                 })
                 .toList();
 
@@ -128,7 +120,7 @@ class UserServiceImpl implements UserService {
                 userResponses.add(UserResponse.ofUser(user));
             }
         }
-        List<Booking> bookings = bookingRepository.findAll();
+        List<Booking> bookings = bookingRepository.findAllBookingsWithDetails();
         BigDecimal revenueInMonth = BigDecimal.ZERO;
         BigDecimal revenueTotal = BigDecimal.ZERO;
         List<Booking> bookingsInThisMonth = bookings.stream()

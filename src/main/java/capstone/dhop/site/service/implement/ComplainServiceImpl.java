@@ -35,7 +35,7 @@ class ComplainServiceImpl implements ComplainService {
     public ComplainResponse createBookingComplains(ComplainRequest complainRequest) {
         // Lấy booking từ database
         Booking booking = bookingRepository
-                .findById(complainRequest.getBookingId())
+                .findBookingById(complainRequest.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // Kiểm tra trạng thái booking có thể complain không
@@ -86,7 +86,7 @@ class ComplainServiceImpl implements ComplainService {
     @Transactional
     public ComplainResponse cancelBookingComplains(Long bookingId) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain complain = complainRepository
@@ -111,7 +111,7 @@ class ComplainServiceImpl implements ComplainService {
     @Transactional
     public ComplainResponse denyBookingComplains(Long bookingId) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain complain = complainRepository
@@ -137,7 +137,7 @@ class ComplainServiceImpl implements ComplainService {
     @Transactional
     public ComplainResponse approveBookingComplains(Long bookingId) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain complain = complainRepository
@@ -163,7 +163,7 @@ class ComplainServiceImpl implements ComplainService {
     @Transactional
     public ComplainResponse completeBookingComplains(Long bookingId) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain complain = complainRepository

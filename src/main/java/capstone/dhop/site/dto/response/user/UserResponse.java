@@ -6,10 +6,12 @@ import capstone.dhop.site.dto.response.role.RoleResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
+import lombok.*;
+
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
-import lombok.*;
+import java.util.Set;
 
 /**
  * DTO for {@link capstone.dhop.site.model.User}
@@ -33,6 +35,7 @@ public class UserResponse implements Serializable {
     private BigDecimal walletBalance;
     private ChoreographerDetailResponse choreography;
     private DancerDetailResponse dancer;
+    private Set<String> subscriptions;
 
     public static UserResponse ofUser(User user) {
         return UserResponse.builder()
@@ -68,6 +71,7 @@ public class UserResponse implements Serializable {
                         .toList())
                 .profileEmpty(profileEmpty)
                 .choreography(null)
+                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
                 .dancer(dancer != null ? DancerDetailResponse.mappingToDto(dancer) : null)
                 .build();
     }
@@ -88,6 +92,7 @@ public class UserResponse implements Serializable {
                         .toList())
                 .profileEmpty(null)
                 .choreography(null)
+                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
                 .dancer(dancer != null ? DancerDetailResponse.mappingToDto(dancer) : null)
                 .build();
     }
@@ -108,6 +113,7 @@ public class UserResponse implements Serializable {
                         .toList())
                 .profileEmpty(profileEmpty)
                 .dancer(null)
+                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
                 .choreography(choreography != null ? ChoreographerDetailResponse.mappingToDto(choreography) : null)
                 .build();
     }
@@ -127,6 +133,7 @@ public class UserResponse implements Serializable {
                                 RoleResponse.builder().name(response.getName()).build())
                         .toList())
                 .profileEmpty(null)
+                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
                 .dancer(null)
                 .choreography(choreography != null ? ChoreographerDetailResponse.mappingToDto(choreography) : null)
                 .build();
