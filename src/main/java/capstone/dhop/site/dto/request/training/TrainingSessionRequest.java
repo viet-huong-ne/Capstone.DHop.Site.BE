@@ -23,7 +23,4 @@ public class TrainingSessionRequest {
 
     private LocalDateTime scheduledTime;
 
-    private Long trainingSessionId;
-
-    private  String status;
 }
