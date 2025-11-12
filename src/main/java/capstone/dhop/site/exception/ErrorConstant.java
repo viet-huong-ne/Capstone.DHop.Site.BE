@@ -95,7 +95,9 @@ public enum ErrorConstant {
     START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
     PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND),
     AREA_IN_USE(409, "Khu vực đang được sử dụng", HttpStatus.CONFLICT),
-    DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT);
+    DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT),
+    CREW_MEMBER_NOT_NULL(400, "Thành viên không được để trống", HttpStatus.BAD_REQUEST),
+    INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST);
     private final int code;
     private final String message;
     private final HttpStatus status;

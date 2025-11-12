@@ -1,7 +1,9 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,10 +55,22 @@ class BookingController {
         return ResponseEntity.ok(bookingResponse);
     }
 
+    @PostMapping("/dancers")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "khách hàng đặt dịch vụ cho nhóm nhảy")
+    public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
+            @Valid @RequestBody DancerBookingCreateRequest request){
+        DancerBookingCreateResponse response = bookingService.createBookingForDancer(request);
+        return ResponseEntity.ok(response);
+    }
+
     @PatchMapping("/cancel")
     @Operation(summary = "Huỷ Booking khi đang đợi duyệt")
     public ResponseEntity<Void> cancelBooking(@RequestParam Long bookingId) {
         bookingService.cancelWhenPending(bookingId);
         return ResponseEntity.noContent().build();
     }
+
+
+
 }

@@ -1,15 +1,15 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.dto.request.training.TrainingSessionUpdateStatusRequest;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.dto.response.training.TrainingSessionUpdateStatusResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
-import capstone.dhop.site.repository.BookingRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.TrainingSessionRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
@@ -18,6 +18,7 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Training Session Service")
 class TrainingSessionServiceImpl implements TrainingSessionService {
+    private final StatusRepository statusRepository;
     private final AuthService authService;
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
@@ -134,4 +136,33 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         return true;
     }
+
+    @Override
+    @Transactional
+    public List<TrainingSessionUpdateStatusResponse> updateStatus(List<TrainingSessionUpdateStatusRequest> requests) { // <-- 1. Sửa thành List
+
+        List<TrainingSessionUpdateStatusResponse> responses = new ArrayList<>();
+
+        for (TrainingSessionUpdateStatusRequest request : requests) {
+
+            TrainingSession trainingSession = trainingSessionRepository.findById(request.getTrainingSessionId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+
+            Status status = statusRepository
+                    .findByStatusName(request.getStaus()) //
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+            trainingSession.setStatus(status);
+            trainingSessionRepository.save(trainingSession);
+
+            responses.add(TrainingSessionUpdateStatusResponse.builder()
+                    .trainingSessionId(trainingSession.getId())
+                    .staus(status.getStatusName()) // Sửa "staus" thành "status" cho nhất quán
+                    .build());
+        }
+
+        return responses;
+    }
+
+
 }

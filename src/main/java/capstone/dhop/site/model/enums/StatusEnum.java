@@ -13,10 +13,15 @@ public enum StatusEnum {
     USER_BANNED(User.TYPE, User.BANNED, "Người dùng bị cấm"),
 
     // ================= DANCER =================
-    DANCER_ACTIVE(Dancer.TYPE, Dancer.ACTIVE, "Dancer đang hoạt động"),
-    DANCER_INACTIVE(Dancer.TYPE, Dancer.INACTIVE, "Dancer không hoạt động"),
-    DANCER_PENDING_APPROVAL(Dancer.TYPE, Dancer.PENDING_APPROVAL, "Dancer chờ duyệt"),
-    DANCER_DENY_APPROVAL(Dancer.TYPE, Dancer.DENY_APPROVAL, "Dancer bị từ chối"),
+    DANCER_ACTIVE(Dancer.TYPE, Dancer.ACTIVE, "Nhóm nhảy đang hoạt động"),
+    DANCER_INACTIVE(Dancer.TYPE, Dancer.INACTIVE, "Nhóm nhảy  không hoạt động"),
+    DANCER_PENDING_APPROVAL(Dancer.TYPE, Dancer.PENDING_APPROVAL, "Nhóm nhảy chờ duyệt"),
+    DANCER_DENY_APPROVAL(Dancer.TYPE, Dancer.DENY_APPROVAL, "Nhóm nhảy bị từ chối"),
+
+    // ================= Dance Crew =================
+    DANCE_CREW_ACTIVE(Dancer.TYPE, Dancer.DENY_APPROVAL, "Thành viên đang hoạt động "),
+    DANCE_CREW_INACTIVE(Dancer.TYPE, Dancer.DENY_APPROVAL, "Thành viên không hoạt động"),
+    DANCE_CREW_WORK(Dancer.TYPE, Dancer.DENY_APPROVAL, "Thành viên đang làm việc"),
 
     // ================= CHOREOGRAPHER =================
     CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),
