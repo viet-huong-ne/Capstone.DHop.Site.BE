@@ -45,7 +45,7 @@ class BookingController {
     }
 
     @PostMapping("/choreographer")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ROLE_USER')")
     @Operation(summary = "booking dành cho choreographer")
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {
