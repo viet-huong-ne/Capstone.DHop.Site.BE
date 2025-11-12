@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse
 import capstone.dhop.site.dto.response.choreographer.ChoreographerExperienceResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.ChoreographerProfile;
@@ -19,13 +20,15 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
-import java.time.LocalDate;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @Transactional
@@ -38,6 +41,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
     private final DanceTypeService danceTypeService;
     private final ChoreographerProfileRepository choreographerProfileRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(
@@ -120,6 +124,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
         User user = choreography.getUser();
 
         userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
+        applicationEventPublisher.publishEvent(new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
         choreographyRepository.updateBasicInfo(
                 choreography.getId(),
                 request.getNickname(),
