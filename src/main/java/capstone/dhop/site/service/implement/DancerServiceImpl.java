@@ -4,9 +4,11 @@ import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.repository.CrewDanceGroupRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.DancerService;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 class DancerServiceImpl implements DancerService {
     private final DancerRepository dancerRepository;
     private final UserRepository userRepository;
+    private final CrewDanceGroupRepository crewDanceGroupRepository;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -73,4 +76,6 @@ class DancerServiceImpl implements DancerService {
             dancerRepository.insertAreas(dancer.getId(), request.getArea());
         }
     }
+
+
 }
