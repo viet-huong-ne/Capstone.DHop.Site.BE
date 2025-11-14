@@ -1,12 +1,10 @@
 package capstone.dhop.site.dto.request.dancer;
 
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
-import capstone.dhop.site.model.Booking;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.util.List;
 
 @Getter
 @Builder
@@ -27,6 +25,4 @@ public class DancerRequest {
     private String detail;
 
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
-
-
 }

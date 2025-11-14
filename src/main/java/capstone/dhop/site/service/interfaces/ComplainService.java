@@ -1,8 +1,8 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
-import capstone.dhop.site.dto.PageResponse;
 import java.util.List;
 
 public interface ComplainService {

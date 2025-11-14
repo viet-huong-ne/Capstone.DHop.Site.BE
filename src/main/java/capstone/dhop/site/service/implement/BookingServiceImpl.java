@@ -88,7 +88,8 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
 
         // Fetch dancer with crewDanceGroups
-        Dancer dancer = dancerRepository.findById(request.getDancerId())
+        Dancer dancer = dancerRepository
+                .findById(request.getDancerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Area area = areaRepository
@@ -123,7 +124,8 @@ class BookingServiceImpl implements BookingService {
                 if (crewRequest.getId() == null) {
                     throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
                 }
-                CrewDanceGroup crew = crewDanceGroupRepository.findById(crewRequest.getId())
+                CrewDanceGroup crew = crewDanceGroupRepository
+                        .findById(crewRequest.getId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
                 // Kiểm tra crew này thuộc về dancer này
@@ -162,9 +164,10 @@ class BookingServiceImpl implements BookingService {
 
         // ====== Tính giá theo thời gian ======
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
-        long durationMinutes = java.time.Duration.between(request.getStartTime(), request.getEndTime()).toMinutes();
-        BigDecimal durationHours = BigDecimal.valueOf(durationMinutes)
-                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        long durationMinutes = java.time.Duration.between(request.getStartTime(), request.getEndTime())
+                .toMinutes();
+        BigDecimal durationHours =
+                BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
 
         // ====== Xử lý Extra Services ======
@@ -249,7 +252,6 @@ class BookingServiceImpl implements BookingService {
         // ====== Convert sang response ======
         return DancerBookingCreateResponse.convert(saved);
     }
-
 
     @Override
     public List<BookingResponse> getAllBooking(Long bookingId) {

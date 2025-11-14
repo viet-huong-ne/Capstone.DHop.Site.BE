@@ -59,7 +59,7 @@ class BookingController {
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "khách hàng đặt dịch vụ cho nhóm nhảy")
     public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
-            @Valid @RequestBody DancerBookingCreateRequest request){
+            @Valid @RequestBody DancerBookingCreateRequest request) {
         DancerBookingCreateResponse response = bookingService.createBookingForDancer(request);
         return ResponseEntity.ok(response);
     }
@@ -70,7 +70,4 @@ class BookingController {
         bookingService.cancelWhenPending(bookingId);
         return ResponseEntity.noContent().build();
     }
-
-
-
 }

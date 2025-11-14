@@ -115,7 +115,7 @@ public class User extends AbstractBaseModel {
         }
     }
 
-    private static final Set<String> PUSH_DURATION_KEYS =
+    public static final Set<String> PUSH_DURATION_KEYS =
             Set.of(StatusConstant.Subscription.BASE_PUSH_DURATION, StatusConstant.Subscription.VIP_PUSH_DURATION);
 
     public Set<String> getCurrentUserSubscriptionsPermissions() {

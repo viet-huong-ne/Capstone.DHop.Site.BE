@@ -11,5 +11,4 @@ public class TrainingSessionUpdateStatusResponse {
     private Long trainingSessionId;
 
     private String staus;
-
 }
