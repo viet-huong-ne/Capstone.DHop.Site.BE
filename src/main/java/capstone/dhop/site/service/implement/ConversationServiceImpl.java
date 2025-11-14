@@ -16,11 +16,6 @@ import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.repository.specification.ConversationSpecification;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ConversationService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -28,7 +23,10 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.stream.Collectors;
-
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -48,13 +46,16 @@ class ConversationServiceImpl implements ConversationService {
 
         List<Conversation> conversations = conversationRepository.findAllByParticipantsIdContains(currentUserUUID);
 
-        return conversations.stream().map(conversation -> ConversationMapper.build(conversation, chatRepository)).toList();
+        return conversations.stream()
+                .map(conversation -> ConversationMapper.build(conversation, chatRepository))
+                .toList();
     }
 
     @Override
     public ConversationResponse create(ConversationRequest request) {
         User user = userRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         User participantInfo = userRepository
@@ -74,8 +75,7 @@ class ConversationServiceImpl implements ConversationService {
                             ConversationMapper.buildParticipantInfo(user));
 
                     return conversationRepository.save(
-                            ConversationMapper.buildConversation(request, participantHash, participantInfos)
-                    );
+                            ConversationMapper.buildConversation(request, participantHash, participantInfos));
                 });
 
         return ConversationMapper.build(conversation, chatRepository);

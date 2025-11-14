@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.wallet;
 
-import capstone.dhop.site.model.WalletTransaction;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import java.math.BigDecimal;
 import java.time.Instant;

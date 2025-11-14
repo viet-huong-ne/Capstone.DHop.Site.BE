@@ -16,9 +16,6 @@ public class AreaMapper {
     }
 
     public static Area to(AreaRequest request) {
-        return Area.builder()
-                .city(request.getCity())
-                .ward(request.getWard())
-                .build();
+        return Area.builder().city(request.getCity()).ward(request.getWard()).build();
     }
 }

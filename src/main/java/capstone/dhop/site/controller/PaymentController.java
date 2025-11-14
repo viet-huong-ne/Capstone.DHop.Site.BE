@@ -28,7 +28,7 @@ class PaymentController {
 
     @Value("${dhop.security.frontendUrl}")
     private String frontEndUrl;
-    
+
     @PostMapping("/checkout")
     @Operation(summary = "Create checkout QR for payment")
     ResponseEntity<ResponseData> checkout(@RequestBody PaymentRequest request) {

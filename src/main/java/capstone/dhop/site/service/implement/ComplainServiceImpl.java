@@ -15,12 +15,11 @@ import capstone.dhop.site.repository.ComplainRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
 
 @Service
 @AllArgsConstructor
@@ -159,6 +158,5 @@ class ComplainServiceImpl implements ComplainService {
         bookingRepository.save(booking);
 
         return ComplainMapper.build(complain, complain.getUser().getName());
-
     }
 }

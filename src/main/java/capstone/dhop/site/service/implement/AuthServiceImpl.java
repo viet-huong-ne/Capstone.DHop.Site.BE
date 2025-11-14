@@ -20,6 +20,9 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -28,10 +31,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -125,7 +124,8 @@ class AuthServiceImpl implements AuthService {
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
 
-        return CommonMapper.successResponse("Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
+        return CommonMapper.successResponse(
+                "Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
     }
 
     @Override
@@ -159,7 +159,8 @@ class AuthServiceImpl implements AuthService {
 
         sendOtpEmail(user.getEmail(), user.getName(), "Đặt lại mật khẩu");
 
-        return CommonMapper.successResponse("Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn", null);
+        return CommonMapper.successResponse(
+                "Gửi mail đặt lại mật khẩu thành công, vui lòng xác nhận OTP bằng được gửi đến email của bạn", null);
     }
 
     @Override
@@ -200,7 +201,8 @@ class AuthServiceImpl implements AuthService {
 
         sendOtpEmail(user.getEmail(), user.getName(), "Gửi lại OTP");
 
-        return CommonMapper.successResponse("Gửi lại OTP thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
+        return CommonMapper.successResponse(
+                "Gửi lại OTP thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
     }
 
     @Override

@@ -2,13 +2,12 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-
-import java.util.List;
-import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -91,26 +90,35 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     boolean existsByEmail(String email);
 
     // 1. Lấy IDs + phân trang (nhanh, chỉ select ID)
-    @Query("""
-            SELECT u.id 
-            FROM User u 
-            JOIN u.roles r 
+    @Query(
+            """
+            SELECT u.id
+            FROM User u
+            JOIN u.roles r
             WHERE r.name = :roleEnum
             """)
     Page<Long> findUserIdsByRole(RoleEnum roleEnum, Pageable pageable);
 
     // 2. Lấy full entity theo list ID với EntityGraph
-    @EntityGraph(attributePaths = {
-            "roles", "roles.permissions", "wallet",
-            "choreography", "choreography.areas", "choreography.danceTypes",
-            "dancer", "dancer.areas", "dancer.danceTypes",
-            "choreography.profiles",
-            "userSubscriptions.subscription", "userSubscriptions.subscription.permissions",
-            "userSubscriptions.status", "status"
-    })
+    @EntityGraph(
+            attributePaths = {
+                "roles",
+                "roles.permissions",
+                "wallet",
+                "choreography",
+                "choreography.areas",
+                "choreography.danceTypes",
+                "dancer",
+                "dancer.areas",
+                "dancer.danceTypes",
+                "choreography.profiles",
+                "userSubscriptions.subscription",
+                "userSubscriptions.subscription.permissions",
+                "userSubscriptions.status",
+                "status"
+            })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
     List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
-
 
     @Query(
             """

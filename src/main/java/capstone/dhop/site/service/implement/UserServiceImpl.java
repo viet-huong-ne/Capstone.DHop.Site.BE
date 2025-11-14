@@ -1,6 +1,6 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.PermissionFactory;
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -12,8 +12,11 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.UserMapper;
+import capstone.dhop.site.model.SubscriptionPermission;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
@@ -25,11 +28,16 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +46,9 @@ class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    private static final Set<String> PUSH_DURATION_KEYS =
+            Set.of(BASE_PUSH_DURATION, StatusConstant.Subscription.VIP_PUSH_DURATION);
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -62,7 +73,8 @@ class UserServiceImpl implements UserService {
                 .findUserWithAllDetails(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, user.getChoreography() == null);
+            UserResponse userResponse =
+                    UserMapper.buildUserResponseWithChoreographerProfile(user, user.getChoreography() == null);
             userResponse.setChoreography(ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
             return userResponse;
         } else if (user.hasRole(RoleEnum.DANCER)) {
@@ -77,42 +89,77 @@ class UserServiceImpl implements UserService {
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
 
-        // B1: Lấy phân trang IDs (nhanh, chỉ ID)
+        // Lấy phân trang IDs
         Page<Long> idPage = userRepository.findUserIdsByRole(roleEnum, pageable);
 
         if (idPage.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, 0);
         }
 
-        // B2: Lấy full data theo IDs
+        // Lấy full data theo IDs
         List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
 
         // Sắp xếp theo thứ tự ID gốc (giữ nguyên thứ tự phân trang)
-        Map<Long, User> userMap = users.stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
 
         List<User> sortedUsers = idPage.getContent().stream()
                 .map(userMap::get)
                 .filter(Objects::nonNull)
                 .toList();
 
-        // B3: Map sang Response + xử lý boost
         List<UserResponse> responses = sortedUsers.stream()
+                .sorted((firstUser, secondUser) -> {
+                    Set<String> firstUserSubscriptionsPermissions = firstUser.getCurrentUserSubscriptionsPermissions();
+                    Set<String> secondUserSubscriptionsPermissions =
+                            secondUser.getCurrentUserSubscriptionsPermissions();
+
+                    int firstUserPriority = firstUserSubscriptionsPermissions.contains(VIP_PUSH_DURATION)
+                            ? 2
+                            : firstUserSubscriptionsPermissions.contains(BASE_PUSH_DURATION) ? 1 : 0;
+                    int secondUserPriority = secondUserSubscriptionsPermissions.contains(VIP_PUSH_DURATION)
+                            ? 2
+                            : secondUserSubscriptionsPermissions.contains(BASE_PUSH_DURATION) ? 1 : 0;
+
+                    if (firstUserPriority != secondUserPriority) {
+                        return Integer.compare(secondUserPriority, firstUserPriority);
+                    }
+
+                    Instant firstUserBoostCreatedAt = firstUser.getUserSubscriptions().stream()
+                            .filter(userSubscription -> userSubscription.getStatus() != null
+                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                                    .getName()
+                                    .equals(userSubscription.getStatus().getStatusName()))
+                            .filter(userSubscription -> userSubscription.getSubscription().getPermissions().stream()
+                                    .map(SubscriptionPermission::getPermission)
+                                    .anyMatch(PUSH_DURATION_KEYS::contains))
+                            .map(UserSubscription::getCreatedAt)
+                            .max(Instant::compareTo)
+                            .orElse(Instant.MIN);
+
+                    Instant secondUserBoostCreatedAt = secondUser.getUserSubscriptions().stream()
+                            .filter(userSubscription -> userSubscription.getStatus() != null
+                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                                    .getName()
+                                    .equals(userSubscription.getStatus().getStatusName()))
+                            .filter(userSubscription -> userSubscription.getSubscription().getPermissions().stream()
+                                    .map(SubscriptionPermission::getPermission)
+                                    .anyMatch(PUSH_DURATION_KEYS::contains))
+                            .map(UserSubscription::getCreatedAt)
+                            .max(Instant::compareTo)
+                            .orElse(Instant.MIN);
+
+                    return secondUserBoostCreatedAt.compareTo(firstUserBoostCreatedAt);
+                })
                 .map(user -> {
                     UserResponse userResponse = UserMapper.buildUserResponse(user);
-                    if (roleEnum == RoleEnum.DANCER) {
-                        userResponse.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
-                    } else {
-                        userResponse.setChoreography(ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
+                    switch (roleEnum) {
+                        case DANCER -> userResponse.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
+                        case CHOREOGRAPHY -> userResponse.setChoreography(
+                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
+                        default -> {
+                        }
                     }
                     return userResponse;
-                })
-                .sorted((a, b) -> {
-                    boolean aHasBoost = a.getSubscriptions().contains(PermissionFactory.BASE_BOOST);
-                    boolean bHasBoost = b.getSubscriptions().contains(PermissionFactory.BASE_BOOST);
-                    if (aHasBoost && !bHasBoost) return -1;
-                    if (!aHasBoost && bHasBoost) return 1;
-                    return 0;
                 })
                 .toList();
 
@@ -134,7 +181,6 @@ class UserServiceImpl implements UserService {
 
     @Override
     public User getUserById(Long id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        return userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
     }
 }

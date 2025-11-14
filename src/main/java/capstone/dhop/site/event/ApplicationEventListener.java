@@ -1,6 +1,6 @@
 package capstone.dhop.site.event;
 
-import capstone.dhop.site.constant.PermissionFactory;
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.payload.NotificationPayload;
 import capstone.dhop.site.dto.payload.NotificationType;
 import capstone.dhop.site.model.Subscription;
@@ -60,11 +60,10 @@ class ApplicationEventListener {
                 return;
             }
 
-            Subscription subscription = subscriptionService.getBaseSubscription(PermissionFactory.BASE);
+            Subscription subscription = subscriptionService.getBaseSubscription(StatusConstant.Subscription.BASE);
 
             if (subscription != null) {
                 userSubscriptionService.userSubscribe(user, subscription);
-                log.info("Assigned default package '{}' to user ID: {}", PermissionFactory.BASE, user.getId());
             }
         } catch (Exception e) {
             log.error("Failed to send register notification: {}", e.getMessage());

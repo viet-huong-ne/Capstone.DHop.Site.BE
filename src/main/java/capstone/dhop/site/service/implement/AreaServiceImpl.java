@@ -10,13 +10,12 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -42,15 +41,13 @@ class AreaServiceImpl implements AreaService {
 
     @Override
     public List<AreaResponse> getAllAreaCity() {
-        return areaRepository.findAll().stream()
-                .map(AreaMapper::from)
-                .toList();
+        return areaRepository.findAll().stream().map(AreaMapper::from).toList();
     }
 
     @Override
     public void updateArea(Long id, AreaRequest request) {
-        Area area = areaRepository.findById(id)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+        Area area =
+                areaRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
         area.setWard(request.getWard());
         area.setCity(request.getCity());
         areaRepository.save(area);

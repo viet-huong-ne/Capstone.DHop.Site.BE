@@ -2,9 +2,8 @@ package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.model.Dancer;
-import org.springframework.stereotype.Component;
-
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
 public class DancerMapper {

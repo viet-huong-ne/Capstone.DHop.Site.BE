@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.withdrawal;
 
-import capstone.dhop.site.model.Withdrawal;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;

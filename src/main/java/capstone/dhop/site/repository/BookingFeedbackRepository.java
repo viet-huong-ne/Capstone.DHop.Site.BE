@@ -2,13 +2,13 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.model.BookingFeedback;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.List;
-
 public interface BookingFeedbackRepository extends JpaRepository<BookingFeedback, Long> {
-    @Query("""
+    @Query(
+            """
             SELECT new capstone.dhop.site.dto.response.booking.BookingFeedbackResponse(
             fb.id,
             fb.comment,

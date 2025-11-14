@@ -12,12 +12,11 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.TrainingSession;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import lombok.*;
 
 @Getter
 @Setter

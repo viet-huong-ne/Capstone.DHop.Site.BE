@@ -7,11 +7,10 @@ import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
 import capstone.dhop.site.repository.nosql.ChatRepository;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
 import java.util.List;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ConversationMapper {
@@ -20,11 +19,10 @@ public class ConversationMapper {
             return null;
         }
 
-        ChatMessage lastMessage = chatRepository
-                .findTopByConversationIdOrderByCreatedDateDesc(conversation.getId())
-                .stream()
-                .findFirst()
-                .orElse(null);
+        ChatMessage lastMessage =
+                chatRepository.findTopByConversationIdOrderByCreatedDateDesc(conversation.getId()).stream()
+                        .findFirst()
+                        .orElse(null);
 
         String currentUserUUID =
                 SecurityContextHolder.getContext().getAuthentication().getName();
@@ -38,17 +36,16 @@ public class ConversationMapper {
 
         if (lastMessage != null) {
             conversationResponse.setLastMessage(
-                    lastMessage.getMessage() != null && !lastMessage.getMessage().isEmpty()
+                    lastMessage.getMessage() != null
+                                    && !lastMessage.getMessage().isEmpty()
                             ? lastMessage.getMessage()
-                            : ""
-            );
+                            : "");
 
             conversationResponse.setModifiedDate(lastMessage.getCreatedDate());
         } else {
             conversationResponse.setLastMessage("");
             conversationResponse.setModifiedDate(conversation.getCreatedDate());
         }
-
 
         participants.stream()
                 .filter(participantInfo -> !currentUserUUID.equals(participantInfo.getUserUUID()))
@@ -69,7 +66,8 @@ public class ConversationMapper {
                 .build();
     }
 
-    public static Conversation buildConversation(ConversationRequest request, String participantHash, List<ParticipantInfo> participantInfos) {
+    public static Conversation buildConversation(
+            ConversationRequest request, String participantHash, List<ParticipantInfo> participantInfos) {
         return Conversation.builder()
                 .type(request.getType())
                 .participantsHash(participantHash)

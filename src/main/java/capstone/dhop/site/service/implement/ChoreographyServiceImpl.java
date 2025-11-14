@@ -20,15 +20,14 @@ import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @Transactional
@@ -67,7 +66,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
                         .map(ChoreographerProfileMapper::build)
                         .toList();
 
-        ChoreographerDetailResponse choreographerDetailResponse = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
+        ChoreographerDetailResponse choreographerDetailResponse =
+                ChoreographerMapper.buildChoreographerDetailResponse(choreography);
         choreographerDetailResponse.setProfiles(profiles);
         return choreographerDetailResponse;
     }
@@ -109,7 +109,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
         User user = choreography.getUser();
 
         userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
-        applicationEventPublisher.publishEvent(new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
         choreographyRepository.updateBasicInfo(
                 choreography.getId(),
                 request.getNickname(),

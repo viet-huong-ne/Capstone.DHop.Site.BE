@@ -13,12 +13,11 @@ import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
 
 @Service
 @RequiredArgsConstructor
@@ -32,8 +31,7 @@ class WalletServiceImpl implements WalletService {
     private final StatusHelperService statusHelperService;
     private final UserRepository userRepository;
 
-    private final static String PAYOS_STATUS_PAID = "PAID";
-
+    private static final String PAYOS_STATUS_PAID = "PAID";
 
     @Override
     public ResponseData depositMoneyIntoWallet(String payOsStatus, Long orderCode) {

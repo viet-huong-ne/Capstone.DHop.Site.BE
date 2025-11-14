@@ -16,8 +16,6 @@ public class AuthMapper {
     }
 
     public static ForgotPasswordResponse build(String resetToken) {
-        return ForgotPasswordResponse.builder()
-                .resetToken(resetToken)
-                .build();
+        return ForgotPasswordResponse.builder().resetToken(resetToken).build();
     }
 }

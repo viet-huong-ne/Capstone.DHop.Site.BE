@@ -3,11 +3,10 @@ package capstone.dhop.site.dto.response.user;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
-import lombok.*;
-
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Set;
+import lombok.*;
 
 /**
  * DTO for {@link capstone.dhop.site.model.User}

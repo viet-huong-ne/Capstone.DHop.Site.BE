@@ -9,17 +9,16 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.PaymentRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.service.interfaces.*;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +36,7 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
     @Value("${dhop.security.frontendUrl}")
     private String frontEndUrl;
 
-    private final static String PAYOS_STATUS_PAID = "PAID";
+    private static final String PAYOS_STATUS_PAID = "PAID";
 
     @Override
     @Transactional
@@ -81,8 +80,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
         payment.setStatus(statusHelperService.get(StatusEnum.PAYMENT_PAID));
 
-        List<UserSubscription> userSubscriptionList = userSubscriptionRepository
-                .findByUserAndStatusName(user, StatusEnum.USER_SUBSCRIPTION_PENDING.getName());
+        List<UserSubscription> userSubscriptionList = userSubscriptionRepository.findByUserAndStatusName(
+                user, StatusEnum.USER_SUBSCRIPTION_PENDING.getName());
 
         if (userSubscriptionList.isEmpty()) {
             return ResponseData.builder()
@@ -103,17 +102,15 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
         userSubscriptionRepository.saveAll(userSubscriptionList);
         paymentRepository.save(payment);
 
-        return ResponseData.builder()
-                .code(200)
-                .message("thành công")
-                .build();
+        return ResponseData.builder().code(200).message("thành công").build();
     }
 
     @Override
     @Transactional
     public ResponseData checkoutUrlForSubscription(Long id) {
         User user = authService.getCurrentUser();
-        Subscription subscription = subscriptionService.getSubscription(id)
+        Subscription subscription = subscriptionService
+                .getSubscription(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
 
         UserSubscription userSubscription = UserSubscription.builder()

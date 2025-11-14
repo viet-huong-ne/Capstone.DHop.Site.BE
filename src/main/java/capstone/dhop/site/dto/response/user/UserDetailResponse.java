@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.user;
 
-import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import lombok.Builder;
 import lombok.Getter;

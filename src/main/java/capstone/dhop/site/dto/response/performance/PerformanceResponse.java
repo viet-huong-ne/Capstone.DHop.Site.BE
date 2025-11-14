@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.performance;
 
-import capstone.dhop.site.model.Performance;
 import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;

@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.choreographer;
 
-import capstone.dhop.site.model.ChoreographerExperiences;
 import lombok.Builder;
 import lombok.Getter;
 

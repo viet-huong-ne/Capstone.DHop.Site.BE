@@ -2,7 +2,6 @@ package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
-import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import org.springframework.stereotype.Component;

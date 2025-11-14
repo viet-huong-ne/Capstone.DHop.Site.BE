@@ -5,10 +5,9 @@ import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
+import java.time.Instant;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-
-import java.time.Instant;
 
 @Component
 public class ChatMessageMapper {

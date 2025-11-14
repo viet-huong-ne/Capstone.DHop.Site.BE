@@ -2,9 +2,8 @@ package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileResponse;
 import capstone.dhop.site.model.ChoreographerProfile;
-import org.springframework.stereotype.Component;
-
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ChoreographerProfileMapper {
@@ -19,6 +18,4 @@ public class ChoreographerProfileMapper {
                         .collect(Collectors.toList()))
                 .build();
     }
-
-
 }

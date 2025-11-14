@@ -7,10 +7,6 @@ import org.springframework.stereotype.Component;
 public class CommonMapper {
 
     public static ResponseData successResponse(String message, Object result) {
-        return ResponseData.builder()
-                .code(200)
-                .message(message)
-                .result(result)
-                .build();
+        return ResponseData.builder().code(200).message(message).result(result).build();
     }
 }
