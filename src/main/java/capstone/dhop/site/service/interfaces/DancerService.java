@@ -7,4 +7,6 @@ public interface DancerService {
     void dancerUpdateProfile(UserUpdateProfile request);
 
     void dancerUpdateInformation(DancerUpdateRequest request);
+
+//    void assignBookingForCrew ();
 }
