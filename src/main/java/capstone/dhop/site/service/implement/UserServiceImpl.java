@@ -12,20 +12,11 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.UserMapper;
-import capstone.dhop.site.model.SubscriptionPermission;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,6 +26,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "User Service")
@@ -42,6 +39,18 @@ class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    private static final String ACTIVE_STATUS = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName();
+    private static final List<String> VIP_PERMISSIONS = List.of(
+            StatusConstant.Subscription.VIP_PUSH_DURATION
+    );
+    private static final List<String> BASE_PERMISSIONS = List.of(
+            StatusConstant.Subscription.BASE_PUSH_DURATION
+    );
+    private static final List<String> ALL_BOOST_PERMISSIONS = List.of(
+            StatusConstant.Subscription.VIP_PUSH_DURATION,
+            StatusConstant.Subscription.BASE_PUSH_DURATION
+    );
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -78,84 +87,134 @@ class UserServiceImpl implements UserService {
         return UserMapper.buildUserResponse(user);
     }
 
-    @Override
+    //    @Override
+//    public Page<UserResponse> getAllChoreographerOrDancer(
+//            RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
+//
+//        // Lấy phân trang IDs
+//        Page<Long> idPage = userRepository.findUserIdsByRole(roleEnum, pageable);
+//        if (idPage.isEmpty()) {
+//            return new PageImpl<>(List.of(), pageable, 0);
+//        }
+//
+//        // Lấy full data theo IDs
+//        List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
+//
+//        // Map theo ID để giữ thứ tự pagination
+//        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
+//
+//        List<User> sortedUsers = idPage.getContent().stream()
+//                .map(userMap::get)
+//                .filter(Objects::nonNull)
+//                .toList();
+//
+//        List<UserResponse> responses = sortedUsers.stream()
+//                .sorted((userA, userB) -> {
+//                    // Lấy permission boost
+//                    Set<String> permissionsA = userA.getCurrentUserSubscriptionsPermissions();
+//                    Set<String> permissionsB = userB.getCurrentUserSubscriptionsPermissions();
+//
+//                    int priorityA = permissionsA.contains(StatusConstant.Subscription.VIP_PUSH_DURATION)
+//                            ? 2
+//                            : permissionsA.contains(StatusConstant.Subscription.BASE_PUSH_DURATION) ? 1 : 0;
+//                    int priorityB = permissionsB.contains(StatusConstant.Subscription.VIP_PUSH_DURATION)
+//                            ? 2
+//                            : permissionsB.contains(StatusConstant.Subscription.BASE_PUSH_DURATION) ? 1 : 0;
+//
+//                    if (priorityA != priorityB) {
+//                        return Integer.compare(priorityB, priorityA); // VIP > Base > none
+//                    }
+//
+//                    // Cùng loại boost → mới mua lên đầu
+//                    Instant boostCreatedA = userA.getUserSubscriptions().stream()
+//                            .filter(us -> us.getStatus() != null
+//                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+//                                            .getName()
+//                                            .equals(us.getStatus().getStatusName()))
+//                            .filter(us -> us.getSubscription().getPermissions().stream()
+//                                    .map(SubscriptionPermission::getPermission)
+//                                    .anyMatch(User.PUSH_DURATION_KEYS::contains))
+//                            .map(UserSubscription::getCreatedAt)
+//                            .max(Instant::compareTo)
+//                            .orElse(Instant.MIN);
+//
+//                    Instant boostCreatedB = userB.getUserSubscriptions().stream()
+//                            .filter(us -> us.getStatus() != null
+//                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+//                                            .getName()
+//                                            .equals(us.getStatus().getStatusName()))
+//                            .filter(us -> us.getSubscription().getPermissions().stream()
+//                                    .map(SubscriptionPermission::getPermission)
+//                                    .anyMatch(User.PUSH_DURATION_KEYS::contains))
+//                            .map(UserSubscription::getCreatedAt)
+//                            .max(Instant::compareTo)
+//                            .orElse(Instant.MIN);
+//
+//                    return boostCreatedB.compareTo(boostCreatedA);
+//                })
+//                .map(user -> {
+//                    UserResponse response = UserMapper.buildUserResponse(user);
+//
+//                    // null-safe mapping dancer/choreography
+//                    if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
+//                        response.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
+//                    } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
+//                        response.setChoreography(
+//                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
+//                    }
+//                    return response;
+//                })
+//                .toList();
+//        return new PageImpl<>(responses, pageable, idPage.getTotalElements());
+//    }
     public Page<UserResponse> getAllChoreographerOrDancer(
-            RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
+            RoleEnum roleEnum,
+            UserFilterRequest filter,
+            Pageable pageable) {
 
-        // Lấy phân trang IDs
-        Page<Long> idPage = userRepository.findUserIdsByRole(roleEnum, pageable);
+        // 1. Lấy IDs đã được sort trong DB (NHANH!)
+        Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
+                roleEnum,
+                ACTIVE_STATUS,
+                VIP_PERMISSIONS,
+                BASE_PERMISSIONS,
+                ALL_BOOST_PERMISSIONS,
+                pageable
+        );
+
         if (idPage.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, 0);
         }
 
-        // Lấy full data theo IDs
+        // 2. Lấy full data theo IDs (với EntityGraph)
         List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
 
-        // Map theo ID để giữ thứ tự pagination
-        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        // 3. Map theo ID để giữ thứ tự từ DB
+        Map<Long, User> userMap = users.stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
 
+        // 4. Sắp xếp theo thứ tự IDs từ pagination (đã sort từ DB)
         List<User> sortedUsers = idPage.getContent().stream()
                 .map(userMap::get)
                 .filter(Objects::nonNull)
                 .toList();
 
         List<UserResponse> responses = sortedUsers.stream()
-                .sorted((userA, userB) -> {
-                    // Lấy permission boost
-                    Set<String> permissionsA = userA.getCurrentUserSubscriptionsPermissions();
-                    Set<String> permissionsB = userB.getCurrentUserSubscriptionsPermissions();
-
-                    int priorityA = permissionsA.contains(StatusConstant.Subscription.VIP_PUSH_DURATION)
-                            ? 2
-                            : permissionsA.contains(StatusConstant.Subscription.BASE_PUSH_DURATION) ? 1 : 0;
-                    int priorityB = permissionsB.contains(StatusConstant.Subscription.VIP_PUSH_DURATION)
-                            ? 2
-                            : permissionsB.contains(StatusConstant.Subscription.BASE_PUSH_DURATION) ? 1 : 0;
-
-                    if (priorityA != priorityB) {
-                        return Integer.compare(priorityB, priorityA); // VIP > Base > none
-                    }
-
-                    // Cùng loại boost → mới mua lên đầu
-                    Instant boostCreatedA = userA.getUserSubscriptions().stream()
-                            .filter(us -> us.getStatus() != null
-                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
-                                            .getName()
-                                            .equals(us.getStatus().getStatusName()))
-                            .filter(us -> us.getSubscription().getPermissions().stream()
-                                    .map(SubscriptionPermission::getPermission)
-                                    .anyMatch(User.PUSH_DURATION_KEYS::contains))
-                            .map(UserSubscription::getCreatedAt)
-                            .max(Instant::compareTo)
-                            .orElse(Instant.MIN);
-
-                    Instant boostCreatedB = userB.getUserSubscriptions().stream()
-                            .filter(us -> us.getStatus() != null
-                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
-                                            .getName()
-                                            .equals(us.getStatus().getStatusName()))
-                            .filter(us -> us.getSubscription().getPermissions().stream()
-                                    .map(SubscriptionPermission::getPermission)
-                                    .anyMatch(User.PUSH_DURATION_KEYS::contains))
-                            .map(UserSubscription::getCreatedAt)
-                            .max(Instant::compareTo)
-                            .orElse(Instant.MIN);
-
-                    return boostCreatedB.compareTo(boostCreatedA);
-                })
                 .map(user -> {
                     UserResponse response = UserMapper.buildUserResponse(user);
 
-                    // null-safe mapping dancer/choreography
+                    // Null-safe mapping dancer/choreography
                     if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
                         response.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
                     } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
                         response.setChoreography(
-                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
+                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography())
+                        );
                     }
                     return response;
                 })
                 .toList();
+
         return new PageImpl<>(responses, pageable, idPage.getTotalElements());
     }
 
