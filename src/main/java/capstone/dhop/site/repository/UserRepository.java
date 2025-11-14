@@ -42,6 +42,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             """
                     SELECT u FROM User u
                     LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.userSubscriptions
                     LEFT JOIN FETCH u.area
                     LEFT JOIN FETCH u.roles r
                     LEFT JOIN FETCH r.permissions
