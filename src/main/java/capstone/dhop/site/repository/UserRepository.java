@@ -4,7 +4,8 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 import java.util.Optional;
-import org.jetbrains.annotations.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
@@ -63,8 +64,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findUserWithAllDetails(String userUUID);
 
-    @NotNull
-    @Override
     @Query(
             """
                     SELECT u FROM User u
@@ -78,7 +77,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH u.roles
                     WHERE u.id = :id
                     """)
-    Optional<User> findById(@NotNull Long id);
+    Optional<User> findUserById(Long id);
 
     @EntityGraph(attributePaths = {"roles", "choreography", "dancer", "wallet"})
     @Query("SELECT u FROM User u WHERE LOWER(u.name) LIKE LOWER(:name)")
@@ -90,17 +89,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
+    // 1. Lấy IDs + phân trang (nhanh, chỉ select ID)
     @Query(
             """
-                    SELECT u FROM User u
-                    LEFT JOIN FETCH u.roles
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH u.choreography c
-                    LEFT JOIN FETCH c.status
-                    """)
-    List<User> findAllUser();
+            SELECT u.id
+            FROM User u
+            JOIN u.roles r
+            WHERE r.name = :roleEnum
+            """)
+    Page<Long> findUserIdsByRole(RoleEnum roleEnum, Pageable pageable);
 
+    // 2. Lấy full entity theo list ID với EntityGraph
     @EntityGraph(
             attributePaths = {
                 "roles",
@@ -112,10 +111,14 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                 "dancer",
                 "dancer.areas",
                 "dancer.danceTypes",
-                "choreography.profiles"
+                "choreography.profiles",
+                "userSubscriptions.subscription",
+                "userSubscriptions.subscription.permissions",
+                "userSubscriptions.status",
+                "status"
             })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
-    List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
+    List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
 
     @Query(
             """

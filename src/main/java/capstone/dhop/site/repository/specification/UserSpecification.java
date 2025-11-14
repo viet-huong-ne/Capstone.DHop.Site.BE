@@ -9,7 +9,9 @@ import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Repository;
 
+@Repository
 public class UserSpecification {
 
     public static Specification<User> hasRole(RoleEnum role) {

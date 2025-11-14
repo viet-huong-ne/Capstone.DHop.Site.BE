@@ -47,7 +47,7 @@ class BookingServiceImpl implements BookingService {
     @Override
     public BookingResponse updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         Status status = statusRepository
                 .findByStatusName(statusName)
@@ -253,7 +253,7 @@ class BookingServiceImpl implements BookingService {
 
     @Override
     public List<BookingResponse> getAllBooking(Long bookingId) {
-        List<Booking> bookings = bookingRepository.findAll();
+        List<Booking> bookings = bookingRepository.findAllBookingsWithDetails();
         if (bookingId != null) {
             bookings =
                     bookings.stream().filter(bf -> bf.getId().equals(bookingId)).toList();
@@ -388,7 +388,7 @@ class BookingServiceImpl implements BookingService {
     @Transactional
     public void cancelWhenPending(Long bookingId) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
@@ -416,6 +416,13 @@ class BookingServiceImpl implements BookingService {
 
             bookingRepository.save(booking);
         }
+    }
+
+    @Override
+    public Booking getBookingById(Long bookingId) {
+        return bookingRepository
+                .findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
     }
 
     @Override

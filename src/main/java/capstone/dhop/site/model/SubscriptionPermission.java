@@ -14,6 +14,9 @@ public class SubscriptionPermission extends AbstractBaseModel {
     @Column(name = "permission_name", nullable = false)
     private String permission;
 
+    @Column(name = "value", nullable = false)
+    private Integer value; // 1 allowed
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "subscription_id", nullable = false)
     private Subscription subscription;

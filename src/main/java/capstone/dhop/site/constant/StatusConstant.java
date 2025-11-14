@@ -106,6 +106,19 @@ public class StatusConstant {
 
     public static class Subscription {
         public static final String TYPE = Type.SUBSCRIPTION;
+        public static final String BASE = of(TYPE, "BASE");
+        public static final String VIP = of(TYPE, "VIP");
+        public static final String BASE_BOOST = of(BASE, "BOOST");
+        public static final String VIP_BOOST = of(VIP, "BOOST");
+        public static final String BASE_PUSH_DURATION = "BASE_PUSH_DURATION";
+        public static final String VIP_PUSH_DURATION = "VIP_PUSH_DURATION";
+        public static final String BASE_MAX_BOOKING = "BASE_MAX_BOOKING";
+        public static final String VIP_MAX_BOOKING = "VIP_MAX_BOOKING";
+        public static final String BASE_MAX_TEAM_SIZE = "BASE_MAX_TEAM_SIZE";
+        public static final String VIP_MAX_TEAM_SIZE = "VIP_MAX_TEAM_SIZE";
+        public static final String URGENT_BOOKING = "URGENT_BOOKING";
+        public static final String VIEW_STATISTICS = "VIEW_STATISTICS";
+
         public static final String ACTIVE = of(TYPE, "ACTIVE");
         public static final String INACTIVE = of(TYPE, "INACTIVE");
     }

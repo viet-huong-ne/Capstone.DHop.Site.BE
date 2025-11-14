@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -34,15 +35,17 @@ public class Subscription extends AbstractBaseModel {
     @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<SubscriptionPermission> permissions = new HashSet<>();
 
-    public void addPermission(String permission) {
+    public void addPermission(String permission, Integer value) {
         SubscriptionPermission subscriptionPermission = new SubscriptionPermission();
         subscriptionPermission.setPermission(permission);
+        subscriptionPermission.setValue(value);
         subscriptionPermission.setSubscription(this);
         this.permissions.add(subscriptionPermission);
     }
 
-    public void addPermissions(Set<String> permissions) {
-        permissions.forEach(this::addPermission);
+    public void addPermissions(Set<SubscriptionPermissionRequest> permissionRequests) {
+        if (permissionRequests == null) return;
+        permissionRequests.forEach(p -> this.addPermission(p.getPermission(), p.getValue()));
     }
 
     public void removePermission(String permission) {

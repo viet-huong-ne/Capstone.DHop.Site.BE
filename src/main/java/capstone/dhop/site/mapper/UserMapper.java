@@ -1,0 +1,70 @@
+package capstone.dhop.site.mapper;
+
+import capstone.dhop.site.dto.response.user.UserDetailResponse;
+import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.RoleEnum;
+import org.springframework.stereotype.Component;
+
+@Component
+public class UserMapper {
+    public static UserDetailResponse from(User user) {
+        return UserDetailResponse.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .userUUID(user.getUserUUID())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .role(user.hasRole(RoleEnum.CHOREOGRAPHY) ? RoleEnum.CHOREOGRAPHY : RoleEnum.DANCER)
+                .build();
+    }
+
+    public static UserResponse buildUserResponse(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .userUUID(user.getUserUUID())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(user.hasRole(RoleEnum.CHOREOGRAPHY) ? RoleEnum.CHOREOGRAPHY : RoleEnum.DANCER)
+                .profileEmpty(null)
+                .build();
+    }
+
+    public static UserResponse buildUserResponseWithDancerProfile(User user, boolean profileEmpty) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .userUUID(user.getUserUUID())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(user.hasRole(RoleEnum.CHOREOGRAPHY) ? RoleEnum.CHOREOGRAPHY : RoleEnum.DANCER)
+                .profileEmpty(profileEmpty)
+                .choreography(null)
+                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
+                .build();
+    }
+
+    public static UserResponse buildUserResponseWithChoreographerProfile(User user, boolean profileEmpty) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .userUUID(user.getUserUUID())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(user.hasRole(RoleEnum.CHOREOGRAPHY) ? RoleEnum.CHOREOGRAPHY : RoleEnum.DANCER)
+                .profileEmpty(profileEmpty)
+                .dancer(null)
+                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
+                .build();
+    }
+}

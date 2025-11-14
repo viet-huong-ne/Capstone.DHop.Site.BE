@@ -8,5 +8,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ChatRepository extends MongoRepository<ChatMessage, String> {
     List<ChatMessage> findAllByConversationIdOrderByCreatedDateAsc(String conversationId);
+
     List<ChatMessage> findTopByConversationIdOrderByCreatedDateDesc(String conversationId);
 }

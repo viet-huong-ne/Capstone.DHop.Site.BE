@@ -1,10 +1,14 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.PermissionFactory;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
+import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
+
+import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.enums.StatusEnum;
@@ -13,6 +17,7 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,36 +32,32 @@ class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final StatusHelperService statusHelperService;
 
-    @Override
     @Transactional
     public SubscriptionResponse createSubscription(SubscriptionRequest request) {
-        boolean exists = subscriptionRepository.existsByName(request.getName());
-        if (exists) {
+        if (subscriptionRepository.existsByName(request.getName())) {
             throw new ApplicationException(ErrorConstant.SUBSCRIPTION_EXIST);
         }
 
-        Subscription subscription = SubscriptionRequest.toEntity(request);
-        subscription.addPermissions(request.getSubscriptionPermission());
+        Subscription subscription = SubscriptionMapper.build(request);
         Status status = statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE);
         subscription.setStatus(status);
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+        subscription.addPermissions(request.getPermissions());
+
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
     @Transactional
     public List<SubscriptionResponse> getAllSubscriptions() {
         return subscriptionRepository.getAllByStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE)).stream()
-                .map(SubscriptionResponse::toDto)
+                .map(SubscriptionMapper::build)
                 .toList();
     }
 
     @Override
     @Transactional
-    public SubscriptionResponse getSubscription(Long id) {
-        return subscriptionRepository
-                .findBySubscriptionId(id)
-                .map(SubscriptionResponse::toDto)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
+    public Optional<Subscription> getSubscription(Long id) {
+        return subscriptionRepository.findBySubscriptionId(id);
     }
 
     @Override
@@ -70,8 +71,9 @@ class SubscriptionServiceImpl implements SubscriptionService {
         subscription.setPrice(request.getPrice());
         subscription.setDuration(request.getDuration());
         subscription.clearPermissions();
-        subscription.addPermissions(request.getSubscriptionPermission());
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+        subscription.addPermissions(request.getPermissions());
+
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
@@ -87,12 +89,12 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     @Transactional
-    public SubscriptionResponse addPermissionToExistSubscription(Long id, Set<String> permissions) {
+    public SubscriptionResponse addPermissionToExistSubscription(Long id, Set<SubscriptionPermissionRequest> requests) {
         Subscription subscription = subscriptionRepository
                 .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
-        subscription.addPermissions(permissions);
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+        subscription.addPermissions(requests);
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
@@ -102,48 +104,85 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         subscription.removePermission(permission);
-        return SubscriptionResponse.toDto(subscriptionRepository.save(subscription));
+        return SubscriptionMapper.build(subscriptionRepository.save(subscription));
     }
 
     @Override
     public void defaultSubscriptionPack() {
-        boolean existsBaseSubscription = subscriptionRepository.existsByName(PermissionFactory.BASE);
+        boolean existsBaseSubscription = subscriptionRepository.existsByName(BASE);
         if (!existsBaseSubscription) {
-            Subscription subscription = Subscription.builder()
-                    .content("Base subscription")
-                    .duration(30)
-                    .name(PermissionFactory.BASE)
-                    .price(BigDecimal.ZERO)
-                    .status(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE))
-                    .build();
-            subscription.addPermissions(PermissionFactory.keysFor(PermissionFactory.BASE));
-            subscriptionRepository.save(subscription);
+            createSubscription(
+                    BASE,
+                    BigDecimal.ZERO,
+                    30,
+                    "Base subscription",
+                    Set.of(
+                            buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15),
+                            buildSubscriptionPermission(BASE_MAX_BOOKING, 4)));
         }
 
-        boolean existsVipSubscription = subscriptionRepository.existsByName(PermissionFactory.VIP);
+        boolean existsVipSubscription = subscriptionRepository.existsByName(VIP);
         if (!existsVipSubscription) {
-            Subscription subscription = Subscription.builder()
-                    .content("Vip subscription")
-                    .duration(30)
-                    .name(PermissionFactory.VIP)
-                    .price(BigDecimal.valueOf(50000))
-                    .status(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE))
-                    .build();
-            subscription.addPermissions(PermissionFactory.keysFor(PermissionFactory.VIP));
-            subscriptionRepository.save(subscription);
+            createSubscription(
+                    VIP,
+                    BigDecimal.valueOf(50000),
+                    30,
+                    "Vip subscription",
+                    Set.of(
+                            buildSubscriptionPermission(VIP_MAX_TEAM_SIZE, 999),
+                            buildSubscriptionPermission(VIP_MAX_BOOKING, 999),
+                            buildSubscriptionPermission(URGENT_BOOKING, 1),
+                            buildSubscriptionPermission(VIEW_STATISTICS, 1)));
+        }
+
+        boolean existsBaseBoost = subscriptionRepository.existsByName(BASE_BOOST);
+        if (!existsBaseBoost) {
+            createSubscription(
+                    BASE_BOOST,
+                    BigDecimal.valueOf(19000),
+                    1,
+                    "Base Boost",
+                    Set.of(buildSubscriptionPermission(BASE_PUSH_DURATION, 1)));
+        }
+        boolean existsVipBoost = subscriptionRepository.existsByName(VIP_BOOST);
+        if (!existsVipBoost) {
+            createSubscription(
+                    VIP_BOOST,
+                    BigDecimal.valueOf(59000),
+                    3,
+                    "Vip Boost",
+                    Set.of(buildSubscriptionPermission(VIP_PUSH_DURATION, 3)));
         }
     }
 
     @Override
-    public Subscription getSubscriptionByName(String name) {
+    public Subscription getBaseSubscription(String name) {
         return subscriptionRepository
                 .findByName(name)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
+                .orElseGet(() -> createSubscription(
+                        BASE,
+                        BigDecimal.ZERO,
+                        30,
+                        "Base subscription",
+                        Set.of(
+                                buildSubscriptionPermission(BASE_MAX_BOOKING, 4),
+                                buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15))));
     }
 
-    // PermissionRule teamSize = PermissionFactory.get(BASE, TEAM_SIZE_LIMIT);
-    // int limit = teamSize.asInt(); // 15
-    //
-    // PermissionRule urgent = PermissionFactory.get(VIP, URGENT_BOOKING);
-    // boolean allowed = urgent.asBoolean(); // true
+    private Subscription createSubscription(
+            String name,
+            BigDecimal price,
+            Integer duration,
+            String content,
+            Set<SubscriptionPermissionRequest> permissions) {
+        Subscription subscription = Subscription.builder()
+                .content(content)
+                .duration(duration)
+                .name(name)
+                .price(price)
+                .status(statusHelperService.get(StatusEnum.SUBSCRIPTION_ACTIVE))
+                .build();
+        subscription.addPermissions(permissions);
+        return subscriptionRepository.save(subscription);
+    }
 }

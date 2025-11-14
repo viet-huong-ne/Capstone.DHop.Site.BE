@@ -46,7 +46,7 @@ class ExtraServiceServiceImpl implements ExtraServiceService {
     @Override
     public List<ExtraServiceResponse> createExtraServices(CreateExtraServiceRequest request) {
         User user = userRepository
-                .findById(request.getUserId())
+                .findUserById(request.getUserId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         List<ExtraService> extraServices = new ArrayList<>();

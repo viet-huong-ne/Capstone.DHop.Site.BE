@@ -7,6 +7,7 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
@@ -109,7 +110,7 @@ public class BookingResponse {
                 .startTime(booking.getStartTime())
                 .endTime(booking.getEndTime())
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
-                .customer(UserResponse.ofUser(booking.getCustomer()))
+                .customer(UserMapper.buildUserResponse(booking.getCustomer()))
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
                 .area(new AreaResponse(
                         booking.getId(),
