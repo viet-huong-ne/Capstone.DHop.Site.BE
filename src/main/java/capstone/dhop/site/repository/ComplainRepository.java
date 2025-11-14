@@ -15,7 +15,6 @@ public interface ComplainRepository extends JpaRepository<Complain, Long> {
 
     Page<Complain> findAll(Pageable pageable);
 
-
     @Query(
             """
             SELECT c FROM Complain c

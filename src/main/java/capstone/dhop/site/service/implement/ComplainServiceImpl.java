@@ -1,8 +1,8 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
-import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ComplainMapper;
@@ -17,7 +17,6 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.time.Instant;
-
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -167,7 +166,8 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<java.util.List<ComplainResponse>> listComplaints(Integer pageNo, Integer pageSize, String statusName) {
+    public PageResponse<java.util.List<ComplainResponse>> listComplaints(
+            Integer pageNo, Integer pageSize, String statusName) {
         int safePageNo = pageNo == null || pageNo < 0 ? 0 : pageNo;
         int safePageSize = pageSize == null || pageSize <= 0 ? 20 : pageSize;
         Pageable pageable = PageRequest.of(safePageNo, safePageSize);
@@ -176,10 +176,8 @@ class ComplainServiceImpl implements ComplainService {
                 ? complainRepository.findAll(pageable)
                 : complainRepository.findAllByStatus_StatusName(statusName, pageable);
 
-        PageResponse<java.util.List<ComplainResponse>> response = PageResponse.of(
-                safePageNo,
-                safePageSize,
-                page.map(c -> ComplainResponse.builder()
+        PageResponse<java.util.List<ComplainResponse>> response =
+                PageResponse.of(safePageNo, safePageSize, page.map(c -> ComplainResponse.builder()
                         .content(c.getContent())
                         .complainPersonName(c.getUser().getName())
                         .statusName(c.getStatus().getStatusName())

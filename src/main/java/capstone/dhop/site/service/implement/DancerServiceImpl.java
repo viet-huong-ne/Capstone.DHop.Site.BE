@@ -4,7 +4,6 @@ import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.User;
@@ -76,6 +75,4 @@ class DancerServiceImpl implements DancerService {
             dancerRepository.insertAreas(dancer.getId(), request.getArea());
         }
     }
-
-
 }

@@ -2,7 +2,6 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionUpdateStatusRequest;
-import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionUpdateStatusResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -139,13 +138,15 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
     @Override
     @Transactional
-    public List<TrainingSessionUpdateStatusResponse> updateStatus(List<TrainingSessionUpdateStatusRequest> requests) { // <-- 1. Sửa thành List
+    public List<TrainingSessionUpdateStatusResponse> updateStatus(
+            List<TrainingSessionUpdateStatusRequest> requests) { // <-- 1. Sửa thành List
 
         List<TrainingSessionUpdateStatusResponse> responses = new ArrayList<>();
 
         for (TrainingSessionUpdateStatusRequest request : requests) {
 
-            TrainingSession trainingSession = trainingSessionRepository.findById(request.getTrainingSessionId())
+            TrainingSession trainingSession = trainingSessionRepository
+                    .findById(request.getTrainingSessionId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
 
             Status status = statusRepository
@@ -163,6 +164,4 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return responses;
     }
-
-
 }
