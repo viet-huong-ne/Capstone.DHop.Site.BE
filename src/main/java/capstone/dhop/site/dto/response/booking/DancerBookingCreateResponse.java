@@ -5,6 +5,8 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.mapper.AreaMapper;
+import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
@@ -90,14 +92,14 @@ public class DancerBookingCreateResponse {
                 .crewDanceGroups(crewResponses)
                 .bookingExtraServices(extraServicesResponse)
                 .Price(booking.getPrice())
-                .dancerResponse(booking.getDancer() != null 
-                        ? DancerResponse.buildDancerResponse(booking.getDancer()) 
+                .dancerResponse(booking.getDancer() != null
+                        ? DancerResponse.buildDancerResponse(booking.getDancer())
                         : null)
-                .areaResponse(booking.getArea() != null 
-                        ? AreaResponse.from(booking.getArea()) 
+                .areaResponse(booking.getArea() != null
+                        ? AreaMapper.from(booking.getArea())
                         : null)
-                .userResponse(booking.getCustomer() != null 
-                        ? UserResponse.ofUser(booking.getCustomer()) 
+                .userResponse(booking.getCustomer() != null
+                        ? UserMapper.buildUserResponse(booking.getCustomer())
                         : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .build();
