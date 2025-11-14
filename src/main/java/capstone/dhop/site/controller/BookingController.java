@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 class BookingController {
     private final BookingService bookingService;
 
-    @GetMapping("/choreographer/status")
+    @PatchMapping("/choreographer/status")
     @Operation(summary = "set status cho booking")
     public ResponseEntity<BookingResponse> bookingStatus(Long bookingId, String statusName) {
         BookingResponse response = bookingService.updateStatus(bookingId, statusName);

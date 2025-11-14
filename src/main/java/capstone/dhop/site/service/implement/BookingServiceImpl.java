@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -81,7 +82,7 @@ class BookingServiceImpl implements BookingService {
             BookingResponse response = BookingResponse.convert(booking);
             responses.add(response);
         }
-        return responses    ;
+        return responses;
     }
 
     @Override
@@ -256,7 +257,9 @@ class BookingServiceImpl implements BookingService {
                     .toList();
 
             for (TrainingSessionRequest req : sortedRequests) {
-
+                if (req.getScheduledTime().isBefore(LocalDateTime.now().plusHours(48))) {
+                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                }
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));

@@ -1,6 +1,7 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -18,6 +19,7 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -133,5 +135,25 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             }
         }
         return true;
+    }
+
+    @Override
+    public TrainingSessionResponse updateDateTime(Long trainingSessionId, LocalDateTime date) {
+        TrainingSession trainingSession = trainingSessionRepository.findById(trainingSessionId).orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+        if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
+            throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
+        }
+        List<TrainingSessionRequest> trainingSessionRequests = new ArrayList<>();
+        trainingSessionRequests.add(TrainingSessionRequest.builder()
+                .durationMinutes(trainingSession.getDurationMinutes())
+                .scheduledTime(date)
+                .build());
+        if(!checkSessionAvailable(trainingSession.getChoreography().getUser().getId(),trainingSessionRequests)){
+            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
+        }
+        trainingSession.setScheduledTime(date);
+        trainingSessionRepository.save(trainingSession);
+
+        return new TrainingSessionResponse().convertToTrainingSession(trainingSession);
     }
 }

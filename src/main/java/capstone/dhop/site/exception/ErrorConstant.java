@@ -91,7 +91,10 @@ public enum ErrorConstant {
     STAFF_ALREADY_EXIST(400, "Email nhân viên này đã tồn tại", HttpStatus.BAD_REQUEST),
     WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
-    START_BEFORE_END(400,"Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),;
+    START_BEFORE_END(400,"Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
+    CHECK_IN_BEFORE_FEEDBACK(400, "Bạn cần phải check in trước khi feedback buổi tập", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_TOO_SOON(400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.",HttpStatus.BAD_REQUEST),
+    CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST);
     private final int code;
     private final String message;
     private final HttpStatus status;

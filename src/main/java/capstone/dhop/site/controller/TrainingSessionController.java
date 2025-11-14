@@ -1,5 +1,6 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,6 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
 
 @RestController
 @RequiredArgsConstructor
@@ -30,5 +34,10 @@ class TrainingSessionController {
     ResponseEntity<String> checkIn(@RequestParam Long trainingSessionId, @RequestParam Long userId) {
 
         return ResponseEntity.ok(trainingSessionService.checkIn(trainingSessionId, userId));
+    }
+    @PutMapping("/schudule")
+    @Operation(summary = "Update ngày giờ của buổi tập khi booking chưa đc xác nhận")
+    ResponseEntity<TrainingSessionResponse> updateDateTime(@RequestParam Long trainingSessionId, @RequestParam LocalDateTime date) {
+        return ResponseEntity.ok(trainingSessionService.updateDateTime(trainingSessionId, date));
     }
 }
