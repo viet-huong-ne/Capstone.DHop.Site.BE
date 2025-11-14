@@ -4,12 +4,14 @@ import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ChoreographerMapper;
+import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.User;
@@ -77,7 +79,11 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             UserResponse userResponse =
                     UserMapper.buildUserResponseWithChoreographerProfile(user, user.getChoreography() == null);
-            userResponse.setChoreography(ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
+            ChoreographerDetailResponse choreography = ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography());
+            if (!user.getChoreography().getProfiles().isEmpty()) {
+                choreography.setProfiles(user.getChoreography().getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+            }
+            userResponse.setChoreography(choreography);
             return userResponse;
         } else if (user.hasRole(RoleEnum.DANCER)) {
             UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, user.getDancer() == null);
@@ -87,86 +93,6 @@ class UserServiceImpl implements UserService {
         return UserMapper.buildUserResponse(user);
     }
 
-    //    @Override
-//    public Page<UserResponse> getAllChoreographerOrDancer(
-//            RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
-//
-//        // Lấy phân trang IDs
-//        Page<Long> idPage = userRepository.findUserIdsByRole(roleEnum, pageable);
-//        if (idPage.isEmpty()) {
-//            return new PageImpl<>(List.of(), pageable, 0);
-//        }
-//
-//        // Lấy full data theo IDs
-//        List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
-//
-//        // Map theo ID để giữ thứ tự pagination
-//        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
-//
-//        List<User> sortedUsers = idPage.getContent().stream()
-//                .map(userMap::get)
-//                .filter(Objects::nonNull)
-//                .toList();
-//
-//        List<UserResponse> responses = sortedUsers.stream()
-//                .sorted((userA, userB) -> {
-//                    // Lấy permission boost
-//                    Set<String> permissionsA = userA.getCurrentUserSubscriptionsPermissions();
-//                    Set<String> permissionsB = userB.getCurrentUserSubscriptionsPermissions();
-//
-//                    int priorityA = permissionsA.contains(StatusConstant.Subscription.VIP_PUSH_DURATION)
-//                            ? 2
-//                            : permissionsA.contains(StatusConstant.Subscription.BASE_PUSH_DURATION) ? 1 : 0;
-//                    int priorityB = permissionsB.contains(StatusConstant.Subscription.VIP_PUSH_DURATION)
-//                            ? 2
-//                            : permissionsB.contains(StatusConstant.Subscription.BASE_PUSH_DURATION) ? 1 : 0;
-//
-//                    if (priorityA != priorityB) {
-//                        return Integer.compare(priorityB, priorityA); // VIP > Base > none
-//                    }
-//
-//                    // Cùng loại boost → mới mua lên đầu
-//                    Instant boostCreatedA = userA.getUserSubscriptions().stream()
-//                            .filter(us -> us.getStatus() != null
-//                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
-//                                            .getName()
-//                                            .equals(us.getStatus().getStatusName()))
-//                            .filter(us -> us.getSubscription().getPermissions().stream()
-//                                    .map(SubscriptionPermission::getPermission)
-//                                    .anyMatch(User.PUSH_DURATION_KEYS::contains))
-//                            .map(UserSubscription::getCreatedAt)
-//                            .max(Instant::compareTo)
-//                            .orElse(Instant.MIN);
-//
-//                    Instant boostCreatedB = userB.getUserSubscriptions().stream()
-//                            .filter(us -> us.getStatus() != null
-//                                    && StatusEnum.USER_SUBSCRIPTION_ACTIVE
-//                                            .getName()
-//                                            .equals(us.getStatus().getStatusName()))
-//                            .filter(us -> us.getSubscription().getPermissions().stream()
-//                                    .map(SubscriptionPermission::getPermission)
-//                                    .anyMatch(User.PUSH_DURATION_KEYS::contains))
-//                            .map(UserSubscription::getCreatedAt)
-//                            .max(Instant::compareTo)
-//                            .orElse(Instant.MIN);
-//
-//                    return boostCreatedB.compareTo(boostCreatedA);
-//                })
-//                .map(user -> {
-//                    UserResponse response = UserMapper.buildUserResponse(user);
-//
-//                    // null-safe mapping dancer/choreography
-//                    if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
-//                        response.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
-//                    } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
-//                        response.setChoreography(
-//                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography()));
-//                    }
-//                    return response;
-//                })
-//                .toList();
-//        return new PageImpl<>(responses, pageable, idPage.getTotalElements());
-//    }
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum,
             UserFilterRequest filter,
