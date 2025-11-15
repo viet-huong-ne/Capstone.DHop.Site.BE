@@ -121,7 +121,6 @@ class DancerServiceImpl implements DancerService {
     @Override
     public DancerSetStatusBookingResponse rejectBookingForDancer(DancerSetStatusBookingRequest request) {
 
-
         // 1. Kiểm tra tồn tại Booking và tải đối tượng Booking
         Booking booking = bookingRepository
                 .findById(request.getBookingId())
@@ -159,6 +158,35 @@ class DancerServiceImpl implements DancerService {
                 .build();
     }
 
+    @Override
+    public DancerSetStatusBookingResponse startWorkForDancer(DancerSetStatusBookingRequest request) {
+
+        Booking booking = bookingRepository
+                .findById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        if(!StatusConstant.Booking.ACTIVATE.equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
+
+        Status inProgress = statusRepository
+                .findByStatusName(StatusConstant.Booking.IN_PROGRESS)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+        // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
+        Dancer dancer = dancerRepository
+                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        booking.setStatus(inProgress);
+        bookingRepository.save(booking);
+
+        return DancerSetStatusBookingResponse.builder()
+                .bookingId(booking.getId())
+                .dancerId(dancer.getId())
+                .status(inProgress.getStatusName())
+                .build();
+    }
 
 
 }

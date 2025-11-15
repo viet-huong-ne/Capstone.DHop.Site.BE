@@ -14,6 +14,6 @@ public interface DancerService {
 
     DancerSetStatusBookingResponse rejectBookingForDancer (DancerSetStatusBookingRequest request);
 
-
+    DancerSetStatusBookingResponse startWorkForDancer(DancerSetStatusBookingRequest request);
 
 }

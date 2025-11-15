@@ -474,4 +474,6 @@ class BookingServiceImpl implements BookingService {
 
         return totalPriceResponse;
     }
+
+
 }

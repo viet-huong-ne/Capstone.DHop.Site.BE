@@ -54,4 +54,12 @@ class DancerController {
                 ResponseData.builder().code(null).message("Thành công").build());
     }
 
+    @PatchMapping("/start-work-booking")
+    @Operation(summary = "Dancer apply for booking, nhớ viết đúng status name")
+    ResponseEntity<ResponseData> startWorkBookingForDancer(@RequestBody DancerSetStatusBookingRequest request) {
+        dancerService.startWorkForDancer(request);
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
+    }
+
 }
