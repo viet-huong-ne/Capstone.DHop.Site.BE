@@ -82,23 +82,10 @@ class BookingFeedbackImpl implements BookingFeedbackService {
             bookingFeedback.setRating(model.getRating());
         }
         User fromUser = authService.getCurrentUser();
-        if (!fromUser.equals(bookingFeedback.getBooking().getCustomer())) {
+        if (!fromUser.getUserUUID().equals(bookingFeedback.getFromUser().getUserUUID())) {
             throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
         }
-        bookingFeedback.setFromUser(fromUser);
-        if (model.getBookingId() != null) {
-            Booking booking = bookingRepository
-                    .findById(model.getBookingId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-            bookingFeedback.setBooking(booking);
-        }
-        if (model.getToUserId() != null) {
-            User toUser = userRepository
-                    .findById(model.getToUserId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-            bookingFeedback.setToUser(toUser);
-        }
-        bookingFeedback = bookingFeedbackRepository.save(bookingFeedback);
+        bookingFeedbackRepository.save(bookingFeedback);
         return modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
     }
 
