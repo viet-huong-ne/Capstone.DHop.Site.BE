@@ -1,15 +1,15 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
-import capstone.dhop.site.dto.request.customer.CustomerConfirmBookingRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
+import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
-import capstone.dhop.site.dto.response.customer.CustomerConfirmBookingResponse;
-import capstone.dhop.site.dto.response.customer.CustomerQrCodeResponse;
 import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -566,7 +566,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    public CustomerQrCodeResponse generateQrCodeForWorkCompletion(Long bookingId) {
+    public BookingQrCodeResponse generateQrCodeForWorkCompletion(Long bookingId) {
         // Lấy user hiện tại
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         User customer = bookingRepository
@@ -582,7 +582,7 @@ class BookingServiceImpl implements BookingService {
         // Tạo QR code
         String qrCodeData = qrCodeService.generateBookingQr(bookingId);
 
-        return CustomerQrCodeResponse.builder()
+        return BookingQrCodeResponse.builder()
                 .bookingId(bookingId)
                 .qrCodeData(qrCodeData)
                 .message("QR code đã được tạo thành công")
@@ -591,7 +591,7 @@ class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public CustomerConfirmBookingResponse confirmBookingCompletion(CustomerConfirmBookingRequest request) {
+    public BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request) {
         // Lấy user hiện tại
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         User customer = bookingRepository
@@ -655,7 +655,7 @@ class BookingServiceImpl implements BookingService {
         // Lưu booking (cascade sẽ lưu feedback)
         bookingRepository.save(booking);
 
-        return CustomerConfirmBookingResponse.builder()
+        return BookingConfirmCompletionResponse.builder()
                 .bookingId(booking.getId())
                 .status(completeStatus.getStatusName())
                 .rating(request.getRating())

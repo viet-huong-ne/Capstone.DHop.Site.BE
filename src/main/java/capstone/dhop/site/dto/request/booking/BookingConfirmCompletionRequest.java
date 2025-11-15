@@ -1,4 +1,4 @@
-package capstone.dhop.site.dto.request.customer;
+package capstone.dhop.site.dto.request.booking;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class CustomerConfirmBookingRequest {
+public class BookingConfirmCompletionRequest {
     @NotNull(message = "Booking ID không được để trống")
     @Schema(example = "1", description = "ID của booking cần xác nhận")
     private Long bookingId;
