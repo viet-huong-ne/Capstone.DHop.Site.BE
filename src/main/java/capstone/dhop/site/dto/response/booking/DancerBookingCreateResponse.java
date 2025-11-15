@@ -5,15 +5,16 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.mapper.AreaMapper;
+import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import lombok.*;
 
 @Getter
 @Setter
@@ -55,19 +56,22 @@ public class DancerBookingCreateResponse {
     public static DancerBookingCreateResponse convert(final Booking booking) {
         // Convert CrewDanceGroups
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
-        if (booking.getCrewDanceGroups() != null && !booking.getCrewDanceGroups().isEmpty()) {
+        if (booking.getCrewDanceGroups() != null
+                && !booking.getCrewDanceGroups().isEmpty()) {
             for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
                 crewResponses.add(CrewDanceGroupResponse.builder()
                         .crewId(crew.getId())
                         .dancerName(crew.getDancerName())
-                        .dancerStatus(crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+                        .dancerStatus(
+                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
                         .build());
             }
         }
 
         // Convert BookingExtraServices
         Set<BookingExtraServiceResponse> extraServicesResponse = new LinkedHashSet<>();
-        if (booking.getBookingExtraServices() != null && !booking.getBookingExtraServices().isEmpty()) {
+        if (booking.getBookingExtraServices() != null
+                && !booking.getBookingExtraServices().isEmpty()) {
             for (BookingExtraService extra : booking.getBookingExtraServices()) {
                 BookingExtraServiceResponse response = BookingExtraServiceResponse.builder()
                         .name(extra.getExtraService().getName())
@@ -90,15 +94,11 @@ public class DancerBookingCreateResponse {
                 .crewDanceGroups(crewResponses)
                 .bookingExtraServices(extraServicesResponse)
                 .Price(booking.getPrice())
-                .dancerResponse(booking.getDancer() != null 
-                        ? DancerResponse.buildDancerResponse(booking.getDancer()) 
-                        : null)
-                .areaResponse(booking.getArea() != null 
-                        ? AreaResponse.from(booking.getArea()) 
-                        : null)
-                .userResponse(booking.getCustomer() != null 
-                        ? UserResponse.ofUser(booking.getCustomer()) 
-                        : null)
+                .dancerResponse(
+                        booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
+                .areaResponse(booking.getArea() != null ? AreaMapper.from(booking.getArea()) : null)
+                .userResponse(
+                        booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .build();
     }

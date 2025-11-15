@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
 import capstone.dhop.site.dto.response.withdrawal.WithdrawalResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.WithdrawalMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
@@ -63,7 +64,7 @@ class WithdrawalServiceImpl implements WithdrawalService {
     public List<WithdrawalResponse> getAllPendingWithdrawals() {
         Status status = statusHelperService.get(StatusEnum.WITHDRAW_REQUEST);
         return withdrawalRepository.findAllByStatus(status).stream()
-                .map(WithdrawalResponse::of)
+                .map(WithdrawalMapper::build)
                 .toList();
     }
 
@@ -101,10 +102,11 @@ class WithdrawalServiceImpl implements WithdrawalService {
         withdrawal.setProcessedBy(processUser);
         withdrawal.setWalletTransaction(walletTransaction);
 
-        return WithdrawalResponse.of(withdrawal);
+        return WithdrawalMapper.build(withdrawal);
     }
 
     @Override
+    @Transactional
     public WithdrawalResponse denyWithdrawal(long id, WithdrawalNoteRequest request) {
         User processUser = authService.getCurrentUser();
 
@@ -120,6 +122,6 @@ class WithdrawalServiceImpl implements WithdrawalService {
 
         withdrawalRepository.save(withdrawal);
 
-        return WithdrawalResponse.of(withdrawal);
+        return WithdrawalMapper.build(withdrawal);
     }
 }

@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Performance;
@@ -110,7 +111,7 @@ class StaffServiceImpl implements StaffService {
                 .findByDancerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
         Set<Performance> performances = dancer.getPerformances();
-        return performances.stream().map(PerformanceResponse::from).toList();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 
     @Override
@@ -120,6 +121,6 @@ class StaffServiceImpl implements StaffService {
                 .findByChoreographerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
         Set<Performance> performances = choreography.getPerformances();
-        return performances.stream().map(PerformanceResponse::from).toList();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 }

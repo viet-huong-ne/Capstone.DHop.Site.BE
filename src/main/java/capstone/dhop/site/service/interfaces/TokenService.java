@@ -18,4 +18,6 @@ public interface TokenService {
     TokenPairResponse generateTokenPair(User user);
 
     String generateResetToken(User user);
+
+    JWTClaimsSet extractClaims(String token);
 }

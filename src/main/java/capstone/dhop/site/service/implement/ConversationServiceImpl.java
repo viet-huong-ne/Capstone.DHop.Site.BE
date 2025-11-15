@@ -6,10 +6,12 @@ import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.chat.ConversationSearchResult;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.ConversationMapper;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
 import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.repository.nosql.ChatRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.repository.specification.ConversationSpecification;
 import capstone.dhop.site.service.interfaces.AuthService;
@@ -17,11 +19,9 @@ import capstone.dhop.site.service.interfaces.ConversationService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +37,7 @@ class ConversationServiceImpl implements ConversationService {
     private final AuthService authService;
     private final ConversationSpecification conversationSpecification;
     private final UserRepository userRepository;
+    private final ChatRepository chatRepository;
 
     @Override
     public List<ConversationResponse> myConversations() {
@@ -45,15 +46,16 @@ class ConversationServiceImpl implements ConversationService {
 
         List<Conversation> conversations = conversationRepository.findAllByParticipantsIdContains(currentUserUUID);
 
-        return conversations.stream().map(this::toConversationResponse).toList();
+        return conversations.stream()
+                .map(conversation -> ConversationMapper.build(conversation, chatRepository))
+                .toList();
     }
 
     @Override
     public ConversationResponse create(ConversationRequest request) {
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-
         User user = userRepository
-                .findByUserUUID(userUUID)
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         User participantInfo = userRepository
@@ -69,29 +71,14 @@ class ConversationServiceImpl implements ConversationService {
                 .findByParticipantsHash(participantHash)
                 .orElseGet(() -> {
                     List<ParticipantInfo> participantInfos = List.of(
-                            ParticipantInfo.builder()
-                                    .userUUID(participantInfo.getUserUUID())
-                                    .avatar(participantInfo.getAvatar())
-                                    .name(participantInfo.getName())
-                                    .build(),
-                            ParticipantInfo.builder()
-                                    .userUUID(user.getUserUUID())
-                                    .avatar(user.getAvatar())
-                                    .name(user.getName())
-                                    .build());
+                            ConversationMapper.buildParticipantInfo(participantInfo),
+                            ConversationMapper.buildParticipantInfo(user));
 
-                    // Build conversation info
-                    Conversation newConversation = Conversation.builder()
-                            .type(request.getType())
-                            .participantsHash(participantHash)
-                            .modifiedDate(Instant.now())
-                            .createdDate(Instant.now())
-                            .participants(participantInfos)
-                            .build();
-
-                    return conversationRepository.save(newConversation);
+                    return conversationRepository.save(
+                            ConversationMapper.buildConversation(request, participantHash, participantInfos));
                 });
-        return toConversationResponse(conversation);
+
+        return ConversationMapper.build(conversation, chatRepository);
     }
 
     @Override
@@ -103,49 +90,7 @@ class ConversationServiceImpl implements ConversationService {
 
     @Override
     public void updateParticipantsInfo(String userUUID, String newAvatar, String newName) {
-        try {
-            log.info("Starting to update participant info for user: {}", userUUID);
-
-            List<Conversation> conversations = conversationRepository.findAllByParticipantsIdContains(userUUID);
-
-            if (conversations.isEmpty()) {
-                log.info("No conversations found for user: {}", userUUID);
-                return;
-            }
-
-            int updatedCount = 0;
-            for (Conversation conversation : conversations) {
-                List<ParticipantInfo> participants = conversation.getParticipants();
-
-                boolean hasChanges = false;
-                for (ParticipantInfo participant : participants) {
-                    if (userUUID.equals(participant.getUserUUID())) {
-                        if (!Objects.equals(participant.getAvatar(), newAvatar)
-                                || !Objects.equals(participant.getName(), newName)) {
-                            participant.setAvatar(newAvatar);
-                            participant.setName(newName);
-                            hasChanges = true;
-                        }
-                    }
-                }
-
-                if (hasChanges) {
-                    conversation.setModifiedDate(Instant.now());
-                    updatedCount++;
-                }
-            }
-
-            if (updatedCount > 0) {
-                conversationRepository.saveAll(conversations);
-                log.info("Successfully updated {} conversations for user: {}", updatedCount, userUUID);
-            } else {
-                log.info("No changes needed for user: {}", userUUID);
-            }
-
-        } catch (Exception e) {
-            log.error("Error updating participant info for user {}: {}", userUUID, e.getMessage(), e);
-            throw e; // Re-throw để có thể retry nếu cần
-        }
+        conversationSpecification.updateConversationParticipants(userUUID, newAvatar, newName);
     }
 
     private String generateParticipantHash(List<String> ids) {
@@ -160,33 +105,5 @@ class ConversationServiceImpl implements ConversationService {
         } catch (NoSuchAlgorithmException e) {
             return rawUserUUID;
         }
-    }
-
-    private ConversationResponse toConversationResponse(Conversation conversation) {
-        if (conversation == null) {
-            return null;
-        }
-
-        String currentUserUUID =
-                SecurityContextHolder.getContext().getAuthentication().getName();
-
-        List<ParticipantInfo> participants = conversation.getParticipants();
-
-        ConversationResponse conversationResponse = new ConversationResponse();
-        conversationResponse.setId(conversation.getId());
-        conversationResponse.setParticipantsHash(conversation.getParticipantsHash());
-        conversationResponse.setParticipants(participants);
-        conversationResponse.setCreatedDate(conversation.getCreatedDate());
-        conversationResponse.setModifiedDate(conversation.getModifiedDate());
-
-        participants.stream()
-                .filter(participantInfo -> !currentUserUUID.equals(participantInfo.getUserUUID()))
-                .findFirst()
-                .ifPresent(participantInfo -> {
-                    conversationResponse.setConversationAvatar(participantInfo.getAvatar());
-                    conversationResponse.setConversationName(participantInfo.getName());
-                });
-
-        return conversationResponse;
     }
 }

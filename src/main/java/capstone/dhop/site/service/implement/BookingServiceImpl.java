@@ -1,8 +1,8 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
-import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
@@ -23,6 +23,7 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +48,7 @@ class BookingServiceImpl implements BookingService {
     @Override
     public BookingResponse updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         Status status = statusRepository
                 .findByStatusName(statusName)
@@ -63,6 +64,11 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         List<BookingResponse> responses = new ArrayList<>();
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        List<Long> sessionIds = bookings.stream()
+                .flatMap(b -> b.getTrainingSessions().stream())
+                .map(TrainingSession::getId)
+                .toList();
+        trainingSessionService.updateStatusTrainingSession(sessionIds);
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);
             responses.add(response);
@@ -88,7 +94,8 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
 
         // Fetch dancer with crewDanceGroups
-        Dancer dancer = dancerRepository.findById(request.getDancerId())
+        Dancer dancer = dancerRepository
+                .findById(request.getDancerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Area area = areaRepository
@@ -123,7 +130,8 @@ class BookingServiceImpl implements BookingService {
                 if (crewRequest.getId() == null) {
                     throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
                 }
-                CrewDanceGroup crew = crewDanceGroupRepository.findById(crewRequest.getId())
+                CrewDanceGroup crew = crewDanceGroupRepository
+                        .findById(crewRequest.getId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
                 // Kiểm tra crew này thuộc về dancer này
@@ -162,9 +170,10 @@ class BookingServiceImpl implements BookingService {
 
         // ====== Tính giá theo thời gian ======
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
-        long durationMinutes = java.time.Duration.between(request.getStartTime(), request.getEndTime()).toMinutes();
-        BigDecimal durationHours = BigDecimal.valueOf(durationMinutes)
-                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        long durationMinutes = java.time.Duration.between(request.getStartTime(), request.getEndTime())
+                .toMinutes();
+        BigDecimal durationHours =
+                BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
 
         // ====== Xử lý Extra Services ======
@@ -252,11 +261,16 @@ class BookingServiceImpl implements BookingService {
 
     @Override
     public List<BookingResponse> getAllBooking(Long bookingId) {
-        List<Booking> bookings = bookingRepository.findAll();
+        List<Booking> bookings = bookingRepository.findAllBookingsWithDetails();
         if (bookingId != null) {
             bookings =
                     bookings.stream().filter(bf -> bf.getId().equals(bookingId)).toList();
         }
+        List<Long> sessionIds = bookings.stream()
+                .flatMap(b -> b.getTrainingSessions().stream())
+                .map(TrainingSession::getId)
+                .toList();
+        trainingSessionService.updateStatusTrainingSession(sessionIds);
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);
@@ -387,7 +401,7 @@ class BookingServiceImpl implements BookingService {
     @Transactional
     public void cancelWhenPending(Long bookingId) {
         Booking booking = bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
@@ -418,6 +432,13 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    public Booking getBookingById(Long bookingId) {
+        return bookingRepository
+                .findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+    }
+
+    @Override
     public TotalPriceResponse getChoreographerBookingTotalPrice(ChoreographyBookingRequest request) {
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
         Choreography choreography = choreographyRepository
@@ -433,7 +454,9 @@ class BookingServiceImpl implements BookingService {
                     .toList();
 
             for (TrainingSessionRequest req : sortedRequests) {
-
+                if (req.getScheduledTime().isBefore(LocalDateTime.now().plusHours(48))) {
+                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                }
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));

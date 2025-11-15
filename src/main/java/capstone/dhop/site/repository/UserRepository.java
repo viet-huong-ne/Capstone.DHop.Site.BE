@@ -1,12 +1,16 @@
 package capstone.dhop.site.repository;
 
+import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import java.util.List;
-import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -40,6 +44,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             """
                     SELECT u FROM User u
                     LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.userSubscriptions
                     LEFT JOIN FETCH u.area
                     LEFT JOIN FETCH u.roles r
                     LEFT JOIN FETCH r.permissions
@@ -63,8 +68,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findUserWithAllDetails(String userUUID);
 
-    @NotNull
-    @Override
     @Query(
             """
                     SELECT u FROM User u
@@ -78,7 +81,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH u.roles
                     WHERE u.id = :id
                     """)
-    Optional<User> findById(@NotNull Long id);
+    Optional<User> findUserById(Long id);
 
     @EntityGraph(attributePaths = {"roles", "choreography", "dancer", "wallet"})
     @Query("SELECT u FROM User u WHERE LOWER(u.name) LIKE LOWER(:name)")
@@ -90,32 +93,34 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
+    // 1. Lấy IDs + phân trang (nhanh, chỉ select ID)
     @Query(
             """
-                    SELECT u FROM User u
-                    LEFT JOIN FETCH u.roles
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH u.choreography c
-                    LEFT JOIN FETCH c.status
+                    SELECT u.id
+                    FROM User u
+                    JOIN u.roles r
+                    WHERE r.name = :roleEnum
                     """)
-    List<User> findAllUser();
+    Page<Long> findUserIdsByRole(RoleEnum roleEnum, Pageable pageable);
 
+    // 2. Lấy full entity theo list ID với EntityGraph
     @EntityGraph(
             attributePaths = {
-                "roles",
-                "roles.permissions",
-                "wallet",
-                "choreography",
-                "choreography.areas",
-                "choreography.danceTypes",
-                "dancer",
-                "dancer.areas",
-                "dancer.danceTypes",
-                "choreography.profiles"
+                    "roles",
+                    "wallet",
+                    "choreography",
+                    "choreography.areas",
+                    "choreography.danceTypes",
+                    "dancer",
+                    "dancer.areas",
+                    "dancer.danceTypes",
+                    "userSubscriptions.subscription",
+                    "userSubscriptions.subscription.permissions",
+                    "userSubscriptions.status",
+                    "status"
             })
     @Query("SELECT u FROM User u WHERE u.id IN :ids")
-    List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
+    List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
 
     @Query(
             """
@@ -132,4 +137,33 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
     long countByRoles(RoleEnum roleEnum);
+
+    @Query("""
+                SELECT u.id
+                FROM User u
+                JOIN u.roles r
+                LEFT JOIN u.userSubscriptions us ON us.status.statusName = :activeStatus
+                LEFT JOIN us.subscription sub
+                LEFT JOIN sub.permissions sp
+                WHERE r.name = :roleEnum
+                GROUP BY u.id
+                ORDER BY
+                    MAX(CASE
+                        WHEN sp.permission IN :vipPermissions THEN 2
+                        WHEN sp.permission IN :basePermissions THEN 1
+                        ELSE 0
+                    END) DESC,
+                    MAX(CASE
+                        WHEN sp.permission IN :allBoostPermissions THEN us.createdAt
+                        ELSE NULL
+                    END) DESC NULLS LAST
+            """)
+    Page<Long> findUserIdsByRoleWithPriority(
+            @Param("roleEnum") RoleEnum roleEnum,
+            @Param("activeStatus") String activeStatus,
+            @Param("vipPermissions") List<String> vipPermissions,
+            @Param("basePermissions") List<String> basePermissions,
+            @Param("allBoostPermissions") List<String> allBoostPermissions,
+            Pageable pageable
+    );
 }

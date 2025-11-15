@@ -22,12 +22,4 @@ public class BookingFeedbackRequest {
     @NotNull
     @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
     private Long bookingId;
-
-    @NotNull
-    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
-    private Long fromUserId;
-
-    @NotNull
-    @ErrorKey(@ErrorKey.Mapping(constraint = NotNull.class, error = BOOKING_FEEDBACK))
-    private Long toUserId;
 }

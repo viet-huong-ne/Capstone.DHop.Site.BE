@@ -31,6 +31,8 @@ class WalletServiceImpl implements WalletService {
     private final StatusHelperService statusHelperService;
     private final UserRepository userRepository;
 
+    private static final String PAYOS_STATUS_PAID = "PAID";
+
     @Override
     public ResponseData depositMoneyIntoWallet(String payOsStatus, Long orderCode) {
         Payment payment = paymentRepository
@@ -54,7 +56,7 @@ class WalletServiceImpl implements WalletService {
 
         Status newStatus;
 
-        if ("PAID".equalsIgnoreCase(payOsStatus)) {
+        if (PAYOS_STATUS_PAID.equalsIgnoreCase(payOsStatus)) {
             newStatus = statusHelperService.get(StatusEnum.PAYMENT_PAID);
 
             BigDecimal amountToDeposit = BigDecimal.valueOf(payment.getAmount());

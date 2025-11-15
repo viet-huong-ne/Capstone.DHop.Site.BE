@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
-import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 class BookingController {
     private final BookingService bookingService;
 
-    @GetMapping("/choreographer/status")
+    @PatchMapping("/choreographer/status")
     @Operation(summary = "set status cho booking")
     public ResponseEntity<BookingResponse> bookingStatus(Long bookingId, String statusName) {
         BookingResponse response = bookingService.updateStatus(bookingId, statusName);
@@ -47,7 +47,7 @@ class BookingController {
     }
 
     @PostMapping("/choreographer")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ROLE_USER')")
     @Operation(summary = "booking dành cho choreographer")
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {
@@ -59,7 +59,7 @@ class BookingController {
     @PreAuthorize("hasRole('USER')")
     @Operation(summary = "khách hàng đặt dịch vụ cho nhóm nhảy")
     public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
-            @Valid @RequestBody DancerBookingCreateRequest request){
+            @Valid @RequestBody DancerBookingCreateRequest request) {
         DancerBookingCreateResponse response = bookingService.createBookingForDancer(request);
         return ResponseEntity.ok(response);
     }
@@ -70,7 +70,4 @@ class BookingController {
         bookingService.cancelWhenPending(bookingId);
         return ResponseEntity.noContent().build();
     }
-
-
-
 }

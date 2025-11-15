@@ -1,8 +1,8 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
-import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

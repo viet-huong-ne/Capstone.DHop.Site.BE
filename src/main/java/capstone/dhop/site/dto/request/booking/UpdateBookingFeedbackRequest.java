@@ -20,7 +20,5 @@ public class UpdateBookingFeedbackRequest {
 
     private Long bookingId;
 
-    private Long fromUserId;
-
     private Long toUserId;
 }

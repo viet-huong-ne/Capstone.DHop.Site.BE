@@ -1,42 +1,38 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
-import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
-import capstone.dhop.site.dto.response.dancer.DancerResponse;
-import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
+import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.mapper.ChoreographerMapper;
+import capstone.dhop.site.mapper.ChoreographerProfileMapper;
+import capstone.dhop.site.mapper.DancerMapper;
+import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserRepository;
-import capstone.dhop.site.repository.specification.UserSpecification;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -44,13 +40,24 @@ import org.springframework.stereotype.Service;
 class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final BookingRepository bookingRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+
+    private static final String ACTIVE_STATUS = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName();
+    private static final List<String> VIP_PERMISSIONS = List.of(
+            StatusConstant.Subscription.VIP_PUSH_DURATION
+    );
+    private static final List<String> BASE_PERMISSIONS = List.of(
+            StatusConstant.Subscription.BASE_PUSH_DURATION
+    );
+    private static final List<String> ALL_BOOST_PERMISSIONS = List.of(
+            StatusConstant.Subscription.VIP_PUSH_DURATION,
+            StatusConstant.Subscription.BASE_PUSH_DURATION
+    );
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
         List<User> users = userRepository.findAllUsers();
-        return new PageImpl<>(users.stream().map(UserDetailResponse::from).toList());
+        return new PageImpl<>(users.stream().map(UserMapper::from).toList());
     }
 
     @Override
@@ -58,7 +65,7 @@ class UserServiceImpl implements UserService {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findUsersByName("%" + request.getKeyword() + "%").stream()
                 .filter(user -> !user.getUserUUID().equals(userUUID))
-                .map(UserDetailResponse::from)
+                .map(UserMapper::from)
                 .toList();
     }
 
@@ -69,104 +76,72 @@ class UserServiceImpl implements UserService {
         User user = userRepository
                 .findUserWithAllDetails(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        Choreography choreography = user.getChoreography();
-        Dancer dancer = user.getDancer();
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            boolean profileEmpty = (choreography == null);
-            return UserResponse.mappingUserAndChoreographer(user, choreography, profileEmpty);
+            UserResponse userResponse =
+                    UserMapper.buildUserResponseWithChoreographerProfile(user, user.getChoreography() == null);
+            ChoreographerDetailResponse choreography = ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography());
+            if (!user.getChoreography().getProfiles().isEmpty()) {
+                choreography.setProfiles(user.getChoreography().getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+            }
+            userResponse.setChoreography(choreography);
+            return userResponse;
         } else if (user.hasRole(RoleEnum.DANCER)) {
-            boolean profileEmpty = (dancer == null);
-            return UserResponse.mappingUserAndDancer(user, dancer, profileEmpty);
+            UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, user.getDancer() == null);
+            userResponse.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
+            return userResponse;
         }
-        return UserResponse.ofUser(user);
+        return UserMapper.buildUserResponse(user);
     }
 
-    @Override
     public Page<UserResponse> getAllChoreographerOrDancer(
-            RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
-        Specification<User> spec =
-                Specification.allOf(UserSpecification.hasRole(roleEnum), UserSpecification.filterBy(filter, roleEnum));
+            RoleEnum roleEnum,
+            UserFilterRequest filter,
+            Pageable pageable) {
 
-        Page<User> userPage = userRepository.findAll(spec, pageable);
-        List<Long> ids = userPage.stream().map(User::getId).toList();
+        // 1. Lấy IDs đã được sort trong DB (NHANH!)
+        Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
+                roleEnum,
+                ACTIVE_STATUS,
+                VIP_PERMISSIONS,
+                BASE_PERMISSIONS,
+                ALL_BOOST_PERMISSIONS,
+                pageable
+        );
 
-        if (ids.isEmpty()) {
-            return Page.empty(pageable);
+        if (idPage.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, 0);
         }
 
-        List<User> fullUsers = userRepository.findAllWithRelationsByIdIn(ids);
+        // 2. Lấy full data theo IDs (với EntityGraph)
+        List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
 
-        Map<Long, User> userMap = fullUsers.stream().collect(Collectors.toMap(User::getId, u -> u));
+        // 3. Map theo ID để giữ thứ tự từ DB
+        Map<Long, User> userMap = users.stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
 
-        List<UserResponse> responses = userPage.stream()
-                .map(u -> {
-                    User fullUser = userMap.get(u.getId());
-                    if (roleEnum == RoleEnum.DANCER) {
-                        return UserResponse.mappingUserAndDancer(fullUser, fullUser.getDancer());
-                    } else {
-                        return UserResponse.mappingUserAndChoreographer(fullUser, fullUser.getChoreography());
+        // 4. Sắp xếp theo thứ tự IDs từ pagination (đã sort từ DB)
+        List<User> sortedUsers = idPage.getContent().stream()
+                .map(userMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<UserResponse> responses = sortedUsers.stream()
+                .map(user -> {
+                    UserResponse response = UserMapper.buildUserResponse(user);
+
+                    // Null-safe mapping dancer/choreography
+                    if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
+                        response.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
+                    } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
+                        response.setChoreography(
+                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography())
+                        );
                     }
+                    return response;
                 })
                 .toList();
 
-        return new PageImpl<>(responses, pageable, userPage.getTotalElements());
-    }
-
-    @Override
-    public UserStatisticResponse getStatistics() {
-        List<User> users = userRepository.findAllUser();
-        List<ChoreographyResponse> choreographyResponses = new ArrayList<>();
-        List<DancerResponse> dancerResponses = new ArrayList<>();
-        List<UserResponse> userResponses = new ArrayList<>();
-        for (User user : users) {
-            if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
-                choreographyResponses.add(ChoreographyResponse.mappingToDto(user.getChoreography()));
-            } else if (user.isActive()
-                    && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.DANCER)) {
-                dancerResponses.add(DancerResponse.buildDancerResponse(user.getDancer()));
-            } else if (user.isActive() && user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.USER)) {
-                userResponses.add(UserResponse.ofUser(user));
-            }
-        }
-        List<Booking> bookings = bookingRepository.findAll();
-        BigDecimal revenueInMonth = BigDecimal.ZERO;
-        BigDecimal revenueTotal = BigDecimal.ZERO;
-        List<Booking> bookingsInThisMonth = bookings.stream()
-                .filter(booking -> {
-                    if (booking.getBookingDate() == null
-                            || !booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString()))
-                        return false;
-
-                    // Lấy bookingDate ra dạng LocalDate theo múi giờ hệ thống
-                    LocalDate bookingLocalDate = booking.getBookingDate()
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalDate();
-
-                    LocalDate now = LocalDate.now();
-
-                    return bookingLocalDate.getYear() == now.getYear() && bookingLocalDate.getMonth() == now.getMonth();
-                })
-                .toList();
-        for (Booking booking : bookingsInThisMonth) {
-            if (booking.getPrice() != null) {
-                revenueInMonth = revenueInMonth.add(booking.getPrice());
-            }
-        }
-        for (Booking booking : bookings) {
-            if (booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_COMPLETE.toString())) {
-                revenueTotal = revenueTotal.add(booking.getPrice());
-            }
-        }
-
-        return UserStatisticResponse.builder()
-                .userTotal(users.size())
-                .bookingTotal(bookings.size())
-                .revenueInMonth(revenueInMonth)
-                .revenueTotal(revenueTotal)
-                .choreographyResponses(choreographyResponses)
-                .dancerResponses(dancerResponses)
-                .userResponses(userResponses)
-                .build();
+        return new PageImpl<>(responses, pageable, idPage.getTotalElements());
     }
 
     @Override
@@ -180,5 +155,10 @@ class UserServiceImpl implements UserService {
         log.info("User {} updated profile successfully", user.getUserUUID());
         applicationEventPublisher.publishEvent(
                 new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
+    }
+
+    @Override
+    public User getUserById(Long id) {
+        return userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
     }
 }

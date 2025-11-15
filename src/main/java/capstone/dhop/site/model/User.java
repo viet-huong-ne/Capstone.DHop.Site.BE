@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
@@ -8,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.*;
 
 @Builder
@@ -113,23 +115,28 @@ public class User extends AbstractBaseModel {
         }
     }
 
+    public static final Set<String> PUSH_DURATION_KEYS =
+            Set.of(StatusConstant.Subscription.BASE_PUSH_DURATION, StatusConstant.Subscription.VIP_PUSH_DURATION);
+
     public Set<String> getCurrentUserSubscriptionsPermissions() {
-        Set<String> permissions = new HashSet<>();
         if (userSubscriptions == null || userSubscriptions.isEmpty()) {
-            return permissions;
+            return Set.of();
         }
 
-        userSubscriptions.stream()
+        return userSubscriptions.stream()
+                // chỉ lấy user_subscription đang active
                 .filter(userSubscription -> userSubscription.getStatus() != null
-                        && userSubscription
-                                .getStatus()
-                                .getStatusName()
-                                .equals(StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName()))
+                        && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                                .getName()
+                                .equals(userSubscription.getStatus().getStatusName()))
+                // lấy subscription
                 .map(UserSubscription::getSubscription)
-                .filter(subscription -> subscription.getPermissions() != null)
-                .forEach(subscriptionPermissions ->
-                        subscriptionPermissions.getPermissions().forEach(sp -> permissions.add(sp.getPermission())));
-
-        return permissions;
+                // lọc subscription có ít nhất 1 permission thuộc nhóm boost
+                .filter(subscription -> subscription.getPermissions().stream()
+                        .anyMatch(permissionKey -> PUSH_DURATION_KEYS.contains(permissionKey.getPermission())))
+                // trả ra danh sách permission
+                .flatMap(sub -> sub.getPermissions().stream())
+                .map(SubscriptionPermission::getPermission)
+                .collect(Collectors.toSet());
     }
 }

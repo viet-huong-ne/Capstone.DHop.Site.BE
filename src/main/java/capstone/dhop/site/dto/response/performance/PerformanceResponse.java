@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.performance;
 
-import capstone.dhop.site.model.Performance;
 import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,14 +17,4 @@ public class PerformanceResponse {
     private Set<String> images;
 
     private String status;
-
-    public static PerformanceResponse from(Performance performance) {
-        return PerformanceResponse.builder()
-                .id(performance.getId())
-                .description(performance.getDescription())
-                .images(performance.getImages())
-                .videos(performance.getVideos())
-                .status(performance.getStatus().getStatusName())
-                .build();
-    }
 }

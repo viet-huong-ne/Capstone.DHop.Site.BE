@@ -34,7 +34,7 @@ class ModelMapperConfig {
         TypeMap<BookingFeedback, BookingFeedbackResponse> bookingFeedbackMap =
                 mapper.createTypeMap(BookingFeedback.class, BookingFeedbackResponse.class);
         bookingFeedbackMap.addMappings(m -> {
-            m.map(src -> src.getStatus().getStatusName(), BookingFeedbackResponse::setStatus);
+            m.map(src -> src.getStatus().getDescription(), BookingFeedbackResponse::setStatus);
             m.map(src -> src.getFromUser().getName(), BookingFeedbackResponse::setFromUser);
             m.map(src -> src.getToUser().getName(), BookingFeedbackResponse::setToUser);
         });

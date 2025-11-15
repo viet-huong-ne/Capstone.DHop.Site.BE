@@ -3,9 +3,15 @@ package capstone.dhop.site.controller;
 import static org.springframework.http.ResponseEntity.noContent;
 import static org.springframework.http.ResponseEntity.ok;
 
+import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
+import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Subscription Controller")
 class SubscriptionController {
     private final SubscriptionService subscriptionService;
+    private final UserSubscriptionService userSubscriptionService;
 
     @GetMapping
     @Operation(summary = "Lấy toàn bộ subscription")
@@ -55,16 +62,18 @@ class SubscriptionController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy subscription theo ID")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
     public ResponseEntity<SubscriptionResponse> getSubscription(@PathVariable Long id) {
-        return ok(subscriptionService.getSubscription(id));
+        return ok(subscriptionService
+                .getSubscription(id)
+                .map(SubscriptionMapper::build)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND)));
     }
 
     @PatchMapping("/{id}/permissions")
     @Operation(summary = "Thêm quyền cho subscription")
     @PreAuthorize("hasRole('ROLE_STAFF')")
     public ResponseEntity<SubscriptionResponse> addPermissions(
-            @PathVariable Long id, @RequestBody Set<String> permissions) {
+            @PathVariable Long id, @RequestBody Set<SubscriptionPermissionRequest> permissions) {
         return ok(subscriptionService.addPermissionToExistSubscription(id, permissions));
     }
 
@@ -74,5 +83,16 @@ class SubscriptionController {
     public ResponseEntity<SubscriptionResponse> removePermission(
             @PathVariable Long id, @PathVariable String permission) {
         return ok(subscriptionService.removePermissionToExistsSubscription(id, permission));
+    }
+
+    @PostMapping("/buy/{id}")
+    public ResponseEntity<ResponseData> buySubscription(@PathVariable Long id) {
+        return ok(userSubscriptionService.checkoutUrlForSubscription(id));
+    }
+
+    @PostMapping("/success")
+    public ResponseEntity<ResponseData> successCheckout(
+            @RequestParam(value = "status") String payOsStatus, @RequestParam(value = "orderCode") Long orderCode) {
+        return ok(userSubscriptionService.userBuySubscription(payOsStatus, orderCode));
     }
 }
