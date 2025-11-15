@@ -15,6 +15,7 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingFeedbackService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -85,16 +86,11 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         if (model.getRating() != null) {
             bookingFeedback.setRating(model.getRating());
         }
-        if (model.getFromUserId() != null) {
-            User fromUser = userRepository
-                    .findById(model.getFromUserId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-            if (!fromUser.equals(bookingFeedback.getBooking().getCustomer())) {
-                throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
-            }
-
-            bookingFeedback.setFromUser(fromUser);
+        User fromUser = authService.getCurrentUser();
+        if (!fromUser.equals(bookingFeedback.getBooking().getCustomer())) {
+            throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
         }
+        bookingFeedback.setFromUser(fromUser);
         if (model.getBookingId() != null) {
             Booking booking = bookingRepository
                     .findById(model.getBookingId())
