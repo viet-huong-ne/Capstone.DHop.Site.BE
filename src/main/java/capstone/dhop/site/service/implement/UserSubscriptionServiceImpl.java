@@ -146,6 +146,19 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .getSubscription(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
 
+        Wallet wallet = user.getWallet();
+        BigDecimal balance = wallet.getBalance();
+        BigDecimal price = subscription.getPrice();
+
+        if (balance.compareTo(price) < 0) {
+            BigDecimal amountToPay = price.subtract(balance);
+            // Tạo checkout URL cho phần còn thiếu
+            return ResponseData.builder()
+                    .message("Not enough balance, please pay the remaining amount")
+                    .result(paymentService.createCheckoutUrl(PaymentRequest.builder().amount(amountToPay.intValue()).build()))
+                    .build();
+        }
+
         UserSubscription userSubscription = UserSubscription.builder()
                 .user(user)
                 .subscription(subscription)
@@ -159,18 +172,6 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
         userSubscriptionRepository.save(userSubscription);
 
-        Wallet wallet = user.getWallet();
-        BigDecimal balance = wallet.getBalance();
-        BigDecimal price = subscription.getPrice();
-
-        if (balance.compareTo(price) < 0) {
-            BigDecimal amountToPay = price.subtract(balance);
-            // Tạo checkout URL cho phần còn thiếu
-            return ResponseData.builder()
-                    .message("Not enough balance, please pay the remaining amount")
-                    .result(paymentService.createCheckoutUrl(PaymentRequest.builder().amount(amountToPay.intValue()).build()))
-                    .build();
-        }
         // Trừ tiền trực tiếp
         wallet.setBalance(balance.subtract(price));
 
