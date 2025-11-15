@@ -2,12 +2,15 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
+import capstone.dhop.site.dto.response.choreographer.ChoreographerFeedbackPageResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.BookingFeedBackMapper;
 import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.TrainingSessionMapper;
@@ -15,6 +18,8 @@ import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.BookingFeedback;
+import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.ChoreographerProfileRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
@@ -22,6 +27,7 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,6 +45,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
     private final ChoreographerProfileRepository choreographerProfileRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final BookingFeedbackRepository bookingFeedbackRepository;
 
     @Override
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(
@@ -69,6 +76,11 @@ class ChoreographyServiceImpl implements ChoreographyService {
         ChoreographerDetailResponse choreographerDetailResponse =
                 ChoreographerMapper.buildChoreographerDetailResponse(choreography);
         choreographerDetailResponse.setProfiles(profiles);
+        
+        // Calculate average rating
+        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
+        choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
+        
         return choreographerDetailResponse;
     }
 
@@ -127,5 +139,34 @@ class ChoreographyServiceImpl implements ChoreographyService {
         if (!request.getArea().isEmpty()) {
             choreographyRepository.insertAreas(choreography.getId(), request.getArea());
         }
+    }
+
+    @Override
+    public ChoreographerFeedbackPageResponse getChoreographerById(Long choreographerId, Pageable pageable) {
+        Choreography choreography = choreographyRepository
+                .findDetailById(choreographerId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+
+        Long userId = choreography.getUser().getId();
+        
+        // Calculate average rating
+        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(userId);
+        Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
+
+        // Get paginated feedbacks
+        org.springframework.data.domain.Page<BookingFeedback> feedbacks = bookingFeedbackRepository
+                .findByToUserIdOrderByCreatedAtDesc(userId, pageable);
+
+        // Map to response
+        List<BookingFeedbackResponse> feedbackResponses = feedbacks.map(BookingFeedBackMapper::build).toList();
+
+        return ChoreographerFeedbackPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage(feedbacks.getTotalPages())
+                .totalElements(feedbacks.getTotalElements())
+                .avgRating(roundedRating)
+                .items(feedbackResponses)
+                .build();
     }
 }

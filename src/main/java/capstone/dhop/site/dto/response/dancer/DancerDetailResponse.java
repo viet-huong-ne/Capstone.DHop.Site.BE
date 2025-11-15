@@ -36,4 +36,6 @@ public class DancerDetailResponse {
     private Set<DanceTypeResponse> danceType;
 
     private List<DancerProfileResponse> profiles;
+
+    private Double averageRating;
 }

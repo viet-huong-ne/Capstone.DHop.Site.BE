@@ -47,4 +47,6 @@ public class ChoreographerDetailResponse {
     private String userUUID;
 
     private List<ChoreographerProfileResponse> profiles;
+
+    private Double averageRating;
 }

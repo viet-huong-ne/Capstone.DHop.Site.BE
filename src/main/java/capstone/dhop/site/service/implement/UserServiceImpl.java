@@ -17,6 +17,7 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
@@ -58,6 +59,7 @@ class UserServiceImpl implements UserService {
     );
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
+    private final BookingFeedbackRepository bookingFeedbackRepository;
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -84,9 +86,15 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             Optional<Choreography> optionalChoreographer = choreographyRepository.findByUserIdWithProfiles(user.getId());
             UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
+            
+            // Calculate average rating
+            Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
+            userResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
+            
             optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                 detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+                detail.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
                 userResponse.setChoreography(detail);
             });
             return userResponse;
@@ -95,9 +103,15 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.DANCER)) {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
             UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
+            
+            // Calculate average rating
+            Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
+            userResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
+            
             optionalDancer.ifPresent(dancer -> {
                 DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
                 detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
+                detailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
                 userResponse.setDancer(detailResponse);
             });
             return userResponse;
@@ -141,23 +155,32 @@ class UserServiceImpl implements UserService {
         List<UserResponse> responses = sortedUsers.stream()
                 .map(user -> {
                     UserResponse response = UserMapper.buildUserResponse(user);
+                    
+                    // Calculate average rating
+                    Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
+                    Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
+                    response.setAverageRating(roundedRating);
 
                     // Null-safe mapping dancer/choreography
                     if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
                         Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
                         UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
+                        userResponse.setAverageRating(roundedRating);
                         optionalDancer.ifPresent(dancer -> {
                             DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
                             detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
+                            detailResponse.setAverageRating(roundedRating);
                             userResponse.setDancer(detailResponse);
                         });
                         return userResponse;
                     } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
                         Optional<Choreography> maybeChoreo = choreographyRepository.findByUserIdWithProfiles(user.getId());
                         UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
+                        userResponse.setAverageRating(roundedRating);
                         maybeChoreo.ifPresent(choreography -> {
                             ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                             detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+                            detail.setAverageRating(roundedRating);
                             userResponse.setChoreography(detail);
                         });
                         return userResponse;
