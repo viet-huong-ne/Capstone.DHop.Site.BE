@@ -13,6 +13,8 @@ import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.text.ParseException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +37,7 @@ class UserController {
 
     @GetMapping("/info")
     @Operation(summary = "Get current user info")
-    ResponseEntity<UserResponse> getCurrentUserInfo() {
+    ResponseEntity<UserResponse> getCurrentUserInfo() throws ParseException {
         return ok(userService.getCurrentUserInfo());
     }
 

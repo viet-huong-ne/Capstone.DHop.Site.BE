@@ -28,16 +28,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findByEmail(String email);
 
-    @Query(
-            """
-                    SELECT u FROM User u
-                    LEFT JOIN FETCH u.wallet
-                    LEFT JOIN FETCH u.roles r
-                    LEFT JOIN FETCH r.permissions
-                    LEFT JOIN FETCH u.dancer
-                    LEFT JOIN FETCH u.choreography
-                    WHERE u.userUUID = :uuid
-                    """)
+
+    @EntityGraph(attributePaths = {"wallet", "roles", "roles.permissions"})
+    @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
 
     @Query(

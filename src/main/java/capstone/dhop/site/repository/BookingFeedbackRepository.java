@@ -3,6 +3,10 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.model.BookingFeedback;
 import java.util.List;
+import java.util.Optional;
+
+import capstone.dhop.site.model.TrainingSession;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -21,4 +25,17 @@ public interface BookingFeedbackRepository extends JpaRepository<BookingFeedback
             WHERE fb.booking.id = :bookingId
             """)
     List<BookingFeedbackResponse> findAllByBooking(Long bookingId);
+    @NotNull
+    @Override
+    @Query(
+            """
+            SELECT bf FROM BookingFeedback bf
+                LEFT JOIN FETCH bf.toUser
+                LEFT JOIN FETCH bf.fromUser
+                LEFT JOIN FETCH bf.status
+                LEFT JOIN FETCH bf.booking b
+                LEFT JOIN FETCH b.customer
+                    WHERE bf.id = :id
+            """)
+    Optional<BookingFeedback> findById(@NotNull Long id);
 }

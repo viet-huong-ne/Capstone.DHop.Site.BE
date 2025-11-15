@@ -17,8 +17,4 @@ public class UpdateBookingFeedbackRequest {
     private String comment;
 
     private Integer rating;
-
-    private Long bookingId;
-
-    private Long toUserId;
 }
