@@ -39,14 +39,9 @@ class BookingFeedbackImpl implements BookingFeedbackService {
 
     @Override
     public List<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
-        List<BookingFeedback> bookingFeedbacks = bookingFeedbackRepository.findAll();
-        if (bookingId != null) {
-            bookingFeedbacks = bookingFeedbacks.stream()
-                    .filter(bf -> bf.getBooking().getId().equals(bookingId)) // so sánh bookingId
-                    .collect(Collectors.toList());
-        }
+        Booking booking = bookingRepository.findBookingById(bookingId).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         ArrayList<BookingFeedbackResponse> responses = new ArrayList<>();
-        for (BookingFeedback bookingFeedback : bookingFeedbacks) {
+        for (BookingFeedback bookingFeedback : booking.getBookingFeedbacks()) {
             BookingFeedbackResponse bookingFeedbackResponse =
                     modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
             responses.add(bookingFeedbackResponse);
@@ -59,7 +54,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         BookingFeedback bookingFeedback = modelMapper.map(model, BookingFeedback.class);
         User fromUser = authService.getCurrentUser();
         Booking booking = bookingRepository
-                .findById(model.getBookingId())
+                .findBookingById(model.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         User toUser = userRepository
                 .findById(booking.getChoreography().getUser().getId())
