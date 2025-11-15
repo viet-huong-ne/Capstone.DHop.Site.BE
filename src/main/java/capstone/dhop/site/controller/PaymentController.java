@@ -26,9 +26,6 @@ class PaymentController {
     @Value("${dhop.site.minValueDepositMoneyToWallet}")
     private int minValueDepositMoneyToWallet;
 
-    @Value("${dhop.security.frontendUrl}")
-    private String frontEndUrl;
-
     @PostMapping("/checkout")
     @Operation(summary = "Create checkout QR for payment")
     ResponseEntity<ResponseData> checkout(@RequestBody PaymentRequest request) {
@@ -37,8 +34,6 @@ class PaymentController {
         }
         PaymentRequest paymentRequest = PaymentRequest.builder()
                 .amount(request.getAmount())
-                .cancelUrl(frontEndUrl + "/wallets/fail")
-                .returnUrl(frontEndUrl + "/wallets/success")
                 .build();
         return ResponseEntity.ok(paymentService.createCheckoutUrl(paymentRequest));
     }

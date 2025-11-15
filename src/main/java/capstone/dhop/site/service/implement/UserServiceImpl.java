@@ -5,22 +5,21 @@ import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
+import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.mapper.ChoreographerMapper;
-import capstone.dhop.site.mapper.ChoreographerProfileMapper;
-import capstone.dhop.site.mapper.DancerMapper;
-import capstone.dhop.site.mapper.UserMapper;
+import capstone.dhop.site.mapper.*;
 import capstone.dhop.site.model.Choreography;
+import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
-import capstone.dhop.site.service.interfaces.TokenService;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,6 +57,7 @@ class UserServiceImpl implements UserService {
             StatusConstant.Subscription.BASE_PUSH_DURATION
     );
     private final ChoreographyRepository choreographyRepository;
+    private final DancerRepository dancerRepository;
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -82,30 +82,31 @@ class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            Optional<Choreography> maybeChoreo = choreographyRepository.findByUserIdWithProfiles(user.getId());
-            UserResponse ur = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
-            maybeChoreo.ifPresent(choreography -> {
+            Optional<Choreography> optionalChoreographer = choreographyRepository.findByUserIdWithProfiles(user.getId());
+            UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
+            optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                 detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
-                ur.setChoreography(detail);
+                userResponse.setChoreography(detail);
             });
-            return ur;
+            return userResponse;
         }
 
         if (user.hasRole(RoleEnum.DANCER)) {
-            UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(
-                    user,
-                    user.getDancer() == null
-            );
-
-            userResponse.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
+            Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
+            UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
+            optionalDancer.ifPresent(dancer -> {
+                DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
+                detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
+                userResponse.setDancer(detailResponse);
+            });
             return userResponse;
         }
 
         return UserMapper.buildUserResponse(user);
     }
 
-
+    @Override
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum,
             UserFilterRequest filter,
@@ -143,16 +144,23 @@ class UserServiceImpl implements UserService {
 
                     // Null-safe mapping dancer/choreography
                     if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
-                        response.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
+                        Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
+                        UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
+                        optionalDancer.ifPresent(dancer -> {
+                            DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
+                            detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
+                            userResponse.setDancer(detailResponse);
+                        });
+                        return userResponse;
                     } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
                         Optional<Choreography> maybeChoreo = choreographyRepository.findByUserIdWithProfiles(user.getId());
-                        UserResponse ur = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
+                        UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
                         maybeChoreo.ifPresent(choreography -> {
                             ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                             detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
-                            ur.setChoreography(detail);
+                            userResponse.setChoreography(detail);
                         });
-                        return ur;
+                        return userResponse;
                     }
                     return response;
                 })

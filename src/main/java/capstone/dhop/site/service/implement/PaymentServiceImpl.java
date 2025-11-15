@@ -10,15 +10,17 @@ import capstone.dhop.site.repository.PaymentRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PaymentService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.time.Instant;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import vn.payos.PayOS;
 import vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest;
 import vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse;
 import vn.payos.model.v2.paymentRequests.PaymentLinkItem;
+
+import java.time.Instant;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +30,9 @@ class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final StatusHelperService statusHelperService;
     private final PayOS payOS;
+
+    @Value("${dhop.security.frontendUrl}")
+    private String frontEndUrl;
 
     @Override
     public ResponseData createCheckoutUrl(PaymentRequest request) {
@@ -64,8 +69,8 @@ class PaymentServiceImpl implements PaymentService {
                 .orderCode(orderCode)
                 .description("Thanh toán")
                 .item(paymentLinkItem)
-                .returnUrl(request.getReturnUrl())
-                .cancelUrl(request.getCancelUrl())
+                .returnUrl(frontEndUrl + "/wallets/success")
+                .cancelUrl(frontEndUrl + "/wallets/fail")
                 .amount(Long.valueOf(request.getAmount()))
                 .build();
 
