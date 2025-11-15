@@ -1,3 +1,7 @@
 package capstone.dhop.site.service.interfaces;
 
-public interface ChatBoxService {}
+import capstone.dhop.site.dto.response.chat_box.ChatBoxResponse;
+
+public interface ChatBoxService {
+	ChatBoxResponse chat(String message);
+}

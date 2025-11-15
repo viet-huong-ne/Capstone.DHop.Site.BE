@@ -1,7 +1,7 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
-import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 class BookingController {
     private final BookingService bookingService;
 
-    @GetMapping("/choreographer/status")
+    @PatchMapping("/choreographer/status")
     @Operation(summary = "set status cho booking")
     public ResponseEntity<BookingResponse> bookingStatus(Long bookingId, String statusName) {
         BookingResponse response = bookingService.updateStatus(bookingId, statusName);

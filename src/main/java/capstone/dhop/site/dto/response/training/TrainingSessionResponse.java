@@ -3,6 +3,8 @@ package capstone.dhop.site.dto.response.training;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+
+import capstone.dhop.site.model.TrainingSession;
 import lombok.*;
 
 @Getter
@@ -18,5 +20,16 @@ public class TrainingSessionResponse {
     private BigDecimal totalPrice;
     private Integer sessionNo;
     private String statusName;
+    private String feedback;
     private BookingResponse bookingResponse;
+    public TrainingSessionResponse convertToTrainingSession(TrainingSession training) {
+        return TrainingSessionResponse.builder()
+                .id(training.getId())
+                .scheduledTime(training.getScheduledTime())
+                .durationMinutes(training.getDurationMinutes())
+                .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
+                .sessionNo(training.getSessionNo())
+                .statusName(training.getStatus().getDescription())
+                .build();
+    }
 }

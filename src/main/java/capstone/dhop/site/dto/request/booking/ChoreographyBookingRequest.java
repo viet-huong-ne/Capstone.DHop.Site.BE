@@ -1,8 +1,7 @@
-package capstone.dhop.site.dto.request.choreographer;
+package capstone.dhop.site.dto.request.booking;
 
 import static capstone.dhop.site.exception.ErrorConstant.TRAINING_SESSION_NOT_NULL;
 
-import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.exception.ErrorKey;
 import io.swagger.v3.oas.annotations.media.Schema;
