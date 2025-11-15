@@ -1,14 +1,16 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
-import capstone.dhop.site.dto.request.training.TrainingSessionUpdateStatusRequest;
-import capstone.dhop.site.dto.response.training.TrainingSessionUpdateStatusResponse;
+import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
-import capstone.dhop.site.repository.*;
+import capstone.dhop.site.repository.BookingRepository;
+import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.TrainingSessionRepository;
+import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
@@ -20,6 +22,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,7 +32,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Training Session Service")
 class TrainingSessionServiceImpl implements TrainingSessionService {
-    private final StatusRepository statusRepository;
     private final AuthService authService;
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
@@ -42,7 +45,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     public String checkIn(Long sessionId, Long userId) {
         User choreographer = authService.getCurrentUser();
         User user = userRepository
-                .findUserById(userId)
+                .findById(userId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         TrainingSession session = trainingSessionRepository
                 .findById(sessionId)
@@ -137,31 +140,63 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     }
 
     @Override
+    public TrainingSessionResponse updateDateTime(Long trainingSessionId, LocalDateTime date) {
+        TrainingSession trainingSession = trainingSessionRepository.findById(trainingSessionId).orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+        if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
+            throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
+        }
+        List<TrainingSessionRequest> trainingSessionRequests = new ArrayList<>();
+        trainingSessionRequests.add(TrainingSessionRequest.builder()
+                .durationMinutes(trainingSession.getDurationMinutes())
+                .scheduledTime(date)
+                .build());
+        if(!checkSessionAvailable(trainingSession.getChoreography().getUser().getId(),trainingSessionRequests)){
+            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
+        }
+        trainingSession.setScheduledTime(date);
+        trainingSessionRepository.save(trainingSession);
+
+        return new TrainingSessionResponse().convertToTrainingSession(trainingSession);
+    }
+    @Override
     @Transactional
-    public List<TrainingSessionUpdateStatusResponse> updateStatus(
-            List<TrainingSessionUpdateStatusRequest> requests) { // <-- 1. Sửa thành List
+    public List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList) {
 
-        List<TrainingSessionUpdateStatusResponse> responses = new ArrayList<>();
+        List<TrainingSessionResponse> updatedSessions = new ArrayList<>();
 
-        for (TrainingSessionUpdateStatusRequest request : requests) {
+        List<TrainingSession> sessions = trainingSessionRepository.findAllById(sessionIdList);
 
-            TrainingSession trainingSession = trainingSessionRepository
-                    .findById(request.getTrainingSessionId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+        LocalDateTime now = LocalDateTime.now();
 
-            Status status = statusRepository
-                    .findByStatusName(request.getStaus()) //
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        for (TrainingSession session : sessions) {
 
-            trainingSession.setStatus(status);
-            trainingSessionRepository.save(trainingSession);
+            LocalDateTime start = session.getScheduledTime();
+            LocalDateTime end = start.plusMinutes(session.getDurationMinutes());
+            boolean customerChecked = Boolean.TRUE.equals(session.getCustomerChecked());
+            boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
 
-            responses.add(TrainingSessionUpdateStatusResponse.builder()
-                    .trainingSessionId(trainingSession.getId())
-                    .staus(status.getStatusName()) // Sửa "staus" thành "status" cho nhất quán
-                    .build());
+            // =============== AUTO STATUS LOGIC ===================
+
+            // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
+            if (now.isAfter(start) && now.isBefore(end)) {
+                if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED)) {
+                    session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
+                }
+            }
+
+            // Quá thời gian end và cả 2 chưa checkin → SESSION_ABSENT
+            if (now.isAfter(end)) {
+                if (!customerChecked && !choreographerChecked) {
+                    session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
+                }
+            }
+
+            trainingSessionRepository.save(session);
+            updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
         }
 
-        return responses;
+        return updatedSessions;
     }
+
+
 }
