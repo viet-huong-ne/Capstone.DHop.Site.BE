@@ -143,7 +143,7 @@ class BookingServiceImpl implements BookingService {
 
         // Đếm số lượng crew members đang active
         long activeCrewCount = dancer.getCrewDanceGroups().stream()
-                .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.toString()))
+                .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                 .count();
 
         // Kiểm tra xem có đủ số lượng thành viên không
@@ -174,7 +174,7 @@ class BookingServiceImpl implements BookingService {
                 }
 
                 // Kiểm tra crew này đang active
-                if (!crew.getStatus().getStatusName().equals(StatusEnum.ACTIVE.toString())) {
+                if (!crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName())) {
                     throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
                 }
 
@@ -183,7 +183,7 @@ class BookingServiceImpl implements BookingService {
         } else {
             // Nếu không chọn cụ thể, lấy số lượng crew đầu tiên đang active
             selectedCrews = dancer.getCrewDanceGroups().stream()
-                    .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.ACTIVE.toString()))
+                    .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                     .limit(request.getNumberOfPeople())
                     .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
         }
