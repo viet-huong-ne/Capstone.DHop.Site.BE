@@ -1,18 +1,25 @@
 package capstone.dhop.site.controller;
 
+import static org.springframework.http.ResponseEntity.noContent;
+import static org.springframework.http.ResponseEntity.ok;
+
+import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
-import capstone.dhop.site.dto.request.subscription.UpdateSubscriptionRequest;
-import capstone.dhop.site.dto.request.subscription.UserSubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
-import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
+import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,59 +28,71 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Subscription Controller")
 class SubscriptionController {
     private final SubscriptionService subscriptionService;
+    private final UserSubscriptionService userSubscriptionService;
 
-    @GetMapping()
+    @GetMapping
     @Operation(summary = "Lấy toàn bộ subscription")
-    public ResponseEntity<ArrayList<SubscriptionResponse>> getAllSubscription() {
-        try {
-            ArrayList<SubscriptionResponse> result = subscriptionService.getAllSubscription();
-            return ResponseEntity.ok(result);
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    ResponseEntity<List<SubscriptionResponse>> getAllSubscription() {
+        return ok(subscriptionService.getAllSubscriptions());
     }
 
-    @PostMapping()
+    @PostMapping
     @Operation(summary = "Tạo subscription")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
     public ResponseEntity<SubscriptionResponse> addSubscription(
             @Valid @RequestBody SubscriptionRequest subscriptionRequest) {
-        try {
-            SubscriptionResponse result = subscriptionService.addSubscription(subscriptionRequest);
-            return ResponseEntity.status(HttpStatus.CREATED).body(result);
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        return ok(subscriptionService.createSubscription(subscriptionRequest));
     }
 
-    @PatchMapping()
-    @Operation(summary = "Update subscription")
-    public ResponseEntity<SubscriptionResponse> updateSubscription(@RequestBody UpdateSubscriptionRequest model) {
-        try {
-            SubscriptionResponse response = subscriptionService.updateSubscription(model);
-            return ResponseEntity.status(HttpStatus.OK).body(response);
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+    @PatchMapping("/{id}")
+    @Operation(summary = "Cập nhật subscription")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    public ResponseEntity<SubscriptionResponse> updateSubscription(
+            @PathVariable Long id, @Valid @RequestBody SubscriptionRequest request) {
+        return ok(subscriptionService.updateSubscription(id, request));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa subscription theo ID")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
     public ResponseEntity<Void> deleteSubscription(@PathVariable Long id) {
         subscriptionService.deleteSubscription(id);
-        return ResponseEntity.noContent().build();
+        return noContent().build();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy subscription theo ID")
     public ResponseEntity<SubscriptionResponse> getSubscription(@PathVariable Long id) {
-        SubscriptionResponse response = subscriptionService.getSubscription(id);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ok(subscriptionService
+                .getSubscription(id)
+                .map(SubscriptionMapper::build)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND)));
     }
 
-    @PostMapping("/membership")
-    @Operation(summary = "đăng kí gói thành viên")
-    public ResponseEntity<UserSubscriptionResponse> subcribeMembership(@RequestBody UserSubscriptionRequest model) {
-        UserSubscriptionResponse response = subscriptionService.subcribeMembership(model);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    @PatchMapping("/{id}/permissions")
+    @Operation(summary = "Thêm quyền cho subscription")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    public ResponseEntity<SubscriptionResponse> addPermissions(
+            @PathVariable Long id, @RequestBody Set<SubscriptionPermissionRequest> permissions) {
+        return ok(subscriptionService.addPermissionToExistSubscription(id, permissions));
+    }
+
+    @DeleteMapping("/{id}/permissions/{permission}")
+    @Operation(summary = "Xóa quyền của subscription")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    public ResponseEntity<SubscriptionResponse> removePermission(
+            @PathVariable Long id, @PathVariable String permission) {
+        return ok(subscriptionService.removePermissionToExistsSubscription(id, permission));
+    }
+
+    @PostMapping("/buy/{id}")
+    public ResponseEntity<ResponseData> buySubscription(@PathVariable Long id) {
+        return ok(userSubscriptionService.checkoutUrlForSubscription(id));
+    }
+
+    @PostMapping("/success")
+    public ResponseEntity<ResponseData> successCheckout(
+            @RequestParam(value = "status") String payOsStatus, @RequestParam(value = "orderCode") Long orderCode) {
+        return ok(userSubscriptionService.userBuySubscription(payOsStatus, orderCode));
     }
 }

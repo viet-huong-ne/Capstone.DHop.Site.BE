@@ -2,6 +2,7 @@ package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.response.wallet.WalletTransactionResponse;
 import capstone.dhop.site.service.interfaces.WalletTransactionService;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,11 +19,13 @@ class WalletTransactionController {
     private final WalletTransactionService walletTransactionService;
 
     @GetMapping
+    @Operation(summary = "Get wallet transaction history")
     ResponseEntity<List<WalletTransactionResponse>> getWalletTransactionHistory() {
         return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistory());
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get wallet transaction by ID")
     ResponseEntity<WalletTransactionResponse> getWalletTransactionById(@PathVariable Long id) {
         return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistoryById(id));
     }

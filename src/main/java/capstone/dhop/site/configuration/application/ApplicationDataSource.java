@@ -5,10 +5,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
+import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 
 @Configuration
@@ -24,6 +26,10 @@ class ApplicationDataSource {
 
     @Bean
     MongoTemplate mongoTemplate(MongoDatabaseFactory factory, MappingMongoConverter converter) {
-        return new MongoTemplate(factory, converter);
+        MongoTemplate mongoTemplate = new MongoTemplate(factory, converter);
+        mongoTemplate
+                .indexOps("otp")
+                .createIndex(new Index().on("expiredAt", Sort.Direction.ASC).expire(0));
+        return mongoTemplate;
     }
 }

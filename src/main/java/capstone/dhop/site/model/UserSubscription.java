@@ -29,4 +29,22 @@ public class UserSubscription extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @Column(name = "is_active")
+    private Boolean isActive;
+
+    public boolean getIsActive() {
+        Instant now = Instant.now();
+        // Nếu fromDate hoặc toDate null → không active
+        if (fromDate == null || toDate == null) {
+            return false;
+        }
+        return !now.isBefore(fromDate) && !now.isAfter(toDate);
+    }
+
+    @PrePersist
+    @PreUpdate
+    public void updateActiveStatus() {
+        this.isActive = getIsActive();
+    }
 }

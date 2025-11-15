@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import vn.payos.PayOS;
 import vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest;
@@ -25,10 +24,6 @@ import vn.payos.model.v2.paymentRequests.PaymentLinkItem;
 @RequiredArgsConstructor
 @Slf4j(topic = "Payment Service")
 class PaymentServiceImpl implements PaymentService {
-
-    @Value("${dhop.security.frontendUrl}")
-    private String frontEndUrl;
-
     private final AuthService authService;
     private final PaymentRepository paymentRepository;
     private final StatusHelperService statusHelperService;
@@ -36,7 +31,6 @@ class PaymentServiceImpl implements PaymentService {
 
     @Override
     public ResponseData createCheckoutUrl(PaymentRequest request) {
-
         CreatePaymentLinkResponse linkResponse = createPaymentLinkResponse(request);
 
         Status status = statusHelperService.get(StatusEnum.PAYMENT_NOT_PAID);
@@ -61,17 +55,17 @@ class PaymentServiceImpl implements PaymentService {
                 Instant.now().getEpochSecond() + ThreadLocalRandom.current().nextInt(1000, 9999);
 
         PaymentLinkItem paymentLinkItem = PaymentLinkItem.builder()
-                .name("Nạp tiền vào ví")
+                .name("Thanh toán")
                 .quantity(1)
                 .price(Long.valueOf(request.getAmount()))
                 .build();
 
         CreatePaymentLinkRequest paymentLinkRequest = CreatePaymentLinkRequest.builder()
                 .orderCode(orderCode)
-                .description("Nạp tiền vào ví")
+                .description("Thanh toán")
                 .item(paymentLinkItem)
-                .returnUrl(frontEndUrl + "/wallets/success")
-                .cancelUrl(frontEndUrl + "/wallets/fail")
+                .returnUrl(request.getReturnUrl())
+                .cancelUrl(request.getCancelUrl())
                 .amount(Long.valueOf(request.getAmount()))
                 .build();
 

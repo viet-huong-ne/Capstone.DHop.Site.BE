@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.withdrawal;
 
-import capstone.dhop.site.model.Withdrawal;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Builder;
@@ -30,21 +29,5 @@ public class WithdrawalResponse {
 
     private String note;
 
-    public static WithdrawalResponse of(Withdrawal request) {
-        return WithdrawalResponse.builder()
-                .withdrawalId(request.getId())
-                .avatar(request.getUser().getAvatar())
-                .name(request.getUser().getName())
-                .email(request.getUser().getEmail())
-                .amount(request.getAmount())
-                .description(request.getDescription())
-                .note(request.getNote())
-                .status(request.getStatus().getStatusName())
-                .processedBy(
-                        request.getProcessedBy() == null
-                                ? ""
-                                : request.getProcessedBy().getName())
-                .processedAt(request.getProcessedAt() == null ? null : request.getProcessedAt())
-                .build();
-    }
+    private String bankAccount;
 }

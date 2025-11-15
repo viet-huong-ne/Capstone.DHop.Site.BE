@@ -21,7 +21,7 @@ public class AuthRequest {
     @ErrorKey(@ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.EMAIL_NOT_NULL))
     private String email;
 
-    @Schema(example = "admin")
+    @Schema(example = "DHopSite!@2025")
     @NotBlank
     @NotEmpty
     @ErrorKey({@ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK)})

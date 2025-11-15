@@ -71,34 +71,48 @@ public class Choreography extends AbstractBaseModel {
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new HashSet<>();
 
-    public void choreographyFillInformation(
-            ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
-        this.nickName = request.getNickname();
+    @Builder.Default
+    @OneToMany(mappedBy = "choreography", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<ChoreographerProfile> profiles = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "choreographer", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Performance> performances = new LinkedHashSet<>();
+
+    public void updateFromRequest(ChoreographerRegisterRequest request, Set<Area> areas, Set<DanceType> danceTypes) {
+        updateBasicInfo(request);
+        replaceAreas(areas);
+        replaceDanceTypes(danceTypes);
+    }
+
+    private void updateBasicInfo(ChoreographerRegisterRequest request) {
         this.about = request.getAbout();
+        this.nickName = request.getNickname();
         this.price = request.getPrice();
         this.yearExperience = request.getYearExperience();
         this.bankAccount = request.getBankAccount();
-        this.businessLicense = request.getBusinessLicense();
         this.identificationDocument = request.getIdentificationDocument();
+        this.businessLicense = request.getBusinessLicense();
+    }
 
-        if (this.areas == null) {
-            this.areas = new HashSet<>();
-        } else {
-            this.areas.clear();
+    public void replaceAreas(Set<Area> newAreas) {
+        this.areas.clear();
+        if (newAreas != null && !newAreas.isEmpty()) {
+            this.areas.addAll(newAreas);
         }
-        this.areas.addAll(areas);
+    }
 
-        if (this.danceTypes == null) {
-            this.danceTypes = new HashSet<>();
-        } else {
-            this.danceTypes.clear();
+    public void replaceDanceTypes(Set<DanceType> newDanceTypes) {
+        this.danceTypes.clear();
+        if (newDanceTypes != null && !newDanceTypes.isEmpty()) {
+            this.danceTypes.addAll(newDanceTypes);
         }
-        this.danceTypes.addAll(danceTypes);
+    }
 
-        if (this.extraServices == null) {
-            this.extraServices = new HashSet<>();
-        } else {
-            this.extraServices.clear();
+    public void setUser(User user) {
+        this.user = user;
+        if (user != null && user.getChoreography() != this) {
+            user.setChoreography(this);
         }
     }
 }

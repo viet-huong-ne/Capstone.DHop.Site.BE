@@ -1,22 +1,29 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
-import capstone.dhop.site.dto.request.subscription.UpdateSubscriptionRequest;
-import capstone.dhop.site.dto.request.subscription.UserSubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
-import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
-import java.util.ArrayList;
+import capstone.dhop.site.model.Subscription;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 public interface SubscriptionService {
-    ArrayList<SubscriptionResponse> getAllSubscription();
+    SubscriptionResponse createSubscription(SubscriptionRequest request);
 
-    SubscriptionResponse addSubscription(SubscriptionRequest model);
+    List<SubscriptionResponse> getAllSubscriptions();
 
-    SubscriptionResponse updateSubscription(UpdateSubscriptionRequest model);
+    Optional<Subscription> getSubscription(Long id);
+
+    SubscriptionResponse updateSubscription(Long id, SubscriptionRequest request);
 
     void deleteSubscription(Long id);
 
-    UserSubscriptionResponse subcribeMembership(UserSubscriptionRequest model);
+    SubscriptionResponse addPermissionToExistSubscription(Long id, Set<SubscriptionPermissionRequest> requests);
 
-    SubscriptionResponse getSubscription(Long id);
+    SubscriptionResponse removePermissionToExistsSubscription(Long id, String permission);
+
+    void defaultSubscriptionPack();
+
+    Subscription getBaseSubscription(String name);
 }

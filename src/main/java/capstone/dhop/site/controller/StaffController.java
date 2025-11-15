@@ -1,5 +1,7 @@
 package capstone.dhop.site.controller;
 
+import static org.springframework.http.ResponseEntity.ok;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
@@ -31,7 +33,7 @@ class StaffController {
             @RequestParam(defaultValue = "1", required = false) int pageNo,
             @Min(10) @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String sortBy) {
-        return ResponseEntity.ok(staffService.getPendingDancers(pageNo, pageSize, sortBy));
+        return ok(staffService.getPendingDancers(pageNo, pageSize, sortBy));
     }
 
     @GetMapping("/choreographers/pending")
@@ -40,29 +42,29 @@ class StaffController {
             @RequestParam(defaultValue = "1", required = false) int pageNo,
             @Min(10) @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(required = false) String sortBy) {
-        return ResponseEntity.ok(staffService.getPendingChoreographers(pageNo, pageSize, sortBy));
+        return ok(staffService.getPendingChoreographers(pageNo, pageSize, sortBy));
     }
 
     @PutMapping("/dancers/{id}/approval")
     ResponseEntity<ResponseData> processApprovalDancer(@PathVariable Long id, @RequestParam ApprovalAction action) {
-        return ResponseEntity.ok(staffService.processApprovalDancer(id, action));
+        return ok(staffService.processApprovalDancer(id, action));
     }
 
     @PutMapping("/choreographer/{id}/approval")
     ResponseEntity<ResponseData> processApprovalChoreographer(
             @PathVariable Long id, @RequestParam ApprovalAction action) {
-        return ResponseEntity.ok(staffService.processApprovalChoreographer(id, action));
+        return ok(staffService.processApprovalChoreographer(id, action));
     }
 
     @GetMapping("/choreographers/performances/{id}")
     @Operation(summary = "Staff view detail performance of choreographer")
     ResponseEntity<List<PerformanceResponse>> viewPerformanceOfChoreographer(@PathVariable long id) {
-        return ResponseEntity.ok(staffService.viewPerformanceOfChoreographer(id));
+        return ok(staffService.viewPerformanceOfChoreographer(id));
     }
 
     @GetMapping("/dancers/performances/{id}")
     @Operation(summary = "Staff view detail performance of dancer")
     ResponseEntity<List<PerformanceResponse>> viewPerformanceOfDancer(@PathVariable long id) {
-        return ResponseEntity.ok(staffService.viewPerformanceOfDancer(id));
+        return ok(staffService.viewPerformanceOfDancer(id));
     }
 }

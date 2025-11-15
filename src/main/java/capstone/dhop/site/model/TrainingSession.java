@@ -47,9 +47,11 @@ public class TrainingSession extends AbstractBaseModel {
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
 
+    @Builder.Default
     @Column(name = "customer_checked")
     private Boolean customerChecked = false;
 
+    @Builder.Default
     @Column(name = "choreographer_checked")
     private Boolean choreographerChecked = false;
 }

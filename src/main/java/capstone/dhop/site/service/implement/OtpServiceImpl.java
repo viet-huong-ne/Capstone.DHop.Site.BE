@@ -9,6 +9,8 @@ import capstone.dhop.site.service.interfaces.MailService;
 import capstone.dhop.site.service.interfaces.OtpService;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -30,16 +32,21 @@ class OtpServiceImpl implements OtpService {
 
     @Override
     public String generateOTP(String email) {
+        // Tạo mã OTP 6 chữ số
         String otpCode = String.valueOf(100000 + secureRandom.nextInt(900000));
 
         otpRepository.deleteByEmail(email);
 
+        Instant expiredAt = Instant.now().plus(OTP_EXPIRATION_MINUTES, ChronoUnit.MINUTES);
+
         otpRepository.save(OTP.builder()
                 .email(email)
                 .otpCode(passwordEncoder.encode(otpCode))
-                .expiredAt(Instant.now().plus(OTP_EXPIRATION_MINUTES, ChronoUnit.MINUTES))
+                .expiredAt(expiredAt)
                 .used(false)
                 .build());
+        ZonedDateTime vnTime = expiredAt.atZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+        log.info("OTP hết hạn lúc (VN): {}", vnTime);
 
         return otpCode;
     }

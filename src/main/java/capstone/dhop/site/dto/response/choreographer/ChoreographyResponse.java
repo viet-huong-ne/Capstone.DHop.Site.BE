@@ -13,6 +13,8 @@ public class ChoreographyResponse {
 
     private Long choreographyId;
 
+    private String userUUID;
+
     private String about;
 
     private BigDecimal price;
@@ -34,6 +36,7 @@ public class ChoreographyResponse {
                 .yearExperience(choreography.getYearExperience())
                 .status(choreography.getStatus().getDescription())
                 .username(choreography.getUser().getName())
+                .userUUID(choreography.getUser().getUserUUID())
                 .build();
     }
 }

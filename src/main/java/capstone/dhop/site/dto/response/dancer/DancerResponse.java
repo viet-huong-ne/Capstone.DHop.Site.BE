@@ -15,6 +15,8 @@ public class DancerResponse {
 
     private Long id;
 
+    private String userUUID;
+
     private String about;
 
     private String danceGroupName;
@@ -62,6 +64,7 @@ public class DancerResponse {
                 .businessLicense(response.getBusinessLicense())
                 .price(response.getPrice())
                 .yearExperience(response.getYearExperience())
+                .userUUID(response.getUser().getUserUUID())
                 .status(response.getStatus().getStatusName())
                 .build();
     }

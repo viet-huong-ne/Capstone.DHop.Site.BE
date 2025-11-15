@@ -13,12 +13,11 @@ import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +30,8 @@ class WalletServiceImpl implements WalletService {
     private final WalletTransactionRepository walletTransactionRepository;
     private final StatusHelperService statusHelperService;
     private final UserRepository userRepository;
+
+    private static final String PAYOS_STATUS_PAID = "PAID";
 
     @Override
     public ResponseData depositMoneyIntoWallet(String payOsStatus, Long orderCode) {
@@ -55,7 +56,7 @@ class WalletServiceImpl implements WalletService {
 
         Status newStatus;
 
-        if ("PAID".equalsIgnoreCase(payOsStatus)) {
+        if (PAYOS_STATUS_PAID.equalsIgnoreCase(payOsStatus)) {
             newStatus = statusHelperService.get(StatusEnum.PAYMENT_PAID);
 
             BigDecimal amountToDeposit = BigDecimal.valueOf(payment.getAmount());
@@ -105,7 +106,8 @@ class WalletServiceImpl implements WalletService {
     @Override
     public ResponseData getWalletBalance() {
         User user = userRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         return ResponseData.builder()

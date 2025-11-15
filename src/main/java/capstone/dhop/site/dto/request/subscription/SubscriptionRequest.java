@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -41,4 +42,6 @@ public class SubscriptionRequest {
         @ErrorKey.Mapping(constraint = DecimalMin.class, error = PRICE_VALUE)
     })
     private BigDecimal price;
+
+    private Set<SubscriptionPermissionRequest> permissions;
 }

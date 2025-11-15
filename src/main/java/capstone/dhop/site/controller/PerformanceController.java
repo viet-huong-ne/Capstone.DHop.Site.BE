@@ -25,13 +25,13 @@ class PerformanceController {
         return ResponseEntity.ok(performanceService.submitPerformance(performanceRequest));
     }
 
-    @GetMapping("/{choreographyId}")
+    @GetMapping("/choreographers/{choreographyId}")
     @Operation(summary = "Get all performance of choreography")
     ResponseEntity<List<PerformanceResponse>> getAllPerformanceOfChoreography(@PathVariable long choreographyId) {
         return ResponseEntity.ok(performanceService.getAllPerformanceOfChoreography(choreographyId));
     }
 
-    @GetMapping("/{dancerId}")
+    @GetMapping("/dancers/{dancerId}")
     @Operation(summary = "Get all performance of dancer")
     ResponseEntity<List<PerformanceResponse>> getAllPerformanceOfDancer(@PathVariable long dancerId) {
         return ResponseEntity.ok(performanceService.getAllPerformanceOfDancer(dancerId));

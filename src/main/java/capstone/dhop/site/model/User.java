@@ -1,10 +1,15 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.constant.StatusConstant;
+import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.*;
 
 @Builder
@@ -66,17 +71,15 @@ public class User extends AbstractBaseModel {
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
 
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
-    private Set<UserSubscription> userSubscriptions;
+    @Builder.Default
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<UserSubscription> userSubscriptions = new HashSet<>();
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Dancer dancer;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Choreography choreography;
-
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Performance> performances = new HashSet<>();
 
     @PrePersist
     public void prePersist() {
@@ -90,5 +93,50 @@ public class User extends AbstractBaseModel {
                     .transactions(new HashSet<>())
                     .build();
         }
+    }
+
+    public boolean hasRole(RoleEnum role) {
+        if (this.roles == null) {
+            return false;
+        }
+        return this.roles.stream().anyMatch(r -> r.getName() == role);
+    }
+
+    public void update(UserUpdateRequest request) {
+        this.avatar = request.getAvatar();
+        this.name = request.getName();
+        this.phone = request.getPhone();
+    }
+
+    public void setDancer(Dancer dancer) {
+        this.dancer = dancer;
+        if (dancer != null && dancer.getUser() != this) {
+            dancer.setUser(this);
+        }
+    }
+
+    public static final Set<String> PUSH_DURATION_KEYS =
+            Set.of(StatusConstant.Subscription.BASE_PUSH_DURATION, StatusConstant.Subscription.VIP_PUSH_DURATION);
+
+    public Set<String> getCurrentUserSubscriptionsPermissions() {
+        if (userSubscriptions == null || userSubscriptions.isEmpty()) {
+            return Set.of();
+        }
+
+        return userSubscriptions.stream()
+                // chỉ lấy user_subscription đang active
+                .filter(userSubscription -> userSubscription.getStatus() != null
+                        && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                                .getName()
+                                .equals(userSubscription.getStatus().getStatusName()))
+                // lấy subscription
+                .map(UserSubscription::getSubscription)
+                // lọc subscription có ít nhất 1 permission thuộc nhóm boost
+                .filter(subscription -> subscription.getPermissions().stream()
+                        .anyMatch(permissionKey -> PUSH_DURATION_KEYS.contains(permissionKey.getPermission())))
+                // trả ra danh sách permission
+                .flatMap(sub -> sub.getPermissions().stream())
+                .map(SubscriptionPermission::getPermission)
+                .collect(Collectors.toSet());
     }
 }

@@ -1,15 +1,18 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.*;
 
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
 @Getter
 @Setter
 @Entity
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "subscription")
 public class Subscription extends AbstractBaseModel {
     @Column(name = "content")
@@ -24,7 +27,32 @@ public class Subscription extends AbstractBaseModel {
     @Column(name = "price", precision = 10, scale = 2)
     private BigDecimal price;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<SubscriptionPermission> permissions = new HashSet<>();
+
+    public void addPermission(String permission, Integer value) {
+        SubscriptionPermission subscriptionPermission = new SubscriptionPermission();
+        subscriptionPermission.setPermission(permission);
+        subscriptionPermission.setValue(value);
+        subscriptionPermission.setSubscription(this);
+        this.permissions.add(subscriptionPermission);
+    }
+
+    public void addPermissions(Set<SubscriptionPermissionRequest> permissionRequests) {
+        if (permissionRequests == null) return;
+        permissionRequests.forEach(p -> this.addPermission(p.getPermission(), p.getValue()));
+    }
+
+    public void removePermission(String permission) {
+        this.permissions.removeIf(p -> p.getPermission().equalsIgnoreCase(permission));
+    }
+
+    public void clearPermissions() {
+        this.permissions.clear();
+    }
 }

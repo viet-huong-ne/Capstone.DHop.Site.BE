@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.danceType.DanceTypeRequest;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.model.DanceType;
 import java.util.List;
@@ -13,4 +14,8 @@ public interface DanceTypeService {
     List<DanceTypeResponse> getAllDanceType();
 
     DanceTypeResponse getDanceTypeById(long id);
+
+    DanceTypeResponse createDanceType(DanceTypeRequest request);
+
+    DanceTypeResponse updateDanceType(long id, DanceTypeRequest request);
 }

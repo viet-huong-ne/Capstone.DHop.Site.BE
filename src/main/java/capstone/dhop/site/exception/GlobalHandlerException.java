@@ -10,6 +10,7 @@ import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -51,6 +52,18 @@ public class GlobalHandlerException {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ResponseError> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex, WebRequest request) {
+        ResponseError fallback = ResponseError.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
+                .message(ex.getMessage())
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(fallback);
+    }
+
     @ExceptionHandler(InsufficientAuthenticationException.class)
     ResponseEntity<ResponseError> handleInsufficientAuthenticationException(
             InsufficientAuthenticationException ex, WebRequest request) {
@@ -61,7 +74,6 @@ public class GlobalHandlerException {
                 .message("Vui lòng đăng nhập để tiếp tục")
                 .path(request.getDescription(false).replace("uri=", ""))
                 .build();
-
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
@@ -161,7 +173,7 @@ public class GlobalHandlerException {
 
         ResponseError error = ResponseError.builder()
                 .code(HttpStatus.INTERNAL_SERVER_ERROR.value())
-                .message("Đã xảy ra lỗi hệ thống")
+                .message(ex.getMessage())
                 .path(request.getDescription(false).replace("uri=", ""))
                 .build();
 

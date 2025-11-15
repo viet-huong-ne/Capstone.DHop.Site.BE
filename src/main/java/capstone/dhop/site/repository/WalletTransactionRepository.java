@@ -3,7 +3,6 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.model.WalletTransaction;
 import java.util.List;
 import java.util.Optional;
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,9 +20,7 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
                 LEFT JOIN FETCH wt.payment
                 WHERE u.userUUID = :uuid
             """)
-    List<WalletTransaction> findAllByUserUUIDAndStatus(
-            @Param("uuid") String uuid);
-
+    List<WalletTransaction> findAllByUserUUIDAndStatus(@Param("uuid") String uuid);
 
     @Query(
             """

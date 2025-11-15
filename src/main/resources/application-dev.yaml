@@ -69,6 +69,10 @@ springdoc:
 # Application Secret
 dhop:
   site:
+    application:
+      adminEmail: ${ADMIN_EMAIL:admin@gmail.com}
+      staffEmail: ${STAFF_EMAIL:staff@gmail.com}
+      password: ${ADMIN_PASSWORD:DHopSite!@2025}
     socketHost: "0.0.0.0"
     socketPort: 8099
     jwtKey: ${TOKEN_JWT}
@@ -77,6 +81,7 @@ dhop:
     resetDuration: ${TOKEN_RESET_DURATION}
     payosClientId: ${PAYOS_CLIENT_ID}
     payosApiKey: ${PAYOS_APIKEY}
+    minValueDepositMoneyToWallet: ${MIN_VALUE_DEPOSIT_MONEY_TO_WALLET:5000}
     payosCheckSum: ${PAYOS_CHECKSUM}
   security:
     publicEndpoints:
@@ -104,8 +109,9 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
+      - "https://zane-unclimbing-rewardingly.ngrok-free.dev"
     frontendUrl: ${FRONTEND_URL}
-    backendUrl: ${BACKEND_URL}
+    backendUrl: ${BACKEND_URL:http://localhost:8080}
 # Gemini Chat box
 google:
   gemini:

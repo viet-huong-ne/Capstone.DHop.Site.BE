@@ -139,6 +139,16 @@ class TokenServiceImpl implements TokenService {
         return generateToken(user, RESET_DURATION, false);
     }
 
+    @Override
+    public JWTClaimsSet extractClaims(String token) {
+        try {
+            SignedJWT signedJWT = SignedJWT.parse(token);
+            return signedJWT.getJWTClaimsSet();
+        } catch (ParseException e) {
+            throw new ApplicationException(ErrorConstant.INVALID_TOKEN);
+        }
+    }
+
     private String generateToken(User user, Long expireIn, Boolean isRefreshToken) {
         try {
             Instant now = Instant.now();
@@ -163,6 +173,7 @@ class TokenServiceImpl implements TokenService {
             if (!isRefreshToken) {
                 List<PermissionEnum> permissions = buildPermissions(user);
                 claimsBuilder.claim("permissions", permissions);
+                claimsBuilder.claim("subscriptions", buildPermissionSubscription(user));
             }
 
             JWTClaimsSet jwtClaimsSet = claimsBuilder.build();
@@ -195,5 +206,13 @@ class TokenServiceImpl implements TokenService {
                 .flatMap(role ->
                         role.getPermissions().stream().map(Permission::getName).distinct())
                 .toList();
+    }
+
+    private Set<String> buildPermissionSubscription(User user) {
+        if (CollectionUtils.isEmpty(user.getCurrentUserSubscriptionsPermissions())) {
+            return Collections.emptySet();
+        }
+
+        return user.getCurrentUserSubscriptionsPermissions();
     }
 }

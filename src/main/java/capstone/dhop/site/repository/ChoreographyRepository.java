@@ -3,19 +3,80 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.User;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
-import org.jetbrains.annotations.NotNull;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
+
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
+    Optional<Choreography> findChoreographyByUser(User user);
+
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.id = :id")
+    Optional<Choreography> findByChoreographerId(Long id);
+
+    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u WHERE u.userUUID = :userUUID")
+    Optional<Choreography> findByUserUUID(String userUUID);
+
+    @Modifying
+    @Query(
+            """
+                UPDATE Choreography ch
+                SET ch.nickName = :nickName,
+                    ch.price = :price,
+                    ch.yearExperience = :yearExperience,
+                    ch.bankAccount = :bankAccount
+                WHERE ch.id = :id
+            """)
+    void updateBasicInfo(Long id, String nickName, BigDecimal price, Integer yearExperience, String bankAccount);
+
+    @Modifying
+    @Query(value = "DELETE FROM choreographer_dance_type WHERE choreography_id = :choreographyId", nativeQuery = true)
+    void deleteDanceTypes(Long choreographyId);
+
+    @Modifying
+    @Query(
+            value =
+                    """
+            INSERT INTO choreographer_dance_type (choreography_id, dance_type_id)
+            VALUES (:choreographyId, :danceTypeId)
+            """,
+            nativeQuery = true)
+    void insertDanceType(Long choreographyId, Long danceTypeId);
+
+    @Modifying
+    @Query(
+            value =
+                    """
+            INSERT INTO choreographer_dance_type (choreography_id, dance_type_id)
+            SELECT :choreographyId, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
+            """,
+            nativeQuery = true)
+    void insertDanceTypes(Long choreographyId, Set<Long> danceTypeIds);
+
+    @Modifying
+    @Query(value = "DELETE FROM area_choreographer_list WHERE choreographer_id = :choreographyId", nativeQuery = true)
+    void deleteAreas(Long choreographyId);
+
+    @Modifying
+    @Query(
+            value =
+                    """
+            INSERT INTO area_choreographer_list (choreographer_id, area_id)
+            SELECT :choreographyId, a.id FROM area a WHERE a.id IN :areaIds
+            """,
+            nativeQuery = true)
+    void insertAreas(Long choreographyId, Set<Long> areaIds);
 
     @Query(
             """
@@ -27,27 +88,34 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                     """)
     Page<ChoreographerResponse> findAllPendingChoreographer(Status status, Pageable pageable);
 
-    @NotNull
-    @Override
     @Query(
             """
-            SELECT c FROM Choreography c
-            LEFT JOIN FETCH c.user
-            LEFT JOIN FETCH c.areas
-            LEFT JOIN FETCH c.danceTypes
-            WHERE c.id = :id
-            """)
-    Optional<Choreography> findById(@NotNull Long id);
+                        SELECT DISTINCT c FROM Choreography c
+                        LEFT JOIN FETCH c.user u
+                        LEFT JOIN FETCH u.wallet
+                        LEFT JOIN FETCH u.dancer
+                        LEFT JOIN FETCH c.areas
+                        LEFT JOIN FETCH c.danceTypes
+                        LEFT JOIN FETCH c.performances p
+                        LEFT JOIN FETCH p.videos
+                        LEFT JOIN FETCH p.status
+                        LEFT JOIN FETCH p.images
+                        LEFT JOIN FETCH c.status
+                        LEFT JOIN FETCH c.profiles pr
+                        LEFT JOIN FETCH c.extraServices
+                        WHERE c.id = :id
+                    """)
+    Optional<Choreography> findDetailById(Long id);
 
     @Query(
             """
-        SELECT DISTINCT c FROM Choreography c
-        JOIN c.danceTypes dt
-        JOIN c.areas a
-        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
-          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
-          AND (:maxPrice IS NULL OR c.price <= :maxPrice)
-    """)
+                        SELECT DISTINCT c FROM Choreography c
+                        JOIN c.danceTypes dt
+                        JOIN c.areas a
+                        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
+                          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
+                          AND (:maxPrice IS NULL OR c.price <= :maxPrice)
+                    """)
     List<Choreography> searchByCriteria(
             @Param("danceType") String danceType,
             @Param("location") String location,

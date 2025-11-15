@@ -3,6 +3,7 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.Status;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -11,6 +12,15 @@ public interface AreaRepository extends JpaRepository<Area, Long> {
 
     boolean existsByCity(String cityName);
 
-    @Query("select a from Area a where a.city LIKE ?1 and a.status = ?2")
-    List<Area> findAllByCityAndStatus(String city, Status status);
+    @Query(
+            """
+                    SELECT a FROM Area a
+                    LEFT JOIN FETCH a.status
+                    LEFT JOIN FETCH a.choreographers
+                    LEFT JOIN FETCH a.dancers
+                    LEFT JOIN FETCH a.bookings
+                    LEFT JOIN FETCH a.users
+                    WHERE a.id = :id
+                    """)
+    Optional<Area> findAllRelationWithId(Long id);
 }

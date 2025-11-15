@@ -1,8 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.area.AreaRequest;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.AreaMapper;
 import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
@@ -26,15 +28,48 @@ class AreaServiceImpl implements AreaService {
     @Override
     public List<AreaResponse> getAreas() {
         return areaRepository.findAllByStatus(statusHelperService.get(StatusEnum.AREA_ACTIVE)).stream()
-                .map(AreaResponse::from)
+                .map(AreaMapper::from)
                 .toList();
     }
 
     @Override
-    public List<AreaResponse> getAreasByCity(String cityName) {
-        return areaRepository.findAllByCityAndStatus(cityName, statusHelperService.get(StatusEnum.AREA_ACTIVE)).stream()
-                .map(AreaResponse::from)
-                .toList();
+    public AreaResponse createArea(AreaRequest request) {
+        Area area = AreaMapper.to(request);
+        area.setStatus(statusHelperService.get(StatusEnum.AREA_ACTIVE));
+        return AreaMapper.from(areaRepository.save(area));
+    }
+
+    @Override
+    public List<AreaResponse> getAllAreaCity() {
+        return areaRepository.findAll().stream().map(AreaMapper::from).toList();
+    }
+
+    @Override
+    public void updateArea(Long id, AreaRequest request) {
+        Area area =
+                areaRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+        area.setWard(request.getWard());
+        area.setCity(request.getCity());
+        areaRepository.save(area);
+    }
+
+    @Override
+    public void disableArea(Long id) {
+        Area area = areaRepository
+                .findAllRelationWithId(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+
+        boolean hasRelations = !(area.getChoreographers().isEmpty()
+                && area.getDancers().isEmpty()
+                && area.getBookings().isEmpty()
+                && area.getUsers().isEmpty());
+
+        if (hasRelations) {
+            throw new ApplicationException(ErrorConstant.AREA_IN_USE);
+        }
+
+        area.setStatus(statusHelperService.get(StatusEnum.AREA_INACTIVE));
+        areaRepository.save(area);
     }
 
     @Override
@@ -54,7 +89,7 @@ class AreaServiceImpl implements AreaService {
     public AreaResponse getAreaById(Long id) {
         return areaRepository
                 .findById(id)
-                .map(AreaResponse::from)
+                .map(AreaMapper::from)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
     }
 

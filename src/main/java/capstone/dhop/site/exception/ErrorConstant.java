@@ -25,7 +25,8 @@ public enum ErrorConstant {
     USER_NOT_ACTIVE(401, "Tài khoản chưa được kích hoạt", HttpStatus.UNAUTHORIZED),
     INVALID_OTP(403, "Mã OTP không hợp lệ", HttpStatus.FORBIDDEN),
     EXPIRED_OTP(403, "Mã OTP đã hết hạn", HttpStatus.FORBIDDEN),
-    EXPIRED_OTP_GENERATE_NEW(403, "Mã OTP đã hết hạn, vui lòng nhập mã OTP mới được gửi qua email", HttpStatus.FORBIDDEN),
+    EXPIRED_OTP_GENERATE_NEW(
+            403, "Mã OTP đã hết hạn, vui lòng nhập mã OTP mới được gửi qua email", HttpStatus.FORBIDDEN),
     SENT_EMAIL_ERROR(400, "Gửi email thất bại", HttpStatus.BAD_REQUEST),
     OTP_NOT_MATCHES(403, "Mã OTP không đúng", HttpStatus.FORBIDDEN),
     CONVERSATION_NOT_FOUND(404, "Không tìm thấy hội thoại", HttpStatus.NOT_FOUND),
@@ -94,7 +95,12 @@ public enum ErrorConstant {
     START_BEFORE_END(400,"Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
     CHECK_IN_BEFORE_FEEDBACK(400, "Bạn cần phải check in trước khi feedback buổi tập", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_TOO_SOON(400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.",HttpStatus.BAD_REQUEST),
-    CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST);
+    CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND),
+    AREA_IN_USE(409, "Khu vực đang được sử dụng", HttpStatus.CONFLICT),
+    DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT),
+    CREW_MEMBER_NOT_NULL(400, "Thành viên không được để trống", HttpStatus.BAD_REQUEST),
+    INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST);
     private final int code;
     private final String message;
     private final HttpStatus status;

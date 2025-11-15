@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.ChatMessageMapper;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.Conversation;
@@ -17,7 +18,6 @@ import capstone.dhop.site.service.interfaces.ChatService;
 import com.corundumstudio.socketio.SocketIOServer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,7 +51,7 @@ class ChatServiceImpl implements ChatService {
         validateConversationId(conversation, currentUserUUID);
 
         return chatRepository.findAllByConversationIdOrderByCreatedDateAsc(conversationId).stream()
-                .map(this::mapToResponse)
+                .map(ChatMessageMapper::build)
                 .toList();
     }
 
@@ -71,17 +71,7 @@ class ChatServiceImpl implements ChatService {
 
         validateConversationId(conversation, currentUserUUID);
 
-        ChatMessage chatMessage = chatRepository.save(ChatMessage.builder()
-                .conversationId(request.getConversationId())
-                .message(request.getMessage())
-                .sender(ParticipantInfo.builder()
-                        .name(currentUser.getName())
-                        .avatar(currentUser.getAvatar())
-                        .userUUID(currentUser.getUserUUID())
-                        .build())
-                .createdDate(Instant.now())
-                .build());
-        // Publish message to the current conversation room
+        ChatMessage chatMessage = chatRepository.save(ChatMessageMapper.build(request, currentUser));
 
         List<String> userUUIDList = conversation.getParticipants().stream()
                 .map(ParticipantInfo::getUserUUID)
@@ -90,7 +80,8 @@ class ChatServiceImpl implements ChatService {
         Map<String, Session> sessionMap = sessionRepository.findAllByUserUUIDIn(userUUIDList).stream()
                 .collect(Collectors.toMap(Session::getSessionId, Function.identity()));
 
-        ChatMessageResponse chatMessageResponse = mapToResponse(chatMessage);
+        ChatMessageResponse chatMessageResponse = ChatMessageMapper.build(chatMessage);
+
         socketIOServer.getAllClients().forEach(client -> {
             Session session = sessionMap.get(client.getSessionId().toString());
 
@@ -105,7 +96,7 @@ class ChatServiceImpl implements ChatService {
                 }
             }
         });
-        return mapToResponse(chatMessage);
+        return ChatMessageMapper.build(chatMessage);
     }
 
     private static void validateConversationId(Conversation conversation, String currentUserUUID) {
@@ -113,24 +104,5 @@ class ChatServiceImpl implements ChatService {
                 .filter(participant -> participant.getUserUUID().equals(currentUserUUID))
                 .findAny()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
-    }
-
-    private ChatMessageResponse mapToResponse(ChatMessage chat) {
-        if (chat == null) {
-            return null;
-        }
-
-        String currentUserUUID =
-                SecurityContextHolder.getContext().getAuthentication().getName();
-
-        ChatMessageResponse response = new ChatMessageResponse();
-        response.setId(chat.getId());
-        response.setMessage(chat.getMessage());
-        response.setSender(chat.getSender());
-        response.setCreatedDate(chat.getCreatedDate().toString());
-        response.setConversationId(chat.getConversationId());
-        response.setMe(chat.getSender().getUserUUID().equals(currentUserUUID));
-
-        return response;
     }
 }

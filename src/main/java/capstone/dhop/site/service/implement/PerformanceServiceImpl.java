@@ -5,7 +5,10 @@ import capstone.dhop.site.dto.request.performance.PerformanceRequest;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.CommonMapper;
+import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
@@ -13,7 +16,10 @@ import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,24 +41,32 @@ class PerformanceServiceImpl implements PerformanceService {
      */
     @Override
     public ResponseData submitPerformance(PerformanceRequest request) {
-        User currentUser = authService.getCurrentUser();
+        User user = authService.getCurrentUser();
+        Dancer dancer = null;
+        Choreography choreography = null;
+        if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
+            choreography = user.getChoreography();
+        } else if (user.hasRole(RoleEnum.DANCER)) {
+            dancer = user.getDancer();
+        }
         Status status = statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE);
 
+        Set<String> safeImages =
+                request.getImages() != null ? new HashSet<>(request.getImages()) : Collections.emptySet();
+        Set<String> safeVideos =
+                request.getVideos() != null ? new HashSet<>(request.getVideos()) : Collections.emptySet();
+
         Performance performance = Performance.builder()
-                .user(currentUser)
-                .purpose(request.getPurpose())
+                .images(safeImages)
+                .videos(safeVideos)
                 .description(request.getDescription())
-                .mediaType(request.getMediaType())
-                .mediaUrl(request.getMediaUrl())
+                .dancer(dancer)
+                .choreographer(choreography)
                 .status(status)
                 .build();
 
         performanceRepository.save(performance);
-
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully submitted performance request")
-                .build();
+        return CommonMapper.successResponse("Successfully submitted performance request", null);
     }
 
     @Override
@@ -60,52 +74,55 @@ class PerformanceServiceImpl implements PerformanceService {
         Choreography choreography = choreographyRepository
                 .findById(choreographyId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-
-        List<Performance> performances = performanceRepository.findByUser(choreography.getUser());
-
-        return performances.stream().map(PerformanceResponse::from).toList();
+        Set<Performance> performances = choreography.getPerformances();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 
     @Override
     public ResponseData updatePerformance(long id, PerformanceRequest request) {
-        performanceRepository.findById(id).ifPresent(performance -> {
-            performance.setDescription(request.getDescription());
-            performance.setMediaType(request.getMediaType());
-            performance.setMediaUrl(request.getMediaUrl());
-            performance.setPurpose(request.getPurpose());
-            performanceRepository.save(performance);
-        });
+        Performance performance = performanceRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully updated performance request")
-                .build();
+        performance.setDescription(request.getDescription());
+
+        performance.getImages().clear();
+        performance.getVideos().clear();
+
+        Set<String> safeImages =
+                request.getImages() != null ? new HashSet<>(request.getImages()) : Collections.emptySet();
+        Set<String> safeVideos =
+                request.getVideos() != null ? new HashSet<>(request.getVideos()) : Collections.emptySet();
+
+        performance.getImages().addAll(safeImages);
+        performance.getVideos().addAll(safeVideos);
+
+        performanceRepository.save(performance);
+        return CommonMapper.successResponse("Successfully updated performance", null);
     }
 
     @Override
     public ResponseData flagPerformance(long id) {
-        performanceRepository.findById(id).ifPresent(performance -> {
-            performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED));
-            performanceRepository.save(performance);
-        });
+        Performance performance = performanceRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully flagged performance request")
-                .build();
+        performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED));
+        performanceRepository.save(performance);
+
+        return CommonMapper.successResponse("Successfully flagged performance", null);
     }
 
     @Override
     public ResponseData deletePerformance(long id) {
-        performanceRepository.findById(id).ifPresent(performance -> {
-            performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
-            performanceRepository.save(performance);
-        });
+        Performance performance = performanceRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
-        return ResponseData.builder()
-                .code(200)
-                .message("Successfully deleted performance request")
-                .build();
+        performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
+        performanceRepository.save(performance);
+
+        return CommonMapper.successResponse("Successfully deleted performance", null);
     }
 
     @Override
@@ -113,9 +130,7 @@ class PerformanceServiceImpl implements PerformanceService {
         Dancer dancer = dancerRepository
                 .findById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
-
-        List<Performance> performances = performanceRepository.findByUser(dancer.getUser());
-
-        return performances.stream().map(PerformanceResponse::from).toList();
+        Set<Performance> performances = dancer.getPerformances();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 }

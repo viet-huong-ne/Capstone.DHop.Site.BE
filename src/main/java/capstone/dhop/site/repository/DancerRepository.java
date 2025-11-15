@@ -3,13 +3,16 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.User;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -31,20 +34,114 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
 
     @NotNull
     @Override
-    @Query("SELECT d FROM Dancer d LEFT JOIN FETCH d.user u WHERE d.id = :id")
+    @Query(
+            """
+                    SELECT d FROM Dancer d
+                    LEFT JOIN FETCH d.user u
+                    LEFT JOIN FETCH d.performances p
+                    LEFT JOIN FETCH p.videos
+                    LEFT JOIN FETCH p.status
+                    LEFT JOIN FETCH d.status
+                    LEFT JOIN FETCH d.extraServices
+                    LEFT JOIN FETCH d.profiles
+                    LEFT JOIN FETCH d.areas
+                    LEFT JOIN FETCH d.danceTypes
+                    LEFT JOIN FETCH d.crewDanceGroups
+                    WHERE d.id = :id
+                    """)
     Optional<Dancer> findById(@NotNull Long id);
 
     @Query(
             """
-        SELECT DISTINCT d FROM Dancer d
-        JOIN d.danceTypes dt
-        JOIN d.areas a
-        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
-          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
-          AND (:maxPrice IS NULL OR d.price <= :maxPrice)
-    """)
+                    SELECT d FROM Dancer d
+                    LEFT JOIN FETCH d.user u
+                    LEFT JOIN FETCH d.performances p
+                    LEFT JOIN FETCH p.videos
+                    LEFT JOIN FETCH p.status
+                    LEFT JOIN FETCH d.status
+                    LEFT JOIN FETCH d.extraServices
+                    LEFT JOIN FETCH d.profiles
+                    LEFT JOIN FETCH d.areas
+                    LEFT JOIN FETCH d.danceTypes
+                    LEFT JOIN FETCH d.crewDanceGroups
+                    WHERE d.user = :user
+                    """)
+    Optional<Dancer> findByUser(User user);
+
+    @Query(
+            """
+                        SELECT DISTINCT d FROM Dancer d
+                        JOIN d.danceTypes dt
+                        JOIN d.areas a
+                        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
+                          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
+                          AND (:maxPrice IS NULL OR d.price <= :maxPrice)
+                    """)
     List<Dancer> searchByCriteria(
             @Param("danceType") String danceType,
             @Param("location") String location,
             @Param("maxPrice") BigDecimal maxPrice);
+
+    @Query("SELECT d FROM Dancer d LEFT JOIN d.user WHERE d.user.userUUID = :userUUID")
+    Optional<Dancer> findByUserUUID(String userUUID);
+
+    @Query("SELECT d FROM Dancer d LEFT JOIN d.user LEFT JOIN d.profiles WHERE d.id = :id")
+    Optional<Dancer> findByDancerId(Long id);
+
+    @Modifying
+    @Query(
+            """
+                UPDATE Dancer d
+                SET d.danceCrewName = :danceCrewName,
+                    d.teamSize = :teamSize,
+                    d.price = :price,
+                    d.yearExperience = :yearExperience,
+                    d.bankAccount = :bankAccount
+                WHERE d.id = :id
+            """)
+    void updateBasicInfo(
+            Long id,
+            String danceCrewName,
+            BigDecimal price,
+            Integer teamSize,
+            String bankAccount,
+            Integer yearExperience);
+
+    @Modifying
+    @Query(value = "DELETE FROM dancer_dance_type WHERE dancer_id = :dancerId", nativeQuery = true)
+    void deleteDanceTypes(Long dancerId);
+
+    @Modifying
+    @Query(
+            value =
+                    """
+            INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
+            VALUES (:dancer_id, :danceTypeId)
+            """,
+            nativeQuery = true)
+    void insertDanceType(Long dancer_id, Long danceTypeId);
+
+    @Modifying
+    @Query(
+            value =
+                    """
+            INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
+            SELECT :dancer_id, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
+            """,
+            nativeQuery = true)
+    void insertDanceTypes(Long dancer_id, Set<Long> danceTypeIds);
+
+    @Modifying
+    @Query(value = "DELETE FROM dancers_work_area_list WHERE dancer_id = :dancer_id", nativeQuery = true)
+    void deleteAreas(Long dancer_id);
+
+    @Modifying
+    @Query(
+            value =
+                    """
+            INSERT INTO dancers_work_area_list (dancer_id, area_id)
+            SELECT :dancer_id, a.id FROM area a WHERE a.id IN :areaIds
+            """,
+            nativeQuery = true)
+    void insertAreas(Long dancer_id, Set<Long> areaIds);
 }

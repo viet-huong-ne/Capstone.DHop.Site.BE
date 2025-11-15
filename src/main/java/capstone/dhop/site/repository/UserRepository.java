@@ -1,18 +1,14 @@
 package capstone.dhop.site.repository;
 
-import capstone.dhop.site.dto.response.user.UserWithProfileDTO;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import java.util.List;
-import java.util.Optional;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -23,6 +19,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH r.permissions
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.userSubscriptions us
+                    LEFT JOIN FETCH us.subscription s
+                    LEFT JOIN FETCH s.permissions sp
                     WHERE u.email = :email
                     """)
     Optional<User> findByEmail(String email);
@@ -39,8 +38,34 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findByUserUUID(String uuid);
 
-    @NotNull
-    @Override
+    @Query(
+            """
+                    SELECT u FROM User u
+                    LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.userSubscriptions
+                    LEFT JOIN FETCH u.area
+                    LEFT JOIN FETCH u.roles r
+                    LEFT JOIN FETCH r.permissions
+                    LEFT JOIN FETCH u.dancer d
+                    LEFT JOIN FETCH d.status ds
+                    LEFT JOIN FETCH d.danceTypes
+                    LEFT JOIN FETCH d.extraServices
+                    LEFT JOIN FETCH d.crewDanceGroups
+                    LEFT JOIN FETCH d.areas
+                    LEFT JOIN FETCH u.choreography c
+                    LEFT JOIN FETCH c.areas
+                    LEFT JOIN FETCH c.danceTypes
+                    LEFT JOIN FETCH c.extraServices
+                    LEFT JOIN FETCH c.status cs
+                    LEFT JOIN FETCH c.profiles p
+                    LEFT JOIN FETCH p.achievements
+                    LEFT JOIN FETCH p.experiences
+                    LEFT JOIN FETCH p.images
+                    LEFT JOIN FETCH p.videos
+                    WHERE u.userUUID = :userUUID
+                    """)
+    Optional<User> findUserWithAllDetails(String userUUID);
+
     @Query(
             """
                     SELECT u FROM User u
@@ -49,87 +74,94 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH r.permissions
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.status
+                    LEFT JOIN FETCH u.area
+                    LEFT JOIN FETCH u.roles
                     WHERE u.id = :id
                     """)
-    Optional<User> findById(@NotNull Long id);
+    Optional<User> findUserById(Long id);
 
-    List<User> findAllByNameLike(String name);
+    @EntityGraph(attributePaths = {"roles", "choreography", "dancer", "wallet"})
+    @Query("SELECT u FROM User u WHERE LOWER(u.name) LIKE LOWER(:name)")
+    List<User> findUsersByName(@Param("name") String name);
 
-    @Query(
-            """
-                    SELECT new capstone.dhop.site.dto.response.user.UserWithProfileDTO
-                    (
-                        u.id, u.userUUID, u.name, u.email, u.active,
-                        w.balance,
-                        r.name,
-                        d.about, d.price, d.teamSize,
-                        c.about, c.price, c.yearExperience
-                    )
-                    FROM User u
-                    LEFT JOIN u.wallet w
-                    LEFT JOIN u.roles r
-                    LEFT JOIN Dancer d ON d.user = u
-                    LEFT JOIN Choreography c ON c.user = u
-                    WHERE u.userUUID = :uuid
-                    """)
-    Optional<UserWithProfileDTO> findUserWithProfile(@Param("uuid") String uuid);
-
-    @Query(
-            """
-                        SELECT DISTINCT u
-                        FROM User u
-                        LEFT JOIN FETCH u.roles r
-                        LEFT JOIN FETCH u.choreography c
-                        LEFT JOIN FETCH u.dancer
-                        LEFT JOIN FETCH u.wallet
-                        LEFT JOIN FETCH r.permissions
-                        LEFT JOIN FETCH c.areas
-                        LEFT JOIN FETCH c.danceTypes
-                        WHERE r.name IN :role
-                    """)
-    Page<User> findAllChoreographerByRoles(RoleEnum role, Pageable pageable);
-
-    @Query(
-            """
-                        SELECT DISTINCT u
-                        FROM User u
-                        LEFT JOIN FETCH u.roles r
-                        LEFT JOIN FETCH u.choreography
-                        LEFT JOIN FETCH u.dancer c
-                        LEFT JOIN FETCH u.wallet
-                        LEFT JOIN FETCH r.permissions
-                        LEFT JOIN FETCH c.areas
-                        LEFT JOIN FETCH c.danceTypes
-                        WHERE r.name IN :role
-                    """)
-    Page<User> findAllDancerByRoles(RoleEnum role, Pageable pageable);
+    @Modifying
+    @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar WHERE u.id = :id")
+    void updateBasicInfo(Long id, String name, String avatar);
 
     boolean existsByEmail(String email);
 
-    @Override
+    // 1. Lấy IDs + phân trang (nhanh, chỉ select ID)
+    @Query(
+            """
+                    SELECT u.id
+                    FROM User u
+                    JOIN u.roles r
+                    WHERE r.name = :roleEnum
+                    """)
+    Page<Long> findUserIdsByRole(RoleEnum roleEnum, Pageable pageable);
+
+    // 2. Lấy full entity theo list ID với EntityGraph
+    @EntityGraph(
+            attributePaths = {
+                    "roles",
+                    "wallet",
+                    "choreography",
+                    "choreography.areas",
+                    "choreography.danceTypes",
+                    "dancer",
+                    "dancer.areas",
+                    "dancer.danceTypes",
+                    "userSubscriptions.subscription",
+                    "userSubscriptions.subscription.permissions",
+                    "userSubscriptions.status",
+                    "status"
+            })
+    @Query("SELECT u FROM User u WHERE u.id IN :ids")
+    List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
+
     @Query(
             """
                     SELECT u FROM User u
+                    LEFT JOIN FETCH u.status
                     LEFT JOIN FETCH u.roles
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH u.choreography c
-                    LEFT JOIN FETCH c.status
+                    LEFT JOIN FETCH u.dancer
+                    LEFT JOIN FETCH u.choreography
+                    LEFT JOIN FETCH u.area
+                    LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH u.userSubscriptions
                     """)
-    List<User> findAll();
+    List<User> findAllUsers();
 
-    @EntityGraph(
-            attributePaths = {
-                "roles",
-                "roles.permissions",
-                "wallet",
-                "choreography",
-                "choreography.areas",
-                "choreography.danceTypes",
-                "dancer",
-                "dancer.areas",
-                "dancer.danceTypes"
-            })
-    @Query("SELECT u FROM User u WHERE u.id IN :ids")
-    List<User> findAllWithRelationsByIdIn(@Param("ids") List<Long> ids);
+    @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
+    long countByRoles(RoleEnum roleEnum);
+
+    @Query("""
+                SELECT u.id
+                FROM User u
+                JOIN u.roles r
+                LEFT JOIN u.userSubscriptions us ON us.status.statusName = :activeStatus
+                LEFT JOIN us.subscription sub
+                LEFT JOIN sub.permissions sp
+                WHERE r.name = :roleEnum
+                GROUP BY u.id
+                ORDER BY
+                    MAX(CASE
+                        WHEN sp.permission IN :vipPermissions THEN 2
+                        WHEN sp.permission IN :basePermissions THEN 1
+                        ELSE 0
+                    END) DESC,
+                    MAX(CASE
+                        WHEN sp.permission IN :allBoostPermissions THEN us.createdAt
+                        ELSE NULL
+                    END) DESC NULLS LAST
+            """)
+    Page<Long> findUserIdsByRoleWithPriority(
+            @Param("roleEnum") RoleEnum roleEnum,
+            @Param("activeStatus") String activeStatus,
+            @Param("vipPermissions") List<String> vipPermissions,
+            @Param("basePermissions") List<String> basePermissions,
+            @Param("allBoostPermissions") List<String> allBoostPermissions,
+            Pageable pageable
+    );
 }

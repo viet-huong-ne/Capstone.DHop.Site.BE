@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Performance;
@@ -15,11 +16,11 @@ import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
-import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,6 @@ class StaffServiceImpl implements StaffService {
     private final ChoreographyRepository choreographyRepository;
     private final StatusHelperService statusHelperService;
     private final PaginationService paginationService;
-    private final PerformanceRepository performanceRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -63,7 +63,7 @@ class StaffServiceImpl implements StaffService {
     @Transactional
     public ResponseData processApprovalDancer(Long id, ApprovalAction action) {
         Dancer dancer = dancerRepository
-                .findById(id)
+                .findByDancerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status newStatus =
@@ -85,7 +85,7 @@ class StaffServiceImpl implements StaffService {
     @Override
     public ResponseData processApprovalChoreographer(Long id, ApprovalAction action) {
         Choreography choreography = choreographyRepository
-                .findById(id)
+                .findByChoreographerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Status newStatus =
@@ -108,23 +108,19 @@ class StaffServiceImpl implements StaffService {
     @Transactional(readOnly = true)
     public List<PerformanceResponse> viewPerformanceOfDancer(long id) {
         Dancer dancer = dancerRepository
-                .findById(id)
+                .findByDancerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
-
-        List<Performance> performances = performanceRepository.findByUser(dancer.getUser());
-
-        return performances.stream().map(PerformanceResponse::from).toList();
+        Set<Performance> performances = dancer.getPerformances();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PerformanceResponse> viewPerformanceOfChoreographer(long id) {
         Choreography choreography = choreographyRepository
-                .findById(id)
+                .findByChoreographerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-
-        List<Performance> performances = performanceRepository.findByUser(choreography.getUser());
-
-        return performances.stream().map(PerformanceResponse::from).toList();
+        Set<Performance> performances = choreography.getPerformances();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 }

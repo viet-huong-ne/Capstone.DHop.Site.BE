@@ -1,7 +1,9 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,10 +34,12 @@ class BookingController {
     public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
+
     @GetMapping()
     public ResponseEntity<List<BookingResponse>> getAllBookings(@RequestParam(required = false) Long bookingId) {
         return ResponseEntity.ok(bookingService.getAllBooking(bookingId));
     }
+
     @PostMapping("/choreographer/total-price")
     public ResponseEntity<TotalPriceResponse> getChoreographerBookingTotalPrice(
             @Valid @RequestBody ChoreographyBookingRequest request) {
@@ -43,12 +47,21 @@ class BookingController {
     }
 
     @PostMapping("/choreographer")
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('ROLE_USER')")
     @Operation(summary = "booking dành cho choreographer")
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {
         BookingResponse bookingResponse = bookingService.createChoreographyBooking(request);
         return ResponseEntity.ok(bookingResponse);
+    }
+
+    @PostMapping("/dancers")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "khách hàng đặt dịch vụ cho nhóm nhảy")
+    public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
+            @Valid @RequestBody DancerBookingCreateRequest request) {
+        DancerBookingCreateResponse response = bookingService.createBookingForDancer(request);
+        return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/cancel")

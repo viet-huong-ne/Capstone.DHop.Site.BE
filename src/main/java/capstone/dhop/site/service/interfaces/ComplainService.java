@@ -1,7 +1,9 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ComplainRequest;
 import capstone.dhop.site.dto.response.complain.ComplainResponse;
+import java.util.List;
 
 public interface ComplainService {
 
@@ -14,4 +16,6 @@ public interface ComplainService {
     ComplainResponse approveBookingComplains(Long bookingId);
 
     ComplainResponse completeBookingComplains(Long bookingId);
+
+    PageResponse<List<ComplainResponse>> listComplaints(Integer pageNo, Integer pageSize, String statusName);
 }

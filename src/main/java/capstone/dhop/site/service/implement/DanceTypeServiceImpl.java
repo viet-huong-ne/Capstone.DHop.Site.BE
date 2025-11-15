@@ -1,8 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.danceType.DanceTypeRequest;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.DanceTypeMapper;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
@@ -12,8 +14,10 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 @Slf4j(topic = "Dance Type")
 class DanceTypeServiceImpl implements DanceTypeService {
@@ -48,15 +52,35 @@ class DanceTypeServiceImpl implements DanceTypeService {
     @Override
     public List<DanceTypeResponse> getAllDanceType() {
         return danceTypeRepository.findAll().stream()
-                .map(DanceTypeResponse::from)
+                .map(DanceTypeMapper::build)
                 .toList();
     }
 
     @Override
     public DanceTypeResponse getDanceTypeById(long id) {
+        return danceTypeRepository
+                .findById(id)
+                .map(DanceTypeMapper::build)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+    }
+
+    @Override
+    public DanceTypeResponse createDanceType(DanceTypeRequest request) {
+        boolean typeExists = danceTypeRepository.existsByTypeIgnoreCase(request.getType());
+        if (typeExists) {
+            throw new ApplicationException(ErrorConstant.DANCE_TYPE_EXISTS);
+        }
+        DanceType danceType = DanceTypeMapper.to(request);
+
+        return DanceTypeMapper.build(danceTypeRepository.save(danceType));
+    }
+
+    @Override
+    public DanceTypeResponse updateDanceType(long id, DanceTypeRequest request) {
         DanceType danceType = danceTypeRepository
                 .findById(id)
+                .map(type -> DanceTypeMapper.update(type, request))
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
-        return DanceTypeResponse.from(danceType);
+        return DanceTypeMapper.build(danceType);
     }
 }

@@ -24,7 +24,7 @@ public class ConversationResponse {
 
     private List<ParticipantInfo> participants;
 
-    private Instant createdDate;
+    private String lastMessage;
 
     private Instant modifiedDate;
 }
