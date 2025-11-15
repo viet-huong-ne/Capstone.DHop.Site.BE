@@ -1,7 +1,9 @@
 package capstone.dhop.site.repository;
 
+import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
