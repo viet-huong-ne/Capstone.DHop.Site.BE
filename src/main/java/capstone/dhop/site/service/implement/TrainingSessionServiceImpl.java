@@ -22,6 +22,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -156,4 +158,45 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return new TrainingSessionResponse().convertToTrainingSession(trainingSession);
     }
+    @Override
+    @Transactional
+    public List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList) {
+
+        List<TrainingSessionResponse> updatedSessions = new ArrayList<>();
+
+        List<TrainingSession> sessions = trainingSessionRepository.findAllById(sessionIdList);
+
+        LocalDateTime now = LocalDateTime.now();
+
+        for (TrainingSession session : sessions) {
+
+            LocalDateTime start = session.getScheduledTime();
+            LocalDateTime end = start.plusMinutes(session.getDurationMinutes());
+            boolean customerChecked = Boolean.TRUE.equals(session.getCustomerChecked());
+            boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
+
+            // =============== AUTO STATUS LOGIC ===================
+
+            // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
+            if (now.isAfter(start) && now.isBefore(end)) {
+                if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED)) {
+                    session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
+                }
+            }
+
+            // Quá thời gian end và cả 2 chưa checkin → SESSION_ABSENT
+            if (now.isAfter(end)) {
+                if (!customerChecked && !choreographerChecked) {
+                    session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
+                }
+            }
+
+            trainingSessionRepository.save(session);
+            updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
+        }
+
+        return updatedSessions;
+    }
+
+
 }

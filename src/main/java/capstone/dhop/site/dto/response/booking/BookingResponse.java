@@ -7,10 +7,7 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
-import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.BookingExtraService;
-import capstone.dhop.site.model.CrewDanceGroup;
-import capstone.dhop.site.model.TrainingSession;
+import capstone.dhop.site.model.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -56,6 +53,8 @@ public class BookingResponse {
 
     private String statusName;
 
+    private Set<BookingFeedbackResponse> bookingFeedbacks = new LinkedHashSet<>();
+
     @Builder.Default
     private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
 
@@ -83,6 +82,19 @@ public class BookingResponse {
                         .name(extra.getExtraService().getName())
                         .price(extra.getExtraService().getPrice())
                         .quantity(extra.getQuantity())
+                        .build());
+            }
+        }
+        Set<BookingFeedbackResponse> feedbackResponses = new LinkedHashSet<>();
+        if (booking.getBookingFeedbacks() != null) {
+            for (BookingFeedback feedback : booking.getBookingFeedbacks()) {
+                feedbackResponses.add(BookingFeedbackResponse.builder()
+                        .id(feedback.getId())
+                        .comment(feedback.getComment())
+                        .rating(feedback.getRating())
+                        .fromUser(feedback.getFromUser().getName())
+                        .toUser(feedback.getToUser().getName())
+                        .status(feedback.getStatus().getStatusName())
                         .build());
             }
         }
@@ -126,6 +138,7 @@ public class BookingResponse {
                 .trainingSessions(trainingSessionResponses)
                 .statusName(booking.getStatus().getDescription())
                 .crewDanceGroups(crewResponses)
+                .bookingFeedbacks(feedbackResponses)
                 .build();
     }
 }

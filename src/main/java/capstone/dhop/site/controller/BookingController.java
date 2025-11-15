@@ -1,6 +1,6 @@
 package capstone.dhop.site.controller;
 
-import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.service.interfaces.BookingService;

@@ -29,7 +29,7 @@ public class TrainingSessionResponse {
                 .durationMinutes(training.getDurationMinutes())
                 .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
                 .sessionNo(training.getSessionNo())
-                .statusName(training.getStatus().getStatusName())
+                .statusName(training.getStatus().getDescription())
                 .build();
     }
 }

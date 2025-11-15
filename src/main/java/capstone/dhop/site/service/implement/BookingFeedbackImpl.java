@@ -12,11 +12,14 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingFeedbackService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -28,6 +31,7 @@ import org.springframework.stereotype.Service;
 class BookingFeedbackImpl implements BookingFeedbackService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final UserRepository userRepository;
+    private final AuthService authService;
     private final BookingRepository bookingRepository;
     private final ModelMapper modelMapper;
     private final StatusHelperService statusHelperService;
@@ -52,16 +56,14 @@ class BookingFeedbackImpl implements BookingFeedbackService {
     @Override
     public BookingFeedbackResponse addFeedback(BookingFeedbackRequest model) {
         BookingFeedback bookingFeedback = modelMapper.map(model, BookingFeedback.class);
-        User fromUser = userRepository
-                .findById(model.getFromUserId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-        User toUser = userRepository
-                .findById(model.getToUserId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User fromUser = authService.getCurrentUser();
         Booking booking = bookingRepository
                 .findById(model.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        if (!fromUser.equals(booking.getCustomer())) {
+        User toUser = userRepository
+                .findById(booking.getChoreography().getUser().getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        if (!fromUser.getUserUUID().equals(booking.getCustomer().getUserUUID())) {
             throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
         }
         bookingFeedback.setFromUser(fromUser);

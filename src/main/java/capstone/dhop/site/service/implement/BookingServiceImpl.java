@@ -1,7 +1,7 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
-import capstone.dhop.site.dto.request.choreographer.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -62,6 +62,11 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         List<BookingResponse> responses = new ArrayList<>();
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        List<Long> sessionIds = bookings.stream()
+                .flatMap(b -> b.getTrainingSessions().stream())
+                .map(TrainingSession::getId)
+                .toList();
+        trainingSessionService.updateStatusTrainingSession(sessionIds);
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);
             responses.add(response);
@@ -77,6 +82,11 @@ class BookingServiceImpl implements BookingService {
                     .filter(bf -> bf.getId().equals(bookingId))
                     .collect(Collectors.toList());
         }
+        List<Long> sessionIds = bookings.stream()
+                .flatMap(b -> b.getTrainingSessions().stream())
+                .map(TrainingSession::getId)
+                .toList();
+        trainingSessionService.updateStatusTrainingSession(sessionIds);
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);

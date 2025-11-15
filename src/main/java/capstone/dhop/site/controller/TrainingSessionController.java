@@ -40,4 +40,5 @@ class TrainingSessionController {
     ResponseEntity<TrainingSessionResponse> updateDateTime(@RequestParam Long trainingSessionId, @RequestParam LocalDateTime date) {
         return ResponseEntity.ok(trainingSessionService.updateDateTime(trainingSessionId, date));
     }
+
 }
