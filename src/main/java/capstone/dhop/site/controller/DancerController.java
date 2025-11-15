@@ -1,6 +1,7 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.dancer.DancerSetStatusBookingRequest;
 import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.service.interfaces.DancerService;
@@ -36,4 +37,21 @@ class DancerController {
         return ResponseEntity.ok(
                 ResponseData.builder().code(null).message("Thành công").build());
     }
+
+    @PatchMapping("/apply-booking")
+    @Operation(summary = "Dancer apply for booking")
+    ResponseEntity<ResponseData> applyBookingForDancer(@RequestBody DancerSetStatusBookingRequest request) {
+        dancerService.applyBookingForDancer(request);
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
+    }
+
+    @PatchMapping("/reject-booking")
+    @Operation(summary = "Dancer apply for booking, nhớ viết đúng status name")
+    ResponseEntity<ResponseData> rejectBookingForDancer(@RequestBody DancerSetStatusBookingRequest request) {
+        dancerService.rejectBookingForDancer(request);
+        return ResponseEntity.ok(
+                ResponseData.builder().code(null).message("Thành công").build());
+    }
+
 }

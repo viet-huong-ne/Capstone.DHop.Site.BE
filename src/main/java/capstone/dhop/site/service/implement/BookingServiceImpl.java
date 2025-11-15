@@ -250,7 +250,6 @@ class BookingServiceImpl implements BookingService {
         return DancerBookingCreateResponse.convert(saved);
     }
 
-
     @Override
     public List<BookingResponse> getAllBooking(Long bookingId) {
         List<Booking> bookings = bookingRepository.findAll();

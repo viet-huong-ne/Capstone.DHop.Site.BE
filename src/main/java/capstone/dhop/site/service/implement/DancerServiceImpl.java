@@ -1,16 +1,14 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.constant.StatusConstant;
+import capstone.dhop.site.dto.request.dancer.DancerSetStatusBookingRequest;
 import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.CrewDanceGroup;
-import capstone.dhop.site.model.Dancer;
-import capstone.dhop.site.model.DancerProfile;
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.repository.CrewDanceGroupRepository;
-import capstone.dhop.site.repository.DancerRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.DancerService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +24,9 @@ class DancerServiceImpl implements DancerService {
     private final DancerRepository dancerRepository;
     private final UserRepository userRepository;
     private final CrewDanceGroupRepository crewDanceGroupRepository;
+    private final BookingRepository bookingRepository;
+    private final StatusRepository statusRepository;
+
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -76,6 +77,88 @@ class DancerServiceImpl implements DancerService {
             dancerRepository.insertAreas(dancer.getId(), request.getArea());
         }
     }
+
+    @Override
+    public DancerSetStatusBookingResponse applyBookingForDancer(DancerSetStatusBookingRequest request) {
+
+        // 1. Kiểm tra tồn tại Booking và tải đối tượng Booking
+        Booking booking = bookingRepository
+                .findById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // 2. Kiểm tra trạng thái hiện tại phải là PENDING
+        if (!StatusConstant.Booking.PENDING.equals(booking.getStatus().getStatusName())) {
+            // Ném lỗi nếu trạng thái KHÔNG phải PENDING (đã được xử lý hoặc không hợp lệ)
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
+
+        // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
+        Dancer dancer = dancerRepository
+                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // 4. Tìm đối tượng Status ACTIVATE (CẦN THIẾT)
+        // Vì booking.setStatus() cần một đối tượng Status, không phải một chuỗi.
+        Status activateStatus = statusRepository
+                .findByStatusName(StatusConstant.Booking.ACTIVATE)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+
+        // 5. Cập nhật và Lưu
+        booking.setStatus(activateStatus); // Thiết lập đối tượng Status ACTIVATE
+        booking.setDancer(dancer);
+        bookingRepository.save(booking);
+
+        // 6. Trả về Response
+        // SỬA LỖI: Sử dụng activateStatus.getStatusName() thay vì status.getStatusName()
+        return DancerSetStatusBookingResponse.builder()
+                .bookingId(booking.getId())
+                .dancerId(dancer.getId())
+                .status(activateStatus.getStatusName())
+                .build();
+    }
+
+    @Override
+    public DancerSetStatusBookingResponse rejectBookingForDancer(DancerSetStatusBookingRequest request) {
+
+
+        // 1. Kiểm tra tồn tại Booking và tải đối tượng Booking
+        Booking booking = bookingRepository
+                .findById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // 2. Kiểm tra trạng thái hiện tại phải là PENDING
+        if (!StatusConstant.Booking.PENDING.equals(booking.getStatus().getStatusName())) {
+            // Ném lỗi nếu trạng thái KHÔNG phải PENDING (đã được xử lý hoặc không hợp lệ)
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
+
+        // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
+        Dancer dancer = dancerRepository
+                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // 4. Tìm đối tượng Status ACTIVATE (CẦN THIẾT)
+        // Vì booking.setStatus() cần một đối tượng Status, không phải một chuỗi.
+        Status inActivate = statusRepository
+                .findByStatusName(StatusConstant.Booking.INACTIVATE)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+
+        // 5. Cập nhật và Lưu
+        booking.setStatus(inActivate);
+        booking.setDancer(dancer);
+        bookingRepository.save(booking);
+
+        // 6. Trả về Response
+        // SỬA LỖI: Sử dụng activateStatus.getStatusName() thay vì status.getStatusName()
+        return DancerSetStatusBookingResponse.builder()
+                .bookingId(booking.getId())
+                .dancerId(dancer.getId())
+                .status(inActivate.getStatusName())
+                .build();
+    }
+
 
 
 }
