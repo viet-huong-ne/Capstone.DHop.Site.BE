@@ -1,9 +1,12 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
+import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
+import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -17,6 +20,7 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingService;
+import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import jakarta.transaction.Transactional;
@@ -28,6 +32,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -44,6 +49,7 @@ class BookingServiceImpl implements BookingService {
     private final StatusRepository statusRepository;
     private final TrainingSessionService trainingSessionService;
     private final CrewDanceGroupRepository crewDanceGroupRepository;
+    private final QrCodeService qrCodeService;
 
     @Override
     public BookingResponse updateStatus(Long bookingId, String statusName) {
@@ -186,6 +192,33 @@ class BookingServiceImpl implements BookingService {
                     .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                     .limit(request.getNumberOfPeople())
                     .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        }
+
+        // ====== Validation: Kiểm tra lịch trình không trùng cho Crew Members ======
+        // Dancer được phép có lịch diễn trùng ngày, nhưng Crew Members KHÔNG được trùng
+        // Kiểm tra từng crew member có lịch trùng không
+        for (CrewDanceGroup crew : selectedCrews) {
+            // Lấy tất cả bookings của crew member này (qua dancer)
+            List<Booking> crewBookings = bookingRepository.findByUserId(dancer.getUser().getId())
+                    .stream()
+                    .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
+                    .filter(b -> b.getCrewDanceGroups() != null && 
+                            b.getCrewDanceGroups().stream()
+                                    .anyMatch(c -> c.getId().equals(crew.getId())))
+                    .filter(b -> StatusEnum.BOOKING_IN_PROGRESS.getName().equals(b.getStatus().getStatusName()) ||
+                            StatusEnum.BOOKING_WORK_DONE.getName().equals(b.getStatus().getStatusName()))
+                    .toList();
+
+            // Kiểm tra trùng thời gian
+            for (Booking existingBooking : crewBookings) {
+                if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
+                    boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime()) && 
+                            endInstant.isAfter(existingBooking.getStartTime()));
+                    if (timeOverlap) {
+                        throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
+                    }
+                }
+            }
         }
 
         Booking booking = Booking.builder()
@@ -532,5 +565,103 @@ class BookingServiceImpl implements BookingService {
         return totalPriceResponse;
     }
 
+    @Override
+    public BookingQrCodeResponse generateQrCodeForWorkCompletion(Long bookingId) {
+        // Lấy user hiện tại
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        User customer = bookingRepository
+                .findBookingById(bookingId)
+                .map(Booking::getCustomer)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Kiểm tra quyền sở hữu booking
+        if (!customer.getUserUUID().equals(userUUID)) {
+            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        }
+
+        // Tạo QR code
+        String qrCodeData = qrCodeService.generateBookingQr(bookingId);
+
+        return BookingQrCodeResponse.builder()
+                .bookingId(bookingId)
+                .qrCodeData(qrCodeData)
+                .message("QR code đã được tạo thành công")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request) {
+        // Lấy user hiện tại
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        User customer = bookingRepository
+                .findBookingById(request.getBookingId())
+                .map(Booking::getCustomer)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Kiểm tra quyền sở hữu booking
+        if (!customer.getUserUUID().equals(userUUID)) {
+            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        }
+
+        // Lấy booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Kiểm tra trạng thái booking phải là BOOKING_WORK_DONE
+        if (!StatusEnum.BOOKING_WORK_DONE.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Validate rating không được null (đã được validate ở DTO level)
+        if (request.getRating() == null) {
+            throw new ApplicationException(ErrorConstant.RATING_REQUIRED);
+        }
+
+        // Tạo hoặc cập nhật BookingFeedback
+        BookingFeedback feedback = booking.getBookingFeedbacks().stream()
+                .filter(bf -> bf.getFromUser().getId().equals(customer.getId()))
+                .findFirst()
+                .orElse(null);
+
+        if (feedback == null) {
+            // Tạo mới feedback
+            User dancerUser = booking.getDancer() != null ? booking.getDancer().getUser() : null;
+            if (dancerUser == null) {
+                throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+            }
+
+            feedback = BookingFeedback.builder()
+                    .booking(booking)
+                    .fromUser(customer)
+                    .toUser(dancerUser)
+                    .rating(request.getRating())
+                    .comment(request.getComment())
+                    .status(statusHelperService.get(StatusEnum.BOOKING_FEEDBACK_VISIBLE))
+                    .build();
+
+            booking.getBookingFeedbacks().add(feedback);
+        } else {
+            // Cập nhật feedback hiện có
+            feedback.setRating(request.getRating());
+            feedback.setComment(request.getComment());
+        }
+
+        // Chuyển trạng thái booking thành COMPLETE
+        Status completeStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
+        booking.setStatus(completeStatus);
+
+        // Lưu booking (cascade sẽ lưu feedback)
+        bookingRepository.save(booking);
+
+        return BookingConfirmCompletionResponse.builder()
+                .bookingId(booking.getId())
+                .status(completeStatus.getStatusName())
+                .rating(request.getRating())
+                .comment(request.getComment())
+                .message("Xác nhận hoàn thành booking thành công")
+                .build();
+    }
 
 }

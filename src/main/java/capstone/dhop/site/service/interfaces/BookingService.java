@@ -1,7 +1,10 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
+import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
+import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -26,4 +29,8 @@ public interface BookingService {
     Booking getBookingById(Long bookingId);
 
     TotalPriceResponse getChoreographerBookingTotalPrice(ChoreographyBookingRequest request);
+
+    BookingQrCodeResponse generateQrCodeForWorkCompletion(Long bookingId);
+
+    BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request);
 }
