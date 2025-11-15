@@ -14,10 +14,13 @@ import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.UserMapper;
+import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.service.interfaces.TokenService;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +34,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -53,6 +57,7 @@ class UserServiceImpl implements UserService {
             StatusConstant.Subscription.VIP_PUSH_DURATION,
             StatusConstant.Subscription.BASE_PUSH_DURATION
     );
+    private final ChoreographyRepository choreographyRepository;
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -72,33 +77,40 @@ class UserServiceImpl implements UserService {
     @Override
     public UserResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-
         User user = userRepository
-                .findUserWithAllDetails(userUUID)
+                .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            UserResponse userResponse =
-                    UserMapper.buildUserResponseWithChoreographerProfile(user, user.getChoreography() == null);
-            ChoreographerDetailResponse choreography = ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography());
-            if (!user.getChoreography().getProfiles().isEmpty()) {
-                choreography.setProfiles(user.getChoreography().getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
-            }
-            userResponse.setChoreography(choreography);
-            return userResponse;
-        } else if (user.hasRole(RoleEnum.DANCER)) {
-            UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, user.getDancer() == null);
+            Optional<Choreography> maybeChoreo = choreographyRepository.findByUserIdWithProfiles(user.getId());
+            UserResponse ur = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
+            maybeChoreo.ifPresent(choreography -> {
+                ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
+                detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+                ur.setChoreography(detail);
+            });
+            return ur;
+        }
+
+        if (user.hasRole(RoleEnum.DANCER)) {
+            UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(
+                    user,
+                    user.getDancer() == null
+            );
+
             userResponse.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
             return userResponse;
         }
+
         return UserMapper.buildUserResponse(user);
     }
+
 
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum,
             UserFilterRequest filter,
             Pageable pageable) {
 
-        // 1. Lấy IDs đã được sort trong DB (NHANH!)
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
                 ACTIVE_STATUS,
@@ -133,9 +145,14 @@ class UserServiceImpl implements UserService {
                     if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
                         response.setDancer(DancerMapper.buildDancerResponse(user.getDancer()));
                     } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
-                        response.setChoreography(
-                                ChoreographerMapper.buildChoreographerDetailResponse(user.getChoreography())
-                        );
+                        Optional<Choreography> maybeChoreo = choreographyRepository.findByUserIdWithProfiles(user.getId());
+                        UserResponse ur = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
+                        maybeChoreo.ifPresent(choreography -> {
+                            ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
+                            detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+                            ur.setChoreography(detail);
+                        });
+                        return ur;
                     }
                     return response;
                 })

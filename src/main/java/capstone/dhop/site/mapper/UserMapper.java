@@ -6,6 +6,7 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.stream.Stream;
 
 @Component
@@ -42,6 +43,7 @@ public class UserMapper {
                 .userUUID(user.getUserUUID())
                 .phone(user.getPhone())
                 .active(user.isActive())
+                .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .age(user.getAge())
                 .role(
                         Stream.of(
@@ -68,6 +70,7 @@ public class UserMapper {
                 .name(user.getName())
                 .userUUID(user.getUserUUID())
                 .phone(user.getPhone())
+                .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .active(user.isActive())
                 .age(user.getAge())
                 .role(
@@ -85,7 +88,6 @@ public class UserMapper {
 
                 .profileEmpty(profileEmpty)
                 .choreography(null)
-                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
                 .build();
     }
 
@@ -99,6 +101,7 @@ public class UserMapper {
                 .phone(user.getPhone())
                 .active(user.isActive())
                 .age(user.getAge())
+                .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .role(
                         Stream.of(
                                         RoleEnum.CHOREOGRAPHY,
@@ -113,7 +116,6 @@ public class UserMapper {
                 )
                 .profileEmpty(profileEmpty)
                 .dancer(null)
-                .subscriptions(user.getCurrentUserSubscriptionsPermissions())
                 .build();
     }
 }
