@@ -1,12 +1,31 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
+import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+
+import java.util.List;
 
 public interface DancerService {
     void dancerUpdateProfile(UserUpdateProfile request);
 
     void dancerUpdateInformation(DancerUpdateRequest request);
 
-    //    void assignBookingForCrew ();
+    DancerSetStatusBookingResponse applyBookingForDancer (DancerSetStatusBookingRequest request);
+
+    DancerSetStatusBookingResponse rejectBookingForDancer (DancerSetStatusBookingRequest request);
+
+    DancerSetStatusBookingResponse startWorkForDancer(DancerSetStatusBookingRequest request);
+
+    // CRUD Crew Member methods
+    CrewDanceGroupResponse createCrewMember(CrewMemberCreateRequest request);
+
+    List<CrewDanceGroupResponse> getAllCrewMembers();
+
+    CrewDanceGroupResponse getCrewMemberById(Long crewId);
+
+    CrewDanceGroupResponse updateCrewMember(CrewMemberUpdateRequest request);
+
+    void deleteCrewMember(CrewMemberDeleteRequest request);
 }
