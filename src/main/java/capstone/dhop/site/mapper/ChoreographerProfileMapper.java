@@ -7,15 +7,18 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ChoreographerProfileMapper {
-    public static ChoreographerProfileResponse build(ChoreographerProfile profile) {
+    public static ChoreographerProfileResponse build(ChoreographerProfile p) {
         return ChoreographerProfileResponse.builder()
-                .profileId(profile.getId())
-                .videos(profile.getVideos())
-                .images(profile.getImages())
-                .achievements(profile.getAchievements())
-                .experiences(profile.getExperiences().stream()
-                        .map(ChoreographerExperienceMapper::from)
-                        .collect(Collectors.toList()))
+                .profileId(p.getId())
+                .videos(p.getVideos())
+                .images(p.getImages())
+                .achievements(p.getAchievements())
+                .experiences(
+                        p.getExperiences().stream()
+                                .map(ChoreographerExperienceMapper::from)
+                                .toList()
+                )
                 .build();
     }
+
 }

@@ -30,5 +30,4 @@ public class UserResponse implements Serializable {
     private BigDecimal walletBalance;
     private ChoreographerDetailResponse choreography;
     private DancerDetailResponse dancer;
-    private Set<String> subscriptions;
 }

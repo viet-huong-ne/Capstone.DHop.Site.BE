@@ -7,6 +7,8 @@ import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+
+import java.text.ParseException;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,7 +19,7 @@ public interface UserService {
 
     List<UserDetailResponse> searchUser(SearchUserRequest request);
 
-    UserResponse getCurrentUserInfo();
+    UserResponse getCurrentUserInfo() throws ParseException;
 
     Page<UserResponse> getAllChoreographerOrDancer(RoleEnum role, UserFilterRequest filter, Pageable pageable);
 

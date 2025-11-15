@@ -33,7 +33,6 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     Page<DancerResponse> findAllPendingApprovalDancers(Status status, Pageable pageable);
 
     @NotNull
-    @Override
     @Query(
             """
                     SELECT d FROM Dancer d
@@ -49,7 +48,7 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     LEFT JOIN FETCH d.crewDanceGroups
                     WHERE d.id = :id
                     """)
-    Optional<Dancer> findById(@NotNull Long id);
+    Optional<Dancer> findDancerDetailById(@NotNull Long id);
 
     @Query(
             """
@@ -144,4 +143,18 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             """,
             nativeQuery = true)
     void insertAreas(Long dancer_id, Set<Long> areaIds);
+
+    @Query("""
+            SELECT ch FROM Dancer ch
+            LEFT JOIN FETCH ch.user u
+            LEFT JOIN FETCH ch.profiles p
+            LEFT JOIN FETCH p.experiences
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            LEFT JOIN FETCH ch.areas
+            LEFT JOIN FETCH ch.danceTypes
+            WHERE u.id = :userId
+            """)
+    Optional<Dancer> findDancerByUserId(Long userId);
 }

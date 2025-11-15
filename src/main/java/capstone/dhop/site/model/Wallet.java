@@ -1,10 +1,12 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -34,4 +36,27 @@ public class Wallet extends AbstractBaseModel {
             balance = BigDecimal.ZERO;
         }
     }
+
+    public WalletTransaction createTransaction(
+            Wallet wallet,
+            Payment payment,
+            BigDecimal amount,
+            WalletTransactionType type,
+            String description,
+            Status status) {
+
+        WalletTransaction transaction = WalletTransaction.builder()
+                .wallet(wallet)
+                .payment(payment)
+                .amount(amount)
+                .type(type)
+                .description(description)
+                .status(status)
+                .build();
+
+        wallet.getTransactions().add(transaction);
+
+        return transaction;
+    }
+
 }
