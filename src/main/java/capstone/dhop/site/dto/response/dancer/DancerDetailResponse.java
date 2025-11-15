@@ -3,11 +3,16 @@ package capstone.dhop.site.dto.response.dancer;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Set;
+
+import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileResponse;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
+@Setter
 @Builder
 public class DancerDetailResponse {
     private Long dancerId;
@@ -29,4 +34,6 @@ public class DancerDetailResponse {
     private Set<AreaResponse> area;
 
     private Set<DanceTypeResponse> danceType;
+
+    private List<DancerProfileResponse> profiles;
 }

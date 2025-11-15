@@ -10,5 +10,7 @@ public interface UserSubscriptionService {
 
     ResponseData userBuySubscription(String payOsStatus, Long orderCode);
 
+    ResponseData userCancelBuySubscription(String payOsStatus, Long orderCode);
+
     ResponseData checkoutUrlForSubscription(Long id);
 }

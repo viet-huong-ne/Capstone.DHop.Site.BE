@@ -19,12 +19,13 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -90,8 +91,8 @@ class StaffServiceImpl implements StaffService {
 
         Status newStatus =
                 switch (action) {
-                    case approve -> statusHelperService.get(StatusEnum.DANCER_ACTIVE);
-                    case reject -> statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
+                    case approve -> statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
+                    case reject -> statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
                 };
 
         choreography.setStatus(newStatus);
