@@ -16,5 +16,4 @@ public class DancerSetStatusBookingResponse {
     private String status;
 
 
-
 }
