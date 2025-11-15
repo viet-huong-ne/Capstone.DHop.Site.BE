@@ -4,16 +4,17 @@ import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
@@ -22,8 +23,33 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
     Optional<Choreography> findChoreographyByUser(User user);
 
-    @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.id = :id")
+    @Query("""
+            SELECT ch FROM Choreography ch
+            LEFT JOIN FETCH ch.user u
+            LEFT JOIN FETCH ch.profiles p
+            LEFT JOIN FETCH p.experiences
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            LEFT JOIN FETCH ch.areas
+            LEFT JOIN FETCH ch.danceTypes
+            WHERE ch.id = :id
+            """)
     Optional<Choreography> findByChoreographerId(Long id);
+
+    @Query("""
+            SELECT DISTINCT ch FROM Choreography ch
+            LEFT JOIN FETCH ch.user u
+            LEFT JOIN FETCH ch.profiles p
+            LEFT JOIN FETCH p.experiences
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            LEFT JOIN FETCH ch.areas
+            LEFT JOIN FETCH ch.danceTypes
+            WHERE u.id = :userId
+            """)
+    Optional<Choreography> findByUserIdWithProfiles(@Param("userId") Long userId);
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u WHERE u.userUUID = :userUUID")
     Optional<Choreography> findByUserUUID(String userUUID);
@@ -31,13 +57,13 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Modifying
     @Query(
             """
-                UPDATE Choreography ch
-                SET ch.nickName = :nickName,
-                    ch.price = :price,
-                    ch.yearExperience = :yearExperience,
-                    ch.bankAccount = :bankAccount
-                WHERE ch.id = :id
-            """)
+                        UPDATE Choreography ch
+                        SET ch.nickName = :nickName,
+                            ch.price = :price,
+                            ch.yearExperience = :yearExperience,
+                            ch.bankAccount = :bankAccount
+                        WHERE ch.id = :id
+                    """)
     void updateBasicInfo(Long id, String nickName, BigDecimal price, Integer yearExperience, String bankAccount);
 
     @Modifying
@@ -48,19 +74,9 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query(
             value =
                     """
-            INSERT INTO choreographer_dance_type (choreography_id, dance_type_id)
-            VALUES (:choreographyId, :danceTypeId)
-            """,
-            nativeQuery = true)
-    void insertDanceType(Long choreographyId, Long danceTypeId);
-
-    @Modifying
-    @Query(
-            value =
-                    """
-            INSERT INTO choreographer_dance_type (choreography_id, dance_type_id)
-            SELECT :choreographyId, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
-            """,
+                            INSERT INTO choreographer_dance_type (choreography_id, dance_type_id)
+                            SELECT :choreographyId, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
+                            """,
             nativeQuery = true)
     void insertDanceTypes(Long choreographyId, Set<Long> danceTypeIds);
 
@@ -72,9 +88,9 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query(
             value =
                     """
-            INSERT INTO area_choreographer_list (choreographer_id, area_id)
-            SELECT :choreographyId, a.id FROM area a WHERE a.id IN :areaIds
-            """,
+                            INSERT INTO area_choreographer_list (choreographer_id, area_id)
+                            SELECT :choreographyId, a.id FROM area a WHERE a.id IN :areaIds
+                            """,
             nativeQuery = true)
     void insertAreas(Long choreographyId, Set<Long> areaIds);
 

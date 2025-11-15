@@ -100,7 +100,10 @@ public enum ErrorConstant {
     AREA_IN_USE(409, "Khu vực đang được sử dụng", HttpStatus.CONFLICT),
     DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT),
     CREW_MEMBER_NOT_NULL(400, "Thành viên không được để trống", HttpStatus.BAD_REQUEST),
-    INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST);
+    INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST),
+    CREW_MEMBER_NOT_FOUND(404, "Không tìm thấy thành viên", HttpStatus.NOT_FOUND),
+    CREW_MEMBER_IN_USE(409, "Thành viên đang được sử dụng", HttpStatus.CONFLICT);
+
     private final int code;
     private final String message;
     private final HttpStatus status;

@@ -10,18 +10,19 @@ import lombok.Getter;
 @Builder
 public class DancerRequest {
 
-    @Schema(example = "")
+    @Schema(example = "Cần dancerId")
     private Long dancerId;
 
-    @Schema(example = "")
+    @Schema(example = "Cần lấy thông tin số lượng thành viên")
     private int teamsize;
 
-    @Schema(example = "")
+    @Schema(example = "Cần lấy id của khu vực, cho id phường")
     private Long areaId;
 
-    @Schema(example = "")
+    @Schema(example = "Cần lấy địa chỉ cụ thể ")
     private String location;
 
+    @Schema(example = "Cần lấy thông tin chi tiết ")
     private String detail;
 
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;

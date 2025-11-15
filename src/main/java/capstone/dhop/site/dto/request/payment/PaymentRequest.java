@@ -7,6 +7,4 @@ import lombok.Getter;
 @Builder
 public class PaymentRequest {
     private Integer amount;
-    private String returnUrl;
-    private String cancelUrl;
 }

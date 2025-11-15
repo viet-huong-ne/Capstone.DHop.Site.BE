@@ -95,7 +95,7 @@ class BookingServiceImpl implements BookingService {
 
         // Fetch dancer with crewDanceGroups
         Dancer dancer = dancerRepository
-                .findById(request.getDancerId())
+                .findDancerDetailById(request.getDancerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Area area = areaRepository
@@ -497,4 +497,6 @@ class BookingServiceImpl implements BookingService {
 
         return totalPriceResponse;
     }
+
+
 }

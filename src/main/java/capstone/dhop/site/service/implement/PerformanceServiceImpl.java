@@ -128,7 +128,7 @@ class PerformanceServiceImpl implements PerformanceService {
     @Override
     public List<PerformanceResponse> getAllPerformanceOfDancer(long dancerId) {
         Dancer dancer = dancerRepository
-                .findById(dancerId)
+                .findDancerDetailById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
         Set<Performance> performances = dancer.getPerformances();
         return performances.stream().map(PerformanceMapper::from).toList();
