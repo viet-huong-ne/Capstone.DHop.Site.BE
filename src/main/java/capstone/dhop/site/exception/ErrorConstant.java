@@ -102,7 +102,9 @@ public enum ErrorConstant {
     CREW_MEMBER_NOT_NULL(400, "Thành viên không được để trống", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST),
     CREW_MEMBER_NOT_FOUND(404, "Không tìm thấy thành viên", HttpStatus.NOT_FOUND),
-    CREW_MEMBER_IN_USE(409, "Thành viên đang được sử dụng", HttpStatus.CONFLICT);
+    CREW_MEMBER_IN_USE(409, "Thành viên đang được sử dụng", HttpStatus.CONFLICT),
+    BOOKING_DATE_IN_PAST(400, "Ngày đặt không được trong quá khứ", HttpStatus.BAD_REQUEST),
+    INVALID_TIME_RANGE(400, "Giờ bắt đầu phải trước giờ kết thúc", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

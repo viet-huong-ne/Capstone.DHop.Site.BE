@@ -118,7 +118,6 @@ public class StatusConstant {
         public static final String VIP_MAX_TEAM_SIZE = "VIP_MAX_TEAM_SIZE";
         public static final String URGENT_BOOKING = "URGENT_BOOKING";
         public static final String VIEW_STATISTICS = "VIEW_STATISTICS";
-
         public static final String ACTIVE = of(TYPE, "ACTIVE");
         public static final String INACTIVE = of(TYPE, "INACTIVE");
     }

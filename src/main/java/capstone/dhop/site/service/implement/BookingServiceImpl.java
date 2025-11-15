@@ -102,6 +102,40 @@ class BookingServiceImpl implements BookingService {
                 .findById(request.getAreaId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
+        // ====== Validation: Kiểm tra bookingDate không trong quá khứ ======
+        if (request.getBookingDate().isBefore(java.time.LocalDate.now())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+        }
+
+        // ====== Validation: Kiểm tra startTime < endTime ======
+        if (request.getStartTime().isAfter(request.getEndTime()) ||
+                request.getStartTime().equals(request.getEndTime())) {
+            throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+        }
+
+        // ====== Kết hợp bookingDate + startTime/endTime thành LocalDateTime ======
+        java.time.LocalDateTime startDateTime = request.getBookingDate()
+                .atTime(request.getStartTime());
+        java.time.LocalDateTime endDateTime = request.getBookingDate()
+                .atTime(request.getEndTime());
+
+        // Nếu endTime < startTime (ví dụ: 23:00 - 01:00), có thể là qua ngày hôm sau
+        // Nếu cần hỗ trợ trường hợp này, có thể thêm logic:
+        if (request.getEndTime().isBefore(request.getStartTime())) {
+            // Kết thúc vào ngày hôm sau
+            endDateTime = request.getBookingDate()
+                    .plusDays(1)
+                    .atTime(request.getEndTime());
+        }
+
+        // Convert LocalDateTime sang Instant (UTC)
+        Instant startInstant = startDateTime
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant();
+        Instant endInstant = endDateTime
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant();
+
         // ====== Kiểm tra số lượng thành viên có đủ không ======
         if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
@@ -109,7 +143,7 @@ class BookingServiceImpl implements BookingService {
 
         // Đếm số lượng crew members đang active
         long activeCrewCount = dancer.getCrewDanceGroups().stream()
-                .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.toString()))
+                .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                 .count();
 
         // Kiểm tra xem có đủ số lượng thành viên không
@@ -140,7 +174,7 @@ class BookingServiceImpl implements BookingService {
                 }
 
                 // Kiểm tra crew này đang active
-                if (!crew.getStatus().getStatusName().equals(StatusEnum.ACTIVE.toString())) {
+                if (!crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName())) {
                     throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
                 }
 
@@ -149,7 +183,7 @@ class BookingServiceImpl implements BookingService {
         } else {
             // Nếu không chọn cụ thể, lấy số lượng crew đầu tiên đang active
             selectedCrews = dancer.getCrewDanceGroups().stream()
-                    .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.ACTIVE.toString()))
+                    .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                     .limit(request.getNumberOfPeople())
                     .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
         }
@@ -158,19 +192,19 @@ class BookingServiceImpl implements BookingService {
                 .address(request.getLocation())
                 .detail(request.getDetail())
                 .area(area)
-                .bookingDate(Instant.now())
+                .bookingDate(startInstant) // Sử dụng startInstant làm bookingDate (ngày đặt)
                 .customer(user)
                 .dancer(dancer)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING))
-                .startTime(request.getStartTime())
-                .endTime(request.getEndTime())
+                .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
+                .endTime(endInstant)     // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
                 .build();
 
         // ====== Tính giá theo thời gian ======
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
-        long durationMinutes = java.time.Duration.between(request.getStartTime(), request.getEndTime())
+        long durationMinutes = java.time.Duration.between(startInstant, endInstant)
                 .toMinutes();
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
