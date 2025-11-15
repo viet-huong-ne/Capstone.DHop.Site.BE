@@ -1,18 +1,17 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.dancer.DancerSetStatusBookingRequest;
-import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
+import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -60,6 +59,63 @@ class DancerController {
         dancerService.startWorkForDancer(request);
         return ResponseEntity.ok(
                 ResponseData.builder().code(null).message("Thành công").build());
+    }
+
+    //Crew CRUD
+    @PostMapping("/crew-members")
+    @Operation(summary = "Tạo crew member mới")
+    ResponseEntity<ResponseData> createCrewMember(@RequestBody CrewMemberCreateRequest request) {
+        CrewDanceGroupResponse response = dancerService.createCrewMember(request);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Tạo thành viên thành công")
+                        .build());
+    }
+
+    @GetMapping("/crew-members")
+    @Operation(summary = "Lấy danh sách tất cả crew members của dancer")
+    ResponseEntity<ResponseData> getAllCrewMembers() {
+        List<CrewDanceGroupResponse> responses = dancerService.getAllCrewMembers();
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Thành công")
+                        .build());
+    }
+
+    @GetMapping("/crew-members/{crewId}")
+    @Operation(summary = "Lấy thông tin crew member theo ID")
+    ResponseEntity<ResponseData> getCrewMemberById(@PathVariable Long crewId) {
+        CrewDanceGroupResponse response = dancerService.getCrewMemberById(crewId);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Thành công")
+                        .build());
+    }
+
+    @PutMapping("/crew-members")
+    @Operation(summary = "Cập nhật thông tin crew member")
+    ResponseEntity<ResponseData> updateCrewMember(@RequestBody CrewMemberUpdateRequest request) {
+        CrewDanceGroupResponse response = dancerService.updateCrewMember(request);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Cập nhật thành công")
+
+                        .build());
+    }
+
+    @DeleteMapping("/crew-members")
+    @Operation(summary = "Xóa crew member")
+    ResponseEntity<ResponseData> deleteCrewMember(@RequestBody CrewMemberDeleteRequest request) {
+        dancerService.deleteCrewMember(request);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Xóa thành công")
+                        .build());
     }
 
 }

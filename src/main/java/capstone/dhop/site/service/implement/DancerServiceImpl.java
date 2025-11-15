@@ -1,13 +1,14 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.constant.StatusConstant;
-import capstone.dhop.site.dto.request.dancer.DancerSetStatusBookingRequest;
-import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
+import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.DancerService;
 import jakarta.transaction.Transactional;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ class DancerServiceImpl implements DancerService {
     private final CrewDanceGroupRepository crewDanceGroupRepository;
     private final BookingRepository bookingRepository;
     private final StatusRepository statusRepository;
+    private final StatusHelperServiceImpl statusHelperServiceImpl;
 
 
     @Override
@@ -188,5 +192,151 @@ class DancerServiceImpl implements DancerService {
                 .build();
     }
 
+    @Override
+    public CrewDanceGroupResponse createCrewMember(CrewMemberCreateRequest request) {
 
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        CrewDanceGroup crewMember = CrewDanceGroup.builder()
+                .dancer(dancer)
+                .dancerName(request.getDancerName())
+                .sex(request.isSex())
+                .description(request.getDescription())
+                .status(statusHelperServiceImpl.get(StatusEnum.DANCE_CREW_ACTIVE))
+                .build();
+
+        CrewDanceGroup savedCrewMember = crewDanceGroupRepository.save(crewMember);
+
+        return CrewDanceGroupResponse.builder()
+                .crewId(savedCrewMember.getId())
+                .dancerName(savedCrewMember.getDancerName())
+                .sex(savedCrewMember.isSex())
+                .description(savedCrewMember.getDescription())
+                .dancerStatus(savedCrewMember.getStatus().getStatusName())
+                .dancerId(savedCrewMember.getDancer().getId())
+                .build();
+    }
+
+    @Override
+    public List<CrewDanceGroupResponse> getAllCrewMembers() {
+
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        List<CrewDanceGroup> crewMembers = dancer.getCrewDanceGroups().stream().toList();
+
+        return crewMembers.stream()
+                .map(crew -> CrewDanceGroupResponse.builder()
+                        .crewId(crew.getId())
+                        .dancerName(crew.getDancerName())
+                        .dancerStatus(crew.getStatus().getStatusName())
+                        .sex(crew.isSex())
+                        .description(crew.getDescription())
+                        .dancerId(crew.getDancer().getId())
+                        .build())
+                .toList();
+    }
+
+    @Override
+    public CrewDanceGroupResponse getCrewMemberById(Long crewId) {
+
+        CrewDanceGroup crewMember = crewDanceGroupRepository
+                .findById(crewId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        if (!crewMember.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        }
+
+        return CrewDanceGroupResponse.builder()
+                .crewId(crewMember.getId())
+                .dancerName(crewMember.getDancerName())
+                .dancerStatus(crewMember.getStatus().getStatusName())
+                .sex(crewMember.isSex())
+                .description(crewMember.getDescription())
+                .dancerId(crewMember.getDancer().getId())
+                .build();
+
+    }
+
+    @Override
+    public CrewDanceGroupResponse updateCrewMember(CrewMemberUpdateRequest request) {
+
+        CrewDanceGroup crewMember = crewDanceGroupRepository
+                .findById(request.getCrewId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+        if (!crewMember.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        }
+        if (request.getDancerName() != null) {
+            crewMember.setDancerName(request.getDancerName());
+        }
+        if (request.getSex() != null) {
+            crewMember.setSex(request.getSex());
+        }
+        if (request.getDescription() != null) {
+            crewMember.setDescription(request.getDescription());
+        }
+        if (request.getStatus() != null) {
+            Status status = statusRepository
+                    .findByStatusName(request.getStatus())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+            crewMember.setStatus(status);
+        }
+        CrewDanceGroup updatedCrewMember = crewDanceGroupRepository.save(crewMember);
+
+
+        return CrewDanceGroupResponse.builder()
+                .crewId(updatedCrewMember.getId())
+                .dancerName(updatedCrewMember.getDancerName())
+                .dancerStatus(updatedCrewMember.getStatus().getStatusName())
+                .sex(updatedCrewMember.isSex())
+                .description(updatedCrewMember.getDescription())
+                .dancerId(updatedCrewMember.getDancer().getId())
+                .build();
+    }
+
+    @Override
+    public void deleteCrewMember(CrewMemberDeleteRequest request) {
+
+        // 1. Lấy Dancer đang đăng nhập
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // 2. Kiểm tra quyền sở hữu và xóa
+        for (Long crewId : request.getCrewIds()) {
+            CrewDanceGroup crewMember = crewDanceGroupRepository
+                    .findById(crewId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+
+            if (!crewMember.getDancer().getId().equals(dancer.getId())) {
+                throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+            }
+
+            // Kiểm tra nếu crew member đang trong booking thì không cho xóa
+            if (crewMember.getBooking() != null) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+        }
+
+        // 3. Xóa
+        crewDanceGroupRepository.deleteAllById(request.getCrewIds());
+    }
 }
