@@ -1,9 +1,10 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
+import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -11,6 +12,8 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.DancerService;
+import capstone.dhop.site.service.interfaces.QrCodeService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +33,8 @@ class DancerServiceImpl implements DancerService {
     private final CrewDanceGroupRepository crewDanceGroupRepository;
     private final BookingRepository bookingRepository;
     private final StatusRepository statusRepository;
-    private final StatusHelperServiceImpl statusHelperServiceImpl;
+    private final StatusHelperService statusHelperService;
+    private final QrCodeService qrCodeService;
 
 
     @Override
@@ -91,7 +96,7 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // 2. Kiểm tra trạng thái hiện tại phải là PENDING
-        if (!StatusConstant.Booking.PENDING.equals(booking.getStatus().getStatusName())) {
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
             // Ném lỗi nếu trạng thái KHÔNG phải PENDING (đã được xử lý hoặc không hợp lệ)
             throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
         }
@@ -101,12 +106,7 @@ class DancerServiceImpl implements DancerService {
                 .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // 4. Tìm đối tượng Status ACTIVATE (CẦN THIẾT)
-        // Vì booking.setStatus() cần một đối tượng Status, không phải một chuỗi.
-        Status activateStatus = statusRepository
-                .findByStatusName(StatusConstant.Booking.ACTIVATE)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
-
+        Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
 
         // 5. Cập nhật và Lưu
         booking.setStatus(activateStatus); // Thiết lập đối tượng Status ACTIVATE
@@ -114,7 +114,6 @@ class DancerServiceImpl implements DancerService {
         bookingRepository.save(booking);
 
         // 6. Trả về Response
-        // SỬA LỖI: Sử dụng activateStatus.getStatusName() thay vì status.getStatusName()
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
@@ -131,7 +130,7 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // 2. Kiểm tra trạng thái hiện tại phải là PENDING
-        if (!StatusConstant.Booking.PENDING.equals(booking.getStatus().getStatusName())) {
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
             // Ném lỗi nếu trạng thái KHÔNG phải PENDING (đã được xử lý hoặc không hợp lệ)
             throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
         }
@@ -141,12 +140,7 @@ class DancerServiceImpl implements DancerService {
                 .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // 4. Tìm đối tượng Status ACTIVATE (CẦN THIẾT)
-        // Vì booking.setStatus() cần một đối tượng Status, không phải một chuỗi.
-        Status inActivate = statusRepository
-                .findByStatusName(StatusConstant.Booking.INACTIVATE)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
-
+        Status inActivate = statusHelperService.get(StatusEnum.BOOKING_INACTIVATE);
 
         // 5. Cập nhật và Lưu
         booking.setStatus(inActivate);
@@ -154,7 +148,6 @@ class DancerServiceImpl implements DancerService {
         bookingRepository.save(booking);
 
         // 6. Trả về Response
-        // SỬA LỖI: Sử dụng activateStatus.getStatusName() thay vì status.getStatusName()
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
@@ -169,13 +162,11 @@ class DancerServiceImpl implements DancerService {
                 .findById(request.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        if(!StatusConstant.Booking.ACTIVATE.equals(booking.getStatus().getStatusName())) {
+        if (!StatusEnum.BOOKING_ACTIVATE.getName().equals(booking.getStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
         }
 
-        Status inProgress = statusRepository
-                .findByStatusName(StatusConstant.Booking.IN_PROGRESS)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        Status inProgress = statusHelperService.get(StatusEnum.BOOKING_IN_PROGRESS);
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
@@ -205,7 +196,7 @@ class DancerServiceImpl implements DancerService {
                 .dancerName(request.getDancerName())
                 .sex(request.isSex())
                 .description(request.getDescription())
-                .status(statusHelperServiceImpl.get(StatusEnum.DANCE_CREW_ACTIVE))
+                .status(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE))
                 .build();
 
         CrewDanceGroup savedCrewMember = crewDanceGroupRepository.save(crewMember);
@@ -293,6 +284,8 @@ class DancerServiceImpl implements DancerService {
             crewMember.setDescription(request.getDescription());
         }
         if (request.getStatus() != null) {
+            // ⚠️ LƯU Ý: request.getStatus() là String từ client, nên vẫn cần findByStatusName
+            // Nếu muốn cải thiện, có thể validate status name trước khi tìm
             Status status = statusRepository
                     .findByStatusName(request.getStatus())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
@@ -339,4 +332,85 @@ class DancerServiceImpl implements DancerService {
         // 3. Xóa
         crewDanceGroupRepository.deleteAllById(request.getCrewIds());
     }
+
+    @Override
+    public List<DancerScheduleResponse> getDancerSchedule() {
+        // Lấy Dancer đang đăng nhập
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // Lấy tất cả bookings của dancer này
+        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId())
+                .stream()
+                .filter(booking -> booking.getDancer() != null && 
+                        booking.getDancer().getId().equals(dancer.getId()))
+                .collect(Collectors.toList());
+
+        // Convert sang DancerScheduleResponse
+        return bookings.stream()
+                .map(booking -> DancerScheduleResponse.builder()
+                        .bookingId(booking.getId())
+                        .bookingDate(booking.getBookingDate())
+                        .startTime(booking.getStartTime())
+                        .endTime(booking.getEndTime())
+                        .address(booking.getAddress())
+                        .status(booking.getStatus().getStatusName())
+                        .numberOfTeamMember(booking.getNumberOfTeamMember())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public DancerCompleteWorkResponse completeWork(DancerCompleteWorkRequest request) {
+        // Lấy Dancer đang đăng nhập
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // Lấy booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Kiểm tra booking thuộc về dancer này
+        if (booking.getDancer() == null || !booking.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        }
+
+        // Kiểm tra trạng thái booking phải là IN_PROGRESS (đang làm việc)
+        if (!StatusEnum.BOOKING_IN_PROGRESS.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Xác thực QR code
+        boolean isValidQr = qrCodeService.validateBookingQr(request.getQrCodeData(), request.getBookingId());
+        if (!isValidQr) {
+            throw new ApplicationException(ErrorConstant.INVALID_QR_CODE);
+        }
+
+        // Chuyển trạng thái booking thành BOOKING_WORK_DONE
+        Status workDoneStatus = statusHelperService.get(StatusEnum.BOOKING_WORK_DONE);
+        booking.setStatus(workDoneStatus);
+
+        // Cập nhật trạng thái crew members về DANCE_CREW_ACTIVE (không còn làm việc)
+        if (booking.getCrewDanceGroups() != null) {
+            Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewActiveStatus);
+            }
+        }
+
+        bookingRepository.save(booking);
+
+        return DancerCompleteWorkResponse.builder()
+                .bookingId(booking.getId())
+                .status(workDoneStatus.getStatusName())
+                .message("Hoàn thành công việc thành công. Đang chờ khách hàng xác nhận.")
+                .build();
+    }
+
 }

@@ -141,7 +141,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
     @Override
     public TrainingSessionResponse updateDateTime(Long trainingSessionId, LocalDateTime date) {
-        TrainingSession trainingSession = trainingSessionRepository.findById(trainingSessionId).orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+        TrainingSession trainingSession = trainingSessionRepository.findById(trainingSessionId).orElseThrow(()
+                -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
         if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
         }
@@ -158,6 +159,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return new TrainingSessionResponse().convertToTrainingSession(trainingSession);
     }
+
     @Override
     @Transactional
     public List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList) {

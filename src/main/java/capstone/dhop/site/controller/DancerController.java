@@ -4,6 +4,8 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
+import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -65,7 +67,7 @@ class DancerController {
     @PostMapping("/crew-members")
     @Operation(summary = "Tạo crew member mới")
     ResponseEntity<ResponseData> createCrewMember(@RequestBody CrewMemberCreateRequest request) {
-        CrewDanceGroupResponse response = dancerService.createCrewMember(request);
+        dancerService.createCrewMember(request);
         return ResponseEntity.ok(
                 ResponseData.builder()
                         .code(null)
@@ -81,6 +83,7 @@ class DancerController {
                 ResponseData.builder()
                         .code(null)
                         .message("Thành công")
+                        .result(responses)
                         .build());
     }
 
@@ -92,6 +95,7 @@ class DancerController {
                 ResponseData.builder()
                         .code(null)
                         .message("Thành công")
+                        .result(response)
                         .build());
     }
 
@@ -103,7 +107,7 @@ class DancerController {
                 ResponseData.builder()
                         .code(null)
                         .message("Cập nhật thành công")
-
+                        .result(response)
                         .build());
     }
 
@@ -115,6 +119,30 @@ class DancerController {
                 ResponseData.builder()
                         .code(null)
                         .message("Xóa thành công")
+                        .build());
+    }
+
+    @GetMapping("/schedule")
+    @Operation(summary = "Lấy lịch diễn của dancer")
+    ResponseEntity<ResponseData> getDancerSchedule() {
+        List<DancerScheduleResponse> responses = dancerService.getDancerSchedule();
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Thành công")
+                        .result(responses)
+                        .build());
+    }
+
+    @PostMapping("/complete-work")
+    @Operation(summary = "Dancer hoàn thành công việc (quét QR code)")
+    ResponseEntity<ResponseData> completeWork(@RequestBody DancerCompleteWorkRequest request) {
+        DancerCompleteWorkResponse response = dancerService.completeWork(request);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Thành công")
+                        .result(response)
                         .build());
     }
 

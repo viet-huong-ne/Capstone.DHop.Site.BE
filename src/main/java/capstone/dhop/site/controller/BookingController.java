@@ -1,7 +1,11 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
+import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
+import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -30,7 +34,7 @@ class BookingController {
     }
 
     @GetMapping("/choreographer")
-    @Operation(summary = "get all booking của choreography")
+    @Operation(summary = "get all booking của choreographer")
     public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
@@ -69,5 +73,30 @@ class BookingController {
     public ResponseEntity<Void> cancelBooking(@RequestParam Long bookingId) {
         bookingService.cancelWhenPending(bookingId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{bookingId}/qr-code")
+    @Operation(summary = "Tạo QR code cho quy trình xác nhận hoàn thành công việc")
+    public ResponseEntity<ResponseData> generateQrCodeForWorkCompletion(@PathVariable Long bookingId) {
+        BookingQrCodeResponse response = bookingService.generateQrCodeForWorkCompletion(bookingId);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Thành công")
+                        .result(response)
+                        .build());
+    }
+
+    @PostMapping("/confirm-completion")
+    @Operation(summary = "Khách hàng xác nhận hoàn thành booking (với rating và comment)")
+    public ResponseEntity<ResponseData> confirmBookingCompletion(
+            @Valid @RequestBody BookingConfirmCompletionRequest request) {
+        BookingConfirmCompletionResponse response = bookingService.confirmBookingCompletion(request);
+        return ResponseEntity.ok(
+                ResponseData.builder()
+                        .code(null)
+                        .message("Thành công")
+                        .result(response)
+                        .build());
     }
 }
