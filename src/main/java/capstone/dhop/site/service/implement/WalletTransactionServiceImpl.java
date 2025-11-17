@@ -24,6 +24,7 @@ class WalletTransactionServiceImpl implements WalletTransactionService {
 
     private final WalletTransactionRepository walletTransactionRepository;
 
+
     @Override
     public PageResponse<List<WalletTransactionResponse>> getWalletTransactionHistory(int pageNo, int pageSize) {
         int safePageNo = Math.max(1, pageNo);
