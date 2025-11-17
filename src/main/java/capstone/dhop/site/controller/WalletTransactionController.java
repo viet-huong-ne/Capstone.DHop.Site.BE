@@ -18,12 +18,11 @@ class WalletTransactionController {
 
     private final WalletTransactionService walletTransactionService;
 
-//    @GetMapping
-//    @Operation(summary = "Get wallet transaction history, the newest one comes first")
-//    ResponseEntity<PageResponse<List<WalletTransactionResponse>>> getWalletTransactionHistory(
-//            @RequestParam(defaultValue = "1") int pageNo, @RequestParam(defaultValue = "10") int pageSize) {
-//        return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistory(pageNo, pageSize));
-//    }
+    @GetMapping
+    @Operation(summary = "Get wallet transaction history")
+    ResponseEntity<List<WalletTransactionResponse>> getWalletTransactionHistory() {
+        return ResponseEntity.ok(walletTransactionService.getWalletTransactionHistory());
+    }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get wallet transaction by ID")
