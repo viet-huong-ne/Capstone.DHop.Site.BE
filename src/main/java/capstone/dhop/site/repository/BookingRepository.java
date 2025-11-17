@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(
-            "SELECT b FROM Booking b WHERE b.choreography.user.id = :userId OR b.customer.id = :userId ORDER BY b.createdAt ASC ")
+            "SELECT b FROM Booking b WHERE b.choreography.user.id = :userId OR b.customer.id = :userId ORDER BY b.createdAt DESC")
     List<Booking> findByUserId(Long userId);
 
     @Query(
