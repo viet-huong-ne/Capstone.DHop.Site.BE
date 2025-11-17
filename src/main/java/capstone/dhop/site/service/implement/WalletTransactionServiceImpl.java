@@ -20,7 +20,6 @@ class WalletTransactionServiceImpl implements WalletTransactionService {
 
     private final WalletTransactionRepository walletTransactionRepository;
 
-
     @Override
     public List<WalletTransactionResponse> getWalletTransactionHistory() {
         List<WalletTransaction> list = walletTransactionRepository.findAllByUserUUIDAndStatus(
