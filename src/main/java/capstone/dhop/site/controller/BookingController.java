@@ -34,7 +34,7 @@ class BookingController {
     }
 
     @GetMapping("/choreographer")
-    @Operation(summary = "get all booking của choreography")
+    @Operation(summary = "get all booking của choreographer")
     public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
