@@ -7,7 +7,19 @@ spring:
     url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:dhop}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:password}
-
+  # Spring AI PGVector store configuration
+  ai:
+    openai:
+      embedding:
+        metadata-mode: embed
+        options:
+          dimensions: 1536
+    vectorstore:
+      pgvector:
+        index-type: hnsw
+        distance-type: cosine_distance
+        dimensions: 1536
+        max-document-batch-size: 1000
   jpa:
     hibernate:
       ddl-auto: validate
