@@ -25,6 +25,8 @@ public class ChoreographyResponse {
 
     private String username;
 
+    private String avatarUrl;
+
     public static ChoreographyResponse mappingToDto(Choreography choreography) {
         if (choreography == null) {
             return null;
@@ -37,6 +39,7 @@ public class ChoreographyResponse {
                 .status(choreography.getStatus().getDescription())
                 .username(choreography.getUser().getName())
                 .userUUID(choreography.getUser().getUserUUID())
+                .avatarUrl(choreography.getUser().getAvatar())
                 .build();
     }
 }
