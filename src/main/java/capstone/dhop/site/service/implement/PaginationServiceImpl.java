@@ -2,10 +2,6 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.service.interfaces.PaginationService;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -13,10 +9,15 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 @Service
 class PaginationServiceImpl implements PaginationService {
 
-    private static final String REGEX_SORT_BY = "^([a-zA-Z0-9_.]+)(,)?(ASC|DESC)?$";
+    private static final String REGEX_SORT_BY = "^([a-zA-Z0-9_.]+)(,)?(?i)(ASC|DESC)?$";
 
     public <T> PageResponse<List<T>> getPaginatedResponse(
             int pageNo, int pageSize, String sortBy, PaginationQuery<T> query) {
@@ -38,9 +39,9 @@ class PaginationServiceImpl implements PaginationService {
 
             if (matcher.find()) {
                 String direction = matcher.group(3);
-                if ("ASC".equalsIgnoreCase(direction)) {
+                if (direction != null && direction.equalsIgnoreCase("ASC")) {
                     orders.add(new Sort.Order(Sort.Direction.ASC, matcher.group(1)));
-                } else if ("DESC".equalsIgnoreCase(direction)) {
+                } else if (direction != null && direction.equalsIgnoreCase("DESC")) {
                     orders.add(new Sort.Order(Sort.Direction.DESC, matcher.group(1)));
                 }
             }
