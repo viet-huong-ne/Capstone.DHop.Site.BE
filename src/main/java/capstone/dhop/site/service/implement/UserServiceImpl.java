@@ -86,11 +86,11 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             Optional<Choreography> optionalChoreographer = choreographyRepository.findByUserIdWithProfiles(user.getId());
             UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
-            
+
             // Calculate average rating
             Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
             userResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
-            
+
             optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                 detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
@@ -103,11 +103,11 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.DANCER)) {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
             UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
-            
+
             // Calculate average rating
             Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
             userResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
-            
+
             optionalDancer.ifPresent(dancer -> {
                 DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
                 detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
@@ -126,12 +126,17 @@ class UserServiceImpl implements UserService {
             UserFilterRequest filter,
             Pageable pageable) {
 
+        String nameFilter = (filter.getName() != null && !filter.getName().trim().isEmpty())
+                ? filter.getName().trim()
+                : null;
+
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
                 ACTIVE_STATUS,
                 VIP_PERMISSIONS,
                 BASE_PERMISSIONS,
                 ALL_BOOST_PERMISSIONS,
+                nameFilter,
                 pageable
         );
 
@@ -155,7 +160,7 @@ class UserServiceImpl implements UserService {
         List<UserResponse> responses = sortedUsers.stream()
                 .map(user -> {
                     UserResponse response = UserMapper.buildUserResponse(user);
-                    
+
                     // Calculate average rating
                     Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
                     Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
