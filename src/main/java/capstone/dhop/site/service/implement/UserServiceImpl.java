@@ -130,6 +130,10 @@ class UserServiceImpl implements UserService {
                 ? filter.getName().trim()
                 : null;
 
+        List<Long> filterAreas = (filter.getAreas() != null && !filter.getAreas().isEmpty())
+                ? filter.getAreas()
+                : null;
+
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
                 ACTIVE_STATUS,
@@ -137,6 +141,7 @@ class UserServiceImpl implements UserService {
                 BASE_PERMISSIONS,
                 ALL_BOOST_PERMISSIONS,
                 nameFilter,
+                filterAreas,
                 pageable
         );
 

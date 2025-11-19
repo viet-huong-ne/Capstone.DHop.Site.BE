@@ -40,6 +40,7 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query("""
             SELECT DISTINCT ch FROM Choreography ch
             LEFT JOIN FETCH ch.user u
+            LEFT JOIN FETCH u.wallet
             LEFT JOIN FETCH ch.profiles p
             LEFT JOIN FETCH p.experiences
             LEFT JOIN FETCH p.videos

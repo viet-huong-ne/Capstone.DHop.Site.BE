@@ -126,14 +126,25 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             LEFT JOIN u.userSubscriptions us ON us.status.statusName = :activeStatus
             LEFT JOIN us.subscription sub
             LEFT JOIN sub.permissions sp
+            LEFT JOIN u.dancer d
+            LEFT JOIN d.areas da
+            LEFT JOIN u.choreography c
+            LEFT JOIN c.areas ca
+            LEFT JOIN u.wallet
             WHERE r.name = :roleEnum
                 AND (:name IS NULL OR :name = '' OR LOWER(u.name) LIKE LOWER(CONCAT('%', :name, '%')))
+                AND (
+                    :areas IS NULL OR (
+                        (:roleEnum = 'DANCER' AND da.id IN :areas)
+                        OR
+                        (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
+                    )
+                )
             GROUP BY u.id
             ORDER BY
                 MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
                             WHEN sp.permission IN :basePermissions THEN 1 ELSE 0 END) DESC,
-                MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN us.createdAt
-                            ELSE NULL END) DESC NULLS LAST
+                MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN us.createdAt ELSE NULL END) DESC NULLS LAST
             """)
     Page<Long> findUserIdsByRoleWithPriority(
             @Param("roleEnum") RoleEnum roleEnum,
@@ -142,6 +153,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("basePermissions") List<String> basePermissions,
             @Param("allBoostPermissions") List<String> allBoostPermissions,
             @Param("name") String name,
+            @Param("areas") List<Long> areas,
             Pageable pageable
     );
 }
