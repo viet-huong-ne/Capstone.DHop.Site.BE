@@ -19,6 +19,7 @@ public class TrainingSessionResponse {
     private LocalDateTime endTime;
     private BigDecimal totalPrice;
     private Integer sessionNo;
+    private String statusCode;
     private String statusName;
     private String feedback;
     private BookingResponse bookingResponse;
@@ -29,6 +30,7 @@ public class TrainingSessionResponse {
                 .durationMinutes(training.getDurationMinutes())
                 .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
                 .sessionNo(training.getSessionNo())
+                .statusCode(training.getStatus().getStatusName())
                 .statusName(training.getStatus().getDescription())
                 .build();
     }
