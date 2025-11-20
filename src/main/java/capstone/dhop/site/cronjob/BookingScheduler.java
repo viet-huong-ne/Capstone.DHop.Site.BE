@@ -1,5 +1,6 @@
 package capstone.dhop.site.cronjob;
 
+import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.service.interfaces.PaymentService;
@@ -25,8 +26,16 @@ public class BookingScheduler {
         LocalDateTime expiredTime = LocalDateTime.now().minusHours(12);
 
         bookingRepository.findAllPendingBefore(expiredTime).forEach(booking -> {
-
                 booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
+                
+                // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
+                if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+                    var sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+                    for (TrainingSession session : booking.getTrainingSessions()) {
+                        session.setStatus(sessionCancelledStatus);
+                    }
+                }
+                
                 bookingRepository.save(booking);
                 //paymentService.refund(booking);
                 log.info("Booking {} auto-cancelled (12h timeout)", booking.getId());

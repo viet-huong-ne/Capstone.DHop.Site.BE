@@ -476,6 +476,14 @@ class BookingServiceImpl implements BookingService {
             Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
             booking.setStatus(cancelledStatus);
 
+            // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
+            Status sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+            if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+                for (TrainingSession session : booking.getTrainingSessions()) {
+                    session.setStatus(sessionCancelledStatus);
+                }
+            }
+
             // Cộng lại tiền vào ví
             Wallet wallet = booking.getCustomer().getWallet();
             BigDecimal refundAmount = booking.getPrice();
@@ -493,6 +501,8 @@ class BookingServiceImpl implements BookingService {
                     .build();
 
             wallet.getTransactions().add(refundTransaction);
+
+            booking.setBookingDate(null);
 
             bookingRepository.save(booking);
         }

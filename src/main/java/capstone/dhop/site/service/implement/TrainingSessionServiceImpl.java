@@ -17,6 +17,7 @@ import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -104,7 +105,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     private boolean checkBookingSussessed(Booking booking) {
         boolean checkBookingSussessed = true;
         Status status = statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL);
+        Status cancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
         for (TrainingSession trainingSession : booking.getTrainingSessions()) {
+            // Bỏ qua các session đã bị hủy
+            if (trainingSession.getStatus().getStatusName().equals(cancelledStatus.getStatusName())) {
+                continue;
+            }
             if (!trainingSession.getStatus().getStatusName().equals(status.getStatusName())) {
                 checkBookingSussessed = false;
             }
@@ -158,6 +164,25 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     }
 
     @Override
+    public boolean checkDancerBookingAvailable(Long dancerId, java.time.Instant startTime, java.time.Instant endTime) {
+        // Lấy tất cả các booking active của dancer (không bao gồm CANCELLED)
+        List<Booking> activeBookings = bookingRepository.findActiveBookingsByDancerId(dancerId);
+        
+        // Kiểm tra xem có booking nào trùng thời gian không
+        for (Booking existingBooking : activeBookings) {
+            if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
+                // Kiểm tra overlap: startTime < existingEndTime && endTime > existingStartTime
+                boolean timeOverlap = (startTime.isBefore(existingBooking.getEndTime()) && 
+                        endTime.isAfter(existingBooking.getStartTime()));
+                if (timeOverlap) {
+                    return false; // Có conflict, không available
+                }
+            }
+        }
+        return true; // Không có conflict, available
+    }
+
+    @Override
     @Transactional
     public List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList) {
 
@@ -168,6 +193,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         LocalDateTime now = LocalDateTime.now();
 
         for (TrainingSession session : sessions) {
+            // Bỏ qua các session đã bị hủy - không cần update status
+            Status cancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+            if (session.getStatus().getStatusName().equals(cancelledStatus.getStatusName())) {
+                updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
+                continue;
+            }
 
             LocalDateTime start = session.getScheduledTime();
             LocalDateTime end = start.plusMinutes(session.getDurationMinutes());
@@ -196,6 +227,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return updatedSessions;
     }
+
+
 
 
 }
