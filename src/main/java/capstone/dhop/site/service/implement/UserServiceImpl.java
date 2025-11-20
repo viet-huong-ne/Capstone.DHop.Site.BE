@@ -6,7 +6,6 @@ import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
-import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
@@ -14,10 +13,7 @@ import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
-import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.Dancer;
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.UserSubscription;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
@@ -83,24 +79,19 @@ class UserServiceImpl implements UserService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        UserSubscription userSubscription = userSubscriptionRepository.getByUserId(user.getId())
-                .orElse(null);
+        Set<UserSubscription> userSubscriptions = userSubscriptionRepository.getByUserId(user.getId());
 
-        Set<SubscriptionResponse> subscriptionResponses = null;
+        Set<Subscription> subscriptions = new HashSet<>();
 
-        if (userSubscription != null) {
-            var subscriptionEntity = userSubscription.getSubscription();
-
-            SubscriptionResponse subDto = SubscriptionMapper.build(subscriptionEntity);
-
-            subscriptionResponses = Set.of(subDto);
+        if (!userSubscriptions.isEmpty()) {
+            subscriptions = userSubscriptions.stream().map(UserSubscription::getSubscription).collect(Collectors.toSet());
         }
 
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             Optional<Choreography> optionalChoreographer = choreographyRepository.findByUserIdWithProfiles(user.getId());
             CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
 
-            userResponse.setSubscriptions(subscriptionResponses);
+            userResponse.setSubscriptions(subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
 
             boolean performanceEmpty = optionalChoreographer
                     .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
@@ -118,8 +109,8 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.DANCER)) {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
             CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
-
-            userResponse.setSubscriptions(subscriptionResponses);
+            
+            userResponse.setSubscriptions(subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
 
             boolean performanceEmpty = optionalDancer
                     .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
