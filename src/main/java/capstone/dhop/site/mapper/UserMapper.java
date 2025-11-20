@@ -1,5 +1,6 @@
 package capstone.dhop.site.mapper;
 
+import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.User;
@@ -30,7 +31,6 @@ public class UserMapper {
                                 .findFirst()
                                 .orElse(null)
                 )
-
                 .build();
     }
 
@@ -57,7 +57,6 @@ public class UserMapper {
                                 .findFirst()
                                 .orElse(null)
                 )
-
                 .profileEmpty(null)
                 .build();
     }
@@ -85,7 +84,6 @@ public class UserMapper {
                                 .findFirst()
                                 .orElse(null)
                 )
-
                 .profileEmpty(profileEmpty)
                 .choreography(null)
                 .build();
@@ -116,6 +114,89 @@ public class UserMapper {
                 )
                 .profileEmpty(profileEmpty)
                 .dancer(null)
+                .build();
+    }
+
+    public static CurrentUserInfoResponse buildCurrentUserInfoResponseWithChoreographerProfile(User user, boolean profileEmpty) {
+        return CurrentUserInfoResponse.builder()
+                .id(user.getId())
+                .userUUID(user.getUserUUID())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .age(user.getAge())
+                .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
+                .role(
+                        Stream.of(
+                                        RoleEnum.CHOREOGRAPHY,
+                                        RoleEnum.DANCER,
+                                        RoleEnum.ADMIN,
+                                        RoleEnum.USER,
+                                        RoleEnum.STAFF
+                                )
+                                .filter(user::hasRole)
+                                .findFirst()
+                                .orElse(null)
+                )
+                .profileEmpty(profileEmpty)
+                .dancer(null)
+                .build();
+    }
+
+    public static CurrentUserInfoResponse buildCurrentUserInfoResponseWithDancerProfile(User user, boolean profileEmpty) {
+        return CurrentUserInfoResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .userUUID(user.getUserUUID())
+                .phone(user.getPhone())
+                .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
+                .active(user.isActive())
+                .age(user.getAge())
+                .role(
+                        Stream.of(
+                                        RoleEnum.CHOREOGRAPHY,
+                                        RoleEnum.DANCER,
+                                        RoleEnum.ADMIN,
+                                        RoleEnum.USER,
+                                        RoleEnum.STAFF
+                                )
+                                .filter(user::hasRole)
+                                .findFirst()
+                                .orElse(null)
+                )
+                .profileEmpty(profileEmpty)
+                .choreography(null)
+                .build();
+    }
+
+    public static CurrentUserInfoResponse buildCurrentUserInfoResponse(User user) {
+        return CurrentUserInfoResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .avatar(user.getAvatar())
+                .name(user.getName())
+                .userUUID(user.getUserUUID())
+                .phone(user.getPhone())
+                .active(user.isActive())
+                .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
+                .age(user.getAge())
+                .role(
+                        Stream.of(
+                                        RoleEnum.CHOREOGRAPHY,
+                                        RoleEnum.DANCER,
+                                        RoleEnum.ADMIN,
+                                        RoleEnum.USER,
+                                        RoleEnum.STAFF
+                                )
+                                .filter(user::hasRole)
+                                .findFirst()
+                                .orElse(null)
+                )
+                .profileEmpty(null)
                 .build();
     }
 }
