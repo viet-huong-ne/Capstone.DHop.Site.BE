@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
+import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
@@ -70,9 +71,8 @@ class BookingController {
 
     @PatchMapping("/cancel")
     @Operation(summary = "Huỷ Booking khi đang đợi duyệt")
-    public ResponseEntity<Void> cancelBooking(@RequestParam Long bookingId) {
-        bookingService.cancelWhenPending(bookingId);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<BookingCancelResponse> cancelBooking(@RequestParam Long bookingId) {
+        return ResponseEntity.ok(bookingService.cancelWhenPending(bookingId));
     }
 
     @GetMapping("/{bookingId}/qr-code")

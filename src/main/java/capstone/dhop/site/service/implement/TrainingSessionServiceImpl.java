@@ -8,13 +8,11 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
-import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -23,7 +21,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,8 +35,6 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     private final UserRepository userRepository;
     private final StatusHelperService statusHelperService;
     private final BookingRepository bookingRepository;
-    private final WalletService walletService;
-    private final ChoreographyRepository choreographyRepository;
 
     @Transactional
     @Override
@@ -167,7 +162,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     }
 
     @Override
-    public boolean checkDancerBookingAvailable(Long dancerId, java.time.Instant startTime, java.time.Instant endTime) {
+    public boolean checkDancerBookingAvailable(Long dancerId, Instant startTime, Instant endTime) {
         // Lấy tất cả các booking active của dancer (không bao gồm CANCELLED)
         List<Booking> activeBookings = bookingRepository.findActiveBookingsByDancerId(dancerId);
         

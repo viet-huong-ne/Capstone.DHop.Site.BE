@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 public interface TrainingSessionService {
@@ -12,5 +13,5 @@ public interface TrainingSessionService {
     List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList);
     boolean checkSessionAvailable(Long choreographerId, List<TrainingSessionRequest> sessions);
     TrainingSessionResponse updateDateTime(@RequestParam Long trainingSessionId, @RequestParam LocalDateTime date);
-    boolean checkDancerBookingAvailable(Long dancerId, java.time.Instant startTime, java.time.Instant endTime);
+    boolean checkDancerBookingAvailable(Long dancerId, Instant startTime, Instant endTime);
 }

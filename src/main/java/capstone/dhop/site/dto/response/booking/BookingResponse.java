@@ -54,6 +54,7 @@ public class BookingResponse {
 
     private String statusName;
 
+    @Builder.Default
     private Set<BookingFeedbackResponse> bookingFeedbacks = new LinkedHashSet<>();
 
     @Builder.Default
@@ -109,7 +110,8 @@ public class BookingResponse {
                         .durationMinutes(training.getDurationMinutes())
                         .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
                         .sessionNo(training.getSessionNo())
-                        .statusName(training.getStatus().getStatusName())
+                        .statusCode(training.getStatus().getStatusName())
+                        .statusName(training.getStatus().getDescription())
                         .build());
             }
         }
