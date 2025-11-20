@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
+import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
@@ -24,7 +25,7 @@ public interface BookingService {
 
     BookingResponse createChoreographyBooking(ChoreographyBookingRequest request);
 
-    void cancelWhenPending(Long bookingId);
+    BookingCancelResponse cancelWhenPending(Long bookingId);
 
     Booking getBookingById(Long bookingId);
 
