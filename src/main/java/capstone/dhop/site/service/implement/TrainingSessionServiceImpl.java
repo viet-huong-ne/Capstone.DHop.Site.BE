@@ -16,18 +16,16 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +35,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
     private final StatusHelperService statusHelperService;
+    private final BookingRepository bookingRepository;
 
     @Transactional
     @Override
@@ -154,7 +153,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 .durationMinutes(trainingSession.getDurationMinutes())
                 .scheduledTime(date)
                 .build());
-        if(!checkSessionAvailable(trainingSession.getChoreography().getUser().getId(),trainingSessionRequests)){
+        if (!checkSessionAvailable(trainingSession.getChoreography().getUser().getId(), trainingSessionRequests)) {
             throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
         }
         trainingSession.setScheduledTime(date);
@@ -167,12 +166,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     public boolean checkDancerBookingAvailable(Long dancerId, java.time.Instant startTime, java.time.Instant endTime) {
         // Lấy tất cả các booking active của dancer (không bao gồm CANCELLED)
         List<Booking> activeBookings = bookingRepository.findActiveBookingsByDancerId(dancerId);
-        
+
         // Kiểm tra xem có booking nào trùng thời gian không
         for (Booking existingBooking : activeBookings) {
             if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
                 // Kiểm tra overlap: startTime < existingEndTime && endTime > existingStartTime
-                boolean timeOverlap = (startTime.isBefore(existingBooking.getEndTime()) && 
+                boolean timeOverlap = (startTime.isBefore(existingBooking.getEndTime()) &&
                         endTime.isAfter(existingBooking.getStartTime()));
                 if (timeOverlap) {
                     return false; // Có conflict, không available
@@ -227,8 +226,6 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return updatedSessions;
     }
-
-
 
 
 }
