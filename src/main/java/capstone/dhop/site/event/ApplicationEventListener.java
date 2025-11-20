@@ -5,10 +5,7 @@ import capstone.dhop.site.dto.payload.NotificationPayload;
 import capstone.dhop.site.dto.payload.NotificationType;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.service.interfaces.ConversationService;
-import capstone.dhop.site.service.interfaces.NotificationService;
-import capstone.dhop.site.service.interfaces.SubscriptionService;
-import capstone.dhop.site.service.interfaces.UserSubscriptionService;
+import capstone.dhop.site.service.interfaces.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -24,6 +21,7 @@ class ApplicationEventListener {
     private final ConversationService conversationService;
     private final SubscriptionService subscriptionService;
     private final UserSubscriptionService userSubscriptionService;
+    private final MetaDataService metaDataService;
 
     @Async
     @EventListener
@@ -67,6 +65,20 @@ class ApplicationEventListener {
             }
         } catch (Exception e) {
             log.error("Failed to send register notification: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    @EventListener
+    void metaDataEventListener(MetaDataEvent event) {
+        try {
+            if (event.getDancer() != null && event.getChoreography() == null) {
+                metaDataService.syncDancerToMetaData(event.getDancer());
+            } else if (event.getDancer() == null && event.getChoreography() != null) {
+                metaDataService.syncChoreographerToMetaData(event.getChoreography());
+            }
+        } catch (Exception e) {
+            log.error("Failed to sync data: {}", e.getMessage());
         }
     }
 }
