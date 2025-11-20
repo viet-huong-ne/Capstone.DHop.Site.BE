@@ -1,13 +1,13 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.TrainingSession;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 public interface TrainingSessionRepository extends JpaRepository<TrainingSession, Long> {
     @Query("SELECT ts FROM TrainingSession ts " + " LEFT JOIN FETCH ts.status "
@@ -22,15 +22,13 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
     List<TrainingSession> getChoreographyBookingSchedule(
             @Param("userId") Long userId, @Param("startTime") LocalDate startTime, @Param("endTime") LocalDate endTime);
 
-    @NotNull
-    @Override
-    @Query(
-            """
-            SELECT ts FROM TrainingSession ts\s
-                LEFT JOIN FETCH ts.booking \s
-                LEFT JOIN FETCH ts.status \s
-                    WHERE ts.id = :id""")
-    Optional<TrainingSession> findById(@NotNull Long id);
+    @Query("""
+            SELECT ts FROM TrainingSession ts
+            LEFT JOIN FETCH ts.booking
+            LEFT JOIN FETCH ts.status
+            WHERE ts.id = :id
+            """)
+    Optional<TrainingSession> findTrainingSessionById(Long id);
 
     @Query("SELECT ts FROM TrainingSession ts "
             + "LEFT JOIN FETCH ts.booking b "

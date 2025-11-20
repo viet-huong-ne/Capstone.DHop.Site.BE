@@ -106,11 +106,12 @@ public class StatusConstant {
 
     public static class Subscription {
         public static final String TYPE = Type.SUBSCRIPTION;
-        public static final String BASE = "Gói cơ bản";
-        public static final String CHOREOGRAPHER_VIP = "Gói cao cấp dành cho biên đạo";
-        public static final String DANCER_VIP = "Gói cao cấp dành cho nhóm nhảy";
-        public static final String BASE_BOOST = "Gói đẩy tin cơ bản";
-        public static final String VIP_BOOST = "Gói đẩy tin cao cấp";
+        public static final String BASE = of(TYPE, "BASE");
+        public static final String VIP = of(TYPE, "VIP");
+        public static final String CHOREOGRAPHER_VIP = of(VIP, "CHOREOGRAPHER");
+        public static final String DANCER_VIP = of(VIP, "DANCER");
+        public static final String BASE_BOOST = of(BASE, "BOOST");
+        public static final String VIP_BOOST = of(VIP, "BOOST");
         public static final String BASE_PUSH_DURATION = "BASE_PUSH_DURATION";
         public static final String VIP_PUSH_DURATION = "VIP_PUSH_DURATION";
         public static final String BASE_MAX_BOOKING = "BASE_MAX_BOOKING";
