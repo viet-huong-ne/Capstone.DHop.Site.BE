@@ -36,9 +36,6 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     private final TrainingSessionRepository trainingSessionRepository;
     private final UserRepository userRepository;
     private final StatusHelperService statusHelperService;
-    private final BookingRepository bookingRepository;
-    private final WalletService walletService;
-    private final ChoreographyRepository choreographyRepository;
 
     @Transactional
     @Override
@@ -94,14 +91,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                     .booking(session.getBooking())
                     .type(WalletTransactionType.REFUND)
                     .amount(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
-                    .description("Refund for booking completed")
+                    .description("hoàn trả số tiền đã giữ lại")
                     .status(successStatus)
                     .build();
 
             session.getChoreography().getUser().getWallet().getTransactions().add(refundTransaction);
         }
         trainingSessionRepository.save(session);
-        return "Check in completed";
+        return "Đã Check-in xong";
     }
 
     private boolean checkBookingSussessed(Booking booking) {
