@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.interfaces;
 
-public interface SemanticSearchService {
+import org.springframework.ai.document.Document;
 
+import java.util.List;
+
+public interface SemanticSearchService {
+    List<Document> searchChoreographer(String userQuery);
 }

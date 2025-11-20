@@ -14,6 +14,8 @@ spring:
         metadata-mode: embed
         options:
           dimensions: 1536
+          model: text-embedding-3-small
+          encoding-format: float
       api-key: ${OPENAI_API_KEY}
     vectorstore:
       pgvector:
