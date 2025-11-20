@@ -14,6 +14,7 @@ public class TrainingSessionMapper {
                 .scheduledTime(session.getScheduledTime())
                 .endTime(session.getScheduledTime().plusMinutes(session.getDurationMinutes()))
                 .sessionNo(session.getSessionNo())
+                .statusCode(session.getStatus().getStatusName())
                 .statusName(session.getStatus().getDescription())
                 .build();
     }

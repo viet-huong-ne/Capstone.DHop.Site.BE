@@ -61,4 +61,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
     List<Booking> findAllPendingBefore(Instant expiredTime);
 
+    @Query("SELECT b FROM Booking b "
+            + "WHERE b.dancer.id = :dancerId "
+            + "AND b.status.statusName NOT IN ('BOOKING_CANCELLED') "
+            + "AND b.startTime IS NOT NULL "
+            + "AND b.endTime IS NOT NULL")
+    List<Booking> findActiveBookingsByDancerId(Long dancerId);
+
 }

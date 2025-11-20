@@ -1,11 +1,10 @@
 package capstone.dhop.site.controller;
 
-import static org.springframework.http.ResponseEntity.ok;
-
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -13,12 +12,14 @@ import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import java.text.ParseException;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.text.ParseException;
+import java.util.List;
+
+import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequiredArgsConstructor
@@ -37,7 +38,7 @@ class UserController {
 
     @GetMapping("/info")
     @Operation(summary = "Get current user info")
-    ResponseEntity<UserResponse> getCurrentUserInfo() throws ParseException {
+    ResponseEntity<CurrentUserInfoResponse> getCurrentUserInfo() throws ParseException {
         return ok(userService.getCurrentUserInfo());
     }
 
@@ -46,21 +47,19 @@ class UserController {
     public ResponseEntity<PageResponse<List<UserResponse>>> getAllChoreographerOrDancer(
             @PathVariable RoleEnum roleEnum,
             @RequestParam(required = false) String name,
-            @RequestParam(required = false) List<Long> danceTypes,
             @RequestParam(required = false) List<Long> areas,
             @RequestParam(defaultValue = "1") int pageNo,
-            @RequestParam(defaultValue = "10") int pageSize,
-            @RequestParam(required = false) String sortBy) {
+            @RequestParam(defaultValue = "10") int pageSize) {
+
         UserFilterRequest filter = UserFilterRequest.builder()
                 .name(name)
-                .danceTypes(danceTypes)
                 .areas(areas)
                 .build();
 
         PageResponse<List<UserResponse>> response = paginationService.getPaginatedResponse(
                 pageNo,
                 pageSize,
-                sortBy,
+                null,
                 pageable -> userService.getAllChoreographerOrDancer(roleEnum, filter, pageable));
 
         return ok(response);

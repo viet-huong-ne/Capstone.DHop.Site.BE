@@ -45,7 +45,7 @@ class QrCodeServiceImpl implements QrCodeService {
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
             TrainingSession trainingSession = trainingSessionRepository
-                    .findById(sessionId)
+                    .findTrainingSessionById(sessionId)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_NULL));
 
             TrainingSessionResponse trainingSessionResponse = TrainingSessionResponse.builder()

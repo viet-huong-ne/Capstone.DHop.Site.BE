@@ -6,6 +6,8 @@ import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
+import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
@@ -15,12 +17,10 @@ import capstone.dhop.site.mapper.*;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.repository.BookingFeedbackRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.DancerRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,11 +30,9 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -60,6 +58,7 @@ class UserServiceImpl implements UserService {
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
+    private final UserSubscriptionRepository userSubscriptionRepository;
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -77,24 +76,40 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponse getCurrentUserInfo() {
+    @Transactional
+    public CurrentUserInfoResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
+        UserSubscription userSubscription = userSubscriptionRepository.getByUserId(user.getId())
+                .orElse(null);
+
+        Set<SubscriptionResponse> subscriptionResponses = null;
+
+        if (userSubscription != null) {
+            var subscriptionEntity = userSubscription.getSubscription();
+
+            SubscriptionResponse subDto = SubscriptionMapper.build(subscriptionEntity);
+
+            subscriptionResponses = Set.of(subDto);
+        }
+
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             Optional<Choreography> optionalChoreographer = choreographyRepository.findByUserIdWithProfiles(user.getId());
-            UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
-            
-            // Calculate average rating
-            Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
-            userResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
-            
+            CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
+
+            userResponse.setSubscriptions(subscriptionResponses);
+
+            boolean performanceEmpty = optionalChoreographer
+                    .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
+                    .orElse(true);
+            userResponse.setPerformanceEmpty(performanceEmpty);
+
             optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                 detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
-                detail.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
                 userResponse.setChoreography(detail);
             });
             return userResponse;
@@ -102,22 +117,24 @@ class UserServiceImpl implements UserService {
 
         if (user.hasRole(RoleEnum.DANCER)) {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
-            UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
-            
-            // Calculate average rating
-            Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
-            userResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
-            
+            CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
+
+            userResponse.setSubscriptions(subscriptionResponses);
+
+            boolean performanceEmpty = optionalDancer
+                    .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
+                    .orElse(true);
+            userResponse.setPerformanceEmpty(performanceEmpty);
+
             optionalDancer.ifPresent(dancer -> {
                 DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
                 detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
-                detailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
                 userResponse.setDancer(detailResponse);
             });
             return userResponse;
         }
 
-        return UserMapper.buildUserResponse(user);
+        return UserMapper.buildCurrentUserInfoResponse(user);
     }
 
     @Override
@@ -126,12 +143,22 @@ class UserServiceImpl implements UserService {
             UserFilterRequest filter,
             Pageable pageable) {
 
+        String nameFilter = (filter.getName() != null && !filter.getName().trim().isEmpty())
+                ? filter.getName().trim()
+                : null;
+
+        List<Long> filterAreas = (filter.getAreas() != null && !filter.getAreas().isEmpty())
+                ? filter.getAreas()
+                : null;
+
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
                 ACTIVE_STATUS,
                 VIP_PERMISSIONS,
                 BASE_PERMISSIONS,
                 ALL_BOOST_PERMISSIONS,
+                nameFilter,
+                filterAreas,
                 pageable
         );
 
@@ -155,7 +182,7 @@ class UserServiceImpl implements UserService {
         List<UserResponse> responses = sortedUsers.stream()
                 .map(user -> {
                     UserResponse response = UserMapper.buildUserResponse(user);
-                    
+
                     // Calculate average rating
                     Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
                     Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;

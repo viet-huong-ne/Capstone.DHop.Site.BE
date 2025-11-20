@@ -115,7 +115,8 @@ public enum StatusEnum {
     SESSION_NOT_STARTED(TrainingSession.TYPE, TrainingSession.NOT_STARTED, "Buổi tập chưa bắt đầu"),
     SESSION_STARTED(TrainingSession.TYPE, TrainingSession.STARTED, "Buổi tập đã bắt đầu"),
     SESSION_ABSENT(TrainingSession.TYPE, TrainingSession.ABSENT, "Buổi tập không hoàn thành"),
-    SESSION_SUCCESSFUL(TrainingSession.TYPE, TrainingSession.SUSSECCFUL, "Buổi tập hoàn thành");
+    SESSION_SUCCESSFUL(TrainingSession.TYPE, TrainingSession.SUSSECCFUL, "Buổi tập hoàn thành"),
+    SESSION_CANCELLED(TrainingSession.TYPE, TrainingSession.CANCELLED, "Buổi tập đã hủy");
     private final String type;
     private final String name;
     private final String description;

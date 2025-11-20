@@ -16,15 +16,18 @@ import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 @Slf4j(topic = "Performance Service")
 class PerformanceServiceImpl implements PerformanceService {
@@ -72,16 +75,15 @@ class PerformanceServiceImpl implements PerformanceService {
     @Override
     public List<PerformanceResponse> getAllPerformanceOfChoreography(long choreographyId) {
         Choreography choreography = choreographyRepository
-                .findById(choreographyId)
+                .findByChoreographerId(choreographyId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-        Set<Performance> performances = choreography.getPerformances();
-        return performances.stream().map(PerformanceMapper::from).toList();
+        return choreography.getPerformances().stream().map(PerformanceMapper::from).toList();
     }
 
     @Override
     public ResponseData updatePerformance(long id, PerformanceRequest request) {
         Performance performance = performanceRepository
-                .findById(id)
+                .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
         performance.setDescription(request.getDescription());
@@ -104,7 +106,7 @@ class PerformanceServiceImpl implements PerformanceService {
     @Override
     public ResponseData flagPerformance(long id) {
         Performance performance = performanceRepository
-                .findById(id)
+                .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
         performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED));
@@ -116,7 +118,7 @@ class PerformanceServiceImpl implements PerformanceService {
     @Override
     public ResponseData deletePerformance(long id) {
         Performance performance = performanceRepository
-                .findById(id)
+                .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
         performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));

@@ -90,16 +90,4 @@ class SubscriptionController {
     public ResponseEntity<ResponseData> buySubscription(@PathVariable Long id) {
         return ok(userSubscriptionService.checkoutUrlForSubscription(id));
     }
-
-    @PostMapping("/success")
-    public ResponseEntity<ResponseData> successCheckout(
-            @RequestParam(value = "status") String payOsStatus, @RequestParam(value = "orderCode") Long orderCode) {
-        return ok(userSubscriptionService.userBuySubscription(payOsStatus, orderCode));
-    }
-
-    @PostMapping("/fail")
-    public ResponseEntity<ResponseData> failCheckout(
-            @RequestParam(value = "status") String payOsStatus, @RequestParam(value = "orderCode") Long orderCode) {
-        return ok(userSubscriptionService.userCancelBuySubscription(payOsStatus, orderCode));
-    }
 }

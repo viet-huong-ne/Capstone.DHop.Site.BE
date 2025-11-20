@@ -1,8 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
-import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
-
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
@@ -15,14 +12,18 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
+import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
 
 @Service
 @RequiredArgsConstructor
@@ -66,11 +67,14 @@ class SubscriptionServiceImpl implements SubscriptionService {
         Subscription subscription = subscriptionRepository
                 .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
-        subscription.setName(request.getName());
+
         subscription.setContent(request.getContent());
-        subscription.setPrice(request.getPrice());
         subscription.setDuration(request.getDuration());
+        subscription.setName(request.getName());
+        subscription.setPrice(request.getPrice());
+
         subscription.clearPermissions();
+
         subscription.addPermissions(request.getPermissions());
 
         return SubscriptionMapper.build(subscriptionRepository.save(subscription));
@@ -115,19 +119,19 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     BASE,
                     BigDecimal.ZERO,
                     30,
-                    "Base subscription",
+                    "Gói cơ bản",
                     Set.of(
                             buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15),
                             buildSubscriptionPermission(BASE_MAX_BOOKING, 4)));
         }
 
-        boolean existsVipSubscription = subscriptionRepository.existsByName(VIP);
-        if (!existsVipSubscription) {
+        boolean existDancerVipSubscription = subscriptionRepository.existsByName(DANCER_VIP);
+        if (!existDancerVipSubscription) {
             createSubscription(
-                    VIP,
+                    DANCER_VIP,
                     BigDecimal.valueOf(50000),
                     30,
-                    "Vip subscription",
+                    "Gói cao cấp dành cho nhóm nhảy",
                     Set.of(
                             buildSubscriptionPermission(VIP_MAX_TEAM_SIZE, 999),
                             buildSubscriptionPermission(VIP_MAX_BOOKING, 999),
@@ -141,7 +145,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     BASE_BOOST,
                     BigDecimal.valueOf(19000),
                     1,
-                    "Base Boost",
+                    "Gói đẩy tin cơ bản",
                     Set.of(buildSubscriptionPermission(BASE_PUSH_DURATION, 1)));
         }
         boolean existsVipBoost = subscriptionRepository.existsByName(VIP_BOOST);
@@ -150,8 +154,21 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     VIP_BOOST,
                     BigDecimal.valueOf(59000),
                     3,
-                    "Vip Boost",
+                    "Gói đẩy tin cao cấp",
                     Set.of(buildSubscriptionPermission(VIP_PUSH_DURATION, 3)));
+        }
+        boolean existsChoreographerSubscription = subscriptionRepository.existsByName(CHOREOGRAPHER_VIP);
+        if (!existsChoreographerSubscription) {
+            createSubscription(
+                    CHOREOGRAPHER_VIP,
+                    BigDecimal.valueOf(35000),
+                    30,
+                    "Gói cao cấp dành cho biên đạo",
+                    Set.of(
+                            buildSubscriptionPermission(VIP_MAX_BOOKING, 999),
+                            buildSubscriptionPermission(URGENT_BOOKING, 1),
+                            buildSubscriptionPermission(VIEW_STATISTICS, 1)));
+            ;
         }
     }
 
@@ -163,7 +180,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                         BASE,
                         BigDecimal.ZERO,
                         30,
-                        "Base subscription",
+                        "Gói cơ bản",
                         Set.of(
                                 buildSubscriptionPermission(BASE_MAX_BOOKING, 4),
                                 buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15))));

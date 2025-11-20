@@ -1,9 +1,7 @@
 package capstone.dhop.site.repository;
 
-import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
@@ -29,7 +27,15 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Optional<User> findByEmail(String email);
 
 
-    @EntityGraph(attributePaths = {"wallet", "roles", "roles.permissions"})
+    @EntityGraph(attributePaths = {
+            "wallet",
+            "roles",
+            "roles.permissions",
+            "userSubscriptions",
+            "userSubscriptions.status",
+            "userSubscriptions.subscription",
+            "userSubscriptions.subscription.permissions"
+    })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
 
@@ -86,16 +92,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
-    // 1. Lấy IDs + phân trang (nhanh, chỉ select ID)
-    @Query(
-            """
-                    SELECT u.id
-                    FROM User u
-                    JOIN u.roles r
-                    WHERE r.name = :roleEnum
-                    """)
-    Page<Long> findUserIdsByRole(RoleEnum roleEnum, Pageable pageable);
-
     // 2. Lấy full entity theo list ID với EntityGraph
     @EntityGraph(
             attributePaths = {
@@ -132,24 +128,31 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     long countByRoles(RoleEnum roleEnum);
 
     @Query("""
-                SELECT u.id
-                FROM User u
-                JOIN u.roles r
-                LEFT JOIN u.userSubscriptions us ON us.status.statusName = :activeStatus
-                LEFT JOIN us.subscription sub
-                LEFT JOIN sub.permissions sp
-                WHERE r.name = :roleEnum
-                GROUP BY u.id
-                ORDER BY
-                    MAX(CASE
-                        WHEN sp.permission IN :vipPermissions THEN 2
-                        WHEN sp.permission IN :basePermissions THEN 1
-                        ELSE 0
-                    END) DESC,
-                    MAX(CASE
-                        WHEN sp.permission IN :allBoostPermissions THEN us.createdAt
-                        ELSE NULL
-                    END) DESC NULLS LAST
+            SELECT u.id
+            FROM User u
+            JOIN u.roles r
+            LEFT JOIN u.userSubscriptions us ON us.status.statusName = :activeStatus
+            LEFT JOIN us.subscription sub
+            LEFT JOIN sub.permissions sp
+            LEFT JOIN u.dancer d
+            LEFT JOIN d.areas da
+            LEFT JOIN u.choreography c
+            LEFT JOIN c.areas ca
+            LEFT JOIN u.wallet
+            WHERE r.name = :roleEnum
+                AND (:name IS NULL OR :name = '' OR LOWER(u.name) LIKE LOWER(CONCAT('%', :name, '%')))
+                AND (
+                    :areas IS NULL OR (
+                        (:roleEnum = 'DANCER' AND da.id IN :areas)
+                        OR
+                        (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
+                    )
+                )
+            GROUP BY u.id
+            ORDER BY
+                MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
+                            WHEN sp.permission IN :basePermissions THEN 1 ELSE 0 END) DESC,
+                MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN us.createdAt ELSE NULL END) DESC NULLS LAST
             """)
     Page<Long> findUserIdsByRoleWithPriority(
             @Param("roleEnum") RoleEnum roleEnum,
@@ -157,6 +160,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("vipPermissions") List<String> vipPermissions,
             @Param("basePermissions") List<String> basePermissions,
             @Param("allBoostPermissions") List<String> allBoostPermissions,
+            @Param("name") String name,
+            @Param("areas") List<Long> areas,
             Pageable pageable
     );
 }

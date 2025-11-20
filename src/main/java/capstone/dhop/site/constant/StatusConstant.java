@@ -108,6 +108,8 @@ public class StatusConstant {
         public static final String TYPE = Type.SUBSCRIPTION;
         public static final String BASE = of(TYPE, "BASE");
         public static final String VIP = of(TYPE, "VIP");
+        public static final String CHOREOGRAPHER_VIP = of(VIP, "CHOREOGRAPHER");
+        public static final String DANCER_VIP = of(VIP, "DANCER");
         public static final String BASE_BOOST = of(BASE, "BOOST");
         public static final String VIP_BOOST = of(VIP, "BOOST");
         public static final String BASE_PUSH_DURATION = "BASE_PUSH_DURATION";
@@ -181,6 +183,7 @@ public class StatusConstant {
         public static final String STARTED = of(TYPE, "STARTED");
         public static final String ABSENT = of(TYPE, "ABSENT");
         public static final String SUSSECCFUL = of(TYPE, "SUSSECCFUL");
+        public static final String CANCELLED = of(TYPE, "CANCELLED");
     }
 
     public static class WithdrawalStatus {
