@@ -8,13 +8,11 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
-import capstone.dhop.site.service.interfaces.WalletService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +43,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 .findById(userId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         TrainingSession session = trainingSessionRepository
-                .findById(sessionId)
+                .findTrainingSessionById(sessionId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
         // Xác định vai trò
         boolean isCustomer = session.getBooking().getCustomer().equals(user);
@@ -143,7 +141,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
     @Override
     public TrainingSessionResponse updateDateTime(Long trainingSessionId, LocalDateTime date) {
-        TrainingSession trainingSession = trainingSessionRepository.findById(trainingSessionId).orElseThrow(()
+        TrainingSession trainingSession = trainingSessionRepository.findTrainingSessionById(trainingSessionId).orElseThrow(()
                 -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
         if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
