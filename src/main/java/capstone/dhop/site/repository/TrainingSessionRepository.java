@@ -32,7 +32,11 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
                     WHERE ts.id = :id""")
     Optional<TrainingSession> findById(@NotNull Long id);
 
-    @Query("SELECT ts FROM TrainingSession ts " + "WHERE ts.choreography.user.id = :choreographerId "
-            + "AND ts.status.statusName NOT IN ('TRAINING_SESSION_ABSENT', 'TRAINING_SESSION_SUSSECCFUL')")
+    @Query("SELECT ts FROM TrainingSession ts "
+            + "LEFT JOIN FETCH ts.booking b "
+            + "LEFT JOIN FETCH b.status bs "
+            + "WHERE ts.choreography.user.id = :choreographerId "
+            + "AND ts.status.statusName NOT IN ('TRAINING_SESSION_ABSENT', 'TRAINING_SESSION_SUSSECCFUL', 'TRAINING_SESSION_CANCELLED') "
+            + "AND (b.status IS NULL OR b.status.statusName != 'BOOKING_CANCELLED')")
     List<TrainingSession> findActiveSessionsByChoreographer(@Param("choreographerId") Long choreographerId);
 }
