@@ -181,6 +181,7 @@ public class StatusConstant {
         public static final String STARTED = of(TYPE, "STARTED");
         public static final String ABSENT = of(TYPE, "ABSENT");
         public static final String SUSSECCFUL = of(TYPE, "SUSSECCFUL");
+        public static final String CANCELLED = of(TYPE, "CANCELLED");
     }
 
     public static class WithdrawalStatus {
