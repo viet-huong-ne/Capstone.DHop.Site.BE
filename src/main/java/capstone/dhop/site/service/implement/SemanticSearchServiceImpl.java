@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Semantic Search Service")
-public class SemanticSearchServiceImpl implements SemanticSearchService {
+class SemanticSearchServiceImpl implements SemanticSearchService {
 
 
 }

@@ -119,7 +119,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     BASE,
                     BigDecimal.ZERO,
                     30,
-                    BASE,
+                    "Gói cơ bản",
                     Set.of(
                             buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15),
                             buildSubscriptionPermission(BASE_MAX_BOOKING, 4)));
@@ -131,7 +131,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     DANCER_VIP,
                     BigDecimal.valueOf(50000),
                     30,
-                    DANCER_VIP,
+                    "Gói cao cấp dành cho nhóm nhảy",
                     Set.of(
                             buildSubscriptionPermission(VIP_MAX_TEAM_SIZE, 999),
                             buildSubscriptionPermission(VIP_MAX_BOOKING, 999),
@@ -145,7 +145,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     BASE_BOOST,
                     BigDecimal.valueOf(19000),
                     1,
-                    BASE_BOOST,
+                    "Gói đẩy tin cơ bản",
                     Set.of(buildSubscriptionPermission(BASE_PUSH_DURATION, 1)));
         }
         boolean existsVipBoost = subscriptionRepository.existsByName(VIP_BOOST);
@@ -154,7 +154,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     VIP_BOOST,
                     BigDecimal.valueOf(59000),
                     3,
-                    VIP_BOOST,
+                    "Gói đẩy tin cao cấp",
                     Set.of(buildSubscriptionPermission(VIP_PUSH_DURATION, 3)));
         }
         boolean existsChoreographerSubscription = subscriptionRepository.existsByName(CHOREOGRAPHER_VIP);
@@ -163,7 +163,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                     CHOREOGRAPHER_VIP,
                     BigDecimal.valueOf(35000),
                     30,
-                    CHOREOGRAPHER_VIP,
+                    "Gói cao cấp dành cho biên đạo",
                     Set.of(
                             buildSubscriptionPermission(VIP_MAX_BOOKING, 999),
                             buildSubscriptionPermission(URGENT_BOOKING, 1),
@@ -180,7 +180,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
                         BASE,
                         BigDecimal.ZERO,
                         30,
-                        BASE,
+                        "Gói cơ bản",
                         Set.of(
                                 buildSubscriptionPermission(BASE_MAX_BOOKING, 4),
                                 buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15))));

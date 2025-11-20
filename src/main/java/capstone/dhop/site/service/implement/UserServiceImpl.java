@@ -30,6 +30,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
@@ -57,7 +58,6 @@ class UserServiceImpl implements UserService {
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
-    private final SubscriptionRepository subscriptionRepository;
     private final UserSubscriptionRepository userSubscriptionRepository;
 
     @Override
@@ -76,6 +76,7 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public CurrentUserInfoResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userRepository
@@ -101,6 +102,11 @@ class UserServiceImpl implements UserService {
 
             userResponse.setSubscriptions(subscriptionResponses);
 
+            boolean performanceEmpty = optionalChoreographer
+                    .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
+                    .orElse(true);
+            userResponse.setPerformanceEmpty(performanceEmpty);
+
             optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
                 detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
@@ -114,6 +120,11 @@ class UserServiceImpl implements UserService {
             CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
 
             userResponse.setSubscriptions(subscriptionResponses);
+
+            boolean performanceEmpty = optionalDancer
+                    .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
+                    .orElse(true);
+            userResponse.setPerformanceEmpty(performanceEmpty);
 
             optionalDancer.ifPresent(dancer -> {
                 DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
