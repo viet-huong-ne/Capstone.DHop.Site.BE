@@ -16,6 +16,7 @@ spring:
     properties:
       hibernate.hibernate.jdbc.batch_size: 20
       hibernate.hibernate.order_updates: true
+      default_batch_fetch_size: 50
 
   # JSON Configuration: ignore property if null
   jackson:
