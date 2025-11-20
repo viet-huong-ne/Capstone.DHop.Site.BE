@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -37,7 +38,7 @@ class UserController {
 
     @GetMapping("/info")
     @Operation(summary = "Get current user info")
-    ResponseEntity<UserResponse> getCurrentUserInfo() throws ParseException {
+    ResponseEntity<CurrentUserInfoResponse> getCurrentUserInfo() throws ParseException {
         return ok(userService.getCurrentUserInfo());
     }
 

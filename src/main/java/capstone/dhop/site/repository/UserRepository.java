@@ -27,7 +27,15 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Optional<User> findByEmail(String email);
 
 
-    @EntityGraph(attributePaths = {"wallet", "roles", "roles.permissions"})
+    @EntityGraph(attributePaths = {
+            "wallet",
+            "roles",
+            "roles.permissions",
+            "userSubscriptions",
+            "userSubscriptions.status",
+            "userSubscriptions.subscription",
+            "userSubscriptions.subscription.permissions"
+    })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
 
