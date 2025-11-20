@@ -3,6 +3,7 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.User;
@@ -19,7 +20,7 @@ public interface UserService {
 
     List<UserDetailResponse> searchUser(SearchUserRequest request);
 
-    UserResponse getCurrentUserInfo() throws ParseException;
+    CurrentUserInfoResponse getCurrentUserInfo() throws ParseException;
 
     Page<UserResponse> getAllChoreographerOrDancer(RoleEnum role, UserFilterRequest filter, Pageable pageable);
 
