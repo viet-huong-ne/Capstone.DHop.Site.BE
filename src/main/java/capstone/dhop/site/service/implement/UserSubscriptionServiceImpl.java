@@ -7,7 +7,6 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
-import capstone.dhop.site.repository.PaymentRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.service.interfaces.*;
@@ -20,7 +19,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 @Service
@@ -35,10 +33,6 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
     private final AuthService authService;
     private final PaymentService paymentService;
     private final WalletRepository walletRepository;
-    private final PaymentRepository paymentRepository;
-
-    private static final String PAID_PAYOS_STATUS = "PAID";
-    private static final String CANCELLED_PAYOS_STATUS = "CANCELLED";
 
     @Override
     @Transactional
@@ -52,90 +46,6 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .build();
         user.setUserSubscriptions(Set.of(userSubscription));
         userSubscriptionRepository.save(userSubscription);
-    }
-
-    @Override
-    @Transactional
-    public ResponseData userBuySubscription(String payOsStatus, Long orderCode) {
-        Payment payment = paymentRepository
-                .findByOrderCode(String.valueOf(orderCode))
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND));
-
-        if (payment.getStatus().getStatusName().equals(StatusEnum.PAYMENT_PAID.getName())) {
-            return ResponseData.builder()
-                    .code(400)
-                    .message("Thanh toán đã được xử lý")
-                    .build();
-        }
-
-        User user = payment.getUser();
-        if (user == null) {
-            throw new ApplicationException(ErrorConstant.PAYMENT_NOT_LINK_TO_AN_USER);
-        }
-
-        if (!PAID_PAYOS_STATUS.equalsIgnoreCase(payOsStatus)) {
-            return ResponseData.builder()
-                    .code(409)
-                    .message("Thanh toán chưa được xử lý")
-                    .build();
-        }
-
-        payment.setStatus(statusHelperService.get(StatusEnum.PAYMENT_PAID));
-
-        Wallet wallet = payment.getUser().getWallet();
-
-        WalletTransaction transaction = wallet.createTransaction(
-                wallet,
-                payment,
-                BigDecimal.valueOf(payment.getAmount()),
-                WalletTransactionType.PAYMENT,
-                "Thanh toán subscription qua PayOS, orderCode: " + payment.getOrderCode(),
-                statusHelperService.get(StatusEnum.TRANSACTION_PAID)
-        );
-
-        wallet.getTransactions().add(transaction);
-
-        walletRepository.save(wallet);
-        paymentRepository.save(payment);
-
-        List<UserSubscription> userSubscriptionList = userSubscriptionRepository.findByUserAndStatusName(
-                user, StatusEnum.USER_SUBSCRIPTION_PENDING.getName());
-
-        if (userSubscriptionList.isEmpty()) {
-            return ResponseData.builder()
-                    .code(404)
-                    .message("Không tìm thấy subscription đang chờ xử lý")
-                    .build();
-        }
-
-        Status newStatus = statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE);
-        Instant now = Instant.now();
-
-        userSubscriptionList.forEach(us -> {
-            us.setStatus(newStatus);
-            us.setFromDate(now);
-            us.setToDate(now.plus(us.getSubscription().getDuration(), ChronoUnit.DAYS));
-        });
-
-        userSubscriptionRepository.saveAll(userSubscriptionList);
-        paymentRepository.save(payment);
-
-        return ResponseData.builder().code(200).message("thành công").build();
-    }
-
-    @Override
-    public ResponseData userCancelBuySubscription(String payOsStatus, Long orderCode) {
-        User user = authService.getCurrentUser();
-        Payment payment = paymentRepository
-                .findByOrderCode(String.valueOf(orderCode))
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND));
-        payment.setStatus(statusHelperService.get(StatusEnum.PAYMENT_NOT_PAID));
-        payment.setUser(user);
-        paymentRepository.save(payment);
-        return ResponseData.builder()
-                .message("Subscription canceled successfully")
-                .result(null)
-                .build();
     }
 
     @Override
@@ -154,7 +64,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
             BigDecimal amountToPay = price.subtract(balance);
             // Tạo checkout URL cho phần còn thiếu
             return ResponseData.builder()
-                    .message("Not enough balance, please pay the remaining amount")
+                    .code(402)
+                    .message("Số dư không đủ, vui lòng thanh toán số tiền còn lại")
                     .result(paymentService.createCheckoutUrl(PaymentRequest.builder().amount(amountToPay.intValue()).build()))
                     .build();
         }
@@ -180,7 +91,7 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 null,
                 price,
                 WalletTransactionType.PAYMENT,
-                "Trừ tiền mua subscription: " + subscription.getName(),
+                "Trừ tiền mua gói đăng ký: " + subscription.getName(),
                 statusHelperService.get(StatusEnum.TRANSACTION_PAID)
         );
 
@@ -194,7 +105,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
         userSubscriptionRepository.save(userSubscription);
 
         return ResponseData.builder()
-                .message("Success, subscription activated")
+                .code(200)
+                .message("Thành công, gói đăng ký đã được kích hoạt")
                 .build();
     }
 
