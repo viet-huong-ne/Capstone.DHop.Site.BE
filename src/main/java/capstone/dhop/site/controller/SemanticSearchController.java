@@ -1,7 +1,9 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,17 +16,23 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/semantic-search")
+@Slf4j(topic = "Semantic Search Controller")
 class SemanticSearchController {
 
     private final SemanticSearchService semanticSearchService;
 
     @GetMapping("/search")
-    public ResponseEntity<List<Document>> search(@RequestParam("q") String query) {
-        if (query == null || query.trim().isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
+    ResponseEntity<List<ResponseData>> search(
+            @RequestParam String query
+    ) {
 
-        List<Document> results = semanticSearchService.searchChoreographer(query);
+        List<Document> docs = semanticSearchService.executeSemanticSearch(query);
+
+        List<ResponseData> results = docs.stream().map(doc -> ResponseData.builder()
+                .code(null)
+                .message(doc.getText())
+                .result(null)
+                .build()).toList();
 
         return ResponseEntity.ok(results);
     }

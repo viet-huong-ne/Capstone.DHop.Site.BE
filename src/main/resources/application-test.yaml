@@ -1,7 +1,21 @@
 spring:
   application:
     name: DHop.Site.BE
-
+  ai:
+    openai:
+      embedding:
+        metadata-mode: embed
+        options:
+          dimensions: 1536
+          model: text-embedding-3-small
+          encoding-format: float
+      api-key: ${OPENAI_API_KEY}
+    vectorstore:
+      pgvector:
+        index-type: hnsw
+        distance-type: cosine_distance
+        dimensions: 1536
+        max-document-batch-size: 1000
   # MySQL Configuration
   datasource:
     url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:dhop}
@@ -12,10 +26,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
-    show-sql: true
+    show-sql: false
     properties:
       hibernate.hibernate.jdbc.batch_size: 20
       hibernate.hibernate.order_updates: true
+      default_batch_fetch_size: 50
 
   # JSON Configuration: ignore property if null
   jackson:
@@ -69,17 +84,28 @@ springdoc:
 # Application Secret
 dhop:
   site:
+    application:
+      adminEmail: ${ADMIN_EMAIL:admin@gmail.com}
+      staffEmail: ${STAFF_EMAIL:staff@gmail.com}
+      password: ${ADMIN_PASSWORD:DHopSite!@2025}
+    socketHost: "0.0.0.0"
+    socketPort: 8099
     jwtKey: ${TOKEN_JWT}
     validDuration: ${TOKEN_VALID_DURATION}
     refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
     resetDuration: ${TOKEN_RESET_DURATION}
     payosClientId: ${PAYOS_CLIENT_ID}
     payosApiKey: ${PAYOS_APIKEY}
+    minValueDepositMoneyToWallet: ${MIN_VALUE_DEPOSIT_MONEY_TO_WALLET:5000}
     payosCheckSum: ${PAYOS_CHECKSUM}
   security:
     publicEndpoints:
       - "/auth/register"
       - "/auth/login"
+      - "/areas"
+      - "/areas/**"
+      - "/dance-types"
+      - "/dance-types/**"
       - "/auth/refresh"
       - "/auth/resend-otp"
       - "/auth/verify-otp"

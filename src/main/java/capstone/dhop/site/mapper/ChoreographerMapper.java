@@ -1,9 +1,11 @@
 package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
+import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+
+import java.util.stream.Collectors;
 
 @Component
 public class ChoreographerMapper {
@@ -28,6 +30,19 @@ public class ChoreographerMapper {
                 .name(choreography.getUser().getName())
                 .userId(choreography.getUser().getId())
                 .profiles(null)
+                .build();
+    }
+
+    public static ChoreographerResponse choreographerResponse(Choreography choreography) {
+        return ChoreographerResponse.builder()
+                .id(choreography.getId())
+                .nickname(choreography.getNickName())
+                .about(choreography.getAbout())
+                .price(choreography.getPrice())
+                .yearExperience(choreography.getYearExperience())
+                .status(choreography.getStatus().getStatusName())
+                .bankAccount(choreography.getBankAccount())
+                .businessLicense(choreography.getBusinessLicense())
                 .build();
     }
 }
