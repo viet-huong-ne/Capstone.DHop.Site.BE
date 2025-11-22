@@ -81,6 +81,23 @@ springdoc:
     disable-swagger-default-url: true
     path: /index
 
+# Rate Limiting Configuration
+bucket4j:
+  enabled: true
+  filters:
+    - cache-name: buckets rate limits
+      url: /.*
+      strategy: first
+      http-status-code: TOO_MANY_REQUESTS
+      http-content-type: application/json
+      http-response-body: "{ \"error\": \"Quá nhiều request. Vui lòng thử lại sau.\" }"
+      rate-limits:
+        - cache-key: getRemoteAddr()
+          bandwidths:
+            - capacity: 10
+              time: 1
+              unit: minutes
+
 # Application Secret
 dhop:
   site:
