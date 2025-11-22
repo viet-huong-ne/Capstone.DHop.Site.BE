@@ -1,7 +1,21 @@
 spring:
   application:
     name: DHop.Site.BE
-
+  ai:
+    openai:
+      embedding:
+        metadata-mode: embed
+        options:
+          dimensions: 1536
+          model: text-embedding-3-small
+          encoding-format: float
+      api-key: ${OPENAI_API_KEY}
+    vectorstore:
+      pgvector:
+        index-type: hnsw
+        distance-type: cosine_distance
+        dimensions: 1536
+        max-document-batch-size: 1000
   # MySQL Configuration
   datasource:
     url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:dhop}

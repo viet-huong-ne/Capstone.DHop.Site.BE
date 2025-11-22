@@ -10,11 +10,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,49 +24,80 @@ class MetaDataServiceImpl implements MetaDataService {
     private final VectorStore vectorStore;
 
     @Override
+    @Transactional
     public void syncDancerToMetaData(Dancer dancer) {
-        String content = String.format("Nhóm nhảy: %s.  Mô tả: %s.Kinh nghiệm: %s năm.", dancer.getDanceCrewName(), dancer.getAbout(), dancer.getYearExperience());
+        log.info("Syncing Dancer ID: {} to VectorStore", dancer.getId());
 
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("dancer_id", dancer.getId());
-        metadata.put("price", dancer.getPrice());
+        String content = generateMetaDataOfDancer(dancer);
 
-        // Lưu danh sách tên khu vực (VD: ["Quận 1", "Thủ Đức"])
-        List<String> areas = dancer.getAreas().stream().map(Area::getCity).toList();
-        metadata.put("areas", areas);
+        Map<String, Object> metadata = Map.of(
+                "entityId", dancer.getId(),
+                "entityType", "DANCER"
+        );
 
-        // Lưu danh sách thể loại (VD: ["HipHop", "Contemporary"])
-        List<String> types = dancer.getDanceTypes().stream().map(DanceType::getType).toList();
-        metadata.put("dance_types", types);
-
-        String uniqueKey = "choreography_" + dancer.getId();
-
-        String vectorId = UUID.nameUUIDFromBytes(uniqueKey.getBytes()).toString();
-
-        Document document = new Document(vectorId, content, metadata);
+        Document document = new Document(content, metadata);
 
         vectorStore.add(List.of(document));
     }
 
     @Override
-    public void syncChoreographerToMetaData(Choreography choreography) {
-        String content = String.format("Biên đạo: %s.  Mô tả: %s.Kinh nghiệm: %s năm.", choreography.getNickName(), choreography.getAbout(), choreography.getYearExperience());
+    @Transactional
+    public void syncChoreographerToMetaData(Choreography choreo) {
+        log.info("Syncing Choreography ID: {} to VectorStore", choreo.getId());
 
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("choreographer_id", choreography.getId());
-        metadata.put("price", choreography.getPrice());
+        String content = generateMetaDataOfChoreographer(choreo);
 
-        List<String> areas = choreography.getAreas().stream().map(Area::getCity).toList();
-        metadata.put("areas", areas);
+        Map<String, Object> metadata = Map.of(
+                "entityId", choreo.getId(),
+                "entityType", "CHOREOGRAPHY"
+        );
 
-        List<String> types = choreography.getDanceTypes().stream().map(DanceType::getType).toList();
-        metadata.put("dance_types", types);
-
-        String uniqueKey = "choreography_" + choreography.getId();
-        String vectorId = UUID.nameUUIDFromBytes(uniqueKey.getBytes()).toString();
-
-        Document document = new Document(vectorId, content, metadata);
+        Document document = new Document(content, metadata);
 
         vectorStore.add(List.of(document));
+    }
+
+    private String generateMetaDataOfDancer(Dancer dancer) {
+        String danceTypes = dancer.getDanceTypes().stream()
+                .map(DanceType::getType)
+                .collect(Collectors.joining(", "));
+
+        String areas = dancer.getAreas().stream()
+                .map(Area::getWard)
+                .collect(Collectors.joining(", "));
+
+        return String.format(
+                "Tên nhóm nhảy: %s. " +
+                        "Kinh nghiệm: %d năm. " +
+                        "Quy mô nhóm: %d người. " +
+                        "Các thể loại nhảy: %s. " +
+                        "Khu vực hoạt động: %s.",
+                dancer.getDanceCrewName(),
+                dancer.getYearExperience(),
+                dancer.getTeamSize(),
+                danceTypes,
+                areas
+        );
+    }
+
+    private String generateMetaDataOfChoreographer(Choreography choreo) {
+        String danceTypes = choreo.getDanceTypes().stream()
+                .map(DanceType::getType)
+                .collect(Collectors.joining(", "));
+
+        String areas = choreo.getAreas().stream()
+                .map(Area::getWard)
+                .collect(Collectors.joining(", "));
+
+        return String.format(
+                "Biên đạo múa (Choreographer): %s. " +
+                        "Kinh nghiệm: %d năm. " +
+                        "Sở trường thể loại: %s. " +
+                        "Khu vực nhận việc: %s.",
+                choreo.getNickName(),
+                choreo.getYearExperience(),
+                danceTypes,
+                areas
+        );
     }
 }
