@@ -10,11 +10,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j( topic = "ffdf")
+@Slf4j( topic = "Tự động huỷ booking sau 12h khi chưa được xác nhận")
 public class BookingScheduler {
     private final BookingRepository bookingRepository;
     private final PaymentService paymentService;
@@ -23,8 +25,7 @@ public class BookingScheduler {
     @Scheduled(fixedRate = 600000)
     public void autoCancelUnconfirmedBookings() {
 
-        LocalDateTime expiredTime = LocalDateTime.now().minusHours(12);
-
+        Instant expiredTime = Instant.now().minus(12, ChronoUnit.HOURS);
         bookingRepository.findAllPendingBefore(expiredTime).forEach(booking -> {
                 booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
                 
@@ -40,5 +41,6 @@ public class BookingScheduler {
                 //paymentService.refund(booking);
                 log.info("Booking {} auto-cancelled (12h timeout)", booking.getId());
         });
+        log.info("Hello");
     }
 }

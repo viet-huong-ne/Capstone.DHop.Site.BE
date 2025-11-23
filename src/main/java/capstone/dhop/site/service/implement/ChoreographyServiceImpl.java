@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerFeedbackPageResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerProfileResponse;
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
@@ -27,6 +28,9 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
+
+import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +50,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final BookingFeedbackRepository bookingFeedbackRepository;
+    private final ModelMapper modelMapper;
 
     @Override
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(
@@ -80,7 +85,10 @@ class ChoreographyServiceImpl implements ChoreographyService {
         // Calculate average rating
         Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
         choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
-        
+        List<ExtraServiceResponse> extraServices = choreography.getExtraServices().stream()
+                .map(es -> modelMapper.map(es, ExtraServiceResponse.class))
+                .collect(Collectors.toList());
+        choreographerDetailResponse.setExtraServices(extraServices);
         return choreographerDetailResponse;
     }
 

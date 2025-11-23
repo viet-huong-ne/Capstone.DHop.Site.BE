@@ -2,6 +2,7 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -58,7 +59,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     """)
     List<Booking> findAllBookingsWithDetails();
     @Query("SELECT b FROM Booking b WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
-    List<Booking> findAllPendingBefore(LocalDateTime expiredTime);
+    List<Booking> findAllPendingBefore(Instant expiredTime);
 
     @Query("SELECT b FROM Booking b "
             + "WHERE b.dancer.id = :dancerId "
