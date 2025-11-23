@@ -73,10 +73,6 @@ class AuthServiceImpl implements AuthService {
             throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
         }
 
-        if (!user.isActive()) {
-            throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
-        }
-
         log.info("User {} login successfully", user.getEmail());
 
         return AuthMapper.from(tokenService.generateTokenPair(user));
