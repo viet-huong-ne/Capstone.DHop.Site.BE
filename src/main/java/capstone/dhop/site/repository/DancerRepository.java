@@ -4,17 +4,19 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
@@ -90,14 +92,14 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Modifying
     @Query(
             """
-                UPDATE Dancer d
-                SET d.danceCrewName = :danceCrewName,
-                    d.teamSize = :teamSize,
-                    d.price = :price,
-                    d.yearExperience = :yearExperience,
-                    d.bankAccount = :bankAccount
-                WHERE d.id = :id
-            """)
+                        UPDATE Dancer d
+                        SET d.danceCrewName = :danceCrewName,
+                            d.teamSize = :teamSize,
+                            d.price = :price,
+                            d.yearExperience = :yearExperience,
+                            d.bankAccount = :bankAccount
+                        WHERE d.id = :id
+                    """)
     void updateBasicInfo(
             Long id,
             String danceCrewName,
@@ -114,19 +116,9 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query(
             value =
                     """
-            INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
-            VALUES (:dancer_id, :danceTypeId)
-            """,
-            nativeQuery = true)
-    void insertDanceType(Long dancer_id, Long danceTypeId);
-
-    @Modifying
-    @Query(
-            value =
-                    """
-            INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
-            SELECT :dancer_id, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
-            """,
+                            INSERT INTO dancer_dance_type (dancer_id, dance_type_id)
+                            SELECT :dancer_id, dt.id FROM dance_type dt WHERE dt.id IN :danceTypeIds
+                            """,
             nativeQuery = true)
     void insertDanceTypes(Long dancer_id, Set<Long> danceTypeIds);
 
@@ -138,9 +130,9 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query(
             value =
                     """
-            INSERT INTO dancers_work_area_list (dancer_id, area_id)
-            SELECT :dancer_id, a.id FROM area a WHERE a.id IN :areaIds
-            """,
+                            INSERT INTO dancers_work_area_list (dancer_id, area_id)
+                            SELECT :dancer_id, a.id FROM area a WHERE a.id IN :areaIds
+                            """,
             nativeQuery = true)
     void insertAreas(Long dancer_id, Set<Long> areaIds);
 
@@ -160,4 +152,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             WHERE u.id = :userId
             """)
     Optional<Dancer> findDancerByUserId(Long userId);
+
+    @EntityGraph(attributePaths = {"user", "status", "areas", "danceTypes"})
+    @Query("SELECT d FROM Dancer d")
+    List<Dancer> findAllByDancers();
 }

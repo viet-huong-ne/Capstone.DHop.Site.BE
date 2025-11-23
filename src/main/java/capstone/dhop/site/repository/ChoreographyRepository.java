@@ -2,10 +2,12 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
+import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +21,11 @@ import java.util.Set;
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
+
+
+    @EntityGraph(attributePaths = {"user", "status", "areas", "danceTypes"})
+    @Query("SELECT d FROM Choreography d")
+    List<Choreography> findAllByChoreography();
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
     Optional<Choreography> findChoreographyByUser(User user);
