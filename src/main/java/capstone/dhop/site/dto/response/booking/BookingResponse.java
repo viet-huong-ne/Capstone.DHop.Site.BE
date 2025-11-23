@@ -109,7 +109,8 @@ public class BookingResponse {
                         .durationMinutes(training.getDurationMinutes())
                         .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
                         .sessionNo(training.getSessionNo())
-                        .statusName(training.getStatus().getStatusName())
+                        .statusCode(training.getStatus().getStatusName())
+                        .statusName(training.getStatus().getDescription())
                         .build());
             }
         }
