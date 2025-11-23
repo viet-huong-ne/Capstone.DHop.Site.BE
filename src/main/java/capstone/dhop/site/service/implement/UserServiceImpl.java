@@ -28,6 +28,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -96,7 +97,24 @@ class UserServiceImpl implements UserService {
             boolean performanceEmpty = optionalChoreographer
                     .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
                     .orElse(true);
+
             userResponse.setPerformanceEmpty(performanceEmpty);
+
+            Boolean profileEmpty = optionalChoreographer.map(ch -> ch.getProfiles() == null || ch.getProfiles().isEmpty())
+                    .orElse(true);
+            userResponse.setProfileEmpty(profileEmpty);
+
+            boolean isChoreographerProfileCompleted = optionalChoreographer.map(ch -> isNotBlank(ch.getNickName()) &&
+                    isNotBlank(ch.getAbout()) &&
+                    isNotBlank(ch.getBankAccount()) &&
+                    isNotBlank(ch.getIdentificationDocument()) &&
+                    isNotBlank(ch.getBusinessLicense()) &&
+                    ch.getPrice() != null && ch.getPrice().compareTo(BigDecimal.ZERO) > 0 &&
+                    ch.getYearExperience() != null && ch.getYearExperience() >= 0 &&
+                    !profileEmpty && !performanceEmpty
+            ).orElse(false);
+
+            userResponse.setProfileCompleted(isChoreographerProfileCompleted);
 
             optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
@@ -109,13 +127,30 @@ class UserServiceImpl implements UserService {
         if (user.hasRole(RoleEnum.DANCER)) {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
             CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
-            
+
             userResponse.setSubscriptions(subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
 
             boolean performanceEmpty = optionalDancer
                     .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
                     .orElse(true);
             userResponse.setPerformanceEmpty(performanceEmpty);
+
+            Boolean profileEmpty = optionalDancer.map(d -> d.getProfiles() == null || d.getProfiles().isEmpty())
+                    .orElse(true);
+            userResponse.setProfileEmpty(profileEmpty);
+
+            boolean isDancerProfileCompleted = optionalDancer.map(d -> isNotBlank(d.getDanceCrewName()) &&
+                    isNotBlank(d.getAbout()) &&
+                    d.getPrice() != null && d.getPrice().compareTo(BigDecimal.ZERO) > 0 &&
+                    d.getYearExperience() != null && d.getYearExperience() > 0 &&
+                    d.getTeamSize() != null && d.getTeamSize() > 0 &&
+                    isNotBlank(d.getBankAccount()) &&
+                    isNotBlank(d.getIdentificationDocument()) &&
+                    isNotBlank(d.getBusinessLicense()) &&
+                    !profileEmpty && !performanceEmpty
+            ).orElse(false);
+
+            userResponse.setProfileCompleted(isDancerProfileCompleted);
 
             optionalDancer.ifPresent(dancer -> {
                 DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
@@ -126,6 +161,10 @@ class UserServiceImpl implements UserService {
         }
 
         return UserMapper.buildCurrentUserInfoResponse(user);
+    }
+
+    private boolean isNotBlank(String str) {
+        return str != null && !str.trim().isEmpty();
     }
 
     @Override

@@ -5,7 +5,6 @@ import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.event.MetaDataEvent;
-import capstone.dhop.site.event.UserLoginEvent;
 import capstone.dhop.site.event.UserRegisterEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -32,6 +31,7 @@ import org.springframework.stereotype.Service;
 
 import java.text.ParseException;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -79,9 +79,6 @@ class AuthServiceImpl implements AuthService {
 
         log.info("User {} login successfully", user.getEmail());
 
-        applicationEventPublisher.publishEvent(
-                new UserLoginEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
-
         return AuthMapper.from(tokenService.generateTokenPair(user));
     }
 
@@ -99,8 +96,22 @@ class AuthServiceImpl implements AuthService {
 
     @Override
     public ResponseData register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
+        // 1. Kiểm tra User đã tồn tại
+        Optional<User> existingUserOpt = userRepository.findByEmail(request.getEmail());
+
+        if (existingUserOpt.isPresent()) {
+            User existingUser = existingUserOpt.get();
+
+            // 2. Nếu đã tồn tại VÀ ĐÃ XÁC THỰC
+            if (existingUser.isActive()) {
+                throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
+            }
+
+            // 3. Nếu đã tồn tại NHƯNG CHƯA XÁC THỰC => Gửi lại OTP
+            sendOtpEmail(existingUser.getEmail(), existingUser.getName(), "Xác nhận tài khoản");
+
+            return CommonMapper.successResponse(
+                    "Tài khoản đã được đăng ký nhưng chưa kích hoạt. OTP mới đã được gửi lại đến email của bạn", null);
         }
 
         User user = checkNewUser(request);
@@ -147,6 +158,10 @@ class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
 
+        log.info("OTP verified successfully for user {}", user.getEmail());
+
+        otpService.deleteOtp(user.getEmail());
+
         return AuthMapper.from(tokenService.generateTokenPair(user));
     }
 
@@ -176,6 +191,8 @@ class AuthServiceImpl implements AuthService {
 
         log.info("OTP for forgot password verified successfully for user {}", user.getEmail());
 
+        otpService.deleteOtp(user.getEmail());
+
         return AuthMapper.build(tokenService.generateResetToken(user));
     }
 
@@ -200,6 +217,8 @@ class AuthServiceImpl implements AuthService {
         User user = userRepository
                 .findByEmail(request.getEmail())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+
+        otpService.deleteOtp(user.getEmail());
 
         sendOtpEmail(user.getEmail(), user.getName(), "Gửi lại OTP");
 
