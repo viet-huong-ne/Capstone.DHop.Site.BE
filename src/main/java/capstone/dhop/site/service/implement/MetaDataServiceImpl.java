@@ -90,7 +90,7 @@ class MetaDataServiceImpl implements MetaDataService {
                 .collect(Collectors.joining(", "));
 
         return String.format(
-                "Biên đạo múa (Choreographer): %s. " +
+                "Biên đạo: %s. " +
                         "Kinh nghiệm: %d năm. " +
                         "Sở trường thể loại: %s. " +
                         "Khu vực nhận việc: %s.",
