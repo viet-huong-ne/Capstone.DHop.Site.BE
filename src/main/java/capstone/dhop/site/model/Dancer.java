@@ -2,11 +2,12 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.auth.DancerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -85,13 +86,6 @@ public class Dancer extends AbstractBaseModel {
         this.areas.clear();
         if (areas != null) {
             this.areas.addAll(areas);
-        }
-    }
-
-    public void setDanceTypes(Set<DanceType> danceTypes) {
-        this.danceTypes.clear();
-        if (danceTypes != null) {
-            this.danceTypes.addAll(danceTypes);
         }
     }
 

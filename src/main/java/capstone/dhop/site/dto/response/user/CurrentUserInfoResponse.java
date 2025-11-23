@@ -26,6 +26,7 @@ public class CurrentUserInfoResponse {
     private RoleEnum role;
     private Boolean profileEmpty;
     private Boolean performanceEmpty;
+    private boolean isProfileCompleted;
     private BigDecimal walletBalance;
     private ChoreographerDetailResponse choreography;
     private DancerDetailResponse dancer;
