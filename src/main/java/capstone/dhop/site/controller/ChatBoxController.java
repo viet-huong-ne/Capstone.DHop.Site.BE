@@ -20,7 +20,7 @@ public class ChatBoxController {
 	private final ChatBoxService chatBoxService;
 
 	@PostMapping("/send")
-	@Operation(summary = "Gửi tin nhắn tới ChatBox (Gemini) và nhận phản hồi, kèm gợi ý nếu phù hợp")
+	@Operation(summary = "Gửi tin nhắn tới ChatBox và nhận phản hồi, kèm gợi ý nếu phù hợp")
 	public ResponseEntity<ChatBoxResponse> chat(@RequestBody ChatBoxRequest request) {
 		return ResponseEntity.ok(chatBoxService.chat(request.getMessage()));
 	}

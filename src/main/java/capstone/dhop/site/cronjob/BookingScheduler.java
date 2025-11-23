@@ -16,7 +16,7 @@ import java.time.temporal.ChronoUnit;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j( topic = "ffdf")
+@Slf4j( topic = "Tự động huỷ booking sau 12h khi chưa được xác nhận")
 public class BookingScheduler {
     private final BookingRepository bookingRepository;
     private final PaymentService paymentService;
@@ -26,7 +26,6 @@ public class BookingScheduler {
     public void autoCancelUnconfirmedBookings() {
 
         Instant expiredTime = Instant.now().minus(12, ChronoUnit.HOURS);
-
         bookingRepository.findAllPendingBefore(expiredTime).forEach(booking -> {
                 booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
                 
