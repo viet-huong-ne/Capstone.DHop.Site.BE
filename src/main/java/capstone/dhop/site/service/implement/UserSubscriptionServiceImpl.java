@@ -7,7 +7,6 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
-import capstone.dhop.site.repository.PaymentRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.service.interfaces.*;
@@ -65,7 +64,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
             BigDecimal amountToPay = price.subtract(balance);
             // Tạo checkout URL cho phần còn thiếu
             return ResponseData.builder()
-                    .message("Not enough balance, please pay the remaining amount")
+                    .code(402)
+                    .message("Số dư không đủ, vui lòng thanh toán số tiền còn lại")
                     .result(paymentService.createCheckoutUrl(PaymentRequest.builder().amount(amountToPay.intValue()).build()))
                     .build();
         }
@@ -91,7 +91,7 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 null,
                 price,
                 WalletTransactionType.PAYMENT,
-                "Trừ tiền mua subscription: " + subscription.getName(),
+                "Trừ tiền mua gói đăng ký: " + subscription.getName(),
                 statusHelperService.get(StatusEnum.TRANSACTION_PAID)
         );
 
@@ -105,7 +105,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
         userSubscriptionRepository.save(userSubscription);
 
         return ResponseData.builder()
-                .message("Success, subscription activated")
+                .code(200)
+                .message("Thành công, gói đăng ký đã được kích hoạt")
                 .build();
     }
 

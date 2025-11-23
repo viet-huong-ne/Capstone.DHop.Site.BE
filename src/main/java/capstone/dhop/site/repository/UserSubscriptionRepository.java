@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 
 public interface UserSubscriptionRepository extends JpaRepository<UserSubscription, Long> {
     @Query(
@@ -31,5 +31,5 @@ public interface UserSubscriptionRepository extends JpaRepository<UserSubscripti
                     LEFT JOIN FETCH us.user
                     WHERE u.id = :id AND s.statusName = 'USER_SUBSCRIPTION_ACTIVE'
                     """)
-    Optional<UserSubscription> getByUserId(Long id);
+    Set<UserSubscription> getByUserId(Long id);
 }

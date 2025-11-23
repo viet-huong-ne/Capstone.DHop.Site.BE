@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
 import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
+import capstone.dhop.site.event.MetaDataEvent;
 import capstone.dhop.site.event.UserLoginEvent;
 import capstone.dhop.site.event.UserRegisterEvent;
 import capstone.dhop.site.exception.ApplicationException;
@@ -20,9 +21,6 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +29,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -262,6 +264,10 @@ class AuthServiceImpl implements AuthService {
 
         dancer.updateFromRequest(request, areas, danceTypes);
         dancerRepository.save(dancer);
+
+        applicationEventPublisher.publishEvent(new UserRegisterEvent(this, user));
+
+        applicationEventPublisher.publishEvent(new MetaDataEvent(this, dancer, null));
     }
 
     private void choreographerUpdateInformation(ChoreographerRegisterRequest request, User user) {
@@ -279,6 +285,8 @@ class AuthServiceImpl implements AuthService {
         userRepository.save(user);
 
         applicationEventPublisher.publishEvent(new UserRegisterEvent(this, user));
+
+        applicationEventPublisher.publishEvent(new MetaDataEvent(this, null, choreography));
     }
 
     private User checkNewUser(RegisterRequest request) {
