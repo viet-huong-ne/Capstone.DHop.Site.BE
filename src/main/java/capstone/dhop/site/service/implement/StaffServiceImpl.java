@@ -9,10 +9,7 @@ import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.PerformanceMapper;
-import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.Dancer;
-import capstone.dhop.site.model.Performance;
-import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
@@ -67,6 +64,9 @@ class StaffServiceImpl implements StaffService {
                 .findByDancerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
+        User user = dancer.getUser();
+        user.setActive(true);
+
         Status newStatus =
                 switch (action) {
                     case approve -> statusHelperService.get(StatusEnum.DANCER_ACTIVE);
@@ -84,10 +84,14 @@ class StaffServiceImpl implements StaffService {
     }
 
     @Override
+    @Transactional
     public ResponseData processApprovalChoreographer(Long id, ApprovalAction action) {
         Choreography choreography = choreographyRepository
                 .findByChoreographerId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+
+        User user = choreography.getUser();
+        user.setActive(true);
 
         Status newStatus =
                 switch (action) {
