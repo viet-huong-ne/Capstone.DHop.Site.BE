@@ -126,7 +126,3 @@ dhop:
       - "https://zane-unclimbing-rewardingly.ngrok-free.dev"
     frontendUrl: ${FRONTEND_URL}
     backendUrl: ${BACKEND_URL:http://localhost:8080}
-# Gemini Chat box
-google:
-  gemini:
-    api-key: ${GEMINI_API_KEY}

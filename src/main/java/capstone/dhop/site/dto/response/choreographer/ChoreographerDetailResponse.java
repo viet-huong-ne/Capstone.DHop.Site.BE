@@ -5,6 +5,8 @@ import capstone.dhop.site.dto.response.area.AreaResponse;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
+
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,4 +51,6 @@ public class ChoreographerDetailResponse {
     private List<ChoreographerProfileResponse> profiles;
 
     private Double averageRating;
+    
+    private List<ExtraServiceResponse> extraServices;
 }
