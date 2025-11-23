@@ -67,7 +67,7 @@ class MetaDataServiceImpl implements MetaDataService {
                 .collect(Collectors.joining(", "));
 
         return String.format(
-                "Tên nhóm nhảy: %s. " +
+                "Nhóm nhảy: %s. " +
                         "Kinh nghiệm: %d năm. " +
                         "Quy mô nhóm: %d người. " +
                         "Các thể loại nhảy: %s. " +
