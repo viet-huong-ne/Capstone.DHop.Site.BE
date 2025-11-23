@@ -1,9 +1,10 @@
 package capstone.dhop.site.dto.request.choreographer;
 
-import java.math.BigDecimal;
-import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
+
+import java.math.BigDecimal;
+import java.util.Set;
 
 @Getter
 @Builder
@@ -18,6 +19,8 @@ public class ChoreographerUpdateRequest {
     private Integer yearExperience;
 
     private String bankAccount;
+
+    private String phone;
 
     private Set<Long> danceType;
 

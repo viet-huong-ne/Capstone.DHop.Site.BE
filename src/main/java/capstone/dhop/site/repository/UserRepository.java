@@ -87,8 +87,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     List<User> findUsersByName(@Param("name") String name);
 
     @Modifying
-    @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar WHERE u.id = :id")
-    void updateBasicInfo(Long id, String name, String avatar);
+    @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar, u.phone = :phone WHERE u.id = :id")
+    void updateBasicInfo(Long id, String name, String avatar, String phone);
 
     boolean existsByEmail(String email);
 
