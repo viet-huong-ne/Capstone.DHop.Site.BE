@@ -34,22 +34,24 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     Page<DancerResponse> findAllPendingApprovalDancers(Status status, Pageable pageable);
 
-    @NotNull
-    @Query(
-            """
-                    SELECT d FROM Dancer d
-                    LEFT JOIN FETCH d.user u
-                    LEFT JOIN FETCH d.performances p
-                    LEFT JOIN FETCH p.videos
-                    LEFT JOIN FETCH p.status
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH d.extraServices
-                    LEFT JOIN FETCH d.profiles
-                    LEFT JOIN FETCH d.areas
-                    LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.crewDanceGroups
-                    WHERE d.id = :id
-                    """)
+    @Query("""
+            SELECT d FROM Dancer d
+            LEFT JOIN FETCH d.user u
+            LEFT JOIN FETCH d.performances perf
+            LEFT JOIN FETCH perf.videos
+            LEFT JOIN FETCH perf.images
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH d.extraServices
+            LEFT JOIN FETCH d.profiles p
+            LEFT JOIN FETCH p.experiences
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            LEFT JOIN FETCH d.areas
+            LEFT JOIN FETCH d.danceTypes
+            LEFT JOIN FETCH d.crewDanceGroups
+            WHERE d.id = :id
+            """)
     Optional<Dancer> findDancerDetailById(@NotNull Long id);
 
     @Query(
