@@ -14,26 +14,19 @@ import capstone.dhop.site.mapper.BookingFeedBackMapper;
 import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.TrainingSessionMapper;
-import capstone.dhop.site.model.ChoreographerProfile;
-import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.TrainingSession;
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.BookingFeedback;
-import capstone.dhop.site.repository.BookingFeedbackRepository;
-import capstone.dhop.site.repository.ChoreographerProfileRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.TrainingSessionRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
-import java.time.LocalDate;
-import java.util.List;
-import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @Transactional
@@ -76,11 +69,11 @@ class ChoreographyServiceImpl implements ChoreographyService {
         ChoreographerDetailResponse choreographerDetailResponse =
                 ChoreographerMapper.buildChoreographerDetailResponse(choreography);
         choreographerDetailResponse.setProfiles(profiles);
-        
+
         // Calculate average rating
         Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
         choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
-        
+
         return choreographerDetailResponse;
     }
 
@@ -120,9 +113,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
 
         User user = choreography.getUser();
 
-        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
-        applicationEventPublisher.publishEvent(
-                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
+        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar(), request.getPhone());
+
         choreographyRepository.updateBasicInfo(
                 choreography.getId(),
                 request.getNickname(),
@@ -139,6 +131,9 @@ class ChoreographyServiceImpl implements ChoreographyService {
         if (!request.getArea().isEmpty()) {
             choreographyRepository.insertAreas(choreography.getId(), request.getArea());
         }
+
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
     }
 
     @Override
@@ -148,7 +143,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Long userId = choreography.getUser().getId();
-        
+
         // Calculate average rating
         Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(userId);
         Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
