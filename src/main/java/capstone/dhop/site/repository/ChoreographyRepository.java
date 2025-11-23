@@ -40,6 +40,9 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
             LEFT JOIN FETCH p.achievements
             LEFT JOIN FETCH ch.areas
             LEFT JOIN FETCH ch.danceTypes
+            LEFT JOIN FETCH ch.performances perf
+            LEFT JOIN FETCH perf.videos
+            LEFT JOIN FETCH perf.images
             WHERE ch.id = :id
             """)
     Optional<Choreography> findByChoreographerId(Long id);

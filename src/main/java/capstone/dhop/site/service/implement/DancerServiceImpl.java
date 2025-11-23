@@ -66,7 +66,7 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         User user = dancer.getUser();
-        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
+        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar(), request.getPhone());
 
         dancerRepository.updateBasicInfo(
                 dancer.getId(),
@@ -344,7 +344,7 @@ class DancerServiceImpl implements DancerService {
         // Lấy tất cả bookings của dancer này
         List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId())
                 .stream()
-                .filter(booking -> booking.getDancer() != null && 
+                .filter(booking -> booking.getDancer() != null &&
                         booking.getDancer().getId().equals(dancer.getId()))
                 .collect(Collectors.toList());
 

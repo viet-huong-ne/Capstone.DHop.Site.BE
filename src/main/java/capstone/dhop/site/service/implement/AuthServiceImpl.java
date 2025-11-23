@@ -73,10 +73,6 @@ class AuthServiceImpl implements AuthService {
             throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
         }
 
-        if (!user.isActive()) {
-            throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
-        }
-
         log.info("User {} login successfully", user.getEmail());
 
         return AuthMapper.from(tokenService.generateTokenPair(user));
@@ -103,7 +99,7 @@ class AuthServiceImpl implements AuthService {
             User existingUser = existingUserOpt.get();
 
             // 2. Nếu đã tồn tại VÀ ĐÃ XÁC THỰC
-            if (existingUser.isActive()) {
+            if (existingUser.getStatus().getStatusName().equals(StatusEnum.USER_ACTIVE.getName())) {
                 throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
             }
 
@@ -153,7 +149,7 @@ class AuthServiceImpl implements AuthService {
 
         Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
-        user.setActive(true);
+        user.setActive(false);
         user.setStatus(status);
 
         userRepository.save(user);
