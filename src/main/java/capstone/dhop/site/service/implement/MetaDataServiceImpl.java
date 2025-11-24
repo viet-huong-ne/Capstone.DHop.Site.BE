@@ -5,16 +5,15 @@ import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.service.interfaces.MetaDataService;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,10 +29,7 @@ class MetaDataServiceImpl implements MetaDataService {
 
         String content = generateMetaDataOfDancer(dancer);
 
-        Map<String, Object> metadata = Map.of(
-                "entityId", dancer.getId(),
-                "entityType", "DANCER"
-        );
+        Map<String, Object> metadata = Map.of("entityId", dancer.getId(), "entityType", "DANCER");
 
         Document document = new Document(content, metadata);
 
@@ -47,10 +43,7 @@ class MetaDataServiceImpl implements MetaDataService {
 
         String content = generateMetaDataOfChoreographer(choreo);
 
-        Map<String, Object> metadata = Map.of(
-                "entityId", choreo.getId(),
-                "entityType", "CHOREOGRAPHY"
-        );
+        Map<String, Object> metadata = Map.of("entityId", choreo.getId(), "entityType", "CHOREOGRAPHY");
 
         Document document = new Document(content, metadata);
 
@@ -58,46 +51,24 @@ class MetaDataServiceImpl implements MetaDataService {
     }
 
     private String generateMetaDataOfDancer(Dancer dancer) {
-        String danceTypes = dancer.getDanceTypes().stream()
-                .map(DanceType::getType)
-                .collect(Collectors.joining(", "));
+        String danceTypes =
+                dancer.getDanceTypes().stream().map(DanceType::getType).collect(Collectors.joining(", "));
 
-        String areas = dancer.getAreas().stream()
-                .map(Area::getWard)
-                .collect(Collectors.joining(", "));
+        String areas = dancer.getAreas().stream().map(Area::getWard).collect(Collectors.joining(", "));
 
         return String.format(
-                "Nhóm nhảy: %s. " +
-                        "Kinh nghiệm: %d năm. " +
-                        "Quy mô nhóm: %d người. " +
-                        "Các thể loại nhảy: %s. " +
-                        "Khu vực hoạt động: %s.",
-                dancer.getDanceCrewName(),
-                dancer.getYearExperience(),
-                dancer.getTeamSize(),
-                danceTypes,
-                areas
-        );
+                "Nhóm nhảy: %s.Kinh nghiệm: %d năm.Quy mô nhóm: %d người.Các thể loại nhảy: %s.Khu vực hoạt động: %s.",
+                dancer.getDanceCrewName(), dancer.getYearExperience(), dancer.getTeamSize(), danceTypes, areas);
     }
 
     private String generateMetaDataOfChoreographer(Choreography choreo) {
-        String danceTypes = choreo.getDanceTypes().stream()
-                .map(DanceType::getType)
-                .collect(Collectors.joining(", "));
+        String danceTypes =
+                choreo.getDanceTypes().stream().map(DanceType::getType).collect(Collectors.joining(", "));
 
-        String areas = choreo.getAreas().stream()
-                .map(Area::getWard)
-                .collect(Collectors.joining(", "));
+        String areas = choreo.getAreas().stream().map(Area::getWard).collect(Collectors.joining(", "));
 
         return String.format(
-                "Biên đạo: %s. " +
-                        "Kinh nghiệm: %d năm. " +
-                        "Sở trường thể loại: %s. " +
-                        "Khu vực nhận việc: %s.",
-                choreo.getNickName(),
-                choreo.getYearExperience(),
-                danceTypes,
-                areas
-        );
+                "Biên đạo: %s.Kinh nghiệm: %d năm.Sở trường thể loại: %s.Khu vực nhận việc: %s.",
+                choreo.getNickName(), choreo.getYearExperience(), danceTypes, areas);
     }
 }

@@ -1,11 +1,10 @@
 package capstone.dhop.site.event;
 
 import capstone.dhop.site.constant.StatusConstant;
-import capstone.dhop.site.dto.payload.NotificationPayload;
-import capstone.dhop.site.dto.payload.NotificationType;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.*;
+import com.corundumstudio.socketio.SocketIOServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -17,30 +16,41 @@ import org.springframework.stereotype.Component;
 @Slf4j(topic = "Application Event Listener")
 class ApplicationEventListener {
 
-    private final NotificationService notificationService;
     private final ConversationService conversationService;
     private final SubscriptionService subscriptionService;
     private final UserSubscriptionService userSubscriptionService;
     private final MetaDataService metaDataService;
+    private final SocketIOServer server;
+    private final NotificationService notificationService;
 
     @Async
     @EventListener
-    public void handleLoginEvent(UserLoginEvent event) {
+    void notificationEventListener(NotificationEvent event) {
         try {
-            NotificationPayload payload = NotificationPayload.builder()
-                    .message(event.getMessage())
-                    .type(NotificationType.info)
-                    .build();
-
-            notificationService.sendNotificationToUser(event.getUserUUID(), payload);
+            if (event.getUserUUID() == null || event.getUserUUID().isBlank()) {
+                throw new IllegalArgumentException("userUUID cannot be empty");
+            }
+            server.getRoomOperations(event.getUserUUID()).sendEvent(event.getNotificationEventEnum().toString(), event.getNotificationRequest());
+            log.info("Notification sent to user: {}", event.getUserUUID());
         } catch (Exception e) {
-            log.error("Failed to send login notification: {}", e.getMessage());
+            log.error("Failed to send event notification: {}", e.getMessage());
         }
     }
 
     @Async
     @EventListener
-    void handleProfileUpdateEvent(UserProfileUpdateEvent event) {
+    void onNotificationReceived(NotificationEvent event) {
+        try {
+            notificationService.createNotification(event.getNotificationRequest());
+            log.info("Notification created: {}", event.getNotificationRequest());
+        } catch (Exception e) {
+            log.error("Failed to create notification: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    @EventListener
+    void profileUpdateEventListener(UserProfileUpdateEvent event) {
         try {
             conversationService.updateParticipantsInfo(event.getUserUUID(), event.getNewAvatar(), event.getNewName());
         } catch (Exception e) {
@@ -50,7 +60,7 @@ class ApplicationEventListener {
 
     @Async
     @EventListener
-    void handleChoreographerOrDancerRegisterEvent(UserRegisterEvent event) {
+    void userSubscriptionEventListener(UserRegisterEvent event) {
         try {
             User user = event.getUser();
 
@@ -70,7 +80,7 @@ class ApplicationEventListener {
 
     @Async
     @EventListener
-    void metaDataEventListener(MetaDataEvent event) {
+    void userMetaDataEventListener(MetaDataEvent event) {
         try {
             if (event.getDancer() != null && event.getChoreography() == null) {
                 metaDataService.syncDancerToMetaData(event.getDancer());

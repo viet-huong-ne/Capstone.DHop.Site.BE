@@ -1,4 +1,4 @@
-package capstone.dhop.site.dto.payload;
+package capstone.dhop.site.model.enums;
 
 public enum NotificationType {
     info,

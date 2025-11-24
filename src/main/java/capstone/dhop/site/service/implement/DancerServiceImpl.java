@@ -15,13 +15,12 @@ import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import jakarta.transaction.Transactional;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +34,6 @@ class DancerServiceImpl implements DancerService {
     private final StatusRepository statusRepository;
     private final StatusHelperService statusHelperService;
     private final QrCodeService qrCodeService;
-
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -103,7 +101,8 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
@@ -137,7 +136,8 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status inActivate = statusHelperService.get(StatusEnum.BOOKING_INACTIVATE);
@@ -170,7 +170,8 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         booking.setStatus(inProgress);
@@ -257,7 +258,6 @@ class DancerServiceImpl implements DancerService {
                 .description(crewMember.getDescription())
                 .dancerId(crewMember.getDancer().getId())
                 .build();
-
     }
 
     @Override
@@ -292,7 +292,6 @@ class DancerServiceImpl implements DancerService {
             crewMember.setStatus(status);
         }
         CrewDanceGroup updatedCrewMember = crewDanceGroupRepository.save(crewMember);
-
 
         return CrewDanceGroupResponse.builder()
                 .crewId(updatedCrewMember.getId())
@@ -342,10 +341,9 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         // Lấy tất cả bookings của dancer này
-        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId())
-                .stream()
-                .filter(booking -> booking.getDancer() != null &&
-                        booking.getDancer().getId().equals(dancer.getId()))
+        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
+                .filter(booking -> booking.getDancer() != null
+                        && booking.getDancer().getId().equals(dancer.getId()))
                 .collect(Collectors.toList());
 
         // Convert sang DancerScheduleResponse
@@ -412,5 +410,4 @@ class DancerServiceImpl implements DancerService {
                 .message("Hoàn thành công việc thành công. Đang chờ khách hàng xác nhận.")
                 .build();
     }
-
 }

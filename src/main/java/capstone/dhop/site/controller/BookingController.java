@@ -79,12 +79,11 @@ class BookingController {
     @Operation(summary = "Tạo QR code cho quy trình xác nhận hoàn thành công việc")
     public ResponseEntity<ResponseData> generateQrCodeForWorkCompletion(@PathVariable Long bookingId) {
         BookingQrCodeResponse response = bookingService.generateQrCodeForWorkCompletion(bookingId);
-        return ResponseEntity.ok(
-                ResponseData.builder()
-                        .code(null)
-                        .message("Thành công")
-                        .result(response)
-                        .build());
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Thành công")
+                .result(response)
+                .build());
     }
 
     @PostMapping("/confirm-completion")
@@ -92,11 +91,10 @@ class BookingController {
     public ResponseEntity<ResponseData> confirmBookingCompletion(
             @Valid @RequestBody BookingConfirmCompletionRequest request) {
         BookingConfirmCompletionResponse response = bookingService.confirmBookingCompletion(request);
-        return ResponseEntity.ok(
-                ResponseData.builder()
-                        .code(null)
-                        .message("Thành công")
-                        .result(response)
-                        .build());
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Thành công")
+                .result(response)
+                .build());
     }
 }

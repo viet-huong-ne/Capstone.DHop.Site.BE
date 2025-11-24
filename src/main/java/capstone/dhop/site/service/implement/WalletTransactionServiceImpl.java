@@ -16,13 +16,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import capstone.dhop.site.dto.PageResponse;
-
-
 
 @Service
 @RequiredArgsConstructor
@@ -35,8 +28,7 @@ class WalletTransactionServiceImpl implements WalletTransactionService {
     public PageResponse<List<WalletTransactionResponse>> getWalletTransactionHistory(int pageNo, int pageSize) {
         int safePageNo = Math.max(1, pageNo);
         int safePageSize = Math.max(1, pageSize);
-        Pageable pageable = PageRequest.of(
-                safePageNo - 1, safePageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequest.of(safePageNo - 1, safePageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         Page<WalletTransactionResponse> page = walletTransactionRepository
                 .findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
