@@ -24,6 +24,8 @@ import java.util.stream.Collectors;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Pageable;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -160,11 +162,12 @@ class ChoreographyServiceImpl implements ChoreographyService {
         Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
 
         // Get paginated feedbacks
-        org.springframework.data.domain.Page<BookingFeedback> feedbacks = bookingFeedbackRepository
-                .findByToUserIdOrderByCreatedAtDesc(userId, pageable);
+        org.springframework.data.domain.Page<BookingFeedback> feedbacks =
+                bookingFeedbackRepository.findByToUserIdOrderByCreatedAtDesc(userId, pageable);
 
         // Map to response
-        List<BookingFeedbackResponse> feedbackResponses = feedbacks.map(BookingFeedBackMapper::build).toList();
+        List<BookingFeedbackResponse> feedbackResponses =
+                feedbacks.map(BookingFeedBackMapper::build).toList();
 
         return ChoreographerFeedbackPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
