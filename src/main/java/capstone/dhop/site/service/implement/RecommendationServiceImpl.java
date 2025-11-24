@@ -8,6 +8,8 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.RecommendationService;
 import java.util.Collections;
 import java.util.List;
+
+import capstone.dhop.site.service.interfaces.SemanticSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,16 +20,27 @@ import org.springframework.stereotype.Service;
 public class RecommendationServiceImpl implements RecommendationService {
     private final DancerRepository dancerRepository;
     private final ChoreographyRepository choreographyRepository;
+    private final SemanticSearchService semanticSearchService;
 
     @Override
     public List<?> findRecommendations(RecommendationRequest intent) {
-        if (intent.getRole() == null) return Collections.emptyList();
+
+        String query = """
+                Tôi cần tìm %s
+                Style: %s
+                Location: %s
+                Max price: %s
+                """.formatted(
+                intent.getRole(),
+                intent.getDanceType(),
+                intent.getLocation(),
+                intent.getMaxPrice()
+        );
 
         if ("dancer".equalsIgnoreCase(intent.getRole())) {
-            return dancerRepository.searchByCriteria(intent.getDanceType(), intent.getLocation(), intent.getMaxPrice());
+            return semanticSearchService.retrieveDancer(query);
         } else {
-            return choreographyRepository.searchByCriteria(
-                    intent.getDanceType(), intent.getLocation(), intent.getMaxPrice());
+            return semanticSearchService.retrieveChoreographer(query);
         }
     }
 

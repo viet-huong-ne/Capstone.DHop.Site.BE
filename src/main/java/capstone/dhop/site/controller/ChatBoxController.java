@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/chat-box")
 @Tag(name = "Chat Box Controller")
 public class ChatBoxController {
-    private final ChatBoxService chatBoxService;
+	private final ChatBoxService chatBoxService;
 
-    @PostMapping("/send")
-    @Operation(summary = "Gửi tin nhắn tới ChatBox (Gemini) và nhận phản hồi, kèm gợi ý nếu phù hợp")
-    public ResponseEntity<ChatBoxResponse> chat(@RequestBody ChatBoxRequest request) {
-        return ResponseEntity.ok(chatBoxService.chat(request.getMessage()));
-    }
+	@PostMapping("/send")
+	@Operation(summary = "Gửi tin nhắn tới ChatBox và nhận phản hồi, kèm gợi ý nếu phù hợp")
+	public ResponseEntity<ChatBoxResponse> chat(@RequestBody ChatBoxRequest request) {
+		return ResponseEntity.ok(chatBoxService.chat(request.getMessage()));
+	}
 }
