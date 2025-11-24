@@ -2,21 +2,10 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.service.interfaces.GeminiService;
-
-// Thêm các imports cần thiết cho SDK
-import com.google.genai.Client;
-import com.google.genai.types.Content;
-import com.google.genai.types.Part;
-import com.google.genai.types.GenerateContentResponse;
-// PHẢI SỬ DỤNG GenerateContentRequest cho SDK 1.0.0
-//import com.google.genai.types.GenerateContentRequest;
 import com.google.gson.Gson;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor

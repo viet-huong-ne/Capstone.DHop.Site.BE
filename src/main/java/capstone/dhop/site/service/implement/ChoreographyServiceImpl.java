@@ -17,6 +17,8 @@ import capstone.dhop.site.mapper.TrainingSessionMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -24,9 +26,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @Transactional
@@ -71,8 +70,10 @@ class ChoreographyServiceImpl implements ChoreographyService {
         choreographerDetailResponse.setProfiles(profiles);
 
         // Calculate average rating
-        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
-        choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
+        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(
+                choreography.getUser().getId());
+        choreographerDetailResponse.setAverageRating(
+                averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
 
         return choreographerDetailResponse;
     }
@@ -149,11 +150,12 @@ class ChoreographyServiceImpl implements ChoreographyService {
         Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
 
         // Get paginated feedbacks
-        org.springframework.data.domain.Page<BookingFeedback> feedbacks = bookingFeedbackRepository
-                .findByToUserIdOrderByCreatedAtDesc(userId, pageable);
+        org.springframework.data.domain.Page<BookingFeedback> feedbacks =
+                bookingFeedbackRepository.findByToUserIdOrderByCreatedAtDesc(userId, pageable);
 
         // Map to response
-        List<BookingFeedbackResponse> feedbackResponses = feedbacks.map(BookingFeedBackMapper::build).toList();
+        List<BookingFeedbackResponse> feedbackResponses =
+                feedbacks.map(BookingFeedBackMapper::build).toList();
 
         return ChoreographerFeedbackPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)

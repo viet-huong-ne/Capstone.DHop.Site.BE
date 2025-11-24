@@ -10,16 +10,15 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.service.interfaces.*;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -66,7 +65,9 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
             return ResponseData.builder()
                     .code(402)
                     .message("Số dư không đủ, vui lòng thanh toán số tiền còn lại")
-                    .result(paymentService.createCheckoutUrl(PaymentRequest.builder().amount(amountToPay.intValue()).build()))
+                    .result(paymentService.createCheckoutUrl(PaymentRequest.builder()
+                            .amount(amountToPay.intValue())
+                            .build()))
                     .build();
         }
 
@@ -92,8 +93,7 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 price,
                 WalletTransactionType.PAYMENT,
                 "Trừ tiền mua gói đăng ký: " + subscription.getName(),
-                statusHelperService.get(StatusEnum.TRANSACTION_PAID)
-        );
+                statusHelperService.get(StatusEnum.TRANSACTION_PAID));
 
         wallet.getTransactions().add(transaction);
         walletRepository.save(wallet);
@@ -109,5 +109,4 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .message("Thành công, gói đăng ký đã được kích hoạt")
                 .build();
     }
-
 }

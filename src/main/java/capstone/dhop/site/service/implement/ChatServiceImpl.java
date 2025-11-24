@@ -86,7 +86,7 @@ class ChatServiceImpl implements ChatService {
             Session session = sessionMap.get(client.getSessionId().toString());
 
             if (Objects.nonNull(session)) {
-                String message = null;
+                String message;
                 try {
                     chatMessageResponse.setMe(session.getUserUUID().equals(currentUserUUID));
                     message = objectMapper.writeValueAsString(chatMessageResponse);

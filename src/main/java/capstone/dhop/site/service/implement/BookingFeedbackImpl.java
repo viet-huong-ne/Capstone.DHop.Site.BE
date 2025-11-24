@@ -15,12 +15,8 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingFeedbackService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
-
-import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -39,7 +35,9 @@ class BookingFeedbackImpl implements BookingFeedbackService {
 
     @Override
     public List<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
-        Booking booking = bookingRepository.findBookingById(bookingId).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        Booking booking = bookingRepository
+                .findBookingById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         ArrayList<BookingFeedbackResponse> responses = new ArrayList<>();
         for (BookingFeedback bookingFeedback : booking.getBookingFeedbacks()) {
             BookingFeedbackResponse bookingFeedbackResponse =

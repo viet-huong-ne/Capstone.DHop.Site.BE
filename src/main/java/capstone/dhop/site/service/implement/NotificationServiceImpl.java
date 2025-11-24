@@ -1,27 +1,105 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.payload.NotificationPayload;
+import capstone.dhop.site.dto.request.notification.NotificationRequest;
+import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.NotificationMapper;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.nosql.Notification;
+import capstone.dhop.site.repository.nosql.NotificationRepository;
+import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.NotificationService;
-import com.corundumstudio.socketio.SocketIOServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Notification Service")
 class NotificationServiceImpl implements NotificationService {
 
-    private final SocketIOServer server;
-    private static final String NOTIFICATION_EVENT = "new_notification";
+    private final AuthService authService;
+    private final NotificationRepository notificationRepository;
 
     @Override
-    public void sendNotificationToUser(String userUUID, NotificationPayload payload) {
-        if (userUUID == null || userUUID.isEmpty()) {
-            log.warn("Không thể gửi thông báo: userUUID rỗng.");
-            return;
-        }
+    public void createNotification(NotificationRequest request) {
+        Notification notification = Notification.builder()
+                .type(request.getType())
+                .message(request.getMessage())
+                .userUUID(request.getUserUUID())
+                .title(request.getTitle())
+                .link(request.getLink())
+                .read(false)
+                .createdAt(Instant.now())
+                .build();
+        notificationRepository.save(notification);
+    }
 
-        server.getRoomOperations(userUUID).sendEvent(NOTIFICATION_EVENT, payload);
+    @Override
+    public Page<NotificationResponse> getNotifications(Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.NOT_LOGIN);
+        }
+        Page<Notification> notifications = notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
+        return notifications.map(NotificationMapper::response);
+    }
+
+    @Override
+    public void markNotificationAsRead(String notificationId) {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.NOT_LOGIN);
+        }
+        Notification notification = notificationRepository
+                .findById(notificationId)
+                .filter(currentNotification -> currentNotification.getUserUUID().equals(currentUser.getUserUUID()))
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.NOTIFICATION_NOT_FOUND));
+        notification.setRead(true);
+        notificationRepository.save(notification);
+    }
+
+
+    @Override
+    public void markAllNotificationAsRead() {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.NOT_LOGIN);
+        }
+        notificationRepository.markAllAsReadByUserUUID(currentUser.getUserUUID());
+    }
+
+    @Override
+    public void deleteNotification(String notificationId) {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.NOT_LOGIN);
+        }
+        notificationRepository.findById(notificationId)
+                .filter(notification -> notification.getUserUUID().equals(currentUser.getUserUUID()))
+                .ifPresent(notificationRepository::delete);
+    }
+
+    @Override
+    public void deleteAllNotification() {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.NOT_LOGIN);
+        }
+        notificationRepository.deleteAllByUserUUID(currentUser.getUserUUID());
+    }
+
+    @Override
+    public long getUnreadNotificationCount() {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.USER_NOT_FOUND);
+        }
+        return notificationRepository.countByUserUUIDAndReadFalse(currentUser.getUserUUID());
     }
 }
