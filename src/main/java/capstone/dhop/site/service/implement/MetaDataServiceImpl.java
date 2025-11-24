@@ -57,10 +57,7 @@ class MetaDataServiceImpl implements MetaDataService {
         String areas = dancer.getAreas().stream().map(Area::getWard).collect(Collectors.joining(", "));
 
         return String.format(
-                "Nhóm nhảy: %s. " + "Kinh nghiệm: %d năm. "
-                        + "Quy mô nhóm: %d người. "
-                        + "Các thể loại nhảy: %s. "
-                        + "Khu vực hoạt động: %s.",
+                "Nhóm nhảy: %s.Kinh nghiệm: %d năm.Quy mô nhóm: %d người.Các thể loại nhảy: %s.Khu vực hoạt động: %s.",
                 dancer.getDanceCrewName(), dancer.getYearExperience(), dancer.getTeamSize(), danceTypes, areas);
     }
 
@@ -71,7 +68,7 @@ class MetaDataServiceImpl implements MetaDataService {
         String areas = choreo.getAreas().stream().map(Area::getWard).collect(Collectors.joining(", "));
 
         return String.format(
-                "Biên đạo: %s. " + "Kinh nghiệm: %d năm. " + "Sở trường thể loại: %s. " + "Khu vực nhận việc: %s.",
+                "Biên đạo: %s.Kinh nghiệm: %d năm.Sở trường thể loại: %s.Khu vực nhận việc: %s.",
                 choreo.getNickName(), choreo.getYearExperience(), danceTypes, areas);
     }
 }

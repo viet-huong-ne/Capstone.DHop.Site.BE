@@ -226,13 +226,13 @@ class UserServiceImpl implements UserService {
             return new PageImpl<>(List.of(), pageable, 0);
         }
 
-        // 2. Lấy full data theo IDs (với EntityGraph)
+        // Lấy full data theo ID
         List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
 
-        // 3. Map theo ID để giữ thứ tự từ DB
+        // Map theo ID để giữ thứ tự từ DB
         Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
 
-        // 4. Sắp xếp theo thứ tự IDs từ pagination (đã sort từ DB)
+        // Sắp xếp theo thứ tự IDs từ pagination
         List<User> sortedUsers = idPage.getContent().stream()
                 .map(userMap::get)
                 .filter(Objects::nonNull)
