@@ -1,19 +1,16 @@
 package capstone.dhop.site.controller;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import capstone.dhop.site.service.interfaces.NotificationService;
+import capstone.dhop.site.service.interfaces.PaginationService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Set;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -22,33 +19,21 @@ import java.util.Set;
 class NotificationController {
 
     private final NotificationService notificationService;
-    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "title", "type", "read");
+    private final PaginationService paginationService;
 
     @GetMapping
     @Operation(summary = "Get all notifications for current user", description = "Retrieves paginated notifications for the authenticated user, ordered by creation date (newest first)")
-    ResponseEntity<Page<NotificationResponse>> getNotifications(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @Parameter(description = "Comma separated sort expression, e.g. createdAt,desc")
-            @RequestParam(defaultValue = "createdAt,desc") String sort) {
-        if (page < 0) {
-            page = 0;
-        }
-        if (size <= 0) {
-            size = 20;
-        } else if (size > 100) {
-            size = 100;
-        }
-        String[] sortParams = sort.split(",");
-        String sortField = sortParams[0];
-        if (!ALLOWED_SORT_FIELDS.contains(sortField)) {
-            sortField = "createdAt";
-        }
-        Sort.Direction direction = sortParams.length > 1 && sortParams[1].equalsIgnoreCase("asc")
-                ? Sort.Direction.ASC
-                : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortField));
-        return ResponseEntity.ok(notificationService.getNotifications(pageable));
+    ResponseEntity<PageResponse<List<NotificationResponse>>> getNotifications(
+            @RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "20") int pageSize) {
+
+        PageResponse<List<NotificationResponse>> response = paginationService.getPaginatedResponse(
+                pageNo,
+                pageSize,
+                null,
+                pageable -> notificationService.getNotifications(pageNo, pageSize));
+
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/unread-count")
