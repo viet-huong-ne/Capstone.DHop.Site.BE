@@ -1,9 +1,9 @@
 package capstone.dhop.site.mapper;
 
-import static capstone.dhop.site.model.enums.NotificationType.info;
-
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
+import capstone.dhop.site.model.enums.NotificationEventEnum;
+import capstone.dhop.site.model.enums.NotificationType;
 import capstone.dhop.site.model.nosql.Notification;
 import org.springframework.stereotype.Component;
 
@@ -23,12 +23,14 @@ public class NotificationMapper {
                 .build();
     }
 
-    public static NotificationRequest newBooking(Long bookingId) {
+    public static NotificationRequest newBooking(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
-                .type(info)
-                .title("Bạn có đơn đặt hàng mới")
-                .message("Bạn có đơn đặt hàng mới")
-                .data(bookingId)
+                .title("Bạn có đơn đặt mới")
+                .userUUID(userUUID)
+                .message("Một khách hàng vừa đặt đơn số #" + bookingId)
+                .type(NotificationType.info)
+                .link("/booking/" + bookingId)
+                .event(NotificationEventEnum.NEW_BOOKING)
                 .build();
     }
 }

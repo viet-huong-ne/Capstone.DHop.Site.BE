@@ -10,12 +10,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Repository
 public interface NotificationRepository extends MongoRepository<Notification, String> {
-    List<Notification> findAllByUserUUID(String userUUID);
-    
+    @Query("SELECT n FROM Notification n WHERE n.userUUID = userUUID AND n.read = false")
     Page<Notification> findAllByUserUUID(String userUUID, Pageable pageable);
 
     long countByUserUUIDAndReadFalse(String userUUID);

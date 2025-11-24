@@ -1,5 +1,6 @@
 package capstone.dhop.site.dto.request.notification;
 
+import capstone.dhop.site.model.enums.NotificationEventEnum;
 import capstone.dhop.site.model.enums.NotificationType;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,6 +14,5 @@ public class NotificationRequest {
     private NotificationType type;
     private String link;
     private boolean read;
-    private Object data;
-    private String event;
+    private NotificationEventEnum event;
 }

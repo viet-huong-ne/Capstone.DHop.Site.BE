@@ -3,12 +3,11 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 public interface NotificationService {
     void createNotification(NotificationRequest request);
 
-    Page<NotificationResponse> getNotifications(Pageable pageable);
+    Page<NotificationResponse> getNotifications(int pageNo, int pageSize);
 
     void markNotificationAsRead(String notificationId);
 

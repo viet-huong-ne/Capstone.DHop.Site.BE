@@ -1,7 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.NEW_BOOKING;
-
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
@@ -20,17 +18,20 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.NEW_BOOKING;
 
 @Service
 @RequiredArgsConstructor
@@ -197,13 +198,13 @@ class BookingServiceImpl implements BookingService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                                    .anyMatch(c -> c.getId().equals(crew.getId())))
+                            .anyMatch(c -> c.getId().equals(crew.getId())))
                     .filter(b -> StatusEnum.BOOKING_IN_PROGRESS
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName()))
+                            .getName()
+                            .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian
@@ -459,11 +460,12 @@ class BookingServiceImpl implements BookingService {
         booking.getBookingTransactions().add(bookingTransaction);
         Booking saved = bookingRepository.save(booking);
 
+        String targetUserUUID = booking.getChoreography().getUser().getUserUUID();
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,
-                booking.getChoreography().getUser().getUserUUID(),
+                targetUserUUID,
                 NEW_BOOKING,
-                NotificationMapper.newBooking(booking.getId())));
+                NotificationMapper.newBooking(booking.getId(), targetUserUUID)));
         return BookingResponse.convert(saved);
     }
 

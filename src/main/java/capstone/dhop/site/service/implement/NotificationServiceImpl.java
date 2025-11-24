@@ -13,7 +13,9 @@ import capstone.dhop.site.service.interfaces.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -41,11 +43,26 @@ class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public Page<NotificationResponse> getNotifications(Pageable pageable) {
+    public Page<NotificationResponse> getNotifications(int pageNo, int pageSize) {
         User currentUser = authService.getCurrentUser();
         if (currentUser == null) {
             throw new ApplicationException(ErrorConstant.NOT_LOGIN);
         }
+
+        if (pageNo < 1) {
+            throw new IllegalArgumentException("Invalid page number or page size");
+        }
+
+        if (pageSize < 1 || pageSize > 100) {
+            throw new IllegalArgumentException("Page size must be between 1 and 100");
+        }
+
+        Pageable pageable = PageRequest.of(
+                pageNo - 1,
+                pageSize,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
         Page<Notification> notifications = notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
         return notifications.map(NotificationMapper::response);
     }
