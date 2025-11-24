@@ -5,36 +5,33 @@ import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
-import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
-import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
-import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
-import capstone.dhop.site.dto.response.booking.BookingResponse;
-import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
-import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
+import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.AuthService;
-import capstone.dhop.site.service.interfaces.BookingService;
-import capstone.dhop.site.service.interfaces.QrCodeService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.service.interfaces.TrainingSessionService;
+import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.NEW_BOOKING;
 
 @Service
 @RequiredArgsConstructor
@@ -51,6 +48,7 @@ class BookingServiceImpl implements BookingService {
     private final TrainingSessionService trainingSessionService;
     private final CrewDanceGroupRepository crewDanceGroupRepository;
     private final QrCodeService qrCodeService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     public BookingResponse updateStatus(Long bookingId, String statusName) {
@@ -115,33 +113,27 @@ class BookingServiceImpl implements BookingService {
         }
 
         // ====== Validation: Kiểm tra startTime < endTime ======
-        if (request.getStartTime().isAfter(request.getEndTime()) ||
-                request.getStartTime().equals(request.getEndTime())) {
+        if (request.getStartTime().isAfter(request.getEndTime())
+                || request.getStartTime().equals(request.getEndTime())) {
             throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
         }
 
         // ====== Kết hợp bookingDate + startTime/endTime thành LocalDateTime ======
-        java.time.LocalDateTime startDateTime = request.getBookingDate()
-                .atTime(request.getStartTime());
-        java.time.LocalDateTime endDateTime = request.getBookingDate()
-                .atTime(request.getEndTime());
+        java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
+        java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
 
         // Nếu endTime < startTime (ví dụ: 23:00 - 01:00), có thể là qua ngày hôm sau
         // Nếu cần hỗ trợ trường hợp này, có thể thêm logic:
         if (request.getEndTime().isBefore(request.getStartTime())) {
             // Kết thúc vào ngày hôm sau
-            endDateTime = request.getBookingDate()
-                    .plusDays(1)
-                    .atTime(request.getEndTime());
+            endDateTime = request.getBookingDate().plusDays(1).atTime(request.getEndTime());
         }
 
         // Convert LocalDateTime sang Instant (UTC)
-        Instant startInstant = startDateTime
-                .atZone(java.time.ZoneId.systemDefault())
-                .toInstant();
-        Instant endInstant = endDateTime
-                .atZone(java.time.ZoneId.systemDefault())
-                .toInstant();
+        Instant startInstant =
+                startDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
+        Instant endInstant =
+                endDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
 
         // ====== Kiểm tra số lượng thành viên có đủ không ======
         if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
@@ -200,21 +192,26 @@ class BookingServiceImpl implements BookingService {
         // Kiểm tra từng crew member có lịch trùng không
         for (CrewDanceGroup crew : selectedCrews) {
             // Lấy tất cả bookings của crew member này (qua dancer)
-            List<Booking> crewBookings = bookingRepository.findByUserId(dancer.getUser().getId())
+            List<Booking> crewBookings = bookingRepository
+                    .findByUserId(dancer.getUser().getId())
                     .stream()
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
-                    .filter(b -> b.getCrewDanceGroups() != null && 
-                            b.getCrewDanceGroups().stream()
-                                    .anyMatch(c -> c.getId().equals(crew.getId())))
-                    .filter(b -> StatusEnum.BOOKING_IN_PROGRESS.getName().equals(b.getStatus().getStatusName()) ||
-                            StatusEnum.BOOKING_WORK_DONE.getName().equals(b.getStatus().getStatusName()))
+                    .filter(b -> b.getCrewDanceGroups() != null
+                            && b.getCrewDanceGroups().stream()
+                            .anyMatch(c -> c.getId().equals(crew.getId())))
+                    .filter(b -> StatusEnum.BOOKING_IN_PROGRESS
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
+                            || StatusEnum.BOOKING_WORK_DONE
+                            .getName()
+                            .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian
             for (Booking existingBooking : crewBookings) {
                 if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
-                    boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime()) && 
-                            endInstant.isAfter(existingBooking.getStartTime()));
+                    boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime())
+                            && endInstant.isAfter(existingBooking.getStartTime()));
                     if (timeOverlap) {
                         throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
                     }
@@ -232,14 +229,14 @@ class BookingServiceImpl implements BookingService {
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING))
                 .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
-                .endTime(endInstant)     // Giờ kết thúc show (đã kết hợp ngày + giờ)
+                .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
                 .build();
 
         // ====== Tính giá theo thời gian ======
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
-        long durationMinutes = java.time.Duration.between(startInstant, endInstant)
-                .toMinutes();
+        long durationMinutes =
+                java.time.Duration.between(startInstant, endInstant).toMinutes();
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
@@ -462,6 +459,13 @@ class BookingServiceImpl implements BookingService {
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
         Booking saved = bookingRepository.save(booking);
+
+        String targetUserUUID = booking.getChoreography().getUser().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                targetUserUUID,
+                NEW_BOOKING,
+                NotificationMapper.newBooking(booking.getId(), targetUserUUID)));
         return BookingResponse.convert(saved);
     }
 
@@ -482,7 +486,8 @@ class BookingServiceImpl implements BookingService {
 
         // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
         Status sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
-        if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+        if (booking.getTrainingSessions() != null
+                && !booking.getTrainingSessions().isEmpty()) {
             for (TrainingSession session : booking.getTrainingSessions()) {
                 session.setStatus(sessionCancelledStatus);
             }
@@ -511,7 +516,8 @@ class BookingServiceImpl implements BookingService {
         bookingRepository.save(booking);
 
         Set<TrainingSessionResponse> trainingSessionResponses = new LinkedHashSet<>();
-        if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+        if (booking.getTrainingSessions() != null
+                && !booking.getTrainingSessions().isEmpty()) {
             for (TrainingSession session : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .id(session.getId())
@@ -699,5 +705,4 @@ class BookingServiceImpl implements BookingService {
                 .message("Xác nhận hoàn thành booking thành công")
                 .build();
     }
-
 }

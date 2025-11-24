@@ -2,11 +2,10 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
+import lombok.*;
 
 @Getter
 @Setter
@@ -35,10 +34,10 @@ public class Subscription extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<SubscriptionPermission> permissions = new HashSet<>();
-    
+
     public void addPermission(String permissionKey, Integer value) {
-        boolean exists = this.permissions.stream()
-                .anyMatch(p -> p.getPermission().equalsIgnoreCase(permissionKey));
+        boolean exists =
+                this.permissions.stream().anyMatch(p -> p.getPermission().equalsIgnoreCase(permissionKey));
 
         if (!exists) {
             SubscriptionPermission subscriptionPermission = new SubscriptionPermission();
