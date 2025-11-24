@@ -154,7 +154,6 @@ class AdminServiceImpl implements AdminService {
                 .findUserById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
-        user.setActive(false);
         userRepository.save(user);
     }
 }

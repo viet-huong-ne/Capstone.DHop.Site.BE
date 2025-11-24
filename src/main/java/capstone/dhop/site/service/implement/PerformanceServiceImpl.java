@@ -16,15 +16,14 @@ import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
@@ -77,7 +76,9 @@ class PerformanceServiceImpl implements PerformanceService {
         Choreography choreography = choreographyRepository
                 .findByChoreographerId(choreographyId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-        return choreography.getPerformances().stream().map(PerformanceMapper::from).toList();
+        return choreography.getPerformances().stream()
+                .map(PerformanceMapper::from)
+                .toList();
     }
 
     @Override

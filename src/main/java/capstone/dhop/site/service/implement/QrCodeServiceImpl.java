@@ -68,7 +68,7 @@ class QrCodeServiceImpl implements QrCodeService {
             byte[] utf8Json = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             String qrContent = new String(utf8Json, java.nio.charset.StandardCharsets.UTF_8);
 
-            //Set UTF-8 encode hint for QR
+            // Set UTF-8 encode hint for QR
             com.google.zxing.qrcode.QRCodeWriter qrCodeWriter = new QRCodeWriter();
             Map<com.google.zxing.EncodeHintType, Object> hints = new HashMap<>();
             hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
@@ -127,8 +127,7 @@ class QrCodeServiceImpl implements QrCodeService {
             Map<com.google.zxing.EncodeHintType, Object> hints = new HashMap<>();
             hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
 
-            BitMatrix bitMatrix = qrCodeWriter.encode(
-                    qrContent, BarcodeFormat.QR_CODE, 200, 200, hints);
+            BitMatrix bitMatrix = qrCodeWriter.encode(qrContent, BarcodeFormat.QR_CODE, 200, 200, hints);
 
             ByteArrayOutputStream pngOutput = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(bitMatrix, "PNG", pngOutput);
@@ -174,8 +173,10 @@ class QrCodeServiceImpl implements QrCodeService {
             // Validate customer ID
             Long qrCustomerId = Long.valueOf(data.get("customerId").toString());
             if (!booking.getCustomer().getId().equals(qrCustomerId)) {
-                log.warn("QR code customer ID mismatch: expected {}, got {}", 
-                        booking.getCustomer().getId(), qrCustomerId);
+                log.warn(
+                        "QR code customer ID mismatch: expected {}, got {}",
+                        booking.getCustomer().getId(),
+                        qrCustomerId);
                 return false;
             }
 

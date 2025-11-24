@@ -8,16 +8,15 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -49,7 +48,9 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
 
         log.info("Found {} choreographers from database", choreographers.size());
 
-        return choreographers.stream().map(ChoreographerMapper::choreographerResponse).toList();
+        return choreographers.stream()
+                .map(ChoreographerMapper::choreographerResponse)
+                .toList();
     }
 
     @Override
@@ -89,10 +90,8 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
     }
 
     private List<Document> getDocuments(String question) {
-        SearchRequest.Builder request = SearchRequest.builder()
-                .query(question)
-                .topK(5)
-                .similarityThreshold(0.5);
+        SearchRequest.Builder request =
+                SearchRequest.builder().query(question).topK(5).similarityThreshold(0.5);
         return vectorStore.similaritySearch(request.build());
     }
 }
