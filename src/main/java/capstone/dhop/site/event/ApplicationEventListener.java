@@ -41,7 +41,7 @@ class ApplicationEventListener {
     @EventListener
     void onNotificationReceived(NotificationEvent event) {
         try {
-            notificationService.createNotification(event.getRequest());
+            notificationService.saveNotification(event.getRequest());
             log.info("Notification created: {}", event.getRequest());
         } catch (Exception e) {
             log.error("Failed to create notification: {}", e.getMessage());

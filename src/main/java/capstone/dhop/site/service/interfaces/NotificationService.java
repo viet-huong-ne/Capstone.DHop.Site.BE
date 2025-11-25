@@ -1,11 +1,15 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import org.springframework.data.domain.Page;
 
 public interface NotificationService {
-    void createNotification(NotificationRequest request);
+
+    NotificationResponse createNotification(NotificationRequest request);
+
+    void saveNotification(NotificationRequest request);
 
     Page<NotificationResponse> getNotifications(int pageNo, int pageSize);
 
@@ -17,5 +21,5 @@ public interface NotificationService {
 
     void deleteAllNotification();
 
-    long getUnreadNotificationCount();
+    ResponseData getUnreadNotificationCount();
 }
