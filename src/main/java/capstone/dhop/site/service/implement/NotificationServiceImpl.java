@@ -8,6 +8,7 @@ import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.Notification;
 import capstone.dhop.site.repository.nosql.NotificationRepository;
+import capstone.dhop.site.repository.specification.NotificationSpecification;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -26,7 +28,9 @@ import java.time.Instant;
 class NotificationServiceImpl implements NotificationService {
 
     private final AuthService authService;
+    private final MongoTemplate mongoTemplate;
     private final NotificationRepository notificationRepository;
+    private final NotificationSpecification notificationSpecification;
 
     @Override
     public void createNotification(NotificationRequest request) {
@@ -88,7 +92,7 @@ class NotificationServiceImpl implements NotificationService {
         if (currentUser == null) {
             throw new ApplicationException(ErrorConstant.NOT_LOGIN);
         }
-        notificationRepository.markAllAsReadByUserUUID(currentUser.getUserUUID());
+        notificationSpecification.markAllAsReadByUserUUID(currentUser.getUserUUID());
     }
 
     @Override
