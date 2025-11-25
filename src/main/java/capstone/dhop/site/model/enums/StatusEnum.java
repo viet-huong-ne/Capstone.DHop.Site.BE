@@ -61,7 +61,7 @@ public enum StatusEnum {
     COMPLAIN_REVIEW_PROGRESS(Complain.TYPE, Complain.COMPLAIN_REVIEW_PROGRESS, "Đơn đang được hệ thống xét duyệt"),
     COMPLAIN_APPROVED(Complain.TYPE, Complain.COMPLAIN_APPROVED, "Khiếu nại về đơn đã được chấp nhận"),
     COMPLAIN_DENY(Complain.TYPE, Complain.COMPLAIN_DENY, "Khiếu nại về đơn bị từ chối"),
-    COMPLAIN_COMPLEETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED, "Xử lý khiếu nại cho dịch vụ thành công"),
+    COMPLAIN_COMPLETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED, "Xử lý khiếu nại cho dịch vụ thành công"),
 
     // ================= PERFORMANCE =================
     PERFORMANCE_ACTIVE(Performance.TYPE, Performance.ACTIVE, "Buổi biểu diễn đang hoạt động"),
