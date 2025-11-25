@@ -3,25 +3,30 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
+import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.ConversationMapper;
 import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
+import capstone.dhop.site.repository.nosql.ChatRepository;
+import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +37,8 @@ class StaffServiceImpl implements StaffService {
     private final ChoreographyRepository choreographyRepository;
     private final StatusHelperService statusHelperService;
     private final PaginationService paginationService;
+    private final ConversationRepository conversationRepository;
+    private final ChatRepository chatRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -126,5 +133,11 @@ class StaffServiceImpl implements StaffService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
         Set<Performance> performances = choreography.getPerformances();
         return performances.stream().map(PerformanceMapper::from).toList();
+    }
+
+    @Override
+    public List<ConversationResponse> getAllReportConversation() {
+        return conversationRepository.findAllByReport(true).stream()
+                .map(conversation -> ConversationMapper.build(conversation, chatRepository)).toList();
     }
 }

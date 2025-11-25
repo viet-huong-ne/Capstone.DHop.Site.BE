@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.request.chat.ConversationRequest;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.chat.ConversationSearchResult;
+
 import java.util.List;
 
 public interface ConversationService {
@@ -15,4 +16,6 @@ public interface ConversationService {
     List<ConversationSearchResult> search(SearchUserRequest request);
 
     void updateParticipantsInfo(String userUUID, String newAvatar, String newName);
+
+    void reportConversation(String conversationId);
 }

@@ -71,7 +71,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
     @Override
     public BookingFeedbackResponse updateFeedback(UpdateBookingFeedbackRequest model) {
         BookingFeedback bookingFeedback = bookingFeedbackRepository
-                .findById(model.getId())
+                .findByIdWithDetails(model.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         if (model.getComment() != null && !model.getComment().isBlank()) {
             bookingFeedback.setComment(model.getComment());
@@ -90,7 +90,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
     @Override
     public void deleteFeedback(Long id) {
         BookingFeedback bookingFeedback = bookingFeedbackRepository
-                .findById(id)
+                .findByIdWithDetails(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         bookingFeedbackRepository.delete(bookingFeedback);
     }

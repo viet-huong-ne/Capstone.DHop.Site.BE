@@ -16,6 +16,11 @@ import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.repository.specification.ConversationSpecification;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ConversationService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -23,10 +28,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -91,6 +92,14 @@ class ConversationServiceImpl implements ConversationService {
     @Override
     public void updateParticipantsInfo(String userUUID, String newAvatar, String newName) {
         conversationSpecification.updateConversationParticipants(userUUID, newAvatar, newName);
+    }
+
+    @Override
+    public void reportConversation(String conversationId) {
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
+        conversation.setReport(true);
+        conversationRepository.save(conversation);
     }
 
     private String generateParticipantHash(List<String> ids) {

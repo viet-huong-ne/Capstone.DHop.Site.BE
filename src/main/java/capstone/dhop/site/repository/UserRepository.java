@@ -26,7 +26,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findByEmail(String email);
 
-
     @EntityGraph(attributePaths = {
             "wallet",
             "roles",
@@ -38,34 +37,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
-
-    @Query(
-            """
-                    SELECT u FROM User u
-                    LEFT JOIN FETCH u.wallet
-                    LEFT JOIN FETCH u.userSubscriptions
-                    LEFT JOIN FETCH u.area
-                    LEFT JOIN FETCH u.roles r
-                    LEFT JOIN FETCH r.permissions
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH d.status ds
-                    LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.extraServices
-                    LEFT JOIN FETCH d.crewDanceGroups
-                    LEFT JOIN FETCH d.areas
-                    LEFT JOIN FETCH u.choreography c
-                    LEFT JOIN FETCH c.areas
-                    LEFT JOIN FETCH c.danceTypes
-                    LEFT JOIN FETCH c.extraServices
-                    LEFT JOIN FETCH c.status cs
-                    LEFT JOIN FETCH c.profiles p
-                    LEFT JOIN FETCH p.achievements
-                    LEFT JOIN FETCH p.experiences
-                    LEFT JOIN FETCH p.images
-                    LEFT JOIN FETCH p.videos
-                    WHERE u.userUUID = :userUUID
-                    """)
-    Optional<User> findUserWithAllDetails(String userUUID);
 
     @Query(
             """
@@ -92,24 +63,16 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByEmail(String email);
 
-    // 2. Lấy full entity theo list ID với EntityGraph
-    @EntityGraph(
-            attributePaths = {
-                    "roles",
-                    "wallet",
-                    "choreography",
-                    "choreography.areas",
-                    "choreography.danceTypes",
-                    "dancer",
-                    "dancer.areas",
-                    "dancer.danceTypes",
-                    "userSubscriptions.subscription",
-                    "userSubscriptions.subscription.permissions",
-                    "userSubscriptions.status",
-                    "status"
-            })
-    @Query("SELECT u FROM User u WHERE u.id IN :ids")
-    List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
+    @Query("""
+            SELECT u FROM User u
+            LEFT JOIN FETCH u.roles
+            LEFT JOIN FETCH u.status
+            LEFT JOIN FETCH u.wallet w
+            LEFT JOIN FETCH u.dancer d
+            LEFT JOIN FETCH u.choreography c
+            WHERE u.id IN :userIds
+            """)
+    List<User> findBasicUsersByIds(@Param("userIds") List<Long> userIds);
 
     @Query(
             """
@@ -148,6 +111,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                         (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
                     )
                 )
+                AND u.active = true
             GROUP BY u.id
             ORDER BY
                 MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
