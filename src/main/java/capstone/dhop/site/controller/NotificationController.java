@@ -1,6 +1,8 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.PageResponse;
+import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import capstone.dhop.site.service.interfaces.NotificationService;
 import capstone.dhop.site.service.interfaces.PaginationService;
@@ -21,8 +23,15 @@ class NotificationController {
     private final NotificationService notificationService;
     private final PaginationService paginationService;
 
+    @PostMapping
+    @Operation(summary = "Send notification to specific users with UserUUID")
+    ResponseEntity<NotificationResponse> createNotifications(@RequestBody NotificationRequest request) {
+        return ResponseEntity.ok(notificationService.createNotification(request));
+    }
+
     @GetMapping
-    @Operation(summary = "Get all notifications for current user", description = "Retrieves paginated notifications for the authenticated user, ordered by creation date (newest first)")
+    @Operation(summary = "Get all notifications for current user",
+            description = "Retrieves paginated notifications for the authenticated user, ordered by creation date (newest first)")
     ResponseEntity<PageResponse<List<NotificationResponse>>> getNotifications(
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "20") int pageSize) {
@@ -38,7 +47,7 @@ class NotificationController {
 
     @GetMapping("/unread-count")
     @Operation(summary = "Get unread notification count", description = "Returns the count of unread notifications for the current user")
-    ResponseEntity<Long> getUnreadNotificationCount() {
+    ResponseEntity<ResponseData> getUnreadNotificationCount() {
         return ResponseEntity.ok(notificationService.getUnreadNotificationCount());
     }
 
