@@ -8,13 +8,13 @@ import org.springframework.context.ApplicationEvent;
 @Getter
 public class NotificationEvent extends ApplicationEvent {
     private final String userUUID;
-    private final NotificationEventEnum NotificationEventEnum;
-    private final NotificationRequest notificationRequest;
+    private final NotificationEventEnum eventType;
+    private final NotificationRequest request;
 
-    public NotificationEvent(Object source, String userUUID, NotificationEventEnum NotificationEventEnum, NotificationRequest notificationRequest) {
+    public NotificationEvent(Object source, String userUUID, NotificationEventEnum eventType, NotificationRequest request) {
         super(source);
         this.userUUID = userUUID;
-        this.NotificationEventEnum = NotificationEventEnum;
-        this.notificationRequest = notificationRequest;
+        this.eventType = eventType;
+        this.request = request;
     }
 }

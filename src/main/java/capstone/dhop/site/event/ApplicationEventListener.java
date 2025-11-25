@@ -30,7 +30,7 @@ class ApplicationEventListener {
             if (event.getUserUUID() == null || event.getUserUUID().isBlank()) {
                 throw new IllegalArgumentException("userUUID cannot be empty");
             }
-            server.getRoomOperations(event.getUserUUID()).sendEvent(event.getNotificationEventEnum().toString(), event.getNotificationRequest());
+            server.getRoomOperations(event.getUserUUID()).sendEvent(event.getEventType().toString(), event.getRequest());
             log.info("Notification sent to user: {}", event.getUserUUID());
         } catch (Exception e) {
             log.error("Failed to send event notification: {}", e.getMessage());
@@ -41,8 +41,8 @@ class ApplicationEventListener {
     @EventListener
     void onNotificationReceived(NotificationEvent event) {
         try {
-            notificationService.createNotification(event.getNotificationRequest());
-            log.info("Notification created: {}", event.getNotificationRequest());
+            notificationService.createNotification(event.getRequest());
+            log.info("Notification created: {}", event.getRequest());
         } catch (Exception e) {
             log.error("Failed to create notification: {}", e.getMessage());
         }
