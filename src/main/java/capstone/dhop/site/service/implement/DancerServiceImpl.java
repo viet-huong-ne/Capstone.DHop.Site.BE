@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -15,12 +16,14 @@ import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import jakarta.transaction.Transactional;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +37,7 @@ class DancerServiceImpl implements DancerService {
     private final StatusRepository statusRepository;
     private final StatusHelperService statusHelperService;
     private final QrCodeService qrCodeService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -83,6 +87,9 @@ class DancerServiceImpl implements DancerService {
         if (!request.getArea().isEmpty()) {
             dancerRepository.insertAreas(dancer.getId(), request.getArea());
         }
+
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
     }
 
     @Override
@@ -284,8 +291,6 @@ class DancerServiceImpl implements DancerService {
             crewMember.setDescription(request.getDescription());
         }
         if (request.getStatus() != null) {
-            // ⚠️ LƯU Ý: request.getStatus() là String từ client, nên vẫn cần findByStatusName
-            // Nếu muốn cải thiện, có thể validate status name trước khi tìm
             Status status = statusRepository
                     .findByStatusName(request.getStatus())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
@@ -344,7 +349,7 @@ class DancerServiceImpl implements DancerService {
         List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
                 .filter(booking -> booking.getDancer() != null
                         && booking.getDancer().getId().equals(dancer.getId()))
-                .collect(Collectors.toList());
+                .toList();
 
         // Convert sang DancerScheduleResponse
         return bookings.stream()

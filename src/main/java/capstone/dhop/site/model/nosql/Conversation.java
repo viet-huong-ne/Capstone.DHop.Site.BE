@@ -1,12 +1,13 @@
 package capstone.dhop.site.model.nosql;
 
 import capstone.dhop.site.model.enums.ConversationType;
-import java.time.Instant;
-import java.util.List;
 import lombok.*;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.MongoId;
+
+import java.time.Instant;
+import java.util.List;
 
 @Getter
 @Setter
@@ -25,6 +26,9 @@ public class Conversation {
     private String participantsHash;
 
     private List<ParticipantInfo> participants;
+
+    @Builder.Default
+    private boolean report = false;
 
     private Instant createdDate;
 

@@ -57,9 +57,6 @@ public class BookingResponse {
     private Set<BookingFeedbackResponse> bookingFeedbacks = new LinkedHashSet<>();
 
     @Builder.Default
-    private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
-
-    @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
 
     @Builder.Default
@@ -139,7 +136,6 @@ public class BookingResponse {
                 .bookingExtraServices(extraServicesResponse)
                 .trainingSessions(trainingSessionResponses)
                 .statusName(booking.getStatus().getDescription())
-                .crewDanceGroups(crewResponses)
                 .bookingFeedbacks(feedbackResponses)
                 .build();
     }

@@ -1,13 +1,12 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
+import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -22,10 +21,26 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
 
+    @Query("""
+            SELECT DISTINCT c FROM Choreography c
+            LEFT JOIN FETCH c.user
+            LEFT JOIN FETCH c.areas
+            LEFT JOIN FETCH c.danceTypes
+            WHERE c.user.id IN :userIds
+            """)
+    List<Choreography> findByUserIdsWithBasicInfo(@Param("userIds") List<Long> userIds);
 
-    @EntityGraph(attributePaths = {"user", "status", "areas", "danceTypes"})
-    @Query("SELECT d FROM Choreography d")
-    List<Choreography> findAllByChoreography();
+    @Query("""
+            SELECT DISTINCT p FROM ChoreographerProfile p
+            LEFT JOIN FETCH p.choreography c
+            LEFT JOIN FETCH p.experiences e
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            WHERE c.user.id IN :userIds
+            ORDER BY e.experienceIndex
+            """)
+    List<ChoreographerProfile> fetchFullProfilesByUserIds(@Param("userIds") List<Long> userIds);
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
     Optional<Choreography> findChoreographyByUser(User user);

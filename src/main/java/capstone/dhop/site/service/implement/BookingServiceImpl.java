@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.NEW_BOOKING;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -60,6 +60,12 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
         booking.setStatus(status);
         bookingRepository.save(booking);
+        if (booking.getChoreography() != null) {
+            String userUUID = booking.getChoreography().getUser().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent
+                    (this, userUUID, BOOKING_ACCEPTED, NotificationMapper.bookingAccepted(bookingId, userUUID))
+            );
+        }
         return BookingResponse.convert(booking);
     }
 
@@ -321,6 +327,12 @@ class BookingServiceImpl implements BookingService {
         Booking saved = bookingRepository.save(booking);
 
         // ====== Convert sang response ======
+        String targetUserUUID = booking.getDancer().getUser().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                targetUserUUID,
+                NEW_BOOKING,
+                NotificationMapper.newBooking(booking.getId(), targetUserUUID)));
         return DancerBookingCreateResponse.convert(saved);
     }
 
@@ -465,7 +477,8 @@ class BookingServiceImpl implements BookingService {
                 this,
                 targetUserUUID,
                 NEW_BOOKING,
-                NotificationMapper.newBooking(booking.getId(), targetUserUUID)));
+                NotificationMapper.newBooking(booking.getId(), targetUserUUID))
+        );
         return BookingResponse.convert(saved);
     }
 
@@ -476,7 +489,7 @@ class BookingServiceImpl implements BookingService {
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        if (!booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.toString())) {
+        if (!booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.getName())) {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
@@ -531,6 +544,13 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        String targetUserUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                targetUserUUID,
+                BOOKING_CANCELLED,
+                NotificationMapper.bookingCancelled(booking.getId(), targetUserUUID))
+        );
         return BookingCancelResponse.builder()
                 .bookingId(booking.getId())
                 .bookingStatusCode(booking.getStatus().getStatusName())
@@ -696,6 +716,14 @@ class BookingServiceImpl implements BookingService {
 
         // Lưu booking (cascade sẽ lưu feedback)
         bookingRepository.save(booking);
+
+        String targetUserUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                targetUserUUID,
+                BOOKING_COMPLETED,
+                NotificationMapper.bookingCompleted(booking.getId(), targetUserUUID))
+        );
 
         return BookingConfirmCompletionResponse.builder()
                 .bookingId(booking.getId())

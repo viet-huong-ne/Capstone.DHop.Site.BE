@@ -33,4 +33,39 @@ public class NotificationMapper {
                 .event(NotificationEventEnum.NEW_BOOKING)
                 .build();
     }
+
+    public static NotificationRequest bookingAccepted(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã được chấp nhận")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng #" + bookingId + " của bạn đã được chấp nhận.")
+                .type(NotificationType.success)
+                .link("/booking/" + bookingId)
+                .event(NotificationEventEnum.BOOKING_ACCEPTED)
+                .build();
+    }
+
+    public static NotificationRequest bookingCancelled(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã bị hủy")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng #" + bookingId + " của bạn đã bị hủy.")
+                .type(NotificationType.warning)
+                .link("/booking/" + bookingId)
+                .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .build();
+    }
+
+    public static NotificationRequest bookingCompleted(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã hoàn tất")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng #" + bookingId + " của bạn đã hoàn tất.")
+                .type(NotificationType.success)
+                .link("/booking/" + bookingId)
+                .event(NotificationEventEnum.BOOKING_COMPLETED)
+                .build();
+    }
+
+
 }

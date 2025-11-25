@@ -111,7 +111,8 @@ public enum ErrorConstant {
     BOOKING_STATUS_INVALID(400, "Trạng thái booking không hợp lệ cho thao tác này", HttpStatus.BAD_REQUEST),
     CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT),
     NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
-    NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED);
+    NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
+    NAME_NOT_NULL(403, "Tên không được để trống", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;
