@@ -61,7 +61,7 @@ class BookingServiceImpl implements BookingService {
         booking.setStatus(status);
         bookingRepository.save(booking);
         if (booking.getChoreography() != null) {
-            String userUUID = booking.getChoreography().getUser().getUserUUID();
+            String userUUID = booking.getCustomer().getUserUUID();
             applicationEventPublisher.publishEvent(new NotificationEvent
                     (this, userUUID, BOOKING_ACCEPTED, NotificationMapper.bookingAccepted(bookingId, userUUID))
             );

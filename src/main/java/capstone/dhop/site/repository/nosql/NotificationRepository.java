@@ -19,8 +19,4 @@ public interface NotificationRepository extends MongoRepository<Notification, St
 
     void deleteAllByUserUUID(String userUUID);
 
-    @Modifying
-    @Transactional
-    @Query("UPDATE Notification n SET n.read = true WHERE n.userUUID = userUUID")
-    void markAllAsReadByUserUUID(@Param("userUUID") String userUUID);
 }
