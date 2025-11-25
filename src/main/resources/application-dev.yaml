@@ -9,29 +9,31 @@ spring:
           dimensions: 1536
           model: text-embedding-3-small
           encoding-format: float
-      api-key: ${OPENAI_API_KEY}
+      api-key: ${OPENAI_API_KEY:dummy-openai-key}
     vectorstore:
       pgvector:
         index-type: hnsw
         distance-type: cosine_distance
         dimensions: 1536
         max-document-batch-size: 1000
-  # MySQL Configuration
+
   datasource:
-    url: jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5432}/${SPRING_DATASOURCE_DB:dhop}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:password}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5545}/${SPRING_DATASOURCE_DB:appdb}}
+    username: ${SPRING_DATASOURCE_USERNAME:appuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:1910}
+    driver-class-name: org.postgresql.Driver
+
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     open-in-view: false
     show-sql: true
     properties:
       hibernate.hibernate.jdbc.batch_size: 20
       hibernate.hibernate.order_updates: true
       default_batch_fetch_size: 50
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
 
-  # JSON Configuration: ignore property if null
   jackson:
     default-property-inclusion: non_null
 
@@ -39,19 +41,21 @@ spring:
     enabled: true
     out-of-order: true
     locations: classpath:db/migration
+    baseline-on-migrate: true
+    user: ${SPRING_DATASOURCE_USERNAME:appuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:1910}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${SPRING_DATASOURCE_HOST:localhost}:${SPRING_DATASOURCE_PORT:5545}/${SPRING_DATASOURCE_DB:appdb}}
 
-  # MongoDB Configuration
   data:
     mongodb:
-      uri: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27017/${MONGO_DB}?authSource=admin
+      uri: mongodb://${MONGO_USER:appuser}:${MONGO_PASSWORD:19102003}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:dhopsite}?authSource=admin
       auto-index-creation: true
 
-  # Mail Configuration
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USER}
-    password: ${MAIL_PASS}
+    username: ${MAIL_USER:test@example.com}
+    password: ${MAIL_PASS:changeme}
     properties:
       mail:
         smtp:
@@ -67,12 +71,10 @@ spring:
     encoding: UTF-8
     cache: false
 
-# Logging
 logging:
   level:
     org.hibernate.orm.connections.pooling: warn
 
-# Swagger Configuration
 springdoc:
   api-docs:
     enabled: true
@@ -80,7 +82,6 @@ springdoc:
     disable-swagger-default-url: true
     path: /index
 
-# Application Secret
 dhop:
   site:
     application:
@@ -89,14 +90,14 @@ dhop:
       password: ${ADMIN_PASSWORD:DHopSite!@2025}
     socketHost: "0.0.0.0"
     socketPort: 8099
-    jwtKey: ${TOKEN_JWT}
-    validDuration: ${TOKEN_VALID_DURATION}
-    refreshableDuration: ${TOKEN_REFRESHABLE_DURATION}
-    resetDuration: ${TOKEN_RESET_DURATION}
-    payosClientId: ${PAYOS_CLIENT_ID}
-    payosApiKey: ${PAYOS_APIKEY}
+    jwtKey: ${TOKEN_JWT:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    validDuration: ${TOKEN_VALID_DURATION:900000}
+    refreshableDuration: ${TOKEN_REFRESHABLE_DURATION:604800}
+    resetDuration: ${TOKEN_RESET_DURATION:300000}
+    payosClientId: ${PAYOS_CLIENT_ID:local-payos-client}
+    payosApiKey: ${PAYOS_APIKEY:local-payos-api-key}
     minValueDepositMoneyToWallet: ${MIN_VALUE_DEPOSIT_MONEY_TO_WALLET:5000}
-    payosCheckSum: ${PAYOS_CHECKSUM}
+    payosCheckSum: ${PAYOS_CHECKSUM:local-payos-checksum}
   security:
     publicEndpoints:
       - "/auth/register"
@@ -124,5 +125,5 @@ dhop:
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
       - "https://zane-unclimbing-rewardingly.ngrok-free.dev"
-    frontendUrl: ${FRONTEND_URL}
+    frontendUrl: ${FRONTEND_URL:http://localhost:3000}
     backendUrl: ${BACKEND_URL:http://localhost:8080}
