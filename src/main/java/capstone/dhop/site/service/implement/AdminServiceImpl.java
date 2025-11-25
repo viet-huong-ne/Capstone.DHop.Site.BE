@@ -1,7 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.PermissionEnum.*;
-
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
@@ -15,14 +13,17 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AdminService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.math.BigDecimal;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Set;
+
+import static capstone.dhop.site.model.enums.PermissionEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -156,4 +157,15 @@ class AdminServiceImpl implements AdminService {
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
         userRepository.save(user);
     }
+
+    @Override
+    public void deleteUser(Long id) {
+        userRepository.findById(id)
+                .map(user -> {
+                    userRepository.delete(user);
+                    return user;
+                })
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    }
+
 }
