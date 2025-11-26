@@ -67,5 +67,16 @@ public class NotificationMapper {
                 .build();
     }
 
+    public static NotificationRequest newChatMessage(String userUUID, String conversationId) {
+        return NotificationRequest.builder()
+                .title("Bạn có tin nhắn mới")
+                .userUUID(userUUID)
+                .message("Bạn có tin nhắn mới")
+                .type(NotificationType.info)
+                .link("/conversations/" + conversationId)
+                .event(NotificationEventEnum.CHAT_MESSAGE)
+                .build();
+    }
+
 
 }
