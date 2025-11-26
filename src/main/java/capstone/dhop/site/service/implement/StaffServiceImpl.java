@@ -7,6 +7,7 @@ import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ConversationMapper;
@@ -22,11 +23,16 @@ import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
+
+import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +45,7 @@ class StaffServiceImpl implements StaffService {
     private final PaginationService paginationService;
     private final ConversationRepository conversationRepository;
     private final ChatRepository chatRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -73,11 +80,16 @@ class StaffServiceImpl implements StaffService {
         User user = dancer.getUser();
         user.setActive(true);
 
-        Status newStatus =
-                switch (action) {
-                    case approve -> statusHelperService.get(StatusEnum.DANCER_ACTIVE);
-                    case reject -> statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
-                };
+        Status newStatus = switch (action) {
+            case approve -> {
+                applicationEventPublisher.publishEvent(new NotificationEvent(this, user.getUserUUID(), STAFF_APPROVED, staffApproval(user.getUserUUID(), action)));
+                yield statusHelperService.get(StatusEnum.DANCER_ACTIVE);
+            }
+            case reject -> {
+                applicationEventPublisher.publishEvent(new NotificationEvent(this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action)));
+                yield statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
+            }
+        };
 
         dancer.setStatus(newStatus);
         dancerRepository.save(dancer);
@@ -99,11 +111,16 @@ class StaffServiceImpl implements StaffService {
         User user = choreography.getUser();
         user.setActive(true);
 
-        Status newStatus =
-                switch (action) {
-                    case approve -> statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
-                    case reject -> statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
-                };
+        Status newStatus = switch (action) {
+            case approve -> {
+                applicationEventPublisher.publishEvent(new NotificationEvent(this, user.getUserUUID(), STAFF_APPROVED, staffApproval(user.getUserUUID(), action)));
+                yield statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
+            }
+            case reject -> {
+                applicationEventPublisher.publishEvent(new NotificationEvent(this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action)));
+                yield statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
+            }
+        };
 
         choreography.setStatus(newStatus);
         choreographyRepository.save(choreography);
