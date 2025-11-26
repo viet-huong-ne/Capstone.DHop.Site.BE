@@ -83,6 +83,13 @@ class ConversationServiceImpl implements ConversationService {
     }
 
     @Override
+    public ConversationResponse getConversation(String conversationId) {
+        return conversationRepository.findById(conversationId)
+                .map(conversation -> ConversationMapper.build(conversation, chatRepository))
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
+    }
+
+    @Override
     public List<ConversationSearchResult> search(SearchUserRequest request) {
         String currentUserUUID = authService.getCurrentUser().getUserUUID();
         String keyword = request.getKeyword() == null ? "" : request.getKeyword();
