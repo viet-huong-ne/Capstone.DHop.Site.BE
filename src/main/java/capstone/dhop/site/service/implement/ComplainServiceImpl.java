@@ -362,8 +362,10 @@ class ComplainServiceImpl implements ComplainService {
                         .bookingId(c.getBooking().getId())
                         .content(c.getContent())
                         .statusCode(getStatusCode(c.getStatus()))
-                        .complainType(c.getComplainType())
                         .statusName(getStatusLabel(c.getStatus()))
+                        .complainTypeCode(getComplainTypeCode(c.getComplainType()))
+                        .complainTypeName(getComplainTypeLabel(c.getComplainType()))
+                        .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(c.getProcessByUser() != null ? c.getProcessByUser().getName() : null)
                         .createdAt(c.getCreatedAt())
@@ -413,8 +415,10 @@ class ComplainServiceImpl implements ComplainService {
                         .bookingId(c.getBooking().getId())
                         .content(c.getContent())
                         .statusCode(getStatusCode(c.getStatus()))
-                        .complainType(c.getComplainType())
                         .statusName(getStatusLabel(c.getStatus()))
+                        .complainTypeCode(getComplainTypeCode(c.getComplainType()))
+                        .complainTypeName(getComplainTypeLabel(c.getComplainType()))
+                        .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(c.getProcessByUser() != null ? c.getProcessByUser().getName() : null)
                         .createdAt(c.getCreatedAt())
@@ -589,6 +593,39 @@ class ComplainServiceImpl implements ComplainService {
                 statusName = statusName.substring(prefix.length());
             }
         }
-        return statusName.replace("_", " ").trim();
+        return formatEnumLabel(statusName);
+    }
+
+    private String getComplainTypeCode(ComplainType type) {
+        return type != null ? type.name() : null;
+    }
+
+    private String getComplainTypeLabel(ComplainType type) {
+        return type != null ? formatEnumLabel(type.name()) : null;
+    }
+
+    private String getComplainTypeDescription(ComplainType type) {
+        return type != null ? type.getDescription() : null;
+    }
+
+    private String formatEnumLabel(String value) {
+        if (value == null) {
+            return null;
+        }
+        String[] parts = value.toLowerCase().split("_");
+        StringBuilder builder = new StringBuilder();
+        for (String part : parts) {
+            if (part.isBlank()) {
+                continue;
+            }
+            if (builder.length() > 0) {
+                builder.append(' ');
+            }
+            builder.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) {
+                builder.append(part.substring(1));
+            }
+        }
+        return builder.toString().trim();
     }
 }
