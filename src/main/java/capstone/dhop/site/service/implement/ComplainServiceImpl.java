@@ -24,7 +24,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -482,8 +486,10 @@ class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional(readOnly = true)
     public List<ComplainTypeResponse> getComplainTypesByRole(RoleEnum role) {
+        Set<RoleEnum> effectiveRoles = resolveRoles(role);
+
         return Arrays.stream(ComplainType.values())
-                .filter(type -> type.supports(role))
+                .filter(type -> matchesRoles(type, effectiveRoles))
                 .map(type -> ComplainTypeResponse.builder()
                         .type(type.name())
                         .description(type.getDescription())
@@ -627,5 +633,29 @@ class ComplainServiceImpl implements ComplainService {
             }
         }
         return builder.toString().trim();
+    }
+
+    private Set<RoleEnum> resolveRoles(RoleEnum explicitRole) {
+        if (explicitRole != null) {
+            return EnumSet.of(explicitRole);
+        }
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null || currentUser.getRoles() == null || currentUser.getRoles().isEmpty()) {
+            return Collections.emptySet();
+        }
+        return currentUser.getRoles().stream()
+                .map(Role::getName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(RoleEnum.class)));
+    }
+
+    private boolean matchesRoles(ComplainType type, Set<RoleEnum> roles) {
+        if (type == null) {
+            return false;
+        }
+        if (roles == null || roles.isEmpty()) {
+            return type.supports(null);
+        }
+        return roles.stream().anyMatch(type::supports);
     }
 }
