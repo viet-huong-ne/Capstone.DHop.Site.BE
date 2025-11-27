@@ -30,6 +30,12 @@ class ConversationController {
         return ok(conversationService.create(request));
     }
 
+    @GetMapping("/{conversationId}")
+    @Operation(summary = "Get conversation by conversationId")
+    ResponseEntity<ConversationResponse> getConversation(@PathVariable String conversationId) {
+        return ok(conversationService.getConversation(conversationId));
+    }
+
     @GetMapping("/my-conversation")
     @Operation(summary = "Get current user all conversation")
     ResponseEntity<List<ConversationResponse>> getMyConversation() {

@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -8,7 +9,6 @@ import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.Notification;
 import capstone.dhop.site.repository.nosql.NotificationRepository;
-import capstone.dhop.site.repository.specification.NotificationSpecification;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -17,10 +17,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -28,12 +28,44 @@ import java.time.Instant;
 class NotificationServiceImpl implements NotificationService {
 
     private final AuthService authService;
-    private final MongoTemplate mongoTemplate;
     private final NotificationRepository notificationRepository;
-    private final NotificationSpecification notificationSpecification;
 
     @Override
-    public void createNotification(NotificationRequest request) {
+    public NotificationResponse createNotification(NotificationRequest request) {
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null) {
+            throw new ApplicationException(ErrorConstant.NOT_LOGIN);
+        }
+
+        log.info("Create notification for user {}", request.getUserUUID());
+
+        Notification notification = Notification.builder()
+                .userUUID(request.getUserUUID())
+                .title(request.getTitle())
+                .message(request.getMessage())
+                .type(request.getType())
+                .link(request.getLink())
+                .read(false)
+                .createdAt(Instant.now())
+                .build();
+
+        notificationRepository.save(notification);
+
+        return NotificationResponse.builder()
+                .id(notification.getId())
+                .userUUID(notification.getUserUUID())
+                .title(notification.getTitle())
+                .message(notification.getMessage())
+                .type(notification.getType())
+                .link(notification.getLink())
+                .read(notification.isRead())
+                .createdAt(notification.getCreatedAt())
+                .build();
+    }
+
+
+    @Override
+    public void saveNotification(NotificationRequest request) {
         Notification notification = Notification.builder()
                 .type(request.getType())
                 .message(request.getMessage())
@@ -79,7 +111,6 @@ class NotificationServiceImpl implements NotificationService {
         }
         Notification notification = notificationRepository
                 .findById(notificationId)
-                .filter(currentNotification -> currentNotification.getUserUUID().equals(currentUser.getUserUUID()))
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.NOTIFICATION_NOT_FOUND));
         notification.setRead(true);
         notificationRepository.save(notification);
@@ -92,7 +123,9 @@ class NotificationServiceImpl implements NotificationService {
         if (currentUser == null) {
             throw new ApplicationException(ErrorConstant.NOT_LOGIN);
         }
-        notificationSpecification.markAllAsReadByUserUUID(currentUser.getUserUUID());
+        List<Notification> notifications = notificationRepository.findAllByUserUUID(currentUser.getUserUUID());
+        notifications.forEach(notification -> notification.setRead(true));
+        notificationRepository.saveAll(notifications);
     }
 
     @Override
@@ -116,11 +149,12 @@ class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public long getUnreadNotificationCount() {
+    public ResponseData getUnreadNotificationCount() {
         User currentUser = authService.getCurrentUser();
         if (currentUser == null) {
             throw new ApplicationException(ErrorConstant.USER_NOT_FOUND);
         }
-        return notificationRepository.countByUserUUIDAndReadFalse(currentUser.getUserUUID());
+        long value = notificationRepository.countByUserUUIDAndReadFalse(currentUser.getUserUUID());
+        return ResponseData.builder().code(null).message(null).result(value).build();
     }
 }
