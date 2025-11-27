@@ -13,5 +13,4 @@ public class DancerSetStatusBookingRequest {
 
     @Schema(example = "Cần dancerId")
     private Long dancerId;
-
 }

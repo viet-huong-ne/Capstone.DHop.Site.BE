@@ -16,4 +16,3 @@ public class BookingConfirmCompletionResponse {
     private String comment;
     private String message;
 }
-

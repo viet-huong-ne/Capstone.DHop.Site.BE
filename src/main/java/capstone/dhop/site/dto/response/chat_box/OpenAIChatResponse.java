@@ -1,8 +1,7 @@
 package capstone.dhop.site.dto.response.chat_box;
 
-import lombok.Data;
-
 import java.util.List;
+import lombok.Data;
 
 @Data
 public class OpenAIChatResponse {
@@ -19,4 +18,3 @@ public class OpenAIChatResponse {
         private String content;
     }
 }
-

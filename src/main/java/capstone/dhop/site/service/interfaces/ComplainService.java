@@ -1,21 +1,30 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.PageResponse;
-import capstone.dhop.site.dto.request.complain.ComplainRequest;
-import capstone.dhop.site.dto.response.complain.ComplainResponse;
+import capstone.dhop.site.dto.request.complain.*;
+import capstone.dhop.site.dto.response.complain.*;
+import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 
 public interface ComplainService {
 
-    ComplainResponse createBookingComplains(ComplainRequest complainRequest);
+    CreateComplainResponse createBookingComplains(CreateComplainRequest request);
 
-    ComplainResponse cancelBookingComplains(Long bookingId);
+    CancelComplainResponse cancelBookingComplains(CancelComplainRequest request);
 
-    ComplainResponse denyBookingComplains(Long bookingId);
+    DenyComplainResponse denyBookingComplains(DenyComplainRequest request);
 
-    ComplainResponse approveBookingComplains(Long bookingId);
+    ApproveComplainResponse approveBookingComplains(ApproveComplainRequest request);
 
-    ComplainResponse completeBookingComplains(Long bookingId);
+    CompleteComplainResponse completeBookingComplains(CompleteComplainRequest request);
 
-    PageResponse<List<ComplainResponse>> listComplaints(Integer pageNo, Integer pageSize, String statusName);
+    PageResponse<List<ListComplainsResponse>> getAllBookingComplaintsFromUsers(
+            Integer pageNo, Integer pageSize, String statusName, Long bookingId, String fromUserName);
+
+    PageResponse<List<ListComplainsResponse>> getAllBookingComplaintsForUser(
+            Integer pageNo, Integer pageSize, String statusName);
+
+    GetComplainByBookingResponse getComplainByBookingId(Long bookingId);
+
+    List<ComplainTypeResponse> getComplainTypesByRole(RoleEnum role);
 }

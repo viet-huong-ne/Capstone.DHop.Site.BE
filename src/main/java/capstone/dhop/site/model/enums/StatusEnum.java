@@ -58,10 +58,11 @@ public enum StatusEnum {
     BOOKING_TRANSACTION_REFUNDED(BookingTransaction.TYPE, BookingTransaction.REFUNDED, "Giao dịch booking hoàn tiền"),
 
     // ================= Complain =================
+    COMPLAIN_NEW(Complain.TYPE, Complain.COMPLAIN_NEW, "Khiếu nại mới được tạo"),
     COMPLAIN_REVIEW_PROGRESS(Complain.TYPE, Complain.COMPLAIN_REVIEW_PROGRESS, "Đơn đang được hệ thống xét duyệt"),
     COMPLAIN_APPROVED(Complain.TYPE, Complain.COMPLAIN_APPROVED, "Khiếu nại về đơn đã được chấp nhận"),
     COMPLAIN_DENY(Complain.TYPE, Complain.COMPLAIN_DENY, "Khiếu nại về đơn bị từ chối"),
-    COMPLAIN_COMPLEETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED, "Xử lý khiếu nại cho dịch vụ thành công"),
+    COMPLAIN_COMPLETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED, "Xử lý khiếu nại cho dịch vụ thành công"),
 
     // ================= PERFORMANCE =================
     PERFORMANCE_ACTIVE(Performance.TYPE, Performance.ACTIVE, "Buổi biểu diễn đang hoạt động"),
@@ -77,6 +78,8 @@ public enum StatusEnum {
     USER_SUBSCRIPTION_EXPIRED(UserSubscription.TYPE, UserSubscription.EXPIRED, "User Subscription hết hạn"),
     USER_SUBSCRIPTION_FREE_TRIAL(UserSubscription.TYPE, UserSubscription.FREE_TRIAL, "User Subscription dùng thử"),
     USER_SUBSCRIPTION_PENDING(UserSubscription.TYPE, UserSubscription.PENDING, "User Subscription đang chờ"),
+    USER_SUBSCRIPTION_INACTIVE(
+            UserSubscription.TYPE, UserSubscription.INACTIVE, "User Subscription đang ngừng hoạt động"),
     USER_SUBSCRIPTION_RENEWING(UserSubscription.TYPE, UserSubscription.RENEWING, "User Subscription đang gia hạn"),
     USER_SUBSCRIPTION_VALID(UserSubscription.TYPE, UserSubscription.VALID, "User Subscription hợp lệ"),
 

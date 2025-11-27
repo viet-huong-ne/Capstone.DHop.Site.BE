@@ -32,9 +32,8 @@ class PaymentController {
         if (request.getAmount() < minValueDepositMoneyToWallet) {
             throw new ApplicationException(ErrorConstant.PAYMENT_MIN_VALUE_ERROR);
         }
-        PaymentRequest paymentRequest = PaymentRequest.builder()
-                .amount(request.getAmount())
-                .build();
+        PaymentRequest paymentRequest =
+                PaymentRequest.builder().amount(request.getAmount()).build();
         return ResponseEntity.ok(paymentService.createCheckoutUrl(paymentRequest));
     }
 }

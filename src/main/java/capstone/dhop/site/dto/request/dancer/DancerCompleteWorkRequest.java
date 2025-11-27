@@ -20,4 +20,3 @@ public class DancerCompleteWorkRequest {
     @Schema(example = "qr_code_data_string", description = "Dữ liệu QR code quét được từ khách hàng")
     private String qrCodeData;
 }
-

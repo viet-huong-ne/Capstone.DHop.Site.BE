@@ -3,6 +3,9 @@ spring:
     name: DHop.Site.BE
   ai:
     openai:
+      moderation:
+        options:
+          model: omni-moderation-latest
       embedding:
         metadata-mode: embed
         options:
@@ -124,5 +127,6 @@ dhop:
       - "http://localhost:8080"
       - "https://client.dhop.io.vn"
       - "https://api.dhop.io.vn"
+      - "http://103.90.227.103:8080"
     frontendUrl: ${FRONTEND_URL}
     backendUrl: ${BACKEND_URL}

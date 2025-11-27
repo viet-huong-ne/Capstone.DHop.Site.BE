@@ -4,7 +4,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.exception.ErrorKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,7 +23,10 @@ public class AuthRequest {
 
     @Schema(example = "DHopSite!@2025")
     @NotBlank
-    @NotEmpty
-    @ErrorKey({@ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK)})
+    @Size(min = 8)
+    @ErrorKey({
+        @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK),
+        @ErrorKey.Mapping(constraint = Size.class, error = ErrorConstant.PASSWORD_LENGTH)
+    })
     private String password;
 }

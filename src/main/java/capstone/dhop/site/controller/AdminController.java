@@ -102,6 +102,12 @@ class AdminController {
         return noContent().build();
     }
 
+    @PostMapping("/users/{userId}/delete")
+    ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
+        adminService.deleteUser(userId);
+        return noContent().build();
+    }
+
     @GetMapping("/dashboard/metrics")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Get admin dashboard metrics")

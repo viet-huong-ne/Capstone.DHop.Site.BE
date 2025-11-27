@@ -18,8 +18,9 @@ public class BookingCancelResponse {
     private Long bookingId;
     private String bookingStatusCode;
     private String bookingStatusDescription;
+
     @Builder.Default
     private Set<TrainingSessionResponse> trainingSessions = new LinkedHashSet<>();
+
     private String message;
 }
-

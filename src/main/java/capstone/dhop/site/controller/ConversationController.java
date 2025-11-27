@@ -29,6 +29,12 @@ class ConversationController {
         return ok(conversationService.create(request));
     }
 
+    @GetMapping("/{conversationId}")
+    @Operation(summary = "Get conversation by conversationId")
+    ResponseEntity<ConversationResponse> getConversation(@PathVariable String conversationId) {
+        return ok(conversationService.getConversation(conversationId));
+    }
+
     @GetMapping("/my-conversation")
     @Operation(summary = "Get current user all conversation")
     ResponseEntity<List<ConversationResponse>> getMyConversation() {
@@ -38,5 +44,11 @@ class ConversationController {
     @PostMapping("/search")
     public ResponseEntity<List<ConversationSearchResult>> search(@RequestBody SearchUserRequest request) {
         return ok(conversationService.search(request));
+    }
+
+    @PostMapping("/report/{conversationId}")
+    ResponseEntity<Void> report(@PathVariable String conversationId) {
+        conversationService.reportConversation(conversationId);
+        return ResponseEntity.noContent().build();
     }
 }

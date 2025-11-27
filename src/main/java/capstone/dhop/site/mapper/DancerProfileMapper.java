@@ -1,6 +1,5 @@
 package capstone.dhop.site.mapper;
 
-import capstone.dhop.site.dto.response.choreographer.ChoreographerExperienceResponse;
 import capstone.dhop.site.dto.response.dancer.DancerExperienceResponse;
 import capstone.dhop.site.dto.response.dancer.DancerProfileResponse;
 import capstone.dhop.site.model.DancerExperiences;
@@ -15,11 +14,9 @@ public class DancerProfileMapper {
                 .videos(p.getVideos())
                 .images(p.getImages())
                 .achievements(p.getAchievements())
-                .experiences(
-                        p.getExperiences().stream()
-                                .map(DancerProfileMapper::from)
-                                .toList()
-                )
+                .experiences(p.getExperiences().stream()
+                        .map(DancerProfileMapper::from)
+                        .toList())
                 .build();
     }
 

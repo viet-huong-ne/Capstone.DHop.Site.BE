@@ -21,7 +21,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -142,8 +141,9 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
     @Override
     public TrainingSessionResponse updateDateTime(Long trainingSessionId, LocalDateTime date) {
-        TrainingSession trainingSession = trainingSessionRepository.findById(trainingSessionId).orElseThrow(()
-                -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
+        TrainingSession trainingSession = trainingSessionRepository
+                .findById(trainingSessionId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.TRAINING_SESSION_NOT_FOUND));
         if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
         }
@@ -152,7 +152,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 .durationMinutes(trainingSession.getDurationMinutes())
                 .scheduledTime(date)
                 .build());
-        if(!checkSessionAvailable(trainingSession.getChoreography().getUser().getId(),trainingSessionRequests)){
+        if (!checkSessionAvailable(trainingSession.getChoreography().getUser().getId(), trainingSessionRequests)) {
             throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
         }
         trainingSession.setScheduledTime(date);
@@ -165,13 +165,13 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     public boolean checkDancerBookingAvailable(Long dancerId, Instant startTime, Instant endTime) {
         // Lấy tất cả các booking active của dancer (không bao gồm CANCELLED)
         List<Booking> activeBookings = bookingRepository.findActiveBookingsByDancerId(dancerId);
-        
+
         // Kiểm tra xem có booking nào trùng thời gian không
         for (Booking existingBooking : activeBookings) {
             if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
                 // Kiểm tra overlap: startTime < existingEndTime && endTime > existingStartTime
-                boolean timeOverlap = (startTime.isBefore(existingBooking.getEndTime()) && 
-                        endTime.isAfter(existingBooking.getStartTime()));
+                boolean timeOverlap = (startTime.isBefore(existingBooking.getEndTime())
+                        && endTime.isAfter(existingBooking.getStartTime()));
                 if (timeOverlap) {
                     return false; // Có conflict, không available
                 }
@@ -225,8 +225,4 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return updatedSessions;
     }
-
-
-
-
 }

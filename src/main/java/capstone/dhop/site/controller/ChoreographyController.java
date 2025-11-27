@@ -49,28 +49,31 @@ class ChoreographyController {
             @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) String sortBy) {
         org.springframework.data.domain.Pageable pageable = createPageable(pageNo, pageSize, sortBy);
-        ChoreographerFeedbackPageResponse response = choreographyService.getChoreographerById(choreographerId, pageable);
+        ChoreographerFeedbackPageResponse response =
+                choreographyService.getChoreographerById(choreographerId, pageable);
         return ResponseEntity.ok(response);
     }
 
     private org.springframework.data.domain.Pageable createPageable(int pageNo, int pageSize, String sortBy) {
         int pageIndex = Math.max(0, pageNo - 1);
         org.springframework.data.domain.Sort sort = org.springframework.data.domain.Sort.unsorted();
-        
+
         if (sortBy != null && !sortBy.isEmpty()) {
             java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("^([a-zA-Z0-9_.]+)(,)?(ASC|DESC)?$");
             java.util.regex.Matcher matcher = pattern.matcher(sortBy);
-            
+
             if (matcher.find()) {
                 String direction = matcher.group(3);
                 if ("ASC".equalsIgnoreCase(direction)) {
-                    sort = org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, matcher.group(1));
+                    sort = org.springframework.data.domain.Sort.by(
+                            org.springframework.data.domain.Sort.Direction.ASC, matcher.group(1));
                 } else if ("DESC".equalsIgnoreCase(direction)) {
-                    sort = org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, matcher.group(1));
+                    sort = org.springframework.data.domain.Sort.by(
+                            org.springframework.data.domain.Sort.Direction.DESC, matcher.group(1));
                 }
             }
         }
-        
+
         return org.springframework.data.domain.PageRequest.of(pageIndex, pageSize, sort);
     }
 

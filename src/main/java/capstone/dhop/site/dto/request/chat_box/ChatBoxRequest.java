@@ -4,7 +4,5 @@ import lombok.Data;
 
 @Data
 public class ChatBoxRequest {
-	private String message;
+    private String message;
 }
-
-

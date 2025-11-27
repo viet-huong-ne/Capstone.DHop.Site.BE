@@ -17,4 +17,3 @@ public class ChoreographerFeedbackPageResponse {
     private Double avgRating;
     private List<BookingFeedbackResponse> items;
 }
-

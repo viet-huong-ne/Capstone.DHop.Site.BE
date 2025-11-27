@@ -20,6 +20,10 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -28,11 +32,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -73,10 +72,6 @@ class AuthServiceImpl implements AuthService {
             throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
         }
 
-        if (!user.isActive()) {
-            throw new ApplicationException(ErrorConstant.USER_NOT_ACTIVE);
-        }
-
         log.info("User {} login successfully", user.getEmail());
 
         return AuthMapper.from(tokenService.generateTokenPair(user));
@@ -103,7 +98,7 @@ class AuthServiceImpl implements AuthService {
             User existingUser = existingUserOpt.get();
 
             // 2. Nếu đã tồn tại VÀ ĐÃ XÁC THỰC
-            if (existingUser.isActive()) {
+            if (existingUser.getStatus().getStatusName().equals(StatusEnum.USER_ACTIVE.getName())) {
                 throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
             }
 
@@ -133,6 +128,9 @@ class AuthServiceImpl implements AuthService {
                     .identificationDocument("")
                     .status(status)
                     .build());
+        } else if (request.getRole().equals(RoleEnum.USER)) {
+            user.setActive(true);
+            userRepository.save(user);
         }
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
@@ -153,7 +151,7 @@ class AuthServiceImpl implements AuthService {
 
         Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
-        user.setActive(true);
+        user.setActive(false);
         user.setStatus(status);
 
         userRepository.save(user);
@@ -265,7 +263,7 @@ class AuthServiceImpl implements AuthService {
                         "OTP", otp,
                         "OTP_EXPIRATION_MINUTES", 5))
                 .build();
-
+        log.info("OTP: {}", otp);
         mailService.sendEmail(emailRequest);
     }
 

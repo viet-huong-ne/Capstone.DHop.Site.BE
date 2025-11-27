@@ -26,6 +26,9 @@ public class Conversation {
 
     private List<ParticipantInfo> participants;
 
+    @Builder.Default
+    private boolean report = false;
+
     private Instant createdDate;
 
     private Instant modifiedDate;

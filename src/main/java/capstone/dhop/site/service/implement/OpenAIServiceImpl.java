@@ -1,18 +1,28 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.dto.response.chat_box.OpenAIChatResponse;
+import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.service.interfaces.OpenAIService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.moderation.Moderation;
+import org.springframework.ai.moderation.ModerationPrompt;
+import org.springframework.ai.moderation.ModerationResponse;
+import org.springframework.ai.moderation.ModerationResult;
+import org.springframework.ai.openai.OpenAiModerationModel;
+import org.springframework.ai.openai.OpenAiModerationOptions;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Map;
+
+import static java.text.Normalizer.Form.NFC;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +30,7 @@ import java.util.Map;
 public class OpenAIServiceImpl implements OpenAIService {
 
     private final ObjectMapper objectMapper;
+    private final OpenAiModerationModel openAiModerationModel;
 
     @Value("${spring.ai.openai.api-key}")
     private String apiKey;
@@ -30,36 +41,29 @@ public class OpenAIServiceImpl implements OpenAIService {
     @Override
     public RecommendationRequest extractIntent(String message) {
 
-        String prompt = """
-                Phân tích xem người dùng có đang hỏi thuê nhóm nhảy hoặc biên đạo không.
-                Nếu có, trả về JSON dạng:
-                {
-                    "role": "dancer" hoặc "choreographer",
-                    "danceType": "loại nhảy",
-                    "location": "địa điểm",
-                    "maxPrice": "giá tối đa mỗi giờ",
-                    "isRecommendation": true
-                }
-                Nếu không, trả về {"isRecommendation": false}.
-                Tin nhắn: %s
-                Chỉ trả JSON.
-                """.formatted(message);
+        String prompt =
+                """
+                        Phân tích xem người dùng có đang hỏi thuê nhóm nhảy hoặc biên đạo không.
+                        Nếu có, trả về JSON dạng:
+                        {
+                            "role": "dancer" hoặc "choreographer",
+                            "danceType": "loại nhảy",
+                            "location": "địa điểm",
+                            "maxPrice": "giá tối đa mỗi giờ",
+                            "isRecommendation": true
+                        }
+                        Nếu không, trả về {"isRecommendation": false}.
+                        Tin nhắn: %s
+                        Chỉ trả JSON.
+                        """
+                        .formatted(message);
 
         try {
             RestTemplate rest = new RestTemplate();
 
             // Body JSON đúng chuẩn
             String body = objectMapper.writeValueAsString(
-                    Map.of(
-                            "model", MODEL,
-                            "messages", List.of(
-                                    Map.of(
-                                            "role", "user",
-                                            "content", prompt
-                                    )
-                            )
-                    )
-            );
+                    Map.of("model", MODEL, "messages", List.of(Map.of("role", "user", "content", prompt))));
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -72,8 +76,7 @@ public class OpenAIServiceImpl implements OpenAIService {
             log.info("OpenAI raw output: {}", responseJson);
 
             // parse JSON bằng Jackson
-            OpenAIChatResponse response =
-                    objectMapper.readValue(responseJson, OpenAIChatResponse.class);
+            OpenAIChatResponse response = objectMapper.readValue(responseJson, OpenAIChatResponse.class);
 
             String content = response.getChoices().get(0).getMessage().getContent();
 
@@ -91,24 +94,23 @@ public class OpenAIServiceImpl implements OpenAIService {
     @Override
     public String generateChatResponse(String prompt) {
 
-        String systemInstruction = """
-                Bạn là AI Chatbot thân thiện và chuyên nghiệp của D-HOP,
-                một nền tảng đặt lịch nhóm nhảy và biên đạo.
-                Hãy trả lời ngắn gọn, tự nhiên, dễ hiểu và tập trung vào tư vấn.
-                """;
+        String systemInstruction =
+                """
+                        Bạn là AI Chatbot thân thiện và chuyên nghiệp của D-HOP,
+                        một nền tảng đặt lịch nhóm nhảy và biên đạo.
+                        Hãy trả lời ngắn gọn, tự nhiên, dễ hiểu và tập trung vào tư vấn.
+                        """;
 
         try {
             RestTemplate rest = new RestTemplate();
 
-            String body = objectMapper.writeValueAsString(
-                    Map.of(
-                            "model", "gpt-4.1",
-                            "messages", List.of(
-                                    Map.of("role", "system", "content", systemInstruction),
-                                    Map.of("role", "user", "content", prompt)
-                            )
-                    )
-            );
+            String body = objectMapper.writeValueAsString(Map.of(
+                    "model",
+                    "gpt-4.1",
+                    "messages",
+                    List.of(
+                            Map.of("role", "system", "content", systemInstruction),
+                            Map.of("role", "user", "content", prompt))));
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -118,8 +120,7 @@ public class OpenAIServiceImpl implements OpenAIService {
 
             String responseJson = rest.postForObject(OPENAI_URL, request, String.class);
 
-            OpenAIChatResponse response =
-                    objectMapper.readValue(responseJson, OpenAIChatResponse.class);
+            OpenAIChatResponse response = objectMapper.readValue(responseJson, OpenAIChatResponse.class);
 
             return response.getChoices().get(0).getMessage().getContent();
 
@@ -128,4 +129,41 @@ public class OpenAIServiceImpl implements OpenAIService {
             return "Xin lỗi, hệ thống đang gặp lỗi khi xử lý yêu cầu 😢";
         }
     }
+
+    @Override
+    public boolean containsInappropriateContent(String text) {
+        String normalizedText = normalizeVietnameseText(text);
+
+        OpenAiModerationOptions moderationOptions = OpenAiModerationOptions.builder()
+                .model("omni-moderation-latest")
+                .build();
+
+        ModerationPrompt moderationPrompt = new ModerationPrompt(normalizedText, moderationOptions);
+        ModerationResponse response = openAiModerationModel.call(moderationPrompt);
+
+        Moderation moderation = response.getResult().getOutput();
+        log.info("Moderation ID: {}", moderation.getId());
+        log.info("Model used: {}", moderation.getModel());
+
+        for (ModerationResult result : moderation.getResults()) {
+            log.info("=== Moderation for comment: {}", text);
+            if (result.isFlagged()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String normalizeVietnameseText(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+
+        text = text.trim().replaceAll("\\s+", " ");
+
+        text = java.text.Normalizer.normalize(text, NFC);
+
+        return text;
+    }
+
 }

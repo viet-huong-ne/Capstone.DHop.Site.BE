@@ -12,7 +12,11 @@ public interface ConversationService {
 
     ConversationResponse create(ConversationRequest request);
 
+    ConversationResponse getConversation(String conversationId);
+
     List<ConversationSearchResult> search(SearchUserRequest request);
 
     void updateParticipantsInfo(String userUUID, String newAvatar, String newName);
+
+    void reportConversation(String conversationId);
 }

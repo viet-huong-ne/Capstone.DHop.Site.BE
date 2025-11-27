@@ -92,6 +92,7 @@ public class ConversationSpecification {
                     }
 
                     if (hasChanges) {
+                        conversation.setParticipants(participants);
                         conversation.setModifiedDate(Instant.now());
                         conversationRepository.save(conversation);
                         updatedCount++;

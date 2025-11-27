@@ -1,22 +1,36 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.PageResponse;
-import capstone.dhop.site.dto.request.complain.ComplainRequest;
-import capstone.dhop.site.dto.response.complain.ComplainResponse;
+import capstone.dhop.site.dto.request.complain.*;
+import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.mapper.ComplainMapper;
-import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.Complain;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.ComplainType;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.ComplainRepository;
+import capstone.dhop.site.repository.WalletRepository;
+import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -32,41 +46,85 @@ class ComplainServiceImpl implements ComplainService {
 
     private final BookingRepository bookingRepository;
     private final ComplainRepository complainRepository;
+    private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
+    private final ObjectMapper objectMapper;
+
+    private static final int CANCELLATION_TIME_LIMIT_DANCER_HOURS = 36;
+    private static final int CANCELLATION_TIME_LIMIT_CHOREOGRAPHER_HOURS = 24;
+    // 20% cancellation fee - used when calculating refund amount in completeComplain
+    @SuppressWarnings("unused")
+    private static final BigDecimal CANCELLATION_FEE_PERCENTAGE = new BigDecimal("0.20");
 
     @Override
     @Transactional
-    public ComplainResponse createBookingComplains(ComplainRequest complainRequest) {
+    public CreateComplainResponse createBookingComplains(CreateComplainRequest request) {
         // Lấy booking từ database
         Booking booking = bookingRepository
-                .findBookingById(complainRequest.getBookingId())
+                .findBookingById(request.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        boolean checkBookingStatus =
-                statusHelperService.get(StatusEnum.BOOKING_INACTIVATE).equals(booking.getStatus())
-                        || statusHelperService.get(StatusEnum.BOOKING_PENDING).equals(booking.getStatus());
-        if (checkBookingStatus) {
+
+        // Kiểm tra trạng thái booking có thể khiếu nại không
+        String bookingStatusName = booking.getStatus().getStatusName();
+        if (StatusEnum.BOOKING_INACTIVATE.getName().equals(bookingStatusName)
+                || StatusEnum.BOOKING_PENDING.getName().equals(bookingStatusName)
+                || StatusEnum.BOOKING_CANCELLED.getName().equals(bookingStatusName)) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
         }
 
-        // Lấy User entity từ database bằng userUUID
+        // Lấy User hiện tại
         User currentUser = authService.getCurrentUser();
+
+        // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
+        boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
+                || (booking.getDancer() != null
+                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                || (booking.getChoreography() != null
+                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+
+        if (!hasPermission) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Kiểm tra thời gian hủy nếu là complain về hủy booking
+        if (isCancellationComplain(request.getComplainType())) {
+            validateCancellationTime(booking, request.getComplainType());
+        }
+
         // Lấy previous status của booking để lưu lại
         Status previousStatus = booking.getStatus();
-        // Lấy status DISPUTED để cập nhật cho booking
-        Status newStatus = statusHelperService.get(StatusEnum.BOOKING_DISPUTED);
-        // Lưu complain vào database
-        Complain complain = complainRepository.save(Complain.builder()
-                .content(complainRequest.getContent())
-                .time(Instant.now())
-                .booking(booking)
-                .previousStatus(previousStatus)
-                .status(newStatus)
-                .user(currentUser)
-                .build());
 
-        // Cập nhật trạng thái booking thành DISPUTED
-        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_DISPUTED));
+        // Tạo status mới cho complain
+        Status newComplainStatus = statusHelperService.get(StatusEnum.COMPLAIN_NEW);
+
+        // Chuyển đổi evidenceUrls thành JSON string
+        String evidenceUrlJson = null;
+        if (request.getEvidenceUrls() != null && !request.getEvidenceUrls().isEmpty()) {
+            try {
+                evidenceUrlJson = objectMapper.writeValueAsString(request.getEvidenceUrls());
+            } catch (JsonProcessingException e) {
+                log.error("Error converting evidenceUrls to JSON", e);
+            }
+        }
+
+        // Lưu complain vào database
+        Complain complain = Complain.builder()
+                .content(request.getContent())
+                .complainType(request.getComplainType())
+                .evidenceUrl(evidenceUrlJson)
+                .booking(booking)
+                .fromUser(currentUser)
+                .previousStatus(previousStatus)
+                .status(newComplainStatus)
+                .build();
+
+        complain = complainRepository.save(complain);
+
+        // Cập nhật trạng thái booking thành COMPLAIN
+        Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
+        booking.setStatus(complainBookingStatus);
         bookingRepository.save(booking);
 
         log.info(
@@ -74,115 +132,569 @@ class ComplainServiceImpl implements ComplainService {
                 booking.getId(),
                 currentUser.getUserUUID());
 
-        return ComplainMapper.build(complain, currentUser.getName());
+        return CreateComplainResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .complainType(complain.getComplainType())
+                .statusName(getStatusLabel(complain.getStatus()))
+                .fromUserName(currentUser.getName())
+                .createdAt(complain.getCreatedAt())
+                .message("Khiếu nại đã được tạo thành công")
+                .build();
     }
 
     @Override
     @Transactional
-    public ComplainResponse cancelBookingComplains(Long bookingId) {
+    public CancelComplainResponse cancelBookingComplains(CancelComplainRequest request) {
         Booking booking = bookingRepository
-                .findBookingById(bookingId)
+                .findBookingById(request.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain complain = complainRepository
-                .findComplainByBooking(booking)
+                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
-        // revert booking status back to previous
+
+        // Kiểm tra quyền: chỉ người tạo complain mới được hủy
+        User currentUser = authService.getCurrentUser();
+        if (!complain.getFromUser().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Revert booking status back to previous
         booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
 
-        // set complain status to previous status too (closed without action)
-        complain.setStatus(complain.getPreviousStatus());
-        complainRepository.save(complain);
-
-        return ComplainMapper.build(complain, complain.getUser().getName());
-    }
-
-    @Override
-    @Transactional
-    public ComplainResponse denyBookingComplains(Long bookingId) {
-        Booking booking = bookingRepository
-                .findBookingById(bookingId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
-        Complain complain = complainRepository
-                .findComplainByBooking(booking)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
-
-        // restore booking to previous status
-        booking.setStatus(complain.getPreviousStatus());
-        bookingRepository.save(booking);
-
-        // set complain status to DENY
+        // Set complain status to cancelled (có thể dùng COMPLAIN_DENY hoặc tạo status mới)
+        complain.setCancelByUser(currentUser);
         complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
         complainRepository.save(complain);
 
-        return ComplainMapper.build(complain, complain.getUser().getName());
+        log.info("Complain cancelled for booking ID: {} by user: {}", booking.getId(), currentUser.getUserUUID());
+
+        return CancelComplainResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .cancelByUserName(currentUser.getName())
+                .createdAt(complain.getCreatedAt())
+                .updatedAt(complain.getUpdatedAt())
+                .message("Khiếu nại đã được hủy thành công")
+                .build();
     }
 
     @Override
     @Transactional
-    public ComplainResponse approveBookingComplains(Long bookingId) {
+    public DenyComplainResponse denyBookingComplains(DenyComplainRequest request) {
         Booking booking = bookingRepository
-                .findBookingById(bookingId)
+                .findBookingById(request.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         Complain complain = complainRepository
-                .findComplainByBooking(booking)
+                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
-        // ensure booking is in COMPLAIN state
-        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLAIN));
-        bookingRepository.save(booking);
+        User currentUser = authService.getCurrentUser();
 
-        // set complain status to REVIEW_PROGRESS
-        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_REVIEW_PROGRESS));
-        complainRepository.save(complain);
-
-        return ComplainMapper.build(complain, complain.getUser().getName());
-    }
-
-    @Override
-    @Transactional
-    public ComplainResponse completeBookingComplains(Long bookingId) {
-        Booking booking = bookingRepository
-                .findBookingById(bookingId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
-        Complain complain = complainRepository
-                .findComplainByBooking(booking)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
-
-        // move complain to COMPLETED
-        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_COMPLEETED));
-        complainRepository.save(complain);
-
-        // restore booking to previous status before COMPLAIN
+        // Restore booking to previous status
         booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
 
-        return ComplainMapper.build(complain, complain.getUser().getName());
+        // Set complain status to DENY
+        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
+        complain.setProcessByUser(currentUser);
+        complain.setResolutionNote(request.getResolutionNote());
+        complainRepository.save(complain);
+
+        log.info("Complain denied for booking ID: {} by staff: {}", booking.getId(), currentUser.getUserUUID());
+
+        return DenyComplainResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
+                .resolutionNote(complain.getResolutionNote())
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .processByUserName(currentUser.getName())
+                .createdAt(complain.getCreatedAt())
+                .updatedAt(complain.getUpdatedAt())
+                .message("Khiếu nại đã bị từ chối")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public ApproveComplainResponse approveBookingComplains(ApproveComplainRequest request) {
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        Complain complain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        User currentUser = authService.getCurrentUser();
+
+        // Ensure booking is in COMPLAIN state
+        Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
+        booking.setStatus(complainBookingStatus);
+        bookingRepository.save(booking);
+
+        // Set complain status to REVIEW_PROGRESS
+        Status reviewStatus = statusHelperService.get(StatusEnum.COMPLAIN_REVIEW_PROGRESS);
+        complain.setStatus(reviewStatus);
+        complain.setProcessByUser(currentUser);
+        if (request.getResolutionNote() != null) {
+            complain.setResolutionNote(request.getResolutionNote());
+        }
+        complainRepository.save(complain);
+
+        log.info("Complain approved for booking ID: {} by staff: {}", booking.getId(), currentUser.getUserUUID());
+
+        return ApproveComplainResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
+                .resolutionNote(complain.getResolutionNote())
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .processByUserName(currentUser.getName())
+                .createdAt(complain.getCreatedAt())
+                .updatedAt(complain.getUpdatedAt())
+                .message("Khiếu nại đã được chấp nhận và đang được xử lý")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public CompleteComplainResponse completeBookingComplains(CompleteComplainRequest request) {
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        Complain complain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        User currentUser = authService.getCurrentUser();
+
+        // Xử lý hoàn tiền nếu có
+        WalletTransaction refundTransaction = null;
+        if (request.getRefundAmount() != null && request.getRefundAmount().compareTo(BigDecimal.ZERO) > 0) {
+            refundTransaction = processRefund(
+                    booking, request.getRefundAmount(), request.getRefundPercentage(), complain.getComplainType());
+            complain.setWalletTransaction(refundTransaction);
+            complain.setRefundAmount(request.getRefundAmount());
+            complain.setRefundPercentage(request.getRefundPercentage());
+        }
+
+        // Move complain to COMPLETED
+        Status completedStatus = statusHelperService.get(StatusEnum.COMPLAIN_COMPLETED);
+        complain.setStatus(completedStatus);
+        complain.setProcessByUser(currentUser);
+        complain.setResolutionNote(request.getResolutionNote());
+        complainRepository.save(complain);
+
+        // Restore booking to previous status before COMPLAIN
+        booking.setStatus(complain.getPreviousStatus());
+        bookingRepository.save(booking);
+
+        log.info(
+                "Complain completed for booking ID: {} by staff: {} with refund: {}",
+                booking.getId(),
+                currentUser.getUserUUID(),
+                request.getRefundAmount());
+
+        return CompleteComplainResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
+                .resolutionNote(complain.getResolutionNote())
+                .refundPercentage(complain.getRefundPercentage())
+                .refundAmount(complain.getRefundAmount())
+                .walletTransactionId(refundTransaction != null ? refundTransaction.getId() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .processByUserName(currentUser.getName())
+                .createdAt(complain.getCreatedAt())
+                .updatedAt(complain.getUpdatedAt())
+                .message("Khiếu nại đã được xử lý hoàn tất")
+                .build();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<java.util.List<ComplainResponse>> listComplaints(
-            Integer pageNo, Integer pageSize, String statusName) {
+    public PageResponse<List<ListComplainsResponse>> getAllBookingComplaintsFromUsers(
+            Integer pageNo, Integer pageSize, String statusName, Long bookingId, String fromUserName) {
         int safePageNo = pageNo == null || pageNo < 0 ? 0 : pageNo;
         int safePageSize = pageSize == null || pageSize <= 0 ? 20 : pageSize;
         Pageable pageable = PageRequest.of(safePageNo, safePageSize);
 
-        Page<Complain> page = (statusName == null || statusName.isBlank())
-                ? complainRepository.findAll(pageable)
-                : complainRepository.findAllByStatus_StatusName(statusName, pageable);
+        Page<Complain> page;
+        if (statusName != null && !statusName.isBlank()) {
+            page = complainRepository.findAllByStatus_StatusName(statusName, pageable);
+        } else {
+            page = complainRepository.findAll(pageable);
+        }
 
-        PageResponse<java.util.List<ComplainResponse>> response =
-                PageResponse.of(safePageNo, safePageSize, page.map(c -> ComplainResponse.builder()
+        // Filter by bookingId and fromUserName if provided
+        List<Complain> filtered = page.getContent();
+        if (bookingId != null) {
+            filtered = filtered.stream()
+                    .filter(c -> c.getBooking().getId().equals(bookingId))
+                    .collect(Collectors.toList());
+        }
+        if (fromUserName != null && !fromUserName.isBlank()) {
+            filtered = filtered.stream()
+                    .filter(c -> c.getFromUser() != null
+                            && c.getFromUser().getName() != null
+                            && c.getFromUser().getName().contains(fromUserName))
+                    .collect(Collectors.toList());
+        }
+
+        List<ListComplainsResponse> responses = filtered.stream()
+                .map(c -> ListComplainsResponse.builder()
+                        .id(c.getId())
+                        .bookingId(c.getBooking().getId())
                         .content(c.getContent())
-                        .complainPersonName(c.getUser().getName())
-                        .statusName(c.getStatus().getStatusName())
-                        .complain(c.getTime())
-                        .build()));
-        return response;
+                        .statusCode(getStatusCode(c.getStatus()))
+                        .statusName(getStatusLabel(c.getStatus()))
+                        .complainTypeCode(getComplainTypeCode(c.getComplainType()))
+                        .complainTypeName(getComplainTypeLabel(c.getComplainType()))
+                        .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
+                        .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
+                        .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
+                        .processByUserName(
+                                c.getProcessByUser() != null
+                                        ? c.getProcessByUser().getName()
+                                        : null)
+                        .createdAt(c.getCreatedAt())
+                        .updatedAt(c.getUpdatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        // Create a custom PageResponse since we filtered the results
+        return PageResponse.<List<ListComplainsResponse>>builder()
+                .pageNo(safePageNo)
+                .pageSize(safePageSize)
+                .totalPage((int) Math.ceil((double) filtered.size() / safePageSize))
+                .totalElements((long) filtered.size())
+                .items(responses)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<List<ListComplainsResponse>> getAllBookingComplaintsForUser(
+            Integer pageNo, Integer pageSize, String statusName) {
+        User currentUser = authService.getCurrentUser();
+        int safePageNo = pageNo == null || pageNo < 0 ? 0 : pageNo;
+        int safePageSize = pageSize == null || pageSize <= 0 ? 20 : pageSize;
+        Pageable pageable = PageRequest.of(safePageNo, safePageSize);
+
+        Page<Complain> page;
+        if (statusName != null && !statusName.isBlank()) {
+            page = complainRepository.findAllByStatus_StatusName(statusName, pageable);
+        } else {
+            page = complainRepository.findAll(pageable);
+        }
+
+        // Filter by current user (only complains created by this user or related to their bookings)
+        List<Complain> filtered = page.getContent().stream()
+                .filter(c -> c.getFromUser() != null && c.getFromUser().getId().equals(currentUser.getId())
+                        || (c.getBooking().getCustomer().getId().equals(currentUser.getId()))
+                        || (c.getBooking().getDancer() != null
+                                && c.getBooking().getDancer().getUser().getId().equals(currentUser.getId()))
+                        || (c.getBooking().getChoreography() != null
+                                && c.getBooking()
+                                        .getChoreography()
+                                        .getUser()
+                                        .getId()
+                                        .equals(currentUser.getId())))
+                .collect(Collectors.toList());
+
+        List<ListComplainsResponse> responses = filtered.stream()
+                .map(c -> ListComplainsResponse.builder()
+                        .id(c.getId())
+                        .bookingId(c.getBooking().getId())
+                        .content(c.getContent())
+                        .statusCode(getStatusCode(c.getStatus()))
+                        .statusName(getStatusLabel(c.getStatus()))
+                        .complainTypeCode(getComplainTypeCode(c.getComplainType()))
+                        .complainTypeName(getComplainTypeLabel(c.getComplainType()))
+                        .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
+                        .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
+                        .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
+                        .processByUserName(
+                                c.getProcessByUser() != null
+                                        ? c.getProcessByUser().getName()
+                                        : null)
+                        .createdAt(c.getCreatedAt())
+                        .updatedAt(c.getUpdatedAt())
+                        .build())
+                .collect(Collectors.toList());
+
+        // Create a custom PageResponse since we filtered the results
+        return PageResponse.<List<ListComplainsResponse>>builder()
+                .pageNo(safePageNo)
+                .pageSize(safePageSize)
+                .totalPage((int) Math.ceil((double) filtered.size() / safePageSize))
+                .totalElements((long) filtered.size())
+                .items(responses)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GetComplainByBookingResponse getComplainByBookingId(Long bookingId) {
+        Complain complain = complainRepository
+                .findTopByBooking_IdOrderByCreatedAtDesc(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        // Kiểm tra quyền: chỉ user liên quan đến booking mới được xem
+        User currentUser = authService.getCurrentUser();
+        Booking booking = complain.getBooking();
+        boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
+                || (booking.getDancer() != null
+                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                || (booking.getChoreography() != null
+                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+
+        if (!hasPermission) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        return GetComplainByBookingResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .complainType(complain.getComplainType())
+                .statusName(getStatusLabel(complain.getStatus()))
+                .previousStatusCode(getStatusCode(complain.getPreviousStatus()))
+                .previousStatusName(getStatusLabel(complain.getPreviousStatus()))
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .cancelByUserName(
+                        complain.getCancelByUser() != null
+                                ? complain.getCancelByUser().getName()
+                                : null)
+                .processByUserName(
+                        complain.getProcessByUser() != null
+                                ? complain.getProcessByUser().getName()
+                                : null)
+                .resolutionNote(complain.getResolutionNote())
+                .evidenceUrl(complain.getEvidenceUrl())
+                .refundPercentage(complain.getRefundPercentage())
+                .refundAmount(complain.getRefundAmount())
+                .walletTransactionId(
+                        complain.getWalletTransaction() != null
+                                ? complain.getWalletTransaction().getId()
+                                : null)
+                .paymentId(complain.getPayment() != null ? complain.getPayment().getId() : null)
+                .createdAt(complain.getCreatedAt())
+                .updatedAt(complain.getUpdatedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ComplainTypeResponse> getComplainTypesByRole(RoleEnum role) {
+        Set<RoleEnum> effectiveRoles = resolveRoles(role);
+
+        return Arrays.stream(ComplainType.values())
+                .filter(type -> matchesRoles(type, effectiveRoles))
+                .map(type -> ComplainTypeResponse.builder()
+                        .type(type.name())
+                        .description(type.getDescription())
+                        .roles(new ArrayList<>(type.getSupportedRoles()))
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    // ==================== HELPER METHODS ====================
+
+    private boolean isCancellationComplain(ComplainType type) {
+        return type == ComplainType.CANCELLATION_PERSONAL_REASON
+                || type == ComplainType.CANCELLATION_SERVICE_PROVIDER
+                || type == ComplainType.CANCELLATION_WITHOUT_AGREEMENT
+                || type == ComplainType.CANCELLATION_SYSTEM_ERROR;
+    }
+
+    private void validateCancellationTime(Booking booking, ComplainType complainType) {
+        if (booking.getCreatedAt() == null) {
+            throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
+        }
+
+        Instant now = Instant.now();
+        Duration duration = Duration.between(booking.getCreatedAt(), now);
+        long hoursSinceCreation = duration.toHours();
+
+        int timeLimit;
+        if (booking.getDancer() != null) {
+            timeLimit = CANCELLATION_TIME_LIMIT_DANCER_HOURS; // 36 hours for dancer
+        } else if (booking.getChoreography() != null) {
+            timeLimit = CANCELLATION_TIME_LIMIT_CHOREOGRAPHER_HOURS; // 24 hours for choreographer
+        } else {
+            throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
+        }
+
+        if (hoursSinceCreation > timeLimit) {
+            // Quá thời gian quy định, sẽ tính phí 20% khi complete complain
+            log.warn(
+                    "Cancellation complaint created after time limit: {} hours (limit: {} hours) for booking ID: {}",
+                    hoursSinceCreation,
+                    timeLimit,
+                    booking.getId());
+        }
+    }
+
+    private WalletTransaction processRefund(
+            Booking booking, BigDecimal refundAmount, Integer refundPercentage, ComplainType complainType) {
+        // Lấy wallet của customer
+        Wallet wallet = booking.getCustomer().getWallet();
+        if (wallet == null) {
+            throw new ApplicationException(ErrorConstant.WALLET_TRANSACTION_NOT_FOUND);
+        }
+
+        // Cộng tiền vào ví
+        BigDecimal currentBalance = wallet.getBalance();
+        wallet.setBalance(currentBalance.add(refundAmount));
+        walletRepository.save(wallet);
+
+        // Tạo wallet transaction
+        Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+        String description = String.format(
+                "Hoàn tiền %d%% (%s) cho khiếu nại booking #%d - %s",
+                refundPercentage != null ? refundPercentage : 100,
+                refundAmount,
+                booking.getId(),
+                complainType != null ? complainType.getDescription() : "");
+
+        WalletTransaction refundTransaction = WalletTransaction.builder()
+                .wallet(wallet)
+                .booking(booking)
+                .type(WalletTransactionType.REFUND)
+                .amount(refundAmount)
+                .description(description)
+                .status(refundStatus)
+                .build();
+
+        refundTransaction = walletTransactionRepository.save(refundTransaction);
+
+        log.info(
+                "Refund processed: {} ({}) for booking ID: {}",
+                refundAmount,
+                refundPercentage != null ? refundPercentage + "%" : "100%",
+                booking.getId());
+
+        return refundTransaction;
+    }
+
+    private String getStatusCode(Status status) {
+        return status != null ? status.getStatusName() : null;
+    }
+
+    private String getStatusLabel(Status status) {
+        if (status == null) {
+            return null;
+        }
+        if (status.getDescription() != null && !status.getDescription().isBlank()) {
+            return status.getDescription();
+        }
+        String statusName = status.getStatusName();
+        if (statusName == null) {
+            return null;
+        }
+        String statusType = status.getStatusType();
+        if (statusType != null) {
+            String prefix = statusType + "_";
+            if (statusName.startsWith(prefix)) {
+                statusName = statusName.substring(prefix.length());
+            }
+        }
+        return formatEnumLabel(statusName);
+    }
+
+    private String getComplainTypeCode(ComplainType type) {
+        return type != null ? type.name() : null;
+    }
+
+    private String getComplainTypeLabel(ComplainType type) {
+        return type != null ? formatEnumLabel(type.name()) : null;
+    }
+
+    private String getComplainTypeDescription(ComplainType type) {
+        return type != null ? type.getDescription() : null;
+    }
+
+    private String formatEnumLabel(String value) {
+        if (value == null) {
+            return null;
+        }
+        String[] parts = value.toLowerCase().split("_");
+        StringBuilder builder = new StringBuilder();
+        for (String part : parts) {
+            if (part.isBlank()) {
+                continue;
+            }
+            if (builder.length() > 0) {
+                builder.append(' ');
+            }
+            builder.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) {
+                builder.append(part.substring(1));
+            }
+        }
+        return builder.toString().trim();
+    }
+
+    private List<String> parseEvidenceUrls(String evidenceUrlJson) {
+        if (evidenceUrlJson == null || evidenceUrlJson.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            return objectMapper.readValue(evidenceUrlJson, new TypeReference<List<String>>() {});
+        } catch (Exception ex) {
+            log.warn("Failed to parse evidence urls: {}", evidenceUrlJson, ex);
+            return Collections.emptyList();
+        }
+    }
+
+    private Set<RoleEnum> resolveRoles(RoleEnum explicitRole) {
+        if (explicitRole != null) {
+            return EnumSet.of(explicitRole);
+        }
+        User currentUser = authService.getCurrentUser();
+        if (currentUser == null
+                || currentUser.getRoles() == null
+                || currentUser.getRoles().isEmpty()) {
+            return Collections.emptySet();
+        }
+        return currentUser.getRoles().stream()
+                .map(Role::getName)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(RoleEnum.class)));
+    }
+
+    private boolean matchesRoles(ComplainType type, Set<RoleEnum> roles) {
+        if (type == null) {
+            return false;
+        }
+        if (roles == null || roles.isEmpty()) {
+            return type.supports(null);
+        }
+        return roles.stream().anyMatch(type::supports);
     }
 }

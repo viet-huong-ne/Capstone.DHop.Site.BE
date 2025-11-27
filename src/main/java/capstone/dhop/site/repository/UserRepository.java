@@ -2,13 +2,12 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-
-import java.util.List;
-import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -26,46 +25,18 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findByEmail(String email);
 
-
-    @EntityGraph(attributePaths = {
-            "wallet",
-            "roles",
-            "roles.permissions",
-            "userSubscriptions",
-            "userSubscriptions.status",
-            "userSubscriptions.subscription",
-            "userSubscriptions.subscription.permissions"
-    })
+    @EntityGraph(
+            attributePaths = {
+                "wallet",
+                "roles",
+                "roles.permissions",
+                "userSubscriptions",
+                "userSubscriptions.status",
+                "userSubscriptions.subscription",
+                "userSubscriptions.subscription.permissions"
+            })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
-
-    @Query(
-            """
-                    SELECT u FROM User u
-                    LEFT JOIN FETCH u.wallet
-                    LEFT JOIN FETCH u.userSubscriptions
-                    LEFT JOIN FETCH u.area
-                    LEFT JOIN FETCH u.roles r
-                    LEFT JOIN FETCH r.permissions
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH d.status ds
-                    LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.extraServices
-                    LEFT JOIN FETCH d.crewDanceGroups
-                    LEFT JOIN FETCH d.areas
-                    LEFT JOIN FETCH u.choreography c
-                    LEFT JOIN FETCH c.areas
-                    LEFT JOIN FETCH c.danceTypes
-                    LEFT JOIN FETCH c.extraServices
-                    LEFT JOIN FETCH c.status cs
-                    LEFT JOIN FETCH c.profiles p
-                    LEFT JOIN FETCH p.achievements
-                    LEFT JOIN FETCH p.experiences
-                    LEFT JOIN FETCH p.images
-                    LEFT JOIN FETCH p.videos
-                    WHERE u.userUUID = :userUUID
-                    """)
-    Optional<User> findUserWithAllDetails(String userUUID);
 
     @Query(
             """
@@ -87,29 +58,22 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     List<User> findUsersByName(@Param("name") String name);
 
     @Modifying
-    @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar WHERE u.id = :id")
-    void updateBasicInfo(Long id, String name, String avatar);
+    @Query("UPDATE User u SET u.name = :name, u.avatar = :avatar, u.phone = :phone WHERE u.id = :id")
+    void updateBasicInfo(Long id, String name, String avatar, String phone);
 
     boolean existsByEmail(String email);
 
-    // 2. Lấy full entity theo list ID với EntityGraph
-    @EntityGraph(
-            attributePaths = {
-                    "roles",
-                    "wallet",
-                    "choreography",
-                    "choreography.areas",
-                    "choreography.danceTypes",
-                    "dancer",
-                    "dancer.areas",
-                    "dancer.danceTypes",
-                    "userSubscriptions.subscription",
-                    "userSubscriptions.subscription.permissions",
-                    "userSubscriptions.status",
-                    "status"
-            })
-    @Query("SELECT u FROM User u WHERE u.id IN :ids")
-    List<User> findAllByIdsWithRelations(@Param("ids") List<Long> ids);
+    @Query(
+            """
+            SELECT u FROM User u
+            LEFT JOIN FETCH u.roles
+            LEFT JOIN FETCH u.status
+            LEFT JOIN FETCH u.wallet w
+            LEFT JOIN FETCH u.dancer d
+            LEFT JOIN FETCH u.choreography c
+            WHERE u.id IN :userIds
+            """)
+    List<User> findBasicUsersByIds(@Param("userIds") List<Long> userIds);
 
     @Query(
             """
@@ -127,7 +91,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
     long countByRoles(RoleEnum roleEnum);
 
-    @Query("""
+    @Query(
+            """
             SELECT u.id
             FROM User u
             JOIN u.roles r
@@ -148,6 +113,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                         (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
                     )
                 )
+                AND u.active = true
             GROUP BY u.id
             ORDER BY
                 MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
@@ -162,6 +128,5 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("allBoostPermissions") List<String> allBoostPermissions,
             @Param("name") String name,
             @Param("areas") List<Long> areas,
-            Pageable pageable
-    );
+            Pageable pageable);
 }

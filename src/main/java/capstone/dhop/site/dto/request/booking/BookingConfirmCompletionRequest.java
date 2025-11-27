@@ -27,4 +27,3 @@ public class BookingConfirmCompletionRequest {
     @Schema(example = "Dịch vụ rất tốt, cảm ơn!", description = "Bình luận (tùy chọn)")
     private String comment;
 }
-

@@ -82,6 +82,14 @@ class ConversationServiceImpl implements ConversationService {
     }
 
     @Override
+    public ConversationResponse getConversation(String conversationId) {
+        return conversationRepository
+                .findById(conversationId)
+                .map(conversation -> ConversationMapper.build(conversation, chatRepository))
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
+    }
+
+    @Override
     public List<ConversationSearchResult> search(SearchUserRequest request) {
         String currentUserUUID = authService.getCurrentUser().getUserUUID();
         String keyword = request.getKeyword() == null ? "" : request.getKeyword();
@@ -91,6 +99,15 @@ class ConversationServiceImpl implements ConversationService {
     @Override
     public void updateParticipantsInfo(String userUUID, String newAvatar, String newName) {
         conversationSpecification.updateConversationParticipants(userUUID, newAvatar, newName);
+    }
+
+    @Override
+    public void reportConversation(String conversationId) {
+        Conversation conversation = conversationRepository
+                .findById(conversationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
+        conversation.setReport(true);
+        conversationRepository.save(conversation);
     }
 
     private String generateParticipantHash(List<String> ids) {

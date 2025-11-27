@@ -14,4 +14,3 @@ public class BookingQrCodeResponse {
     private String qrCodeData; // Base64 QR code image hoặc JSON string
     private String message;
 }
-

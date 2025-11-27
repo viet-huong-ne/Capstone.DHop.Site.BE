@@ -16,6 +16,8 @@ public class DancerUpdateRequest {
 
     private Integer teamSize;
 
+    private String phone;
+
     private BigDecimal price;
 
     private Integer yearExperience;

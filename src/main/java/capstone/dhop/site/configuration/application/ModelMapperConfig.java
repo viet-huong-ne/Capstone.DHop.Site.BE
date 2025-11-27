@@ -3,11 +3,9 @@ package capstone.dhop.site.configuration.application;
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.dto.response.role.RoleResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
-import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.model.BookingFeedback;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.UserSubscription;
 import java.util.List;
 import java.util.Set;
 import org.modelmapper.Converter;
@@ -23,14 +21,7 @@ class ModelMapperConfig {
     public ModelMapper modelMapper() {
         ModelMapper mapper = new ModelMapper();
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        TypeMap<UserSubscription, UserSubscriptionResponse> userSubscriptionMapper =
-                mapper.createTypeMap(UserSubscription.class, UserSubscriptionResponse.class);
 
-        userSubscriptionMapper.addMappings(m -> {
-            m.map(src -> src.getStatus().getStatusName(), UserSubscriptionResponse::setStatusName);
-            m.map(src -> src.getUser().getName(), UserSubscriptionResponse::setName);
-            m.map(src -> src.getSubscription().getName(), UserSubscriptionResponse::setSubscriptionName);
-        });
         TypeMap<BookingFeedback, BookingFeedbackResponse> bookingFeedbackMap =
                 mapper.createTypeMap(BookingFeedback.class, BookingFeedbackResponse.class);
         bookingFeedbackMap.addMappings(m -> {

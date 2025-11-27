@@ -9,12 +9,11 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import lombok.*;
 
 @Getter
 @Setter
@@ -55,9 +54,6 @@ public class BookingResponse {
 
     @Builder.Default
     private Set<BookingFeedbackResponse> bookingFeedbacks = new LinkedHashSet<>();
-
-    @Builder.Default
-    private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
 
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
@@ -139,7 +135,6 @@ public class BookingResponse {
                 .bookingExtraServices(extraServicesResponse)
                 .trainingSessions(trainingSessionResponses)
                 .statusName(booking.getStatus().getDescription())
-                .crewDanceGroups(crewResponses)
                 .bookingFeedbacks(feedbackResponses)
                 .build();
     }

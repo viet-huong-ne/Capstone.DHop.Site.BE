@@ -1,0 +1,29 @@
+package capstone.dhop.site.dto.response.complain;
+
+import java.time.Instant;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+/**
+ * Response danh sách complain
+ * content: Lý do khiếu nại từ người dùng
+ */
+@Getter
+@Builder
+public class ListComplainsResponse {
+
+    private Long id;
+    private Long bookingId;
+    private String content; // Lý do khiếu nại từ người dùng
+    private String statusCode; // Mã trạng thái kỹ thuật
+    private String statusName; // Tên hiển thị thân thiện
+    private String complainTypeCode; // Mã complain type
+    private String complainTypeName; // Tên complain type thân thiện
+    private String complainTypeDescription; // Mô tả complain type
+    private List<String> evidenceUrls; // Danh sách URL bằng chứng
+    private String fromUserName; // Tên người tạo khiếu nại
+    private String processByUserName; // Tên staff xử lý (nếu có)
+    private Instant createdAt;
+    private Instant updatedAt;
+}

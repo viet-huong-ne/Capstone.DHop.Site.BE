@@ -19,6 +19,8 @@ public class ChoreographerUpdateRequest {
 
     private String bankAccount;
 
+    private String phone;
+
     private Set<Long> danceType;
 
     private Set<Long> area;

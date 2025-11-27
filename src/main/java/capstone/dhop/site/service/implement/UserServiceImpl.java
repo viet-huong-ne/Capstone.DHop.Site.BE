@@ -1,6 +1,9 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -13,11 +16,15 @@ import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
-import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.Choreography;
+import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,34 +35,22 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "User Service")
 class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final ApplicationEventPublisher applicationEventPublisher;
-
-    private static final String ACTIVE_STATUS = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName();
-    private static final List<String> VIP_PERMISSIONS = List.of(
-            StatusConstant.Subscription.VIP_PUSH_DURATION
-    );
-    private static final List<String> BASE_PERMISSIONS = List.of(
-            StatusConstant.Subscription.BASE_PUSH_DURATION
-    );
-    private static final List<String> ALL_BOOST_PERMISSIONS = List.of(
-            StatusConstant.Subscription.VIP_PUSH_DURATION,
-            StatusConstant.Subscription.BASE_PUSH_DURATION
-    );
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final UserSubscriptionRepository userSubscriptionRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    private static final String USER_SUBSCRIPTION_ACTIVE_NAME = USER_SUBSCRIPTION_ACTIVE.getName();
+    private static final List<String> VIP_PERMISSIONS = List.of(VIP_PUSH_DURATION);
+    private static final List<String> BASE_PERMISSIONS = List.of(BASE_PUSH_DURATION);
+    private static final List<String> ALL_BOOST_PERMISSIONS = List.of(VIP_PUSH_DURATION, BASE_PUSH_DURATION);
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -80,45 +75,34 @@ class UserServiceImpl implements UserService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        Set<UserSubscription> userSubscriptions = userSubscriptionRepository.getByUserId(user.getId());
-
-        Set<Subscription> subscriptions = new HashSet<>();
-
-        if (!userSubscriptions.isEmpty()) {
-            subscriptions = userSubscriptions.stream().map(UserSubscription::getSubscription).collect(Collectors.toSet());
-        }
-
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            Optional<Choreography> optionalChoreographer = choreographyRepository.findByUserIdWithProfiles(user.getId());
-            CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(user, optionalChoreographer.isEmpty());
-
-            userResponse.setSubscriptions(subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
-
+            Optional<Choreography> optionalChoreographer =
+                    choreographyRepository.findByUserIdWithProfiles(user.getId());
+            CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(
+                    user, optionalChoreographer.isEmpty());
             boolean performanceEmpty = optionalChoreographer
-                    .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
+                    .map(ch ->
+                            ch.getPerformances() == null || ch.getPerformances().isEmpty())
                     .orElse(true);
 
             userResponse.setPerformanceEmpty(performanceEmpty);
 
-            Boolean profileEmpty = optionalChoreographer.map(ch -> ch.getProfiles() == null || ch.getProfiles().isEmpty())
-                    .orElse(true);
+            Boolean isProfileComplete = validateProfileOfChoreographer(optionalChoreographer);
+
+            Boolean profileEmpty = !isProfileComplete;
             userResponse.setProfileEmpty(profileEmpty);
 
-            boolean isChoreographerProfileCompleted = optionalChoreographer.map(ch -> isNotBlank(ch.getNickName()) &&
-                    isNotBlank(ch.getAbout()) &&
-                    isNotBlank(ch.getBankAccount()) &&
-                    isNotBlank(ch.getIdentificationDocument()) &&
-                    isNotBlank(ch.getBusinessLicense()) &&
-                    ch.getPrice() != null && ch.getPrice().compareTo(BigDecimal.ZERO) > 0 &&
-                    ch.getYearExperience() != null && ch.getYearExperience() >= 0 &&
-                    !profileEmpty && !performanceEmpty
-            ).orElse(false);
+            boolean isChoreographerProfileCompleted = optionalChoreographer
+                    .map(ch -> !profileEmpty && !performanceEmpty)
+                    .orElse(false);
 
             userResponse.setProfileCompleted(isChoreographerProfileCompleted);
 
             optionalChoreographer.ifPresent(choreography -> {
                 ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
-                detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
+                detail.setProfiles(choreography.getProfiles().stream()
+                        .map(ChoreographerProfileMapper::build)
+                        .toList());
                 userResponse.setChoreography(detail);
             });
             return userResponse;
@@ -126,35 +110,29 @@ class UserServiceImpl implements UserService {
 
         if (user.hasRole(RoleEnum.DANCER)) {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
-            CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
-
-            userResponse.setSubscriptions(subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
+            CurrentUserInfoResponse userResponse =
+                    UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
 
             boolean performanceEmpty = optionalDancer
                     .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
                     .orElse(true);
             userResponse.setPerformanceEmpty(performanceEmpty);
 
-            Boolean profileEmpty = optionalDancer.map(d -> d.getProfiles() == null || d.getProfiles().isEmpty())
-                    .orElse(true);
+            Boolean isProfileCompleted = validateProfileOfDancer(optionalDancer);
+            Boolean profileEmpty = !isProfileCompleted;
+
             userResponse.setProfileEmpty(profileEmpty);
 
-            boolean isDancerProfileCompleted = optionalDancer.map(d -> isNotBlank(d.getDanceCrewName()) &&
-                    isNotBlank(d.getAbout()) &&
-                    d.getPrice() != null && d.getPrice().compareTo(BigDecimal.ZERO) > 0 &&
-                    d.getYearExperience() != null && d.getYearExperience() > 0 &&
-                    d.getTeamSize() != null && d.getTeamSize() > 0 &&
-                    isNotBlank(d.getBankAccount()) &&
-                    isNotBlank(d.getIdentificationDocument()) &&
-                    isNotBlank(d.getBusinessLicense()) &&
-                    !profileEmpty && !performanceEmpty
-            ).orElse(false);
+            boolean isDancerProfileCompleted =
+                    optionalDancer.map(d -> !profileEmpty && !performanceEmpty).orElse(false);
 
             userResponse.setProfileCompleted(isDancerProfileCompleted);
 
             optionalDancer.ifPresent(dancer -> {
                 DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
-                detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
+                detailResponse.setProfiles(dancer.getProfiles().stream()
+                        .map(DancerProfileMapper::build)
+                        .toList());
                 userResponse.setDancer(detailResponse);
             });
             return userResponse;
@@ -163,87 +141,111 @@ class UserServiceImpl implements UserService {
         return UserMapper.buildCurrentUserInfoResponse(user);
     }
 
-    private boolean isNotBlank(String str) {
-        return str != null && !str.trim().isEmpty();
-    }
-
     @Override
+    @Transactional(readOnly = true)
     public Page<UserResponse> getAllChoreographerOrDancer(
-            RoleEnum roleEnum,
-            UserFilterRequest filter,
-            Pageable pageable) {
+            RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
 
-        String nameFilter = (filter.getName() != null && !filter.getName().trim().isEmpty())
-                ? filter.getName().trim()
-                : null;
-
-        List<Long> filterAreas = (filter.getAreas() != null && !filter.getAreas().isEmpty())
-                ? filter.getAreas()
-                : null;
+        String nameFilter =
+                (filter.getName() != null && !filter.getName().trim().isEmpty())
+                        ? filter.getName().trim()
+                        : null;
+        List<Long> filterAreas =
+                (filter.getAreas() != null && !filter.getAreas().isEmpty()) ? filter.getAreas() : null;
 
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
-                ACTIVE_STATUS,
+                USER_SUBSCRIPTION_ACTIVE_NAME,
                 VIP_PERMISSIONS,
                 BASE_PERMISSIONS,
                 ALL_BOOST_PERMISSIONS,
                 nameFilter,
                 filterAreas,
-                pageable
-        );
+                pageable);
 
         if (idPage.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, 0);
         }
 
-        // 2. Lấy full data theo IDs (với EntityGraph)
-        List<User> users = userRepository.findAllByIdsWithRelations(idPage.getContent());
+        List<Long> userIds = idPage.getContent();
 
-        // 3. Map theo ID để giữ thứ tự từ DB
-        Map<Long, User> userMap = users.stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
+        List<Object[]> avgRows = bookingFeedbackRepository.findAverageRatingByUserIds(userIds);
+        Map<Long, Double> avgMap = avgRows.stream()
+                .collect(Collectors.toMap(
+                        r -> ((Number) r[0]).longValue(), r -> r[1] == null ? 0.0 : ((Number) r[1]).doubleValue()));
 
-        // 4. Sắp xếp theo thứ tự IDs từ pagination (đã sort từ DB)
-        List<User> sortedUsers = idPage.getContent().stream()
-                .map(userMap::get)
-                .filter(Objects::nonNull)
-                .toList();
+        List<User> users = userRepository.findBasicUsersByIds(userIds);
 
-        List<UserResponse> responses = sortedUsers.stream()
-                .map(user -> {
-                    UserResponse response = UserMapper.buildUserResponse(user);
+        final Map<Long, Dancer> dancerMap;
+        final Map<Long, Choreography> choreographyMap;
 
-                    // Calculate average rating
-                    Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(user.getId());
-                    Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
-                    response.setAverageRating(roundedRating);
+        if (roleEnum == RoleEnum.DANCER) {
+            List<Dancer> dancers = dancerRepository.findByUserIdsWithBasicInfo(userIds);
+            dancerRepository.fetchFullProfilesByUserIds(userIds);
 
-                    // Null-safe mapping dancer/choreography
-                    if (roleEnum == RoleEnum.DANCER && user.getDancer() != null) {
-                        Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
-                        UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, optionalDancer.isEmpty());
-                        userResponse.setAverageRating(roundedRating);
-                        optionalDancer.ifPresent(dancer -> {
+            dancerMap =
+                    dancers.stream().collect(Collectors.toMap(d -> d.getUser().getId(), Function.identity()));
+            choreographyMap = Collections.emptyMap();
+
+        } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
+            List<Choreography> chs = choreographyRepository.findByUserIdsWithBasicInfo(userIds);
+            choreographyRepository.fetchFullProfilesByUserIds(userIds);
+
+            choreographyMap =
+                    chs.stream().collect(Collectors.toMap(c -> c.getUser().getId(), Function.identity()));
+            dancerMap = Collections.emptyMap();
+        } else {
+            dancerMap = Collections.emptyMap();
+            choreographyMap = Collections.emptyMap();
+        }
+
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
+
+        List<UserResponse> responses = userIds.stream()
+                .map(userId -> {
+                    User user = userMap.get(userId);
+                    if (user == null) return null;
+
+                    Double rounded = Math.round(avgMap.getOrDefault(userId, 0.0) * 10.0) / 10.0;
+
+                    if (roleEnum == RoleEnum.DANCER) {
+                        Dancer dancer = dancerMap.get(userId);
+                        UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, dancer == null);
+                        userResponse.setAverageRating(rounded);
+
+                        if (dancer != null) {
                             DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
-                            detailResponse.setProfiles(dancer.getProfiles().stream().map(DancerProfileMapper::build).toList());
-                            detailResponse.setAverageRating(roundedRating);
+                            detailResponse.setProfiles(dancer.getProfiles().stream()
+                                    .map(DancerProfileMapper::build)
+                                    .toList());
+                            detailResponse.setAverageRating(rounded);
                             userResponse.setDancer(detailResponse);
-                        });
+                        }
                         return userResponse;
-                    } else if (roleEnum == RoleEnum.CHOREOGRAPHY && user.getChoreography() != null) {
-                        Optional<Choreography> maybeChoreo = choreographyRepository.findByUserIdWithProfiles(user.getId());
-                        UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(user, maybeChoreo.isEmpty());
-                        userResponse.setAverageRating(roundedRating);
-                        maybeChoreo.ifPresent(choreography -> {
-                            ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
-                            detail.setProfiles(choreography.getProfiles().stream().map(ChoreographerProfileMapper::build).toList());
-                            detail.setAverageRating(roundedRating);
+
+                    } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
+                        Choreography choreography = choreographyMap.get(userId);
+                        UserResponse userResponse =
+                                UserMapper.buildUserResponseWithChoreographerProfile(user, choreography == null);
+                        userResponse.setAverageRating(rounded);
+
+                        if (choreography != null) {
+                            ChoreographerDetailResponse detail =
+                                    ChoreographerMapper.buildChoreographerDetailResponse(choreography);
+                            detail.setProfiles(choreography.getProfiles().stream()
+                                    .map(ChoreographerProfileMapper::build)
+                                    .toList());
+                            detail.setAverageRating(rounded);
                             userResponse.setChoreography(detail);
-                        });
+                        }
                         return userResponse;
                     }
+
+                    UserResponse response = UserMapper.buildUserResponse(user);
+                    response.setAverageRating(rounded);
                     return response;
                 })
+                .filter(Objects::nonNull)
                 .toList();
 
         return new PageImpl<>(responses, pageable, idPage.getTotalElements());
@@ -265,5 +267,50 @@ class UserServiceImpl implements UserService {
     @Override
     public User getUserById(Long id) {
         return userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    }
+
+    private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {
+        return optionalChoreographer
+                .map(ch -> isNotBlank(ch.getNickName())
+                        && ch.getUser() != null
+                        && isNotBlank(ch.getUser().getPhone())
+                        && ch.getAreas() != null
+                        && !ch.getAreas().isEmpty()
+                        && ch.getUser() != null
+                        && isNotBlank(ch.getUser().getAvatar())
+                        && isNotBlank(ch.getAbout())
+                        && ch.getDanceTypes() != null
+                        && !ch.getDanceTypes().isEmpty()
+                        && ch.getPrice() != null
+                        && isNotBlank(ch.getBusinessLicense())
+                        && isNotBlank(ch.getIdentificationDocument())
+                        && isNotBlank(ch.getBankAccount())
+                        && ch.getYearExperience() != null)
+                .orElse(false);
+    }
+
+    private Boolean validateProfileOfDancer(Optional<Dancer> optionalDancer) {
+        return optionalDancer
+                .map(dancer -> isNotBlank(dancer.getDanceCrewName())
+                        && dancer.getUser() != null
+                        && isNotBlank(dancer.getUser().getPhone())
+                        && dancer.getAreas() != null
+                        && !dancer.getAreas().isEmpty()
+                        && dancer.getUser() != null
+                        && isNotBlank(dancer.getUser().getAvatar())
+                        && isNotBlank(dancer.getAbout())
+                        && dancer.getDanceTypes() != null
+                        && !dancer.getDanceTypes().isEmpty()
+                        && dancer.getPrice() != null
+                        && dancer.getTeamSize() != null
+                        && isNotBlank(dancer.getBusinessLicense())
+                        && isNotBlank(dancer.getIdentificationDocument())
+                        && isNotBlank(dancer.getBankAccount())
+                        && dancer.getYearExperience() != null)
+                .orElse(false);
+    }
+
+    private boolean isNotBlank(String str) {
+        return str != null && !str.trim().isEmpty();
     }
 }

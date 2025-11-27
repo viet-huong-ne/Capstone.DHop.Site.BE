@@ -92,9 +92,10 @@ public enum ErrorConstant {
     STAFF_ALREADY_EXIST(400, "Email nhân viên này đã tồn tại", HttpStatus.BAD_REQUEST),
     WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
-    START_BEFORE_END(400,"Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
+    START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
     CHECK_IN_BEFORE_FEEDBACK(400, "Bạn cần phải check in trước khi feedback buổi tập", HttpStatus.BAD_REQUEST),
-    TRAINING_SESSION_TOO_SOON(400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.",HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_TOO_SOON(
+            400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.", HttpStatus.BAD_REQUEST),
     CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST),
     PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND),
     AREA_IN_USE(409, "Khu vực đang được sử dụng", HttpStatus.CONFLICT),
@@ -108,7 +109,11 @@ public enum ErrorConstant {
     INVALID_QR_CODE(400, "QR code không hợp lệ", HttpStatus.BAD_REQUEST),
     RATING_REQUIRED(400, "Rating là bắt buộc", HttpStatus.BAD_REQUEST),
     BOOKING_STATUS_INVALID(400, "Trạng thái booking không hợp lệ cho thao tác này", HttpStatus.BAD_REQUEST),
-    CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT);
+    CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT),
+    NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
+    NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
+    NAME_NOT_NULL(403, "Tên không được để trống", HttpStatus.FORBIDDEN),
+    INAPPROPRIATE_CONTENT(400, "Nội dung không phù hợp", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

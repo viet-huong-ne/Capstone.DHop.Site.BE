@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
@@ -15,13 +16,13 @@ import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +36,7 @@ class DancerServiceImpl implements DancerService {
     private final StatusRepository statusRepository;
     private final StatusHelperService statusHelperService;
     private final QrCodeService qrCodeService;
-
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -66,7 +67,7 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         User user = dancer.getUser();
-        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
+        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar(), request.getPhone());
 
         dancerRepository.updateBasicInfo(
                 dancer.getId(),
@@ -85,6 +86,9 @@ class DancerServiceImpl implements DancerService {
         if (!request.getArea().isEmpty()) {
             dancerRepository.insertAreas(dancer.getId(), request.getArea());
         }
+
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
     }
 
     @Override
@@ -103,7 +107,8 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
@@ -137,7 +142,8 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Status inActivate = statusHelperService.get(StatusEnum.BOOKING_INACTIVATE);
@@ -170,7 +176,8 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
         Dancer dancer = dancerRepository
-                .findByUserUUID(SecurityContextHolder.getContext().getAuthentication().getName())
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         booking.setStatus(inProgress);
@@ -257,7 +264,6 @@ class DancerServiceImpl implements DancerService {
                 .description(crewMember.getDescription())
                 .dancerId(crewMember.getDancer().getId())
                 .build();
-
     }
 
     @Override
@@ -284,15 +290,12 @@ class DancerServiceImpl implements DancerService {
             crewMember.setDescription(request.getDescription());
         }
         if (request.getStatus() != null) {
-            // ⚠️ LƯU Ý: request.getStatus() là String từ client, nên vẫn cần findByStatusName
-            // Nếu muốn cải thiện, có thể validate status name trước khi tìm
             Status status = statusRepository
                     .findByStatusName(request.getStatus())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
             crewMember.setStatus(status);
         }
         CrewDanceGroup updatedCrewMember = crewDanceGroupRepository.save(crewMember);
-
 
         return CrewDanceGroupResponse.builder()
                 .crewId(updatedCrewMember.getId())
@@ -342,11 +345,10 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         // Lấy tất cả bookings của dancer này
-        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId())
-                .stream()
-                .filter(booking -> booking.getDancer() != null && 
-                        booking.getDancer().getId().equals(dancer.getId()))
-                .collect(Collectors.toList());
+        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
+                .filter(booking -> booking.getDancer() != null
+                        && booking.getDancer().getId().equals(dancer.getId()))
+                .toList();
 
         // Convert sang DancerScheduleResponse
         return bookings.stream()
@@ -412,5 +414,4 @@ class DancerServiceImpl implements DancerService {
                 .message("Hoàn thành công việc thành công. Đang chờ khách hàng xác nhận.")
                 .build();
     }
-
 }

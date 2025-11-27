@@ -2,21 +2,20 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
-import org.jetbrains.annotations.NotNull;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.jetbrains.annotations.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
@@ -34,22 +33,25 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     Page<DancerResponse> findAllPendingApprovalDancers(Status status, Pageable pageable);
 
-    @NotNull
     @Query(
             """
-                    SELECT d FROM Dancer d
-                    LEFT JOIN FETCH d.user u
-                    LEFT JOIN FETCH d.performances p
-                    LEFT JOIN FETCH p.videos
-                    LEFT JOIN FETCH p.status
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH d.extraServices
-                    LEFT JOIN FETCH d.profiles
-                    LEFT JOIN FETCH d.areas
-                    LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.crewDanceGroups
-                    WHERE d.id = :id
-                    """)
+            SELECT d FROM Dancer d
+            LEFT JOIN FETCH d.user u
+            LEFT JOIN FETCH d.performances perf
+            LEFT JOIN FETCH perf.videos
+            LEFT JOIN FETCH perf.images
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH d.extraServices
+            LEFT JOIN FETCH d.profiles p
+            LEFT JOIN FETCH p.experiences
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            LEFT JOIN FETCH d.areas
+            LEFT JOIN FETCH d.danceTypes
+            LEFT JOIN FETCH d.crewDanceGroups
+            WHERE d.id = :id
+            """)
     Optional<Dancer> findDancerDetailById(@NotNull Long id);
 
     @Query(
@@ -136,7 +138,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             nativeQuery = true)
     void insertAreas(Long dancer_id, Set<Long> areaIds);
 
-    @Query("""
+    @Query(
+            """
             SELECT ch FROM Dancer ch
             LEFT JOIN FETCH ch.user u
             LEFT JOIN FETCH u.userSubscriptions us
@@ -153,7 +156,26 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             """)
     Optional<Dancer> findDancerByUserId(Long userId);
 
-    @EntityGraph(attributePaths = {"user", "status", "areas", "danceTypes"})
-    @Query("SELECT d FROM Dancer d")
-    List<Dancer> findAllByDancers();
+    @Query(
+            """
+            SELECT DISTINCT d FROM Dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH d.areas
+            LEFT JOIN FETCH d.danceTypes
+            WHERE d.user.id IN :userIds
+            """)
+    List<Dancer> findByUserIdsWithBasicInfo(@Param("userIds") List<Long> userIds);
+
+    @Query(
+            """
+            SELECT DISTINCT p FROM DancerProfile p
+            LEFT JOIN FETCH p.dancer d
+            LEFT JOIN FETCH p.experiences e
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH p.achievements
+            WHERE d.user.id IN :userIds
+            ORDER BY e.experienceIndex
+            """)
+    List<DancerProfile> fetchFullProfilesByUserIds(@Param("userIds") List<Long> userIds);
 }

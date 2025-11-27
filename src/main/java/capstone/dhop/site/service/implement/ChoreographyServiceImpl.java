@@ -22,12 +22,11 @@ import capstone.dhop.site.service.interfaces.ChoreographyService;
 import java.time.*;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import org.modelmapper.ModelMapper;
-import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,8 +75,10 @@ class ChoreographyServiceImpl implements ChoreographyService {
         choreographerDetailResponse.setProfiles(profiles);
 
         // Calculate average rating
-        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
-        choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
+        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(
+                choreography.getUser().getId());
+        choreographerDetailResponse.setAverageRating(
+                averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
         List<ExtraServiceResponse> extraServices = choreography.getExtraServices().stream()
                 .map(es -> modelMapper.map(es, ExtraServiceResponse.class))
                 .collect(Collectors.toList());
@@ -121,9 +122,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
 
         User user = choreography.getUser();
 
-        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar());
-        applicationEventPublisher.publishEvent(
-                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
+        userRepository.updateBasicInfo(user.getId(), request.getName(), request.getAvatar(), request.getPhone());
+
         choreographyRepository.updateBasicInfo(
                 choreography.getId(),
                 request.getNickname(),
@@ -140,6 +140,9 @@ class ChoreographyServiceImpl implements ChoreographyService {
         if (!request.getArea().isEmpty()) {
             choreographyRepository.insertAreas(choreography.getId(), request.getArea());
         }
+
+        applicationEventPublisher.publishEvent(
+                new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
     }
 
     @Override
@@ -155,11 +158,12 @@ class ChoreographyServiceImpl implements ChoreographyService {
         Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
 
         // Get paginated feedbacks
-        org.springframework.data.domain.Page<BookingFeedback> feedbacks = bookingFeedbackRepository
-                .findByToUserIdOrderByCreatedAtDesc(userId, pageable);
+        org.springframework.data.domain.Page<BookingFeedback> feedbacks =
+                bookingFeedbackRepository.findByToUserIdOrderByCreatedAtDesc(userId, pageable);
 
         // Map to response
-        List<BookingFeedbackResponse> feedbackResponses = feedbacks.map(BookingFeedBackMapper::build).toList();
+        List<BookingFeedbackResponse> feedbackResponses =
+                feedbacks.map(BookingFeedBackMapper::build).toList();
 
         return ChoreographerFeedbackPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
