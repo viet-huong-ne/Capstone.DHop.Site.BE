@@ -129,6 +129,9 @@ class AuthServiceImpl implements AuthService {
                     .identificationDocument("")
                     .status(status)
                     .build());
+        } else if (request.getRole().equals(RoleEnum.USER)) {
+            user.setActive(true);
+            userRepository.save(user);
         }
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");

@@ -12,7 +12,9 @@ import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
-import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.Choreography;
+import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
@@ -74,25 +76,12 @@ class UserServiceImpl implements UserService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        Set<UserSubscription> userSubscriptions = userSubscriptionRepository.getByUserId(user.getId());
-
-        Set<Subscription> subscriptions = new HashSet<>();
-
-        if (!userSubscriptions.isEmpty()) {
-            subscriptions = userSubscriptions.stream()
-                    .map(UserSubscription::getSubscription)
-                    .collect(Collectors.toSet());
-        }
 
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             Optional<Choreography> optionalChoreographer =
                     choreographyRepository.findByUserIdWithProfiles(user.getId());
             CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(
                     user, optionalChoreographer.isEmpty());
-
-            userResponse.setSubscriptions(
-                    subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
-
             boolean performanceEmpty = optionalChoreographer
                     .map(ch ->
                             ch.getPerformances() == null || ch.getPerformances().isEmpty())
@@ -125,9 +114,6 @@ class UserServiceImpl implements UserService {
             Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
             CurrentUserInfoResponse userResponse =
                     UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
-
-            userResponse.setSubscriptions(
-                    subscriptions.stream().map(SubscriptionMapper::build).collect(Collectors.toSet()));
 
             boolean performanceEmpty = optionalDancer
                     .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
