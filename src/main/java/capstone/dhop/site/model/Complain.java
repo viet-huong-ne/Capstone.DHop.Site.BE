@@ -1,6 +1,8 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.model.enums.ComplainType;
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import lombok.*;
 
 @Getter
@@ -20,8 +22,20 @@ public class Complain extends AbstractBaseModel {
     @Column(name = "resolution_note", columnDefinition = "TEXT")
     private String resolutionNote;
 
-    @Column(name = "evidence_url") // Hoặc evidence_urls nếu bạn đổi sang JSON như gợi ý trước
-    private String evidenceUrl;
+    @Column(name = "evidence_url", columnDefinition = "TEXT")
+    private String evidenceUrl; // JSON array of URLs
+
+    // --- CÁC FIELD MỚI ---
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "complain_type", length = 50)
+    private ComplainType complainType;
+
+    @Column(name = "refund_amount", precision = 15, scale = 2)
+    private BigDecimal refundAmount;
+
+    @Column(name = "refund_percentage")
+    private Integer refundPercentage; // 100, 30, 20, etc.
 
     // --- CÁC FIELD QUAN HỆ CŨ ---
     @ManyToOne(fetch = FetchType.LAZY)

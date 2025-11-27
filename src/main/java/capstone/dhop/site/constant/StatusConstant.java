@@ -91,6 +91,7 @@ public class StatusConstant {
 
     public static class Complain {
         public static final String TYPE = Type.COMPLAIN;
+        public static final String COMPLAIN_NEW = of(TYPE, "COMPLAIN NEW");
         public static final String COMPLAIN_REVIEW_PROGRESS = of(TYPE, "COMPLAIN REVIEW PROGRESS");
         public static final String COMPLAIN_APPROVED = of(TYPE, "COMPLAIN APPROVED");
         public static final String COMPLAIN_DENY = of(TYPE, "DENY COMPLAIN");

@@ -58,6 +58,7 @@ public enum StatusEnum {
     BOOKING_TRANSACTION_REFUNDED(BookingTransaction.TYPE, BookingTransaction.REFUNDED, "Giao dịch booking hoàn tiền"),
 
     // ================= Complain =================
+    COMPLAIN_NEW(Complain.TYPE, Complain.COMPLAIN_NEW, "Khiếu nại mới được tạo"),
     COMPLAIN_REVIEW_PROGRESS(Complain.TYPE, Complain.COMPLAIN_REVIEW_PROGRESS, "Đơn đang được hệ thống xét duyệt"),
     COMPLAIN_APPROVED(Complain.TYPE, Complain.COMPLAIN_APPROVED, "Khiếu nại về đơn đã được chấp nhận"),
     COMPLAIN_DENY(Complain.TYPE, Complain.COMPLAIN_DENY, "Khiếu nại về đơn bị từ chối"),
