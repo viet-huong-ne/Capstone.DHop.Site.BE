@@ -3,11 +3,13 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.model.Booking;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(
@@ -67,5 +69,17 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + "AND b.startTime IS NOT NULL "
             + "AND b.endTime IS NOT NULL")
     List<Booking> findActiveBookingsByDancerId(Long dancerId);
-
+    @Query("""
+    SELECT b FROM Booking b
+    WHERE b.choreography.id = :choreographyId
+""")
+    List<Booking> findAllByChoreographyId(Long choreographyId);
+    @Query("""
+            SELECT COUNT(b)
+            FROM Booking b
+            WHERE (:start IS NULL OR b.createdAt >= :start)
+              AND (:end IS NULL OR b.createdAt <= :end)
+              AND (:status IS NULL OR b.status.statusName = :status)
+            """)
+    Long countBookings(LocalDate start, LocalDate end, String status);
 }

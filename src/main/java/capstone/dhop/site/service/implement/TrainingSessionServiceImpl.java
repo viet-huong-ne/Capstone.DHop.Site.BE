@@ -88,7 +88,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             WalletTransaction refundTransaction = WalletTransaction.builder()
                     .wallet(session.getChoreography().getUser().getWallet())
                     .booking(session.getBooking())
-                    .type(WalletTransactionType.REFUND)
+                    .type(WalletTransactionType.PAYMENT)
                     .amount(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
                     .description("Refund for booking completed")
                     .status(successStatus)

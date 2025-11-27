@@ -15,18 +15,11 @@ import capstone.dhop.site.mapper.BookingFeedBackMapper;
 import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.TrainingSessionMapper;
-import capstone.dhop.site.model.ChoreographerProfile;
-import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.TrainingSession;
-import capstone.dhop.site.model.User;
-import capstone.dhop.site.model.BookingFeedback;
-import capstone.dhop.site.repository.BookingFeedbackRepository;
-import capstone.dhop.site.repository.ChoreographerProfileRepository;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.TrainingSessionRepository;
-import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
-import java.time.LocalDate;
+
+import java.time.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -81,7 +74,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
         ChoreographerDetailResponse choreographerDetailResponse =
                 ChoreographerMapper.buildChoreographerDetailResponse(choreography);
         choreographerDetailResponse.setProfiles(profiles);
-        
+
         // Calculate average rating
         Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
         choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
@@ -156,7 +149,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         Long userId = choreography.getUser().getId();
-        
+
         // Calculate average rating
         Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(userId);
         Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
@@ -177,4 +170,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .items(feedbackResponses)
                 .build();
     }
+
 }
+
+

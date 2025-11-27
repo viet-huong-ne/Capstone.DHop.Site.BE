@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,4 +38,14 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
             + "AND ts.status.statusName NOT IN ('TRAINING_SESSION_ABSENT', 'TRAINING_SESSION_SUSSECCFUL', 'TRAINING_SESSION_CANCELLED') "
             + "AND (b.status IS NULL OR b.status.statusName != 'BOOKING_CANCELLED')")
     List<TrainingSession> findActiveSessionsByChoreographer(@Param("choreographerId") Long choreographerId);
+
+    @Query("""
+    SELECT ts FROM TrainingSession ts
+    JOIN ts.booking b
+    JOIN b.status s
+    WHERE b.choreography.id = :choreographerId
+""")
+    List<TrainingSession> getAllByChoreographerId(
+            @Param("choreographerId") Long choreographyId
+    );
 }
