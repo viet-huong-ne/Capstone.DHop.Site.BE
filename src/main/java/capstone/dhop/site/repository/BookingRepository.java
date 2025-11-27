@@ -74,12 +74,4 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     WHERE b.choreography.id = :choreographyId
 """)
     List<Booking> findAllByChoreographyId(Long choreographyId);
-    @Query("""
-            SELECT COUNT(b)
-            FROM Booking b
-            WHERE (:start IS NULL OR b.createdAt >= :start)
-              AND (:end IS NULL OR b.createdAt <= :end)
-              AND (:status IS NULL OR b.status.statusName = :status)
-            """)
-    Long countBookings(LocalDate start, LocalDate end, String status);
 }
