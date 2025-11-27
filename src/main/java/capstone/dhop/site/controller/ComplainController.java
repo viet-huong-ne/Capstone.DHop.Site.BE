@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.*;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.service.interfaces.ComplainService;
+import capstone.dhop.site.model.enums.RoleEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -101,5 +102,12 @@ class ComplainController {
             @RequestParam(required = false, defaultValue = "20") Integer pageSize,
             @RequestParam(required = false) String statusName) {
         return ResponseEntity.ok(complainService.getAllBookingComplaintsForUser(pageNo, pageSize, statusName));
+    }
+
+    @GetMapping("/types")
+    @Operation(summary = "Get complain types by role")
+    public ResponseEntity<List<ComplainTypeResponse>> getComplainTypes(
+            @RequestParam(required = false) RoleEnum role) {
+        return ResponseEntity.ok(complainService.getComplainTypesByRole(role));
     }
 }

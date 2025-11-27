@@ -7,6 +7,7 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.ComplainType;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
@@ -21,6 +22,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
@@ -127,8 +130,9 @@ class ComplainServiceImpl implements ComplainService {
                 .id(complain.getId())
                 .bookingId(booking.getId())
                 .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
                 .complainType(complain.getComplainType())
-                .statusName(complain.getStatus().getStatusName())
+                .statusName(getStatusLabel(complain.getStatus()))
                 .fromUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .message("Khiếu nại đã được tạo thành công")
@@ -167,7 +171,8 @@ class ComplainServiceImpl implements ComplainService {
                 .id(complain.getId())
                 .bookingId(booking.getId())
                 .content(complain.getContent())
-                .statusName(complain.getStatus().getStatusName())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
                 .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .cancelByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
@@ -205,7 +210,8 @@ class ComplainServiceImpl implements ComplainService {
                 .id(complain.getId())
                 .bookingId(booking.getId())
                 .content(complain.getContent())
-                .statusName(complain.getStatus().getStatusName())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
                 .resolutionNote(complain.getResolutionNote())
                 .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
@@ -248,7 +254,8 @@ class ComplainServiceImpl implements ComplainService {
                 .id(complain.getId())
                 .bookingId(booking.getId())
                 .content(complain.getContent())
-                .statusName(complain.getStatus().getStatusName())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
                 .resolutionNote(complain.getResolutionNote())
                 .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
@@ -305,7 +312,8 @@ class ComplainServiceImpl implements ComplainService {
                 .id(complain.getId())
                 .bookingId(booking.getId())
                 .content(complain.getContent())
-                .statusName(complain.getStatus().getStatusName())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .statusName(getStatusLabel(complain.getStatus()))
                 .resolutionNote(complain.getResolutionNote())
                 .refundPercentage(complain.getRefundPercentage())
                 .refundAmount(complain.getRefundAmount())
@@ -353,8 +361,9 @@ class ComplainServiceImpl implements ComplainService {
                         .id(c.getId())
                         .bookingId(c.getBooking().getId())
                         .content(c.getContent())
+                        .statusCode(getStatusCode(c.getStatus()))
                         .complainType(c.getComplainType())
-                        .statusName(c.getStatus().getStatusName())
+                        .statusName(getStatusLabel(c.getStatus()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(c.getProcessByUser() != null ? c.getProcessByUser().getName() : null)
                         .createdAt(c.getCreatedAt())
@@ -403,8 +412,9 @@ class ComplainServiceImpl implements ComplainService {
                         .id(c.getId())
                         .bookingId(c.getBooking().getId())
                         .content(c.getContent())
+                        .statusCode(getStatusCode(c.getStatus()))
                         .complainType(c.getComplainType())
-                        .statusName(c.getStatus().getStatusName())
+                        .statusName(getStatusLabel(c.getStatus()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(c.getProcessByUser() != null ? c.getProcessByUser().getName() : null)
                         .createdAt(c.getCreatedAt())
@@ -445,9 +455,11 @@ class ComplainServiceImpl implements ComplainService {
                 .id(complain.getId())
                 .bookingId(booking.getId())
                 .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
                 .complainType(complain.getComplainType())
-                .statusName(complain.getStatus().getStatusName())
-                .previousStatusName(complain.getPreviousStatus().getStatusName())
+                .statusName(getStatusLabel(complain.getStatus()))
+                .previousStatusCode(getStatusCode(complain.getPreviousStatus()))
+                .previousStatusName(getStatusLabel(complain.getPreviousStatus()))
                 .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .cancelByUserName(complain.getCancelByUser() != null ? complain.getCancelByUser().getName() : null)
                 .processByUserName(complain.getProcessByUser() != null ? complain.getProcessByUser().getName() : null)
@@ -461,6 +473,19 @@ class ComplainServiceImpl implements ComplainService {
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ComplainTypeResponse> getComplainTypesByRole(RoleEnum role) {
+        return Arrays.stream(ComplainType.values())
+                .filter(type -> type.supports(role))
+                .map(type -> ComplainTypeResponse.builder()
+                        .type(type.name())
+                        .description(type.getDescription())
+                        .roles(new ArrayList<>(type.getSupportedRoles()))
+                        .build())
+                .collect(Collectors.toList());
     }
 
     // ==================== HELPER METHODS ====================
@@ -540,5 +565,30 @@ class ComplainServiceImpl implements ComplainService {
                 booking.getId());
 
         return refundTransaction;
+    }
+
+    private String getStatusCode(Status status) {
+        return status != null ? status.getStatusName() : null;
+    }
+
+    private String getStatusLabel(Status status) {
+        if (status == null) {
+            return null;
+        }
+        if (status.getDescription() != null && !status.getDescription().isBlank()) {
+            return status.getDescription();
+        }
+        String statusName = status.getStatusName();
+        if (statusName == null) {
+            return null;
+        }
+        String statusType = status.getStatusType();
+        if (statusType != null) {
+            String prefix = statusType + "_";
+            if (statusName.startsWith(prefix)) {
+                statusName = statusName.substring(prefix.length());
+            }
+        }
+        return statusName.replace("_", " ").trim();
     }
 }

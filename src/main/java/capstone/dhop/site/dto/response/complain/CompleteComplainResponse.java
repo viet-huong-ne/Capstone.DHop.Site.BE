@@ -16,7 +16,8 @@ public class CompleteComplainResponse {
     private Long id;
     private Long bookingId;
     private String content; // Lý do khiếu nại từ người dùng
-    private String statusName;
+    private String statusCode; // Mã trạng thái kỹ thuật
+    private String statusName; // Tên hiển thị thân thiện
     private String resolutionNote; // Ghi chú xử lý cuối cùng của staff
     private Integer refundPercentage; // Phần trăm hoàn tiền
     private BigDecimal refundAmount; // Số tiền hoàn lại

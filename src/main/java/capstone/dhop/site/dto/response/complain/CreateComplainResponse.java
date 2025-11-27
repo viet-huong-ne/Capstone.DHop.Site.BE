@@ -16,8 +16,9 @@ public class CreateComplainResponse {
     private Long id;
     private Long bookingId;
     private String content; // Lý do khiếu nại từ người dùng
+    private String statusCode; // Mã trạng thái kỹ thuật
     private ComplainType complainType;
-    private String statusName;
+    private String statusName; // Tên hiển thị thân thiện
     private String fromUserName; // Tên người tạo khiếu nại
     private Instant createdAt;
     private String message;

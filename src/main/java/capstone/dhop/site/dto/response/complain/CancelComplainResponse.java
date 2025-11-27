@@ -14,7 +14,8 @@ public class CancelComplainResponse {
     private Long id;
     private Long bookingId;
     private String content; // Lý do khiếu nại từ người dùng
-    private String statusName;
+    private String statusCode; // Mã trạng thái kỹ thuật
+    private String statusName; // Tên hiển thị thân thiện
     private String fromUserName; // Tên người tạo khiếu nại
     private String cancelByUserName; // Tên người hủy khiếu nại
     private Instant createdAt;

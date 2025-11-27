@@ -18,9 +18,11 @@ public class GetComplainByBookingResponse {
     private Long id;
     private Long bookingId;
     private String content; // Lý do khiếu nại từ người dùng
+    private String statusCode; // Mã trạng thái kỹ thuật
     private ComplainType complainType;
-    private String statusName;
-    private String previousStatusName;
+    private String statusName; // Tên hiển thị thân thiện
+    private String previousStatusCode; // Mã trạng thái trước đó
+    private String previousStatusName; // Tên hiển thị thân thiện cho trạng thái trước đó
     private String fromUserName; // Tên người tạo khiếu nại
     private String cancelByUserName; // Tên người hủy khiếu nại (nếu có)
     private String processByUserName; // Tên staff xử lý (nếu có)
