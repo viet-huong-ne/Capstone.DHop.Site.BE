@@ -28,4 +28,3 @@ public class CompleteComplainResponse {
     private Instant updatedAt;
     private String message;
 }
-

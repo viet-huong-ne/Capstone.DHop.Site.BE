@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -18,6 +22,9 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,14 +34,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
 
 @Service
 @RequiredArgsConstructor
@@ -75,7 +74,6 @@ class UserServiceImpl implements UserService {
         User user = userRepository
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
 
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
             Optional<Choreography> optionalChoreographer =
@@ -143,20 +141,27 @@ class UserServiceImpl implements UserService {
         return UserMapper.buildCurrentUserInfoResponse(user);
     }
 
-
     @Override
     @Transactional(readOnly = true)
     public Page<UserResponse> getAllChoreographerOrDancer(
             RoleEnum roleEnum, UserFilterRequest filter, Pageable pageable) {
 
-        String nameFilter = (filter.getName() != null && !filter.getName().trim().isEmpty())
-                ? filter.getName().trim() : null;
-        List<Long> filterAreas = (filter.getAreas() != null && !filter.getAreas().isEmpty())
-                ? filter.getAreas() : null;
+        String nameFilter =
+                (filter.getName() != null && !filter.getName().trim().isEmpty())
+                        ? filter.getName().trim()
+                        : null;
+        List<Long> filterAreas =
+                (filter.getAreas() != null && !filter.getAreas().isEmpty()) ? filter.getAreas() : null;
 
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
-                roleEnum, USER_SUBSCRIPTION_ACTIVE_NAME, VIP_PERMISSIONS, BASE_PERMISSIONS,
-                ALL_BOOST_PERMISSIONS, nameFilter, filterAreas, pageable);
+                roleEnum,
+                USER_SUBSCRIPTION_ACTIVE_NAME,
+                VIP_PERMISSIONS,
+                BASE_PERMISSIONS,
+                ALL_BOOST_PERMISSIONS,
+                nameFilter,
+                filterAreas,
+                pageable);
 
         if (idPage.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, 0);
@@ -167,9 +172,7 @@ class UserServiceImpl implements UserService {
         List<Object[]> avgRows = bookingFeedbackRepository.findAverageRatingByUserIds(userIds);
         Map<Long, Double> avgMap = avgRows.stream()
                 .collect(Collectors.toMap(
-                        r -> ((Number) r[0]).longValue(),
-                        r -> r[1] == null ? 0.0 : ((Number) r[1]).doubleValue()
-                ));
+                        r -> ((Number) r[0]).longValue(), r -> r[1] == null ? 0.0 : ((Number) r[1]).doubleValue()));
 
         List<User> users = userRepository.findBasicUsersByIds(userIds);
 
@@ -180,24 +183,23 @@ class UserServiceImpl implements UserService {
             List<Dancer> dancers = dancerRepository.findByUserIdsWithBasicInfo(userIds);
             dancerRepository.fetchFullProfilesByUserIds(userIds);
 
-            dancerMap = dancers.stream()
-                    .collect(Collectors.toMap(d -> d.getUser().getId(), Function.identity()));
+            dancerMap =
+                    dancers.stream().collect(Collectors.toMap(d -> d.getUser().getId(), Function.identity()));
             choreographyMap = Collections.emptyMap();
 
         } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
             List<Choreography> chs = choreographyRepository.findByUserIdsWithBasicInfo(userIds);
             choreographyRepository.fetchFullProfilesByUserIds(userIds);
 
-            choreographyMap = chs.stream()
-                    .collect(Collectors.toMap(c -> c.getUser().getId(), Function.identity()));
+            choreographyMap =
+                    chs.stream().collect(Collectors.toMap(c -> c.getUser().getId(), Function.identity()));
             dancerMap = Collections.emptyMap();
         } else {
             dancerMap = Collections.emptyMap();
             choreographyMap = Collections.emptyMap();
         }
 
-        Map<Long, User> userMap = users.stream()
-                .collect(Collectors.toMap(User::getId, Function.identity()));
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
 
         List<UserResponse> responses = userIds.stream()
                 .map(userId -> {
@@ -208,8 +210,7 @@ class UserServiceImpl implements UserService {
 
                     if (roleEnum == RoleEnum.DANCER) {
                         Dancer dancer = dancerMap.get(userId);
-                        UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(
-                                user, dancer == null);
+                        UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, dancer == null);
                         userResponse.setAverageRating(rounded);
 
                         if (dancer != null) {
@@ -224,8 +225,8 @@ class UserServiceImpl implements UserService {
 
                     } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
                         Choreography choreography = choreographyMap.get(userId);
-                        UserResponse userResponse = UserMapper.buildUserResponseWithChoreographerProfile(
-                                user, choreography == null);
+                        UserResponse userResponse =
+                                UserMapper.buildUserResponseWithChoreographerProfile(user, choreography == null);
                         userResponse.setAverageRating(rounded);
 
                         if (choreography != null) {

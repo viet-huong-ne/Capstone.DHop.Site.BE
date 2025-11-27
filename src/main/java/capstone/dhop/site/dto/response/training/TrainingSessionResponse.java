@@ -1,10 +1,9 @@
 package capstone.dhop.site.dto.response.training;
 
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.model.TrainingSession;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-
-import capstone.dhop.site.model.TrainingSession;
 import lombok.*;
 
 @Getter
@@ -23,6 +22,7 @@ public class TrainingSessionResponse {
     private String statusName;
     private String feedback;
     private BookingResponse bookingResponse;
+
     public TrainingSessionResponse convertToTrainingSession(TrainingSession training) {
         return TrainingSessionResponse.builder()
                 .id(training.getId())

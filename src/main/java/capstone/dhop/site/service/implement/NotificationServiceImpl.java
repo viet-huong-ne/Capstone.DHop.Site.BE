@@ -11,6 +11,8 @@ import capstone.dhop.site.model.nosql.Notification;
 import capstone.dhop.site.repository.nosql.NotificationRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.NotificationService;
+import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -18,9 +20,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -63,7 +62,6 @@ class NotificationServiceImpl implements NotificationService {
                 .build();
     }
 
-
     @Override
     public void saveNotification(NotificationRequest request) {
         Notification notification = Notification.builder()
@@ -93,13 +91,10 @@ class NotificationServiceImpl implements NotificationService {
             throw new IllegalArgumentException("Page size must be between 1 and 100");
         }
 
-        Pageable pageable = PageRequest.of(
-                pageNo - 1,
-                pageSize,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
+        Pageable pageable = PageRequest.of(pageNo - 1, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        Page<Notification> notifications = notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
+        Page<Notification> notifications =
+                notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
         return notifications.map(NotificationMapper::response);
     }
 
@@ -115,7 +110,6 @@ class NotificationServiceImpl implements NotificationService {
         notification.setRead(true);
         notificationRepository.save(notification);
     }
-
 
     @Override
     public void markAllNotificationAsRead() {
@@ -134,7 +128,8 @@ class NotificationServiceImpl implements NotificationService {
         if (currentUser == null) {
             throw new ApplicationException(ErrorConstant.NOT_LOGIN);
         }
-        notificationRepository.findById(notificationId)
+        notificationRepository
+                .findById(notificationId)
                 .filter(notification -> notification.getUserUUID().equals(currentUser.getUserUUID()))
                 .ifPresent(notificationRepository::delete);
     }

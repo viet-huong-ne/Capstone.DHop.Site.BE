@@ -1,10 +1,9 @@
 package capstone.dhop.site.dto.request.notification.notification;
 
 import capstone.dhop.site.model.enums.NotificationType;
+import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.time.Instant;
 
 @Getter
 @Builder

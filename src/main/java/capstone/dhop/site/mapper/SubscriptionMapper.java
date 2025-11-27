@@ -7,9 +7,8 @@ import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.UserSubscription;
-import org.springframework.stereotype.Component;
-
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
 public class SubscriptionMapper {

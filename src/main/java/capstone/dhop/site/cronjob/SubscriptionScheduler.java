@@ -1,5 +1,7 @@
 package capstone.dhop.site.cronjob;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
+
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Status;
@@ -10,16 +12,13 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
 
 @Service
 @RequiredArgsConstructor
@@ -45,7 +44,8 @@ public class SubscriptionScheduler {
             if (isVipPackage(sub.getSubscription().getName())) {
                 User user = sub.getUser();
 
-                boolean hasActiveBase = userSubscriptionRepository.existsByUserAndCodeAndStatus(user, BASE, activeStatus);
+                boolean hasActiveBase =
+                        userSubscriptionRepository.existsByUserAndCodeAndStatus(user, BASE, activeStatus);
 
                 if (!hasActiveBase) {
                     assignBaseSubscription(user);
@@ -67,11 +67,12 @@ public class SubscriptionScheduler {
     }
 
     private void removeExpiredPush(String subscriptionName, int daysAfterExpire) {
-        String expiredStatus = statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_EXPIRED).getStatusName();
+        String expiredStatus =
+                statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_EXPIRED).getStatusName();
         Instant now = Instant.now();
 
-        List<UserSubscription> expiredPush = userSubscriptionRepository
-                .findBySubscriptionNameAndStatus(subscriptionName, expiredStatus);
+        List<UserSubscription> expiredPush =
+                userSubscriptionRepository.findBySubscriptionNameAndStatus(subscriptionName, expiredStatus);
 
         for (UserSubscription sub : expiredPush) {
             if (sub.getToDate() != null && sub.getToDate().isBefore(now.minus(daysAfterExpire, ChronoUnit.DAYS))) {
@@ -84,9 +85,9 @@ public class SubscriptionScheduler {
         return name.equalsIgnoreCase(CHOREOGRAPHER_VIP) || name.equalsIgnoreCase(DANCER_VIP);
     }
 
-
     private void assignBaseSubscription(User user) {
-        Subscription baseSub = subscriptionRepository.findByName(BASE)
+        Subscription baseSub = subscriptionRepository
+                .findByName(BASE)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
 
         UserSubscription newBase = UserSubscription.builder()

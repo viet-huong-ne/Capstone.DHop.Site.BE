@@ -8,11 +8,10 @@ import capstone.dhop.site.service.interfaces.NotificationService;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -30,23 +29,23 @@ class NotificationController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all notifications for current user",
-            description = "Retrieves paginated notifications for the authenticated user, ordered by creation date (newest first)")
+    @Operation(
+            summary = "Get all notifications for current user",
+            description =
+                    "Retrieves paginated notifications for the authenticated user, ordered by creation date (newest first)")
     ResponseEntity<PageResponse<List<NotificationResponse>>> getNotifications(
-            @RequestParam(defaultValue = "1") int pageNo,
-            @RequestParam(defaultValue = "20") int pageSize) {
+            @RequestParam(defaultValue = "1") int pageNo, @RequestParam(defaultValue = "20") int pageSize) {
 
         PageResponse<List<NotificationResponse>> response = paginationService.getPaginatedResponse(
-                pageNo,
-                pageSize,
-                null,
-                pageable -> notificationService.getNotifications(pageNo, pageSize));
+                pageNo, pageSize, null, pageable -> notificationService.getNotifications(pageNo, pageSize));
 
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/unread-count")
-    @Operation(summary = "Get unread notification count", description = "Returns the count of unread notifications for the current user")
+    @Operation(
+            summary = "Get unread notification count",
+            description = "Returns the count of unread notifications for the current user")
     ResponseEntity<ResponseData> getUnreadNotificationCount() {
         return ResponseEntity.ok(notificationService.getUnreadNotificationCount());
     }
@@ -59,7 +58,9 @@ class NotificationController {
     }
 
     @PatchMapping("/read-all")
-    @Operation(summary = "Mark all notifications as read", description = "Marks all notifications for the current user as read")
+    @Operation(
+            summary = "Mark all notifications as read",
+            description = "Marks all notifications for the current user as read")
     ResponseEntity<Void> markAllNotificationsAsRead() {
         notificationService.markAllNotificationAsRead();
         return ResponseEntity.noContent().build();

@@ -6,10 +6,8 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.RecommendationService;
-import java.util.Collections;
-import java.util.List;
-
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,17 +23,14 @@ public class RecommendationServiceImpl implements RecommendationService {
     @Override
     public List<?> findRecommendations(RecommendationRequest intent) {
 
-        String query = """
+        String query =
+                """
                 Tôi cần tìm %s
                 Style: %s
                 Location: %s
                 Max price: %s
-                """.formatted(
-                intent.getRole(),
-                intent.getDanceType(),
-                intent.getLocation(),
-                intent.getMaxPrice()
-        );
+                """
+                        .formatted(intent.getRole(), intent.getDanceType(), intent.getLocation(), intent.getMaxPrice());
 
         if ("dancer".equalsIgnoreCase(intent.getRole())) {
             return semanticSearchService.retrieveDancer(query);

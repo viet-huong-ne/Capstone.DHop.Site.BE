@@ -22,4 +22,3 @@ public class CancelComplainResponse {
     private Instant updatedAt;
     private String message;
 }
-

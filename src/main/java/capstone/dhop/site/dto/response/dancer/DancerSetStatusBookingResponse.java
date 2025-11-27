@@ -1,8 +1,8 @@
 package capstone.dhop.site.dto.response.dancer;
 
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.Builder;
 
 @Getter
 @Setter
@@ -14,6 +14,4 @@ public class DancerSetStatusBookingResponse {
     private Long dancerId;
 
     private String status;
-
-
 }

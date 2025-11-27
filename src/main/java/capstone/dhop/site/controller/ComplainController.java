@@ -3,8 +3,8 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.*;
 import capstone.dhop.site.dto.response.complain.*;
-import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.service.interfaces.ComplainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -73,7 +73,8 @@ class ComplainController {
     @PutMapping("/booking/{bookingId}/cancel")
     @Operation(summary = "Cancel complain for booking (for customer, dancer, choreographer)")
     public ResponseEntity<CancelComplainResponse> cancelBookingComplain(@PathVariable Long bookingId) {
-        CancelComplainRequest request = CancelComplainRequest.builder().bookingId(bookingId).build();
+        CancelComplainRequest request =
+                CancelComplainRequest.builder().bookingId(bookingId).build();
         return ResponseEntity.ok(complainService.cancelBookingComplains(request));
     }
 
@@ -106,8 +107,7 @@ class ComplainController {
 
     @GetMapping("/types")
     @Operation(summary = "Get complain types by role")
-    public ResponseEntity<List<ComplainTypeResponse>> getComplainTypes(
-            @RequestParam(required = false) RoleEnum role) {
+    public ResponseEntity<List<ComplainTypeResponse>> getComplainTypes(@RequestParam(required = false) RoleEnum role) {
         return ResponseEntity.ok(complainService.getComplainTypesByRole(role));
     }
 }

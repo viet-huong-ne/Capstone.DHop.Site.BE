@@ -24,4 +24,3 @@ public class ApproveComplainResponse {
     private Instant updatedAt;
     private String message;
 }
-

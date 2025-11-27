@@ -23,4 +23,3 @@ public class CompleteComplainRequest {
     @Schema(example = "500000.00", description = "Refund amount")
     private BigDecimal refundAmount;
 }
-

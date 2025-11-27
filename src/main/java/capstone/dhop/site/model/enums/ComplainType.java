@@ -8,65 +8,30 @@ import java.util.Set;
 public enum ComplainType {
 
     // --- NHÓM 1: CHUNG (COMMON) ---
-    CANCELLATION_PERSONAL_REASON(
-            "Hủy booking vì lý do cá nhân",
-            RoleEnum.USER,
-            RoleEnum.DANCER,
-            RoleEnum.CHOREOGRAPHY),
+    CANCELLATION_PERSONAL_REASON("Hủy booking vì lý do cá nhân", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
     CANCELLATION_SYSTEM_ERROR(
-            "Khiếu nại lỗi hệ thống về giao dịch/phí hủy",
-            RoleEnum.USER,
-            RoleEnum.DANCER,
-            RoleEnum.CHOREOGRAPHY),
+            "Khiếu nại lỗi hệ thống về giao dịch/phí hủy", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
 
     // --- NHÓM 2: CUSTOMER complain về nhà cung cấp ---
-    CANCELLATION_SERVICE_PROVIDER(
-            "Nhà cung cấp tự ý hủy",
-            RoleEnum.USER),
-    CANCELLATION_WITHOUT_AGREEMENT(
-            "Nhà cung cấp hủy chưa thống nhất",
-            RoleEnum.USER),
+    CANCELLATION_SERVICE_PROVIDER("Nhà cung cấp tự ý hủy", RoleEnum.USER),
+    CANCELLATION_WITHOUT_AGREEMENT("Nhà cung cấp hủy chưa thống nhất", RoleEnum.USER),
 
-    QUALITY_NO_SHOW(
-            "Nhóm nhảy/biên đạo không xuất hiện",
-            RoleEnum.USER),
-    QUALITY_LATE_CHOREOGRAPHER(
-            "Biên đạo đến trễ",
-            RoleEnum.USER),
-    QUALITY_LATE_DANCER(
-            "Nhóm nhảy đến trễ",
-            RoleEnum.USER),
-    QUALITY_CREW_LESS(
-            "Số lượng thành viên thiếu",
-            RoleEnum.USER),
-    QUALITY_NOT_AS_DESCRIBED(
-            "Chất lượng không như mô tả",
-            RoleEnum.USER),
-    QUALITY_COSTUME_WRONG(
-            "Trang phục sai, không đúng mô tả",
-            RoleEnum.USER),
-    QUALITY_TECHNIQUE_WRONG(
-            "Kỹ thuật sai, không đúng mô tả",
-            RoleEnum.USER),
-    QUALITY_TIME_CUT_CHOREOGRAPHER(
-            "Thời lượng buổi tập bị cắt ngắn (biên đạo)",
-            RoleEnum.USER),
-    QUALITY_TIME_CUT_DANCE_GROUP(
-            "Thời lượng buổi diễn bị cắt ngắn (nhóm nhảy)",
-            RoleEnum.USER),
+    QUALITY_NO_SHOW("Nhóm nhảy/biên đạo không xuất hiện", RoleEnum.USER),
+    QUALITY_LATE_CHOREOGRAPHER("Biên đạo đến trễ", RoleEnum.USER),
+    QUALITY_LATE_DANCER("Nhóm nhảy đến trễ", RoleEnum.USER),
+    QUALITY_CREW_LESS("Số lượng thành viên thiếu", RoleEnum.USER),
+    QUALITY_NOT_AS_DESCRIBED("Chất lượng không như mô tả", RoleEnum.USER),
+    QUALITY_COSTUME_WRONG("Trang phục sai, không đúng mô tả", RoleEnum.USER),
+    QUALITY_TECHNIQUE_WRONG("Kỹ thuật sai, không đúng mô tả", RoleEnum.USER),
+    QUALITY_TIME_CUT_CHOREOGRAPHER("Thời lượng buổi tập bị cắt ngắn (biên đạo)", RoleEnum.USER),
+    QUALITY_TIME_CUT_DANCE_GROUP("Thời lượng buổi diễn bị cắt ngắn (nhóm nhảy)", RoleEnum.USER),
 
     // --- NHÓM 3: Provider complain về khách ---
-    QUALITY_LATE_CUSTOMER(
-            "Khách hàng đến trễ",
-            RoleEnum.DANCER,
-            RoleEnum.CHOREOGRAPHY),
+    QUALITY_LATE_CUSTOMER("Khách hàng đến trễ", RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
 
     // --- NHÓM 4: Dùng cho cả hai ---
     QUALITY_UNPROFESSIONAL_ATTITUDE(
-            "Thái độ không chuyên nghiệp",
-            RoleEnum.USER,
-            RoleEnum.DANCER,
-            RoleEnum.CHOREOGRAPHY);
+            "Thái độ không chuyên nghiệp", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY);
 
     private final String description;
     private final Set<RoleEnum> supportedRoles;

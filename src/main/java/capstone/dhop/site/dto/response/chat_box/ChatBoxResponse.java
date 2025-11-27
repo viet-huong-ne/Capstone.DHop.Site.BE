@@ -7,9 +7,7 @@ import lombok.Data;
 @Data
 @Builder
 public class ChatBoxResponse {
-	private String reply;
-	private boolean recommendation;
-	private List<?> items;
+    private String reply;
+    private boolean recommendation;
+    private List<?> items;
 }
-
-

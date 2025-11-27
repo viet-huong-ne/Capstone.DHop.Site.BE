@@ -78,7 +78,8 @@ public enum StatusEnum {
     USER_SUBSCRIPTION_EXPIRED(UserSubscription.TYPE, UserSubscription.EXPIRED, "User Subscription hết hạn"),
     USER_SUBSCRIPTION_FREE_TRIAL(UserSubscription.TYPE, UserSubscription.FREE_TRIAL, "User Subscription dùng thử"),
     USER_SUBSCRIPTION_PENDING(UserSubscription.TYPE, UserSubscription.PENDING, "User Subscription đang chờ"),
-    USER_SUBSCRIPTION_INACTIVE(UserSubscription.TYPE, UserSubscription.INACTIVE, "User Subscription đang ngừng hoạt động"),
+    USER_SUBSCRIPTION_INACTIVE(
+            UserSubscription.TYPE, UserSubscription.INACTIVE, "User Subscription đang ngừng hoạt động"),
     USER_SUBSCRIPTION_RENEWING(UserSubscription.TYPE, UserSubscription.RENEWING, "User Subscription đang gia hạn"),
     USER_SUBSCRIPTION_VALID(UserSubscription.TYPE, UserSubscription.VALID, "User Subscription hợp lệ"),
 

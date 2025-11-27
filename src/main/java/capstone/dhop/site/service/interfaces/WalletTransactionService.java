@@ -7,6 +7,5 @@ import java.util.List;
 public interface WalletTransactionService {
     PageResponse<List<WalletTransactionResponse>> getWalletTransactionHistory(int pageNo, int pageSize);
 
-
     WalletTransactionResponse getWalletTransactionHistoryById(Long id);
 }

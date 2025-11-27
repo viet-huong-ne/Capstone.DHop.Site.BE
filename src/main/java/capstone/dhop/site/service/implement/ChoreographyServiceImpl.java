@@ -21,21 +21,14 @@ import capstone.dhop.site.service.interfaces.ChoreographyService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import org.modelmapper.ModelMapper;
-import org.springframework.data.domain.Pageable;
-import java.time.LocalDate;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @Transactional
@@ -81,8 +74,10 @@ class ChoreographyServiceImpl implements ChoreographyService {
         choreographerDetailResponse.setProfiles(profiles);
 
         // Calculate average rating
-        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(choreography.getUser().getId());
-        choreographerDetailResponse.setAverageRating(averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
+        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(
+                choreography.getUser().getId());
+        choreographerDetailResponse.setAverageRating(
+                averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0);
         List<ExtraServiceResponse> extraServices = choreography.getExtraServices().stream()
                 .map(es -> modelMapper.map(es, ExtraServiceResponse.class))
                 .collect(Collectors.toList());

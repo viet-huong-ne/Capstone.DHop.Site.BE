@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
@@ -18,20 +20,17 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -62,9 +61,11 @@ class BookingServiceImpl implements BookingService {
         bookingRepository.save(booking);
         if (booking.getChoreography() != null) {
             String userUUID = booking.getCustomer().getUserUUID();
-            applicationEventPublisher.publishEvent(new NotificationEvent
-                    (this, userUUID, BOOKING_ACCEPTED, NotificationMapper.choreographerAcceptedBookingOfCustomer(bookingId, userUUID))
-            );
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    userUUID,
+                    BOOKING_ACCEPTED,
+                    NotificationMapper.choreographerAcceptedBookingOfCustomer(bookingId, userUUID)));
         }
         return BookingResponse.convert(booking);
     }
@@ -204,13 +205,13 @@ class BookingServiceImpl implements BookingService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                            .anyMatch(c -> c.getId().equals(crew.getId())))
+                                    .anyMatch(c -> c.getId().equals(crew.getId())))
                     .filter(b -> StatusEnum.BOOKING_IN_PROGRESS
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                            .getName()
-                            .equals(b.getStatus().getStatusName()))
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian
@@ -477,8 +478,7 @@ class BookingServiceImpl implements BookingService {
                 this,
                 targetUserUUID,
                 NEW_BOOKING,
-                NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID))
-        );
+                NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID)));
         return BookingResponse.convert(saved);
     }
 
@@ -549,8 +549,7 @@ class BookingServiceImpl implements BookingService {
                 this,
                 targetUserUUID,
                 BOOKING_CANCELLED,
-                NotificationMapper.bookingCancelled(booking.getId(), targetUserUUID))
-        );
+                NotificationMapper.bookingCancelled(booking.getId(), targetUserUUID)));
         return BookingCancelResponse.builder()
                 .bookingId(booking.getId())
                 .bookingStatusCode(booking.getStatus().getStatusName())
@@ -722,8 +721,7 @@ class BookingServiceImpl implements BookingService {
                 this,
                 targetUserUUID,
                 BOOKING_COMPLETED,
-                NotificationMapper.bookingCompleted(booking.getId(), targetUserUUID))
-        );
+                NotificationMapper.bookingCompleted(booking.getId(), targetUserUUID)));
 
         return BookingConfirmCompletionResponse.builder()
                 .bookingId(booking.getId())

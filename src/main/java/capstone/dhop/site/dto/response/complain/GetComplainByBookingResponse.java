@@ -35,4 +35,3 @@ public class GetComplainByBookingResponse {
     private Instant createdAt;
     private Instant updatedAt;
 }
-

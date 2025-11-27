@@ -1,11 +1,10 @@
 package capstone.dhop.site.dto.response.user;
 
 import capstone.dhop.site.dto.response.subscription.SubscriptionPermissionResponse;
-import lombok.Builder;
-import lombok.Getter;
-
 import java.time.Instant;
 import java.util.Set;
+import lombok.Builder;
+import lombok.Getter;
 
 @Getter
 @Builder

@@ -6,7 +6,6 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
-
 import java.util.List;
 
 public interface DancerService {
@@ -14,9 +13,9 @@ public interface DancerService {
 
     void dancerUpdateInformation(DancerUpdateRequest request);
 
-    DancerSetStatusBookingResponse applyBookingForDancer (DancerSetStatusBookingRequest request);
+    DancerSetStatusBookingResponse applyBookingForDancer(DancerSetStatusBookingRequest request);
 
-    DancerSetStatusBookingResponse rejectBookingForDancer (DancerSetStatusBookingRequest request);
+    DancerSetStatusBookingResponse rejectBookingForDancer(DancerSetStatusBookingRequest request);
 
     DancerSetStatusBookingResponse startWorkForDancer(DancerSetStatusBookingRequest request);
 

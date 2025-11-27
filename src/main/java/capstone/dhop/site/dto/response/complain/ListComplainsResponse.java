@@ -25,4 +25,3 @@ public class ListComplainsResponse {
     private Instant createdAt;
     private Instant updatedAt;
 }
-

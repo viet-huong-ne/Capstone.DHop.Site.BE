@@ -2,14 +2,11 @@ package capstone.dhop.site.dto.response.user;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
-import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
-
-import java.math.BigDecimal;
-import java.util.Set;
 
 @Getter
 @Setter

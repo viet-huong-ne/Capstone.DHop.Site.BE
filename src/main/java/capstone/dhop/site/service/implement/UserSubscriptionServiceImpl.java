@@ -13,11 +13,6 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.service.interfaces.*;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -25,6 +20,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -123,7 +122,6 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
      * - Staff → /staff-dashboard?tab=notifications
      *
      */
-
     @Override
     @Transactional
     public ResponseData checkoutUrlForSubscription(Long id) {
@@ -186,10 +184,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
     private void handleExistingSubscriptions(User user, Subscription newSubscription) {
         // Lấy danh sách các gói đang ACTIVE
-        List<UserSubscription> activeSubs = userSubscriptionRepository.findByUserAndStatusName(
-                user,
-                StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName()
-        );
+        List<UserSubscription> activeSubs =
+                userSubscriptionRepository.findByUserAndStatusName(user, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName());
 
         String newCode = newSubscription.getName();
 
@@ -224,7 +220,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
     }
 
     private boolean isVipPackage(String name) {
-        return name.equalsIgnoreCase("SUBSCRIPTION_VIP_CHOREOGRAPHER") || name.equalsIgnoreCase("SUBSCRIPTION_VIP_DANCER");
+        return name.equalsIgnoreCase("SUBSCRIPTION_VIP_CHOREOGRAPHER")
+                || name.equalsIgnoreCase("SUBSCRIPTION_VIP_DANCER");
     }
 
     private boolean isBoostPackage(String name) {
@@ -235,6 +232,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
     public Set<UserSubscriptionResponse> getCurrentUserSubscription() {
         User user = authService.getCurrentUser();
         Set<UserSubscription> userSubscriptions = userSubscriptionRepository.getByUserId(user.getId());
-        return userSubscriptions.stream().map(SubscriptionMapper::buildUserSubscription).collect(Collectors.toSet());
+        return userSubscriptions.stream()
+                .map(SubscriptionMapper::buildUserSubscription)
+                .collect(Collectors.toSet());
     }
 }

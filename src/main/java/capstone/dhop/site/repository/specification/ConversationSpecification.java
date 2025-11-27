@@ -6,6 +6,10 @@ import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import com.mongodb.client.result.UpdateResult;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
@@ -15,11 +19,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
-
-import java.text.Normalizer;
-import java.time.Instant;
-import java.util.List;
-import java.util.Objects;
 
 @Repository
 @RequiredArgsConstructor

@@ -23,8 +23,8 @@ public class CreateComplainRequest {
     @Schema(example = "QUALITY_NO_SHOW", description = "Type of complaint")
     private ComplainType complainType;
 
-    @Schema(example = "[\"https://example.com/evidence1.jpg\", \"https://example.com/evidence2.jpg\"]", 
+    @Schema(
+            example = "[\"https://example.com/evidence1.jpg\", \"https://example.com/evidence2.jpg\"]",
             description = "List of evidence URLs (JSON array)")
     private List<String> evidenceUrls;
 }
-

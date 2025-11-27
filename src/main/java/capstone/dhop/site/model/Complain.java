@@ -15,7 +15,7 @@ import lombok.*;
 public class Complain extends AbstractBaseModel {
 
     // --- CÁC FIELD CŨ GIỮ NGUYÊN ---
-    
+
     @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 
@@ -26,7 +26,7 @@ public class Complain extends AbstractBaseModel {
     private String evidenceUrl; // JSON array of URLs
 
     // --- CÁC FIELD MỚI ---
-    
+
     @Enumerated(EnumType.STRING)
     @Column(name = "complain_type", length = 50)
     private ComplainType complainType;
@@ -71,7 +71,7 @@ public class Complain extends AbstractBaseModel {
 
     // 2. THÊM quan hệ với bảng Payment (dựa trên payment_id)
     // Dùng @OneToOne hoặc @ManyToOne tùy nghiệp vụ (Một complain thường chỉ resolve bằng 1 payment)
-    @OneToOne(fetch = FetchType.LAZY) 
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "payment_id", referencedColumnName = "id", nullable = true)
     private Payment payment;
 
@@ -79,7 +79,7 @@ public class Complain extends AbstractBaseModel {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "wallet_transaction_id", referencedColumnName = "id", nullable = true)
     private WalletTransaction walletTransaction;
-    
-    // Lưu ý: Cả 2 field trên đều để nullable = true 
+
+    // Lưu ý: Cả 2 field trên đều để nullable = true
     // Vì khi mới tạo Complain (Status = NEW), chưa có giao dịch hoàn tiền nào cả.
 }

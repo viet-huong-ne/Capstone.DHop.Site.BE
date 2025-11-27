@@ -16,9 +16,7 @@ import lombok.*;
 @Entity
 @Table(
         name = "choreography",
-        indexes = {
-            @Index(name = "idx_choreography_nick_name", columnList = "nick_name")
-        })
+        indexes = {@Index(name = "idx_choreography_nick_name", columnList = "nick_name")})
 public class Choreography extends AbstractBaseModel {
 
     @Column(name = "nick_name")
