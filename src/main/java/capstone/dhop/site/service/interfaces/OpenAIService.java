@@ -6,4 +6,6 @@ public interface OpenAIService {
     RecommendationRequest extractIntent(String message);
 
     String generateChatResponse(String prompt);
+
+    boolean containsInappropriateContent(String text);
 }
