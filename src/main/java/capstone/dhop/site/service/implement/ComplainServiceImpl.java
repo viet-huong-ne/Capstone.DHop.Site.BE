@@ -18,6 +18,7 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -372,6 +373,7 @@ class ComplainServiceImpl implements ComplainService {
                         .complainTypeCode(getComplainTypeCode(c.getComplainType()))
                         .complainTypeName(getComplainTypeLabel(c.getComplainType()))
                         .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
+                        .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(
                                 c.getProcessByUser() != null
@@ -432,6 +434,7 @@ class ComplainServiceImpl implements ComplainService {
                         .complainTypeCode(getComplainTypeCode(c.getComplainType()))
                         .complainTypeName(getComplainTypeLabel(c.getComplainType()))
                         .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
+                        .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(
                                 c.getProcessByUser() != null
@@ -655,6 +658,18 @@ class ComplainServiceImpl implements ComplainService {
             }
         }
         return builder.toString().trim();
+    }
+
+    private List<String> parseEvidenceUrls(String evidenceUrlJson) {
+        if (evidenceUrlJson == null || evidenceUrlJson.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            return objectMapper.readValue(evidenceUrlJson, new TypeReference<List<String>>() {});
+        } catch (Exception ex) {
+            log.warn("Failed to parse evidence urls: {}", evidenceUrlJson, ex);
+            return Collections.emptyList();
+        }
     }
 
     private Set<RoleEnum> resolveRoles(RoleEnum explicitRole) {
