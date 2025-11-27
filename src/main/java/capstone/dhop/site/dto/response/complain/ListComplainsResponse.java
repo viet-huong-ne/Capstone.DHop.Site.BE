@@ -16,8 +16,9 @@ public class ListComplainsResponse {
     private Long id;
     private Long bookingId;
     private String content; // Lý do khiếu nại từ người dùng
+    private String statusCode; // Mã trạng thái kỹ thuật
     private ComplainType complainType;
-    private String statusName;
+    private String statusName; // Tên hiển thị thân thiện
     private String fromUserName; // Tên người tạo khiếu nại
     private String processByUserName; // Tên staff xử lý (nếu có)
     private Instant createdAt;

@@ -3,6 +3,7 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.*;
 import capstone.dhop.site.dto.response.complain.*;
+import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 
 public interface ComplainService {
@@ -24,4 +25,6 @@ public interface ComplainService {
             Integer pageNo, Integer pageSize, String statusName);
 
     GetComplainByBookingResponse getComplainByBookingId(Long bookingId);
+
+    List<ComplainTypeResponse> getComplainTypesByRole(RoleEnum role);
 }
