@@ -12,45 +12,60 @@ import lombok.*;
 @Table(name = "complain")
 public class Complain extends AbstractBaseModel {
 
-    @Column(name = "available_complain")
-    private Boolean availableComplain;
-
+    // --- CÁC FIELD CŨ GIỮ NGUYÊN ---
+    
     @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 
     @Column(name = "resolution_note", columnDefinition = "TEXT")
     private String resolutionNote;
 
-    @Column(name = "evidence_url")
+    @Column(name = "evidence_url") // Hoặc evidence_urls nếu bạn đổi sang JSON như gợi ý trước
     private String evidenceUrl;
 
-    // Người gửi complain
+    // --- CÁC FIELD QUAN HỆ CŨ ---
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "from_user")
     private User fromUser;
 
-    // Người huỷ complaint
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cancel_by_user")
     private User cancelByUser;
 
-    // Nhân viên xử lý complain
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "process_by_user")
     private User processByUser;
 
-    // Booking liên quan
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
 
-    // Status trước đó
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "previous_status_id", nullable = false)
     private Status previousStatus;
 
-    // Status hiện tại
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
     private Status status;
+
+    // ==========================================
+    // CÁC THAY ĐỔI DỰA TRÊN SCRIPT FLYWAY
+    // ==========================================
+
+    // 1. ĐÃ XÓA field availableComplain (private Boolean availableComplain;)
+    // Vì script Flyway đã DROP COLUMN này.
+
+    // 2. THÊM quan hệ với bảng Payment (dựa trên payment_id)
+    // Dùng @OneToOne hoặc @ManyToOne tùy nghiệp vụ (Một complain thường chỉ resolve bằng 1 payment)
+    @OneToOne(fetch = FetchType.LAZY) 
+    @JoinColumn(name = "payment_id", referencedColumnName = "id", nullable = true)
+    private Payment payment;
+
+    // 3. THÊM quan hệ với bảng WalletTransaction (dựa trên wallet_transaction_id)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "wallet_transaction_id", referencedColumnName = "id", nullable = true)
+    private WalletTransaction walletTransaction;
+    
+    // Lưu ý: Cả 2 field trên đều để nullable = true 
+    // Vì khi mới tạo Complain (Status = NEW), chưa có giao dịch hoàn tiền nào cả.
 }
