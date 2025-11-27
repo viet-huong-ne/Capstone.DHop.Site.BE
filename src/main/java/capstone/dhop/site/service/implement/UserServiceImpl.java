@@ -1,6 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -15,7 +14,6 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
-import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
 import lombok.RequiredArgsConstructor;
@@ -32,24 +30,26 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "User Service")
 class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final ApplicationEventPublisher applicationEventPublisher;
-
-    private static final String ACTIVE_STATUS = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName();
-    private static final List<String> VIP_PERMISSIONS = List.of(StatusConstant.Subscription.VIP_PUSH_DURATION);
-    private static final List<String> BASE_PERMISSIONS = List.of(StatusConstant.Subscription.BASE_PUSH_DURATION);
-    private static final List<String> ALL_BOOST_PERMISSIONS =
-            List.of(StatusConstant.Subscription.VIP_PUSH_DURATION, StatusConstant.Subscription.BASE_PUSH_DURATION);
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final UserSubscriptionRepository userSubscriptionRepository;
-    private final ChoreographerProfileRepository choreographerProfileRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
+
+    private static final String USER_SUBSCRIPTION_ACTIVE_NAME = USER_SUBSCRIPTION_ACTIVE.getName();
+    private static final List<String> VIP_PERMISSIONS = List.of(VIP_PUSH_DURATION);
+    private static final List<String> BASE_PERMISSIONS = List.of(BASE_PUSH_DURATION);
+    private static final List<String> ALL_BOOST_PERMISSIONS = List.of(VIP_PUSH_DURATION, BASE_PUSH_DURATION);
 
     @Override
     public Page<UserDetailResponse> getAllUser() {
@@ -157,50 +157,6 @@ class UserServiceImpl implements UserService {
         return UserMapper.buildCurrentUserInfoResponse(user);
     }
 
-    private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {
-        return optionalChoreographer
-                .map(ch -> isNotBlank(ch.getNickName())
-                        && ch.getUser() != null
-                        && isNotBlank(ch.getUser().getPhone())
-                        && ch.getAreas() != null
-                        && !ch.getAreas().isEmpty()
-                        && ch.getUser() != null
-                        && isNotBlank(ch.getUser().getAvatar())
-                        && isNotBlank(ch.getAbout())
-                        && ch.getDanceTypes() != null
-                        && !ch.getDanceTypes().isEmpty()
-                        && ch.getPrice() != null
-                        && isNotBlank(ch.getBusinessLicense())
-                        && isNotBlank(ch.getIdentificationDocument())
-                        && isNotBlank(ch.getBankAccount())
-                        && ch.getYearExperience() != null)
-                .orElse(false);
-    }
-
-    private Boolean validateProfileOfDancer(Optional<Dancer> optionalDancer) {
-        return optionalDancer
-                .map(dancer -> isNotBlank(dancer.getDanceCrewName())
-                        && dancer.getUser() != null
-                        && isNotBlank(dancer.getUser().getPhone())
-                        && dancer.getAreas() != null
-                        && !dancer.getAreas().isEmpty()
-                        && dancer.getUser() != null
-                        && isNotBlank(dancer.getUser().getAvatar())
-                        && isNotBlank(dancer.getAbout())
-                        && dancer.getDanceTypes() != null
-                        && !dancer.getDanceTypes().isEmpty()
-                        && dancer.getPrice() != null
-                        && dancer.getTeamSize() != null
-                        && isNotBlank(dancer.getBusinessLicense())
-                        && isNotBlank(dancer.getIdentificationDocument())
-                        && isNotBlank(dancer.getBankAccount())
-                        && dancer.getYearExperience() != null)
-                .orElse(false);
-    }
-
-    private boolean isNotBlank(String str) {
-        return str != null && !str.trim().isEmpty();
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -213,7 +169,7 @@ class UserServiceImpl implements UserService {
                 ? filter.getAreas() : null;
 
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
-                roleEnum, ACTIVE_STATUS, VIP_PERMISSIONS, BASE_PERMISSIONS,
+                roleEnum, USER_SUBSCRIPTION_ACTIVE_NAME, VIP_PERMISSIONS, BASE_PERMISSIONS,
                 ALL_BOOST_PERMISSIONS, nameFilter, filterAreas, pageable);
 
         if (idPage.isEmpty()) {
@@ -324,5 +280,50 @@ class UserServiceImpl implements UserService {
     @Override
     public User getUserById(Long id) {
         return userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    }
+
+    private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {
+        return optionalChoreographer
+                .map(ch -> isNotBlank(ch.getNickName())
+                        && ch.getUser() != null
+                        && isNotBlank(ch.getUser().getPhone())
+                        && ch.getAreas() != null
+                        && !ch.getAreas().isEmpty()
+                        && ch.getUser() != null
+                        && isNotBlank(ch.getUser().getAvatar())
+                        && isNotBlank(ch.getAbout())
+                        && ch.getDanceTypes() != null
+                        && !ch.getDanceTypes().isEmpty()
+                        && ch.getPrice() != null
+                        && isNotBlank(ch.getBusinessLicense())
+                        && isNotBlank(ch.getIdentificationDocument())
+                        && isNotBlank(ch.getBankAccount())
+                        && ch.getYearExperience() != null)
+                .orElse(false);
+    }
+
+    private Boolean validateProfileOfDancer(Optional<Dancer> optionalDancer) {
+        return optionalDancer
+                .map(dancer -> isNotBlank(dancer.getDanceCrewName())
+                        && dancer.getUser() != null
+                        && isNotBlank(dancer.getUser().getPhone())
+                        && dancer.getAreas() != null
+                        && !dancer.getAreas().isEmpty()
+                        && dancer.getUser() != null
+                        && isNotBlank(dancer.getUser().getAvatar())
+                        && isNotBlank(dancer.getAbout())
+                        && dancer.getDanceTypes() != null
+                        && !dancer.getDanceTypes().isEmpty()
+                        && dancer.getPrice() != null
+                        && dancer.getTeamSize() != null
+                        && isNotBlank(dancer.getBusinessLicense())
+                        && isNotBlank(dancer.getIdentificationDocument())
+                        && isNotBlank(dancer.getBankAccount())
+                        && dancer.getYearExperience() != null)
+                .orElse(false);
+    }
+
+    private boolean isNotBlank(String str) {
+        return str != null && !str.trim().isEmpty();
     }
 }
