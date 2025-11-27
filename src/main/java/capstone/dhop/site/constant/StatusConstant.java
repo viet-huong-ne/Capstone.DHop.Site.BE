@@ -133,6 +133,7 @@ public class StatusConstant {
         public static final String PENDING = of(TYPE, "PENDING");
         public static final String RENEWING = of(TYPE, "RENEWING");
         public static final String VALID = of(TYPE, "VALID");
+        public static final String INACTIVE = of(TYPE, "INACTIVE");
     }
 
     public static class DanceType {

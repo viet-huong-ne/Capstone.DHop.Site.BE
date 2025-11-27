@@ -24,24 +24,25 @@ public class NotificationMapper {
                 .build();
     }
 
-    public static NotificationRequest newBooking(Long bookingId, String userUUID) {
+    public static NotificationRequest customerCreateNewBookingForChoreographer(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Bạn có đơn đặt mới")
                 .userUUID(userUUID)
                 .message("Một khách hàng vừa đặt đơn số #" + bookingId)
                 .type(NotificationType.info)
-                .link("/booking/" + bookingId)
+                .link("/choreographers_home?tab=bookings")
                 .event(NotificationEventEnum.NEW_BOOKING)
                 .build();
     }
 
-    public static NotificationRequest bookingAccepted(Long bookingId, String userUUID) {
+    //Bien dao chap nhan
+    public static NotificationRequest choreographerAcceptedBookingOfCustomer(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã được chấp nhận")
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng #" + bookingId + " của bạn đã được chấp nhận.")
                 .type(NotificationType.success)
-                .link("/booking/" + bookingId)
+                .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_ACCEPTED)
                 .build();
     }

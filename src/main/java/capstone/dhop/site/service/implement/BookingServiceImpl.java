@@ -63,7 +63,7 @@ class BookingServiceImpl implements BookingService {
         if (booking.getChoreography() != null) {
             String userUUID = booking.getCustomer().getUserUUID();
             applicationEventPublisher.publishEvent(new NotificationEvent
-                    (this, userUUID, BOOKING_ACCEPTED, NotificationMapper.bookingAccepted(bookingId, userUUID))
+                    (this, userUUID, BOOKING_ACCEPTED, NotificationMapper.choreographerAcceptedBookingOfCustomer(bookingId, userUUID))
             );
         }
         return BookingResponse.convert(booking);
@@ -332,7 +332,7 @@ class BookingServiceImpl implements BookingService {
                 this,
                 targetUserUUID,
                 NEW_BOOKING,
-                NotificationMapper.newBooking(booking.getId(), targetUserUUID)));
+                NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID)));
         return DancerBookingCreateResponse.convert(saved);
     }
 
@@ -477,7 +477,7 @@ class BookingServiceImpl implements BookingService {
                 this,
                 targetUserUUID,
                 NEW_BOOKING,
-                NotificationMapper.newBooking(booking.getId(), targetUserUUID))
+                NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID))
         );
         return BookingResponse.convert(saved);
     }

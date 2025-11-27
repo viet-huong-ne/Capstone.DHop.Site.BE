@@ -30,5 +30,4 @@ public class CurrentUserInfoResponse {
     private BigDecimal walletBalance;
     private ChoreographerDetailResponse choreography;
     private DancerDetailResponse dancer;
-    private Set<SubscriptionResponse> subscriptions;
 }
