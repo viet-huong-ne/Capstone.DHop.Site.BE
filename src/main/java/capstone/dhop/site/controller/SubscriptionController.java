@@ -1,12 +1,10 @@
 package capstone.dhop.site.controller;
 
-import static org.springframework.http.ResponseEntity.noContent;
-import static org.springframework.http.ResponseEntity.ok;
-
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.SubscriptionMapper;
@@ -15,12 +13,16 @@ import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.springframework.http.ResponseEntity.noContent;
+import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequiredArgsConstructor
@@ -88,5 +90,10 @@ class SubscriptionController {
     @PostMapping("/buy/{id}")
     public ResponseEntity<ResponseData> buySubscription(@PathVariable Long id) {
         return ok(userSubscriptionService.checkoutUrlForSubscription(id));
+    }
+
+    @GetMapping("/info")
+    ResponseEntity<Set<UserSubscriptionResponse>> getSubscriptionInfo() {
+        return ok(userSubscriptionService.getCurrentUserSubscription());
     }
 }

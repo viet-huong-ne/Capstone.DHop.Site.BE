@@ -11,13 +11,14 @@ import java.util.List;
 
 @Repository
 public interface NotificationRepository extends MongoRepository<Notification, String> {
-    @Query("SELECT n FROM Notification n WHERE n.userUUID = userUUID AND n.read = false")
+    @Query("{ 'userUUID': ?0, 'read': false }")
     Page<Notification> findAllByUserUUID(String userUUID, Pageable pageable);
 
     long countByUserUUIDAndReadFalse(String userUUID);
 
     void deleteAllByUserUUID(String userUUID);
 
+    @Query("{ 'userUUID': ?0 }")
     List<Notification> findAllByUserUUID(String userUUID);
 
 }

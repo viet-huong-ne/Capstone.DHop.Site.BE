@@ -1,11 +1,14 @@
 package capstone.dhop.site.dto.response.user;
 
-import java.time.Instant;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import capstone.dhop.site.dto.response.subscription.SubscriptionPermissionResponse;
+import lombok.Builder;
+import lombok.Getter;
 
-@Data
-@NoArgsConstructor
+import java.time.Instant;
+import java.util.Set;
+
+@Getter
+@Builder
 public class UserSubscriptionResponse {
     private Long id;
     private Instant fromDate;
@@ -13,4 +16,7 @@ public class UserSubscriptionResponse {
     private String statusName;
     private String subscriptionName;
     private String name;
+    private String content;
+    private Integer duration;
+    private Set<SubscriptionPermissionResponse> permissions;
 }
