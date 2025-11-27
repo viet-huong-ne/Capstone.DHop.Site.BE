@@ -1,7 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
-
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
@@ -20,17 +18,20 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -48,6 +49,7 @@ class BookingServiceImpl implements BookingService {
     private final CrewDanceGroupRepository crewDanceGroupRepository;
     private final QrCodeService qrCodeService;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final OpenAIService openAIService;
 
     @Override
     public BookingResponse updateStatus(Long bookingId, String statusName) {
@@ -205,13 +207,13 @@ class BookingServiceImpl implements BookingService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                                    .anyMatch(c -> c.getId().equals(crew.getId())))
+                            .anyMatch(c -> c.getId().equals(crew.getId())))
                     .filter(b -> StatusEnum.BOOKING_IN_PROGRESS
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName()))
+                            .getName()
+                            .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian
@@ -680,12 +682,14 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.RATING_REQUIRED);
         }
 
+        if (openAIService.containsInappropriateContent(request.getComment())) {
+            throw new ApplicationException(ErrorConstant.INAPPROPRIATE_CONTENT);
+        }
         // Tạo hoặc cập nhật BookingFeedback
         BookingFeedback feedback = booking.getBookingFeedbacks().stream()
                 .filter(bf -> bf.getFromUser().getId().equals(customer.getId()))
                 .findFirst()
                 .orElse(null);
-
         if (feedback == null) {
             // Tạo mới feedback
             User dancerUser = booking.getDancer() != null ? booking.getDancer().getUser() : null;
