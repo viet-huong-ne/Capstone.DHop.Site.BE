@@ -5,6 +5,10 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,11 +16,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
@@ -34,7 +33,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     Page<DancerResponse> findAllPendingApprovalDancers(Status status, Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
             SELECT d FROM Dancer d
             LEFT JOIN FETCH d.user u
             LEFT JOIN FETCH d.performances perf
@@ -138,7 +138,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             nativeQuery = true)
     void insertAreas(Long dancer_id, Set<Long> areaIds);
 
-    @Query("""
+    @Query(
+            """
             SELECT ch FROM Dancer ch
             LEFT JOIN FETCH ch.user u
             LEFT JOIN FETCH u.userSubscriptions us
@@ -155,7 +156,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             """)
     Optional<Dancer> findDancerByUserId(Long userId);
 
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT d FROM Dancer d
             LEFT JOIN FETCH d.user
             LEFT JOIN FETCH d.areas
@@ -164,7 +166,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             """)
     List<Dancer> findByUserIdsWithBasicInfo(@Param("userIds") List<Long> userIds);
 
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT p FROM DancerProfile p
             LEFT JOIN FETCH p.dancer d
             LEFT JOIN FETCH p.experiences e

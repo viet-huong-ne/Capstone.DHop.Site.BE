@@ -5,10 +5,9 @@ import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.util.stream.Stream;
+import org.springframework.stereotype.Component;
 
 @Component
 public class UserMapper {
@@ -19,18 +18,10 @@ public class UserMapper {
                 .userUUID(user.getUserUUID())
                 .email(user.getEmail())
                 .avatar(user.getAvatar())
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .build();
     }
 
@@ -45,18 +36,10 @@ public class UserMapper {
                 .active(user.isActive())
                 .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .age(user.getAge())
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .profileEmpty(null)
                 .build();
     }
@@ -72,18 +55,10 @@ public class UserMapper {
                 .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .active(user.isActive())
                 .age(user.getAge())
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .profileEmpty(profileEmpty)
                 .choreography(null)
                 .build();
@@ -100,24 +75,17 @@ public class UserMapper {
                 .active(user.isActive())
                 .age(user.getAge())
                 .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .profileEmpty(profileEmpty)
                 .dancer(null)
                 .build();
     }
 
-    public static CurrentUserInfoResponse buildCurrentUserInfoResponseWithChoreographerProfile(User user, boolean profileEmpty) {
+    public static CurrentUserInfoResponse buildCurrentUserInfoResponseWithChoreographerProfile(
+            User user, boolean profileEmpty) {
         return CurrentUserInfoResponse.builder()
                 .id(user.getId())
                 .userUUID(user.getUserUUID())
@@ -128,24 +96,17 @@ public class UserMapper {
                 .active(user.isActive())
                 .age(user.getAge())
                 .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .profileEmpty(profileEmpty)
                 .dancer(null)
                 .build();
     }
 
-    public static CurrentUserInfoResponse buildCurrentUserInfoResponseWithDancerProfile(User user, boolean profileEmpty) {
+    public static CurrentUserInfoResponse buildCurrentUserInfoResponseWithDancerProfile(
+            User user, boolean profileEmpty) {
         return CurrentUserInfoResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
@@ -156,18 +117,10 @@ public class UserMapper {
                 .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .active(user.isActive())
                 .age(user.getAge())
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .profileEmpty(profileEmpty)
                 .choreography(null)
                 .build();
@@ -184,18 +137,10 @@ public class UserMapper {
                 .active(user.isActive())
                 .walletBalance(user.getWallet() != null ? user.getWallet().getBalance() : BigDecimal.ZERO)
                 .age(user.getAge())
-                .role(
-                        Stream.of(
-                                        RoleEnum.CHOREOGRAPHY,
-                                        RoleEnum.DANCER,
-                                        RoleEnum.ADMIN,
-                                        RoleEnum.USER,
-                                        RoleEnum.STAFF
-                                )
-                                .filter(user::hasRole)
-                                .findFirst()
-                                .orElse(null)
-                )
+                .role(Stream.of(RoleEnum.CHOREOGRAPHY, RoleEnum.DANCER, RoleEnum.ADMIN, RoleEnum.USER, RoleEnum.STAFF)
+                        .filter(user::hasRole)
+                        .findFirst()
+                        .orElse(null))
                 .profileEmpty(null)
                 .build();
     }

@@ -23,4 +23,3 @@ public class CreateComplainResponse {
     private Instant createdAt;
     private String message;
 }
-

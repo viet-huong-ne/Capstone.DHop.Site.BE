@@ -35,7 +35,7 @@ public class NotificationMapper {
                 .build();
     }
 
-    //Bien dao chap nhan
+    // Bien dao chap nhan
     public static NotificationRequest choreographerAcceptedBookingOfCustomer(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã được chấp nhận")

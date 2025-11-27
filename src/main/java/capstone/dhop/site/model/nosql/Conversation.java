@@ -1,13 +1,12 @@
 package capstone.dhop.site.model.nosql;
 
 import capstone.dhop.site.model.enums.ConversationType;
+import java.time.Instant;
+import java.util.List;
 import lombok.*;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.MongoId;
-
-import java.time.Instant;
-import java.util.List;
 
 @Getter
 @Setter

@@ -1,18 +1,17 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.dto.response.chat_box.OpenAIChatResponse;
+import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.service.interfaces.OpenAIService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +29,8 @@ public class OpenAIServiceImpl implements OpenAIService {
     @Override
     public RecommendationRequest extractIntent(String message) {
 
-        String prompt = """
+        String prompt =
+                """
                 Phân tích xem người dùng có đang hỏi thuê nhóm nhảy hoặc biên đạo không.
                 Nếu có, trả về JSON dạng:
                 {
@@ -43,23 +43,15 @@ public class OpenAIServiceImpl implements OpenAIService {
                 Nếu không, trả về {"isRecommendation": false}.
                 Tin nhắn: %s
                 Chỉ trả JSON.
-                """.formatted(message);
+                """
+                        .formatted(message);
 
         try {
             RestTemplate rest = new RestTemplate();
 
             // Body JSON đúng chuẩn
             String body = objectMapper.writeValueAsString(
-                    Map.of(
-                            "model", MODEL,
-                            "messages", List.of(
-                                    Map.of(
-                                            "role", "user",
-                                            "content", prompt
-                                    )
-                            )
-                    )
-            );
+                    Map.of("model", MODEL, "messages", List.of(Map.of("role", "user", "content", prompt))));
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -72,8 +64,7 @@ public class OpenAIServiceImpl implements OpenAIService {
             log.info("OpenAI raw output: {}", responseJson);
 
             // parse JSON bằng Jackson
-            OpenAIChatResponse response =
-                    objectMapper.readValue(responseJson, OpenAIChatResponse.class);
+            OpenAIChatResponse response = objectMapper.readValue(responseJson, OpenAIChatResponse.class);
 
             String content = response.getChoices().get(0).getMessage().getContent();
 
@@ -91,7 +82,8 @@ public class OpenAIServiceImpl implements OpenAIService {
     @Override
     public String generateChatResponse(String prompt) {
 
-        String systemInstruction = """
+        String systemInstruction =
+                """
                 Bạn là AI Chatbot thân thiện và chuyên nghiệp của D-HOP,
                 một nền tảng đặt lịch nhóm nhảy và biên đạo.
                 Hãy trả lời ngắn gọn, tự nhiên, dễ hiểu và tập trung vào tư vấn.
@@ -100,15 +92,13 @@ public class OpenAIServiceImpl implements OpenAIService {
         try {
             RestTemplate rest = new RestTemplate();
 
-            String body = objectMapper.writeValueAsString(
-                    Map.of(
-                            "model", "gpt-4.1",
-                            "messages", List.of(
-                                    Map.of("role", "system", "content", systemInstruction),
-                                    Map.of("role", "user", "content", prompt)
-                            )
-                    )
-            );
+            String body = objectMapper.writeValueAsString(Map.of(
+                    "model",
+                    "gpt-4.1",
+                    "messages",
+                    List.of(
+                            Map.of("role", "system", "content", systemInstruction),
+                            Map.of("role", "user", "content", prompt))));
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -118,8 +108,7 @@ public class OpenAIServiceImpl implements OpenAIService {
 
             String responseJson = rest.postForObject(OPENAI_URL, request, String.class);
 
-            OpenAIChatResponse response =
-                    objectMapper.readValue(responseJson, OpenAIChatResponse.class);
+            OpenAIChatResponse response = objectMapper.readValue(responseJson, OpenAIChatResponse.class);
 
             return response.getChoices().get(0).getMessage().getContent();
 

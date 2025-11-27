@@ -12,4 +12,3 @@ public class ComplainTypeResponse {
     private String description;
     private List<RoleEnum> roles;
 }
-

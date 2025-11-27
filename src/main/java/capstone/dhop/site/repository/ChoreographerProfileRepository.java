@@ -2,11 +2,10 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.List;
 
 public interface ChoreographerProfileRepository extends JpaRepository<ChoreographerProfile, Long> {
     @Query(
@@ -21,7 +20,8 @@ public interface ChoreographerProfileRepository extends JpaRepository<Choreograp
                     """)
     List<ChoreographerProfile> findByChoreography(Choreography choreography);
 
-    @Query("""
+    @Query(
+            """
             SELECT p FROM ChoreographerProfile p
             LEFT JOIN FETCH p.experiences
             LEFT JOIN FETCH p.videos

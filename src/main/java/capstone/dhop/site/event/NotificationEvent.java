@@ -11,7 +11,8 @@ public class NotificationEvent extends ApplicationEvent {
     private final NotificationEventEnum eventType;
     private final NotificationRequest request;
 
-    public NotificationEvent(Object source, String userUUID, NotificationEventEnum eventType, NotificationRequest request) {
+    public NotificationEvent(
+            Object source, String userUUID, NotificationEventEnum eventType, NotificationRequest request) {
         super(source);
         this.userUUID = userUUID;
         this.eventType = eventType;

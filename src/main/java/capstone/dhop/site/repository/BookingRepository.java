@@ -1,9 +1,7 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
-
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -31,7 +29,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                             LEFT JOIN FETCH ts.status
                             LEFT JOIN FETCH b.bookingComplain
                             LEFT JOIN FETCH b.bookingFeedbacks bf
-                            LEFT JOIN FETCH bf.toUser 
+                            LEFT JOIN FETCH bf.toUser
                             LEFT JOIN FETCH bf.fromUser
                             LEFT JOIN FETCH bf.status
                             WHERE b.id = :bookingId
@@ -58,6 +56,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                             LEFT JOIN FETCH bf.status
                     """)
     List<Booking> findAllBookingsWithDetails();
+
     @Query("SELECT b FROM Booking b WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
     List<Booking> findAllPendingBefore(Instant expiredTime);
 
@@ -67,5 +66,4 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + "AND b.startTime IS NOT NULL "
             + "AND b.endTime IS NOT NULL")
     List<Booking> findActiveBookingsByDancerId(Long dancerId);
-
 }

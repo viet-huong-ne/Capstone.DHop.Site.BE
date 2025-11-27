@@ -20,5 +20,4 @@ public class CrewMemberCreateRequest {
 
     @Schema(example = "Cần chi tiết mô tả về thành viên")
     private String description;
-
 }

@@ -13,4 +13,3 @@ public class CancelComplainRequest {
     @Schema(example = "1", description = "ID of the booking")
     private Long bookingId;
 }
-

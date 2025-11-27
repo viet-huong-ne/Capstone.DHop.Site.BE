@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHAT_MESSAGE;
+
 import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.event.NotificationEvent;
@@ -20,19 +22,16 @@ import capstone.dhop.site.service.interfaces.ChatService;
 import com.corundumstudio.socketio.SocketIOServer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.CHAT_MESSAGE;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -109,7 +108,11 @@ class ChatServiceImpl implements ChatService {
                 .findFirst()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        applicationEventPublisher.publishEvent(new NotificationEvent(this, receiverUUID, CHAT_MESSAGE, NotificationMapper.newChatMessage(receiverUUID, conversation.getId())));
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                receiverUUID,
+                CHAT_MESSAGE,
+                NotificationMapper.newChatMessage(receiverUUID, conversation.getId())));
         return ChatMessageMapper.build(chatMessage);
     }
 

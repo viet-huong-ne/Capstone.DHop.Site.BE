@@ -24,9 +24,9 @@ public class AuthRequest {
     @Schema(example = "DHopSite!@2025")
     @NotBlank
     @Size(min = 8)
-    @ErrorKey(
-            {@ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK),
-                    @ErrorKey.Mapping(constraint = Size.class, error = ErrorConstant.PASSWORD_LENGTH)}
-    )
+    @ErrorKey({
+        @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK),
+        @ErrorKey.Mapping(constraint = Size.class, error = ErrorConstant.PASSWORD_LENGTH)
+    })
     private String password;
 }

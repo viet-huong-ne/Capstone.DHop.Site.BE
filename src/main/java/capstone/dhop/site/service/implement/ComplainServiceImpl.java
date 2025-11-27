@@ -78,7 +78,8 @@ class ComplainServiceImpl implements ComplainService {
 
         // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
         boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
-                || (booking.getDancer() != null && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                || (booking.getDancer() != null
+                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
                 || (booking.getChoreography() != null
                         && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
 
@@ -177,7 +178,8 @@ class ComplainServiceImpl implements ComplainService {
                 .content(complain.getContent())
                 .statusCode(getStatusCode(complain.getStatus()))
                 .statusName(getStatusLabel(complain.getStatus()))
-                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .cancelByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
@@ -217,7 +219,8 @@ class ComplainServiceImpl implements ComplainService {
                 .statusCode(getStatusCode(complain.getStatus()))
                 .statusName(getStatusLabel(complain.getStatus()))
                 .resolutionNote(complain.getResolutionNote())
-                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
@@ -261,7 +264,8 @@ class ComplainServiceImpl implements ComplainService {
                 .statusCode(getStatusCode(complain.getStatus()))
                 .statusName(getStatusLabel(complain.getStatus()))
                 .resolutionNote(complain.getResolutionNote())
-                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
@@ -286,10 +290,7 @@ class ComplainServiceImpl implements ComplainService {
         WalletTransaction refundTransaction = null;
         if (request.getRefundAmount() != null && request.getRefundAmount().compareTo(BigDecimal.ZERO) > 0) {
             refundTransaction = processRefund(
-                    booking,
-                    request.getRefundAmount(),
-                    request.getRefundPercentage(),
-                    complain.getComplainType());
+                    booking, request.getRefundAmount(), request.getRefundPercentage(), complain.getComplainType());
             complain.setWalletTransaction(refundTransaction);
             complain.setRefundAmount(request.getRefundAmount());
             complain.setRefundPercentage(request.getRefundPercentage());
@@ -322,7 +323,8 @@ class ComplainServiceImpl implements ComplainService {
                 .refundPercentage(complain.getRefundPercentage())
                 .refundAmount(complain.getRefundAmount())
                 .walletTransactionId(refundTransaction != null ? refundTransaction.getId() : null)
-                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
@@ -371,7 +373,10 @@ class ComplainServiceImpl implements ComplainService {
                         .complainTypeName(getComplainTypeLabel(c.getComplainType()))
                         .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
-                        .processByUserName(c.getProcessByUser() != null ? c.getProcessByUser().getName() : null)
+                        .processByUserName(
+                                c.getProcessByUser() != null
+                                        ? c.getProcessByUser().getName()
+                                        : null)
                         .createdAt(c.getCreatedAt())
                         .updatedAt(c.getUpdatedAt())
                         .build())
@@ -410,7 +415,11 @@ class ComplainServiceImpl implements ComplainService {
                         || (c.getBooking().getDancer() != null
                                 && c.getBooking().getDancer().getUser().getId().equals(currentUser.getId()))
                         || (c.getBooking().getChoreography() != null
-                                && c.getBooking().getChoreography().getUser().getId().equals(currentUser.getId())))
+                                && c.getBooking()
+                                        .getChoreography()
+                                        .getUser()
+                                        .getId()
+                                        .equals(currentUser.getId())))
                 .collect(Collectors.toList());
 
         List<ListComplainsResponse> responses = filtered.stream()
@@ -424,7 +433,10 @@ class ComplainServiceImpl implements ComplainService {
                         .complainTypeName(getComplainTypeLabel(c.getComplainType()))
                         .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
-                        .processByUserName(c.getProcessByUser() != null ? c.getProcessByUser().getName() : null)
+                        .processByUserName(
+                                c.getProcessByUser() != null
+                                        ? c.getProcessByUser().getName()
+                                        : null)
                         .createdAt(c.getCreatedAt())
                         .updatedAt(c.getUpdatedAt())
                         .build())
@@ -451,7 +463,8 @@ class ComplainServiceImpl implements ComplainService {
         User currentUser = authService.getCurrentUser();
         Booking booking = complain.getBooking();
         boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
-                || (booking.getDancer() != null && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                || (booking.getDancer() != null
+                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
                 || (booking.getChoreography() != null
                         && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
 
@@ -468,15 +481,24 @@ class ComplainServiceImpl implements ComplainService {
                 .statusName(getStatusLabel(complain.getStatus()))
                 .previousStatusCode(getStatusCode(complain.getPreviousStatus()))
                 .previousStatusName(getStatusLabel(complain.getPreviousStatus()))
-                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
-                .cancelByUserName(complain.getCancelByUser() != null ? complain.getCancelByUser().getName() : null)
-                .processByUserName(complain.getProcessByUser() != null ? complain.getProcessByUser().getName() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .cancelByUserName(
+                        complain.getCancelByUser() != null
+                                ? complain.getCancelByUser().getName()
+                                : null)
+                .processByUserName(
+                        complain.getProcessByUser() != null
+                                ? complain.getProcessByUser().getName()
+                                : null)
                 .resolutionNote(complain.getResolutionNote())
                 .evidenceUrl(complain.getEvidenceUrl())
                 .refundPercentage(complain.getRefundPercentage())
                 .refundAmount(complain.getRefundAmount())
                 .walletTransactionId(
-                        complain.getWalletTransaction() != null ? complain.getWalletTransaction().getId() : null)
+                        complain.getWalletTransaction() != null
+                                ? complain.getWalletTransaction().getId()
+                                : null)
                 .paymentId(complain.getPayment() != null ? complain.getPayment().getId() : null)
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
@@ -640,7 +662,9 @@ class ComplainServiceImpl implements ComplainService {
             return EnumSet.of(explicitRole);
         }
         User currentUser = authService.getCurrentUser();
-        if (currentUser == null || currentUser.getRoles() == null || currentUser.getRoles().isEmpty()) {
+        if (currentUser == null
+                || currentUser.getRoles() == null
+                || currentUser.getRoles().isEmpty()) {
             return Collections.emptySet();
         }
         return currentUser.getRoles().stream()

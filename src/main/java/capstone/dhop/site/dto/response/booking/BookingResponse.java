@@ -9,12 +9,11 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import lombok.*;
 
 @Getter
 @Setter

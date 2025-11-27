@@ -30,7 +30,8 @@ class ApplicationEventListener {
             if (event.getUserUUID() == null || event.getUserUUID().isBlank()) {
                 throw new IllegalArgumentException("userUUID cannot be empty");
             }
-            server.getRoomOperations(event.getUserUUID()).sendEvent(event.getEventType().toString(), event.getRequest());
+            server.getRoomOperations(event.getUserUUID())
+                    .sendEvent(event.getEventType().toString(), event.getRequest());
             log.info("Notification sent to user: {}", event.getUserUUID());
         } catch (Exception e) {
             log.error("Failed to send event notification: {}", e.getMessage());

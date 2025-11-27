@@ -24,4 +24,3 @@ public class DenyComplainResponse {
     private Instant updatedAt;
     private String message;
 }
-

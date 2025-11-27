@@ -16,4 +16,3 @@ public class ApproveComplainRequest {
     @Schema(example = "Đã xác minh và chấp nhận khiếu nại", description = "Resolution note from staff")
     private String resolutionNote;
 }
-
