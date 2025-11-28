@@ -19,4 +19,3 @@ public class AssignMembersRequest {
     @Schema(example = "[1, 2, 3]", description = "List of crew member IDs to assign to this booking")
     private List<Long> crewIds;
 }
-

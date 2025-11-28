@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.*;
 import capstone.dhop.site.dto.response.complain.*;
@@ -19,8 +21,6 @@ import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import org.springframework.context.ApplicationEventPublisher;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,6 +39,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -402,7 +403,9 @@ class ComplainServiceImpl implements ComplainService {
                 .refundPercentage(complain.getRefundPercentage())
                 .refundAmount(complain.getRefundAmount())
                 .walletTransactionId(
-                        complain.getWalletTransaction() != null ? complain.getWalletTransaction().getId() : null)
+                        complain.getWalletTransaction() != null
+                                ? complain.getWalletTransaction().getId()
+                                : null)
                 .fromUserName(
                         complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
@@ -441,7 +444,10 @@ class ComplainServiceImpl implements ComplainService {
                         if (c.getFromUser() == null || c.getFromUser().getName() == null) {
                             return false;
                         }
-                        return c.getFromUser().getName().toLowerCase(Locale.ROOT).contains(keyword);
+                        return c.getFromUser()
+                                .getName()
+                                .toLowerCase(Locale.ROOT)
+                                .contains(keyword);
                     })
                     .collect(Collectors.toList());
         }
@@ -662,7 +668,8 @@ class ComplainServiceImpl implements ComplainService {
         }
 
         Payment payment = complain.getPayment();
-        if (payment == null || payment.getStatus() == null
+        if (payment == null
+                || payment.getStatus() == null
                 || !StatusEnum.PAYMENT_PAID.getName().equals(payment.getStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
         }
@@ -778,8 +785,8 @@ class ComplainServiceImpl implements ComplainService {
 
     private String formatEnumLabel(String value) {
         if (value == null) {
-        return null;
-    }
+            return null;
+        }
         String[] parts = value.toLowerCase().split("_");
         StringBuilder builder = new StringBuilder();
         for (String part : parts) {
@@ -834,6 +841,4 @@ class ComplainServiceImpl implements ComplainService {
         }
         return roles.stream().anyMatch(type::supports);
     }
-
-
 }

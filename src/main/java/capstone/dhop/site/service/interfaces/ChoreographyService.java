@@ -19,5 +19,4 @@ public interface ChoreographyService {
     void choreographerUpdateInformation(ChoreographerUpdateRequest request);
 
     ChoreographerFeedbackPageResponse getChoreographerById(Long choreographerId, Pageable pageable);
-
 }

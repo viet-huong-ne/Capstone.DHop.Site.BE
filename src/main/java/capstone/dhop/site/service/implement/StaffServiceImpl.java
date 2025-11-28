@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
@@ -21,18 +25,13 @@ import capstone.dhop.site.service.interfaces.ChatService;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Set;
-
-import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
 
 @Service
 @RequiredArgsConstructor
@@ -162,7 +161,8 @@ class StaffServiceImpl implements StaffService {
     public List<ChatMessageResponse> getAllReportConversation() {
         List<Conversation> conversations = conversationRepository.findAllByReport();
         return conversations.stream()
-                .filter(conversation -> conversation.getParticipants() != null && conversation.getParticipants().size() == 2)
+                .filter(conversation -> conversation.getParticipants() != null
+                        && conversation.getParticipants().size() == 2)
                 .flatMap(conversation -> chatService.getMessages(conversation.getId()).stream())
                 .toList();
     }

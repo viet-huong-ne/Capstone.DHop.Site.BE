@@ -24,5 +24,4 @@ public interface StaffService {
     ResponseData processApprovalChoreographer(Long id, ApprovalAction action);
 
     List<ChatMessageResponse> getAllReportConversation();
-
 }

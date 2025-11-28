@@ -6,18 +6,18 @@ import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPerm
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
-import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
-import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
 import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
+import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
-import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
@@ -219,7 +219,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
         var pageable = org.springframework.data.domain.PageRequest.of(
                 0,
                 effectiveLimit,
-                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "fromDate"));
+                org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "fromDate"));
 
         var page = userSubscriptionRepository.findActiveSubscriptionsByNamesAndRole(
                 BOOST_SUBSCRIPTION_CODES, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), role, pageable);
@@ -262,10 +263,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
             int pageNo, int pageSize, String sortBy, List<String> subscriptionCodes, RoleEnum role) {
         String effectiveSort = (sortBy == null || sortBy.isBlank()) ? "fromDate,DESC" : sortBy;
         return paginationService.getPaginatedResponse(
-                pageNo,
-                pageSize,
-                effectiveSort,
-                pageable -> userSubscriptionRepository
+                pageNo, pageSize, effectiveSort, pageable -> userSubscriptionRepository
                         .findActiveSubscriptionsByNamesAndRole(
                                 subscriptionCodes, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), role, pageable)
                         .map(us -> toStaffUserSubscriptionResponse(us, role)));
@@ -278,7 +276,9 @@ class SubscriptionServiceImpl implements SubscriptionService {
         Choreography choreography = user.getChoreography();
         RoleEnum resolvedRole = roleFilter != null ? roleFilter : inferRole(dancer, choreography);
         BigDecimal subscriptionPrice = subscription.getPrice();
-        boolean isActive = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName().equals(us.getStatus().getStatusName());
+        boolean isActive = StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                .getName()
+                .equals(us.getStatus().getStatusName());
 
         return StaffUserSubscriptionResponse.builder()
                 .userSubscriptionId(us.getId())
@@ -366,12 +366,10 @@ class SubscriptionServiceImpl implements SubscriptionService {
         }
         return bookingFeedbackRepository.findAverageRatingByUserIds(userIds).stream()
                 .filter(row -> row.length >= 2)
-                .collect(java.util.stream.Collectors.toMap(
-                        row -> (Long) row[0],
-                        row -> {
-                            Double value = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
-                            return value != null ? Math.round(value * 10.0) / 10.0 : 0.0;
-                        }));
+                .collect(java.util.stream.Collectors.toMap(row -> (Long) row[0], row -> {
+                    Double value = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
+                    return value != null ? Math.round(value * 10.0) / 10.0 : 0.0;
+                }));
     }
 
     private List<String> collectPerformanceImages(Dancer dancer, Choreography choreography) {

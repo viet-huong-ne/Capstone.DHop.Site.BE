@@ -19,4 +19,3 @@ public class BoostedPerformerResponse {
     private Double averageRating;
     private List<String> performanceImages;
 }
-

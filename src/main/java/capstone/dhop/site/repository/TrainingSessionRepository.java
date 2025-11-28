@@ -2,7 +2,6 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.TrainingSession;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,13 +38,12 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
             + "AND (b.status IS NULL OR b.status.statusName != 'BOOKING_CANCELLED')")
     List<TrainingSession> findActiveSessionsByChoreographer(@Param("choreographerId") Long choreographerId);
 
-    @Query("""
+    @Query(
+            """
     SELECT ts FROM TrainingSession ts
     JOIN ts.booking b
     JOIN b.status s
     WHERE b.choreography.id = :choreographerId
 """)
-    List<TrainingSession> getAllByChoreographerId(
-            @Param("choreographerId") Long choreographyId
-    );
+    List<TrainingSession> getAllByChoreographerId(@Param("choreographerId") Long choreographyId);
 }

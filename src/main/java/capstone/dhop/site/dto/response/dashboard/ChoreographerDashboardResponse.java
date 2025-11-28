@@ -1,8 +1,7 @@
 package capstone.dhop.site.dto.response.dashboard;
 
-import lombok.*;
-
 import java.math.BigDecimal;
+import lombok.*;
 
 @Data
 @AllArgsConstructor

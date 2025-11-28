@@ -1,12 +1,14 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
-import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
@@ -19,9 +21,8 @@ import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.math.BigDecimal;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 import jakarta.transaction.Transactional;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -481,10 +482,16 @@ class DancerServiceImpl implements DancerService {
                             crewResponses.add(CrewDanceGroupResponse.builder()
                                     .crewId(crew.getId())
                                     .dancerName(crew.getDancerName())
-                                    .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                                    .dancerStatus(
+                                            crew.getStatus() != null
+                                                    ? crew.getStatus().getDescription()
+                                                    : null)
                                     .sex(crew.isSex())
                                     .description(crew.getDescription())
-                                    .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+                                    .dancerId(
+                                            crew.getDancer() != null
+                                                    ? crew.getDancer().getId()
+                                                    : null)
                                     .build());
                         }
                     }
@@ -509,8 +516,14 @@ class DancerServiceImpl implements DancerService {
                             .startTime(booking.getStartTime())
                             .endTime(booking.getEndTime())
                             .address(booking.getAddress())
-                            .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
-                            .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
+                            .statusCode(
+                                    booking.getStatus() != null
+                                            ? booking.getStatus().getStatusName()
+                                            : null)
+                            .statusName(
+                                    booking.getStatus() != null
+                                            ? booking.getStatus().getDescription()
+                                            : null)
                             .numberOfTeamMember(booking.getNumberOfTeamMember())
                             .price(booking.getPrice())
                             .crewMembers(crewResponses)
@@ -641,20 +654,25 @@ class DancerServiceImpl implements DancerService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                            .anyMatch(c -> (c.getOriginalCrew() != null
-                                    && c.getOriginalCrew().getId().equals(crew.getId()))
-                                    || (c.getOriginalCrew() == null
-                                    && c.getDancerName().equals(crew.getDancerName())
-                                    && c.getDancer().getId().equals(crew.getDancer().getId()))))
+                                    .anyMatch(c -> (c.getOriginalCrew() != null
+                                                    && c.getOriginalCrew()
+                                                            .getId()
+                                                            .equals(crew.getId()))
+                                            || (c.getOriginalCrew() == null
+                                                    && c.getDancerName().equals(crew.getDancerName())
+                                                    && c.getDancer()
+                                                            .getId()
+                                                            .equals(crew.getDancer()
+                                                                    .getId()))))
                     .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_IN_PROGRESS
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                            .getName()
-                            .equals(b.getStatus().getStatusName()))
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian

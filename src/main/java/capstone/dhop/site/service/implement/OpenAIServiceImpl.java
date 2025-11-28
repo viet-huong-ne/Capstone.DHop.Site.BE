@@ -1,9 +1,13 @@
 package capstone.dhop.site.service.implement;
 
+import static java.text.Normalizer.Form.NFC;
+
 import capstone.dhop.site.dto.response.chat_box.OpenAIChatResponse;
 import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.service.interfaces.OpenAIService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.moderation.Moderation;
@@ -18,11 +22,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.List;
-import java.util.Map;
-
-import static java.text.Normalizer.Form.NFC;
 
 @Service
 @RequiredArgsConstructor
@@ -165,5 +164,4 @@ public class OpenAIServiceImpl implements OpenAIService {
 
         return text;
     }
-
 }

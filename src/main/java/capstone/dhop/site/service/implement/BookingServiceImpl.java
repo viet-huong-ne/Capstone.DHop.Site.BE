@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
@@ -19,20 +21,17 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -214,23 +213,29 @@ class BookingServiceImpl implements BookingService {
                 List<Booking> crewBookings = bookingRepository
                         .findByUserId(dancer.getUser().getId())
                         .stream()
-                        .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
+                        .filter(b ->
+                                b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                         .filter(b -> b.getCrewDanceGroups() != null
                                 && b.getCrewDanceGroups().stream()
-                                .anyMatch(c -> (c.getOriginalCrew() != null
-                                        && c.getOriginalCrew().getId().equals(crew.getId()))
-                                        || (c.getOriginalCrew() == null
-                                        && c.getDancerName().equals(crew.getDancerName())
-                                        && c.getDancer().getId().equals(crew.getDancer().getId()))))
+                                        .anyMatch(c -> (c.getOriginalCrew() != null
+                                                        && c.getOriginalCrew()
+                                                                .getId()
+                                                                .equals(crew.getId()))
+                                                || (c.getOriginalCrew() == null
+                                                        && c.getDancerName().equals(crew.getDancerName())
+                                                        && c.getDancer()
+                                                                .getId()
+                                                                .equals(crew.getDancer()
+                                                                        .getId()))))
                         .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                                .getName()
-                                .equals(b.getStatus().getStatusName())
+                                        .getName()
+                                        .equals(b.getStatus().getStatusName())
                                 || StatusEnum.BOOKING_IN_PROGRESS
-                                .getName()
-                                .equals(b.getStatus().getStatusName())
+                                        .getName()
+                                        .equals(b.getStatus().getStatusName())
                                 || StatusEnum.BOOKING_WORK_DONE
-                                .getName()
-                                .equals(b.getStatus().getStatusName()))
+                                        .getName()
+                                        .equals(b.getStatus().getStatusName()))
                         .toList();
 
                 boolean hasConflict = false;
@@ -255,15 +260,13 @@ class BookingServiceImpl implements BookingService {
             // Ưu tiên chọn member rảnh trước, nếu không đủ thì mới chọn member có booking
             if (availableCrews.size() >= request.getNumberOfPeople()) {
                 selectedCrews = availableCrews.stream()
-                    .limit(request.getNumberOfPeople())
-                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+                        .limit(request.getNumberOfPeople())
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
             } else {
                 // Lấy tất cả member rảnh + member bận cho đủ số lượng
                 selectedCrews = new LinkedHashSet<>(availableCrews);
                 int remaining = request.getNumberOfPeople() - availableCrews.size();
-                busyCrews.stream()
-                        .limit(remaining)
-                        .forEach(selectedCrews::add);
+                busyCrews.stream().limit(remaining).forEach(selectedCrews::add);
             }
         }
 
@@ -278,20 +281,25 @@ class BookingServiceImpl implements BookingService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                            .anyMatch(c -> (c.getOriginalCrew() != null 
-                                    && c.getOriginalCrew().getId().equals(crew.getId()))
-                                    || (c.getOriginalCrew() == null 
-                                    && c.getDancerName().equals(crew.getDancerName())
-                                    && c.getDancer().getId().equals(crew.getDancer().getId()))))
+                                    .anyMatch(c -> (c.getOriginalCrew() != null
+                                                    && c.getOriginalCrew()
+                                                            .getId()
+                                                            .equals(crew.getId()))
+                                            || (c.getOriginalCrew() == null
+                                                    && c.getDancerName().equals(crew.getDancerName())
+                                                    && c.getDancer()
+                                                            .getId()
+                                                            .equals(crew.getDancer()
+                                                                    .getId()))))
                     .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_IN_PROGRESS
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                            .getName()
-                            .equals(b.getStatus().getStatusName()))
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian
@@ -703,7 +711,8 @@ class BookingServiceImpl implements BookingService {
         trainingTotal = trainingTotal.add(serviceTotal);
         totalPriceResponse.setTotalPrice(trainingTotal);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
-        totalPriceResponse.setBasePrice(trainingTotal.subtract(serviceTotal)); // Base price = training total - extra services
+        totalPriceResponse.setBasePrice(
+                trainingTotal.subtract(serviceTotal)); // Base price = training total - extra services
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
@@ -733,7 +742,8 @@ class BookingServiceImpl implements BookingService {
 
         // Tính giá theo thời gian
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
-        long durationMinutes = java.time.Duration.between(startInstant, endInstant).toMinutes();
+        long durationMinutes =
+                java.time.Duration.between(startInstant, endInstant).toMinutes();
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
@@ -911,10 +921,7 @@ class BookingServiceImpl implements BookingService {
         BigDecimal bookingPrice = booking.getPrice();
 
         // Tìm WalletTransaction HOLDING ban đầu của booking này
-        WalletTransaction holdingTransaction = booking.getCustomer()
-                .getWallet()
-                .getTransactions()
-                .stream()
+        WalletTransaction holdingTransaction = booking.getCustomer().getWallet().getTransactions().stream()
                 .filter(tx -> tx.getBooking() != null
                         && tx.getBooking().getId().equals(booking.getId())
                         && tx.getType() == WalletTransactionType.HOLDING)
@@ -928,9 +935,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Cộng tiền vào ví dancer
-        BigDecimal currentDancerBalance = dancerWallet.getBalance() != null
-                ? dancerWallet.getBalance()
-                : BigDecimal.ZERO;
+        BigDecimal currentDancerBalance =
+                dancerWallet.getBalance() != null ? dancerWallet.getBalance() : BigDecimal.ZERO;
         dancerWallet.setBalance(currentDancerBalance.add(bookingPrice));
         walletRepository.save(dancerWallet);
 
@@ -957,8 +963,7 @@ class BookingServiceImpl implements BookingService {
                 .orElse(null);
 
         if (bookingTransaction != null) {
-            Status transactionSuccessStatus =
-                    statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_SUCCESS);
+            Status transactionSuccessStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_SUCCESS);
             bookingTransaction.setStatus(transactionSuccessStatus);
             bookingTransaction.setType("Đơn hàng đã thanh toán thành công cho dancer");
         }
