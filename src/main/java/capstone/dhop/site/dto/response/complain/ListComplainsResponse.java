@@ -1,5 +1,6 @@
 package capstone.dhop.site.dto.response.complain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
@@ -22,6 +23,8 @@ public class ListComplainsResponse {
     private String complainTypeName; // Tên complain type thân thiện
     private String complainTypeDescription; // Mô tả complain type
     private List<String> evidenceUrls; // Danh sách URL bằng chứng
+    private BigDecimal refundAmount; // Số tiền hoàn lại (nếu có)
+    private Integer refundPercentage; // Phần trăm hoàn tiền (nếu có)
     private String fromUserName; // Tên người tạo khiếu nại
     private String processByUserName; // Tên staff xử lý (nếu có)
     private Instant createdAt;

@@ -21,6 +21,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -277,24 +278,36 @@ class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public CompleteComplainResponse completeBookingComplains(CompleteComplainRequest request) {
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        if (request.getComplainId() == null) {
+            throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
+        }
 
         Complain complain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
+                .findById(request.getComplainId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        Booking booking = complain.getBooking();
+        if (booking == null) {
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
 
         User currentUser = authService.getCurrentUser();
 
         // Xử lý hoàn tiền nếu có
         WalletTransaction refundTransaction = null;
-        if (request.getRefundAmount() != null && request.getRefundAmount().compareTo(BigDecimal.ZERO) > 0) {
+        BigDecimal refundAmount = null;
+        Integer refundPercentage = request.getRefundPercentage();
+        if (refundPercentage != null && refundPercentage > 0) {
+            validateRefundEligibility(complain);
+            refundAmount = calculateRefundAmount(complain, refundPercentage);
+            if (refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new ApplicationException(ErrorConstant.REFUND_AMOUNT_INVALID);
+            }
             refundTransaction = processRefund(
-                    booking, request.getRefundAmount(), request.getRefundPercentage(), complain.getComplainType());
+                    booking, complain.getFromUser(), refundAmount, refundPercentage, complain.getComplainType());
             complain.setWalletTransaction(refundTransaction);
-            complain.setRefundAmount(request.getRefundAmount());
-            complain.setRefundPercentage(request.getRefundPercentage());
+            complain.setRefundAmount(refundAmount);
+            complain.setRefundPercentage(refundPercentage);
         }
 
         // Move complain to COMPLETED
@@ -312,7 +325,7 @@ class ComplainServiceImpl implements ComplainService {
                 "Complain completed for booking ID: {} by staff: {} with refund: {}",
                 booking.getId(),
                 currentUser.getUserUUID(),
-                request.getRefundAmount());
+                complain.getRefundAmount());
 
         return CompleteComplainResponse.builder()
                 .id(complain.getId())
@@ -323,7 +336,8 @@ class ComplainServiceImpl implements ComplainService {
                 .resolutionNote(complain.getResolutionNote())
                 .refundPercentage(complain.getRefundPercentage())
                 .refundAmount(complain.getRefundAmount())
-                .walletTransactionId(refundTransaction != null ? refundTransaction.getId() : null)
+                .walletTransactionId(
+                        complain.getWalletTransaction() != null ? complain.getWalletTransaction().getId() : null)
                 .fromUserName(
                         complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
@@ -374,6 +388,8 @@ class ComplainServiceImpl implements ComplainService {
                         .complainTypeName(getComplainTypeLabel(c.getComplainType()))
                         .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
                         .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
+                        .refundAmount(c.getRefundAmount())
+                        .refundPercentage(c.getRefundPercentage())
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(
                                 c.getProcessByUser() != null
@@ -435,6 +451,8 @@ class ComplainServiceImpl implements ComplainService {
                         .complainTypeName(getComplainTypeLabel(c.getComplainType()))
                         .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
                         .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
+                        .refundAmount(c.getRefundAmount())
+                        .refundPercentage(c.getRefundPercentage())
                         .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
                         .processByUserName(
                                 c.getProcessByUser() != null
@@ -560,16 +578,66 @@ class ComplainServiceImpl implements ComplainService {
         }
     }
 
+    private void validateRefundEligibility(Complain complain) {
+        Status previousStatus = complain.getPreviousStatus();
+        if (previousStatus == null) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        String previousStatusName = previousStatus.getStatusName();
+        boolean completedBeforeComplain = StatusEnum.BOOKING_COMPLETE.getName().equals(previousStatusName)
+                || StatusEnum.BOOKING_WORK_DONE.getName().equals(previousStatusName);
+
+        if (!completedBeforeComplain) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        Payment payment = complain.getPayment();
+        if (payment == null || payment.getStatus() == null
+                || !StatusEnum.PAYMENT_PAID.getName().equals(payment.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
+        }
+
+        if (complain.getFromUser() == null) {
+            throw new ApplicationException(ErrorConstant.USER_NOT_FOUND);
+        }
+    }
+
+    private BigDecimal calculateRefundAmount(Complain complain, Integer refundPercentage) {
+        BigDecimal baseAmount = resolveRefundBaseAmount(complain);
+        return baseAmount
+                .multiply(BigDecimal.valueOf(refundPercentage))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal resolveRefundBaseAmount(Complain complain) {
+        Payment payment = complain.getPayment();
+        if (payment != null && payment.getAmount() != null) {
+            return BigDecimal.valueOf(payment.getAmount()).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        Booking booking = complain.getBooking();
+        if (booking != null && booking.getPrice() != null) {
+            return booking.getPrice();
+        }
+
+        throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
+    }
+
     private WalletTransaction processRefund(
-            Booking booking, BigDecimal refundAmount, Integer refundPercentage, ComplainType complainType) {
-        // Lấy wallet của customer
-        Wallet wallet = booking.getCustomer().getWallet();
+            Booking booking,
+            User targetUser,
+            BigDecimal refundAmount,
+            Integer refundPercentage,
+            ComplainType complainType) {
+        // Lấy wallet của người nhận (người gửi complain)
+        Wallet wallet = targetUser.getWallet();
         if (wallet == null) {
             throw new ApplicationException(ErrorConstant.WALLET_TRANSACTION_NOT_FOUND);
         }
 
         // Cộng tiền vào ví
-        BigDecimal currentBalance = wallet.getBalance();
+        BigDecimal currentBalance = wallet.getBalance() != null ? wallet.getBalance() : BigDecimal.ZERO;
         wallet.setBalance(currentBalance.add(refundAmount));
         walletRepository.save(wallet);
 

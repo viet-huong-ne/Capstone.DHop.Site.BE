@@ -57,16 +57,10 @@ class ComplainController {
         return ResponseEntity.ok(complainService.denyBookingComplains(request));
     }
 
-    @PutMapping("/booking/{bookingId}/complete")
+    @PutMapping("/complete")
     @Operation(summary = "Complete booking complain (for staff)")
     public ResponseEntity<CompleteComplainResponse> completeBookingComplain(
-            @PathVariable Long bookingId, @Valid @RequestBody CompleteComplainRequest request) {
-        request = CompleteComplainRequest.builder()
-                .bookingId(bookingId)
-                .resolutionNote(request.getResolutionNote())
-                .refundPercentage(request.getRefundPercentage())
-                .refundAmount(request.getRefundAmount())
-                .build();
+            @Valid @RequestBody CompleteComplainRequest request) {
         return ResponseEntity.ok(complainService.completeBookingComplains(request));
     }
 
