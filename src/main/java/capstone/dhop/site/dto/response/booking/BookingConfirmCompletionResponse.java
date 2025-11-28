@@ -11,7 +11,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class BookingConfirmCompletionResponse {
     private Long bookingId;
-    private String status;
+    private String statusCode;
+    private String statusName;
     private Integer rating;
     private String comment;
     private String message;

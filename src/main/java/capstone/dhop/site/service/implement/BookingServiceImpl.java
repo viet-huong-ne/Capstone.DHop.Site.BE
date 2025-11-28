@@ -255,8 +255,8 @@ class BookingServiceImpl implements BookingService {
             // Ưu tiên chọn member rảnh trước, nếu không đủ thì mới chọn member có booking
             if (availableCrews.size() >= request.getNumberOfPeople()) {
                 selectedCrews = availableCrews.stream()
-                        .limit(request.getNumberOfPeople())
-                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+                    .limit(request.getNumberOfPeople())
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
             } else {
                 // Lấy tất cả member rảnh + member bận cho đủ số lượng
                 selectedCrews = new LinkedHashSet<>(availableCrews);
@@ -703,6 +703,8 @@ class BookingServiceImpl implements BookingService {
         trainingTotal = trainingTotal.add(serviceTotal);
         totalPriceResponse.setTotalPrice(trainingTotal);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
+        totalPriceResponse.setBasePrice(trainingTotal.subtract(serviceTotal)); // Base price = training total - extra services
+        totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
     }
@@ -765,6 +767,9 @@ class BookingServiceImpl implements BookingService {
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
         totalPriceResponse.setTotalPrice(bookingTotal);
         totalPriceResponse.setPricePerHour(dancerPrice);
+        totalPriceResponse.setDurationHours(durationHours);
+        totalPriceResponse.setBasePrice(dancerPrice.multiply(durationHours));
+        totalPriceResponse.setExtraServicesTotal(serviceTotal);
         totalPriceResponse.setExtraServices(extraServices);
 
         return totalPriceResponse;
@@ -877,7 +882,8 @@ class BookingServiceImpl implements BookingService {
 
         return BookingConfirmCompletionResponse.builder()
                 .bookingId(booking.getId())
-                .status(completeStatus.getStatusName())
+                .statusCode(completeStatus.getStatusName())
+                .statusName(completeStatus.getDescription())
                 .rating(request.getRating())
                 .comment(request.getComment())
                 .message("Xác nhận hoàn thành booking thành công")

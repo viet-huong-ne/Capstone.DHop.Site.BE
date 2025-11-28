@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DancerCompleteWorkResponse {
     private Long bookingId;
-    private String status;
+    private String statusCode;
+    private String statusName;
     private String message;
 }

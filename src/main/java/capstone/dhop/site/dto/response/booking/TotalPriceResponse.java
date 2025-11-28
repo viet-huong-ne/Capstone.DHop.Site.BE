@@ -16,6 +16,9 @@ import lombok.NoArgsConstructor;
 public class TotalPriceResponse {
     private BigDecimal totalPrice;
     private BigDecimal pricePerHour;
-    private Set<TrainingSessionResponse> trainingSessions;
+    private BigDecimal durationHours;           // Thời gian tính bằng giờ (cho dancer booking)
+    private BigDecimal basePrice;              // Giá cơ bản (pricePerHour * durationHours)
+    private BigDecimal extraServicesTotal;      // Tổng giá extra services
+    private Set<TrainingSessionResponse> trainingSessions;  // Cho choreography booking
     private Set<ExtraServiceResponse> extraServices;
 }

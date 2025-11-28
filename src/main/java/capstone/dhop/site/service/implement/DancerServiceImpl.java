@@ -2,6 +2,7 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
@@ -145,7 +146,9 @@ class DancerServiceImpl implements DancerService {
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
-                .status(activateStatus.getStatusName())
+                .statusCode(activateStatus.getStatusName())
+                .statusName(activateStatus.getDescription())
+                .message("Booking đã được chấp nhận thành công")
                 .build();
     }
 
@@ -239,7 +242,9 @@ class DancerServiceImpl implements DancerService {
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
-                .status(inActivate.getStatusName())
+                .statusCode(inActivate.getStatusName())
+                .statusName(inActivate.getDescription())
+                .message("Booking đã bị từ chối. Tiền đã được hoàn lại vào ví của bạn")
                 .build();
     }
 
@@ -300,7 +305,9 @@ class DancerServiceImpl implements DancerService {
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
-                .status(inProgress.getStatusName())
+                .statusCode(inProgress.getStatusName())
+                .statusName(inProgress.getDescription())
+                .message("Đã bắt đầu làm việc. Vui lòng hoàn thành đúng thời gian quy định")
                 .build();
     }
 
@@ -466,15 +473,50 @@ class DancerServiceImpl implements DancerService {
 
         // Convert sang DancerScheduleResponse
         return bookings.stream()
-                .map(booking -> DancerScheduleResponse.builder()
-                        .bookingId(booking.getId())
-                        .bookingDate(booking.getBookingDate())
-                        .startTime(booking.getStartTime())
-                        .endTime(booking.getEndTime())
-                        .address(booking.getAddress())
-                        .status(booking.getStatus().getStatusName())
-                        .numberOfTeamMember(booking.getNumberOfTeamMember())
-                        .build())
+                .map(booking -> {
+                    // Convert CrewDanceGroups
+                    Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
+                    if (booking.getCrewDanceGroups() != null) {
+                        for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                            crewResponses.add(CrewDanceGroupResponse.builder()
+                                    .crewId(crew.getId())
+                                    .dancerName(crew.getDancerName())
+                                    .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                                    .sex(crew.isSex())
+                                    .description(crew.getDescription())
+                                    .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+                                    .build());
+                        }
+                    }
+
+                    // Convert BookingExtraServices
+                    Set<BookingExtraServiceResponse> extraServicesResponse = new LinkedHashSet<>();
+                    if (booking.getBookingExtraServices() != null) {
+                        for (BookingExtraService extra : booking.getBookingExtraServices()) {
+                            BookingExtraServiceResponse response = BookingExtraServiceResponse.builder()
+                                    .name(extra.getExtraService().getName())
+                                    .price(extra.getExtraService().getPrice())
+                                    .quantity(extra.getQuantity())
+                                    .build();
+                            response.calculateTotalPrice();
+                            extraServicesResponse.add(response);
+                        }
+                    }
+
+                    return DancerScheduleResponse.builder()
+                            .bookingId(booking.getId())
+                            .bookingDate(booking.getBookingDate())
+                            .startTime(booking.getStartTime())
+                            .endTime(booking.getEndTime())
+                            .address(booking.getAddress())
+                            .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                            .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
+                            .numberOfTeamMember(booking.getNumberOfTeamMember())
+                            .price(booking.getPrice())
+                            .crewMembers(crewResponses)
+                            .extraServices(extraServicesResponse)
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 
@@ -532,7 +574,8 @@ class DancerServiceImpl implements DancerService {
 
         return DancerCompleteWorkResponse.builder()
                 .bookingId(booking.getId())
-                .status(workDoneStatus.getStatusName())
+                .statusCode(workDoneStatus.getStatusName())
+                .statusName(workDoneStatus.getDescription())
                 .message("Hoàn thành công việc thành công. Đang chờ khách hàng xác nhận.")
                 .build();
     }
@@ -651,7 +694,9 @@ class DancerServiceImpl implements DancerService {
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
-                .status(booking.getStatus().getStatusName())
+                .statusCode(booking.getStatus().getStatusName())
+                .statusName(booking.getStatus().getDescription())
+                .message("Phân công member thành công")
                 .build();
     }
 }

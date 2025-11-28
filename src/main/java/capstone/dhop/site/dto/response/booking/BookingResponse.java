@@ -50,6 +50,7 @@ public class BookingResponse {
 
     private DancerResponse dancer;
 
+    private String statusCode;
     private String statusName;
 
     @Builder.Default
@@ -61,13 +62,20 @@ public class BookingResponse {
     @Builder.Default
     private Set<TrainingSessionResponse> trainingSessions = new LinkedHashSet<>();
 
+    @Builder.Default
+    private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
+
     public static BookingResponse convert(final Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         if (booking.getCrewDanceGroups() != null) {
             for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
                 crewResponses.add(CrewDanceGroupResponse.builder()
+                        .crewId(crew.getId())
                         .dancerName(crew.getDancerName())
-                        .dancerStatus(crew.getStatus().getDescription())
+                        .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                        .sex(crew.isSex())
+                        .description(crew.getDescription())
+                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
                         .build());
             }
         }
@@ -134,7 +142,9 @@ public class BookingResponse {
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .bookingExtraServices(extraServicesResponse)
                 .trainingSessions(trainingSessionResponses)
-                .statusName(booking.getStatus().getDescription())
+                .crewDanceGroups(crewResponses)
+                .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
                 .bookingFeedbacks(feedbackResponses)
                 .build();
     }

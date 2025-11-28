@@ -779,7 +779,7 @@ class ComplainServiceImpl implements ComplainService {
     private String formatEnumLabel(String value) {
         if (value == null) {
         return null;
-        }
+    }
         String[] parts = value.toLowerCase().split("_");
         StringBuilder builder = new StringBuilder();
         for (String part : parts) {
