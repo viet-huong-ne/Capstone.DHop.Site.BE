@@ -14,6 +14,7 @@ public class NotificationMapper {
     public static NotificationResponse response(Notification notification) {
         return NotificationResponse.builder()
                 .id(notification.getId())
+                .bookingId(notification.getBookingId())
                 .title(notification.getTitle())
                 .message(notification.getMessage())
                 .type(notification.getType())
@@ -28,10 +29,11 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Bạn có đơn đặt mới")
                 .userUUID(userUUID)
-                .message("Một khách hàng vừa đặt đơn số #" + bookingId)
+                .message("Một khách hàng vừa đặt đơn số " + bookingId)
                 .type(NotificationType.info)
                 .link("/choreographers_home?tab=bookings")
                 .event(NotificationEventEnum.NEW_BOOKING)
+                .bookingId(bookingId)
                 .build();
     }
 
@@ -40,10 +42,11 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã được chấp nhận")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng #" + bookingId + " của bạn đã được chấp nhận.")
+                .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã được chấp nhận.")
                 .type(NotificationType.success)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_ACCEPTED)
+                .bookingId(bookingId)
                 .build();
     }
 
@@ -51,10 +54,11 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị hủy")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng #" + bookingId + " của bạn đã bị hủy.")
+                .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã bị hủy.")
                 .type(NotificationType.warning)
                 .link("/booking/" + bookingId)
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
                 .build();
     }
 
@@ -62,10 +66,11 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã hoàn tất")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng #" + bookingId + " của bạn đã hoàn tất.")
+                .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã hoàn tất.")
                 .type(NotificationType.success)
                 .link("/booking/" + bookingId)
                 .event(NotificationEventEnum.BOOKING_COMPLETED)
+                .bookingId(bookingId)
                 .build();
     }
 

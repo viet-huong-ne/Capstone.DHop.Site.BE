@@ -40,6 +40,7 @@ class NotificationServiceImpl implements NotificationService {
 
         Notification notification = Notification.builder()
                 .userUUID(request.getUserUUID())
+                .bookingId(request.getBookingId() != null ? String.valueOf(request.getBookingId()) : null)
                 .title(request.getTitle())
                 .message(request.getMessage())
                 .type(request.getType())
@@ -52,6 +53,7 @@ class NotificationServiceImpl implements NotificationService {
 
         return NotificationResponse.builder()
                 .id(notification.getId())
+                .bookingId(notification.getBookingId())
                 .userUUID(notification.getUserUUID())
                 .title(notification.getTitle())
                 .message(notification.getMessage())
@@ -68,6 +70,7 @@ class NotificationServiceImpl implements NotificationService {
                 .type(request.getType())
                 .message(request.getMessage())
                 .userUUID(request.getUserUUID())
+                .bookingId(request.getBookingId() != null ? String.valueOf(request.getBookingId()) : null)
                 .title(request.getTitle())
                 .link(request.getLink())
                 .read(false)

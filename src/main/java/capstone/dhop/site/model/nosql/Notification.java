@@ -16,6 +16,7 @@ public class Notification {
     @MongoId
     private String id;
 
+    private String bookingId; // ID của booking liên quan (có thể null nếu không liên quan đến booking)
     private String userUUID;
     private String title;
     private String message;

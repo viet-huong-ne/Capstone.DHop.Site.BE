@@ -9,6 +9,7 @@ import lombok.Getter;
 @Builder
 public class NotificationResponse {
     private String id;
+    private String bookingId;
     private String userUUID;
     private String title;
     private String message;
