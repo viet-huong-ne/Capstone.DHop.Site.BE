@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
+import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -132,6 +133,23 @@ class DancerController {
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @PutMapping("/bookings/{bookingId}/assign-members")
+    @Operation(summary = "Phân công member cho booking (chỉ khi booking status = ACTIVATE)")
+    ResponseEntity<ResponseData> assignMembersToBooking(
+            @PathVariable Long bookingId, @RequestBody AssignMembersRequest request) {
+        // Set bookingId từ path variable
+        request = AssignMembersRequest.builder()
+                .bookingId(bookingId)
+                .crewIds(request.getCrewIds())
+                .build();
+        DancerSetStatusBookingResponse response = dancerService.assignMembersToBooking(request);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Phân công member thành công")
                 .result(response)
                 .build());
     }

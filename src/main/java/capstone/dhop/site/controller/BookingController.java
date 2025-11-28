@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
@@ -49,6 +50,13 @@ class BookingController {
     public ResponseEntity<TotalPriceResponse> getChoreographerBookingTotalPrice(
             @Valid @RequestBody ChoreographyBookingRequest request) {
         return ResponseEntity.ok(bookingService.getChoreographerBookingTotalPrice(request));
+    }
+
+    @PostMapping("/dancers/total-price")
+    @Operation(summary = "Tính giá trước khi tạo booking cho dancer")
+    public ResponseEntity<TotalPriceResponse> getDancerBookingTotalPrice(
+            @Valid @RequestBody DancerBookingPriceRequest request) {
+        return ResponseEntity.ok(bookingService.getDancerBookingTotalPrice(request));
     }
 
     @PostMapping("/choreographer")

@@ -19,6 +19,7 @@ public class Notification {
 
     private NotificationEventEnum event; // Event để phân loại notification
     private String bookingId; // ID của booking liên quan (có thể null nếu không liên quan đến booking)
+    private String complainId; // ID của complain liên quan (có thể null nếu không liên quan đến complain)
     private String userUUID;
     private String title;
     private String message;

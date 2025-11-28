@@ -32,4 +32,8 @@ public class CrewDanceGroup extends AbstractBaseModel {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dancer_id", nullable = false)
     private Dancer dancer;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "original_crew_id")
+    private CrewDanceGroup originalCrew; // Link về member gốc trong dancer.crewDanceGroups
 }

@@ -34,4 +34,7 @@ public interface DancerService {
     List<DancerScheduleResponse> getDancerSchedule();
 
     DancerCompleteWorkResponse completeWork(DancerCompleteWorkRequest request);
+
+    // Assign members to booking
+    DancerSetStatusBookingResponse assignMembersToBooking(AssignMembersRequest request);
 }

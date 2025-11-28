@@ -42,6 +42,7 @@ class NotificationServiceImpl implements NotificationService {
                 .userUUID(request.getUserUUID())
                 .event(request.getEvent()) // Lưu event để phân loại
                 .bookingId(request.getBookingId() != null ? String.valueOf(request.getBookingId()) : null)
+                .complainId(request.getComplainId() != null ? String.valueOf(request.getComplainId()) : null)
                 .title(request.getTitle())
                 .message(request.getMessage())
                 .type(request.getType())
@@ -63,6 +64,7 @@ class NotificationServiceImpl implements NotificationService {
                 .message(request.getMessage())
                 .userUUID(request.getUserUUID())
                 .bookingId(request.getBookingId() != null ? String.valueOf(request.getBookingId()) : null)
+                .complainId(request.getComplainId() != null ? String.valueOf(request.getComplainId()) : null)
                 .title(request.getTitle())
                 .link(request.getLink())
                 .read(false)

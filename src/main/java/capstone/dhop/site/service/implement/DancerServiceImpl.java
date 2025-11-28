@@ -6,17 +6,25 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.math.BigDecimal;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 import jakarta.transaction.Transactional;
+import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +45,8 @@ class DancerServiceImpl implements DancerService {
     private final StatusHelperService statusHelperService;
     private final QrCodeService qrCodeService;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -111,6 +121,11 @@ class DancerServiceImpl implements DancerService {
                         SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
+        // 4. Validate dancer có quyền accept booking này
+        if (booking.getDancer() != null && !booking.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
         Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
 
         // 5. Cập nhật và Lưu
@@ -118,7 +133,15 @@ class DancerServiceImpl implements DancerService {
         booking.setDancer(dancer);
         bookingRepository.save(booking);
 
-        // 6. Trả về Response
+        // 6. Gửi notification cho customer
+        String customerUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                customerUUID,
+                BOOKING_ACCEPTED,
+                NotificationMapper.dancerAcceptedBookingForCustomer(booking.getId(), customerUUID)));
+
+        // 7. Trả về Response
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
@@ -146,14 +169,73 @@ class DancerServiceImpl implements DancerService {
                         SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
+        // 4. Validate dancer có quyền reject booking này
+        if (booking.getDancer() != null && !booking.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
         Status inActivate = statusHelperService.get(StatusEnum.BOOKING_INACTIVATE);
 
-        // 5. Cập nhật và Lưu
+        // 5. Hoàn tiền cho customer khi dancer reject
+        if (booking.getPrice() != null && booking.getPrice().compareTo(BigDecimal.ZERO) > 0) {
+            Wallet wallet = booking.getCustomer().getWallet();
+            BigDecimal refundAmount = booking.getPrice();
+            wallet.setBalance(wallet.getBalance().add(refundAmount));
+            walletRepository.save(wallet);
+
+            // Tìm WalletTransaction HOLDING ban đầu
+            WalletTransaction holdingTransaction = wallet.getTransactions().stream()
+                    .filter(tx -> tx.getBooking() != null
+                            && tx.getBooking().getId().equals(booking.getId())
+                            && tx.getType() == WalletTransactionType.HOLDING)
+                    .findFirst()
+                    .orElse(null);
+
+            // Cập nhật trạng thái của HOLDING transaction
+            if (holdingTransaction != null) {
+                Status refundedStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+                holdingTransaction.setStatus(refundedStatus);
+            }
+
+            // Tạo WalletTransaction REFUND
+            Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+            WalletTransaction refundTransaction = WalletTransaction.builder()
+                    .wallet(wallet)
+                    .booking(booking)
+                    .type(WalletTransactionType.REFUND)
+                    .amount(refundAmount)
+                    .description("Trả lại tiền sau khi dancer từ chối đơn #" + booking.getId())
+                    .status(refundStatus)
+                    .build();
+            wallet.getTransactions().add(refundTransaction);
+            walletTransactionRepository.save(refundTransaction);
+
+            // Cập nhật BookingTransaction status
+            booking.getBookingTransactions().stream()
+                    .filter(bt -> StatusEnum.BOOKING_TRANSACTION_PENDING
+                            .getName()
+                            .equals(bt.getStatus().getStatusName()))
+                    .findFirst()
+                    .ifPresent(bt -> {
+                        bt.setStatus(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED));
+                        bt.setType("Đơn hàng đã bị từ chối, tiền đã được hoàn lại");
+                    });
+        }
+
+        // 6. Cập nhật và Lưu
         booking.setStatus(inActivate);
         booking.setDancer(dancer);
         bookingRepository.save(booking);
 
-        // 6. Trả về Response
+        // 7. Gửi notification cho customer
+        String customerUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                customerUUID,
+                BOOKING_CANCELLED,
+                NotificationMapper.dancerRejectedBookingForCustomer(booking.getId(), customerUUID)));
+
+        // 7. Trả về Response
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
                 .dancerId(dancer.getId())
@@ -172,6 +254,12 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
         }
 
+        // 2. Validate thời gian - chỉ cho phép start work khi đã đến giờ
+        java.time.Instant now = java.time.Instant.now();
+        if (booking.getStartTime() != null && now.isBefore(booking.getStartTime())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
         Status inProgress = statusHelperService.get(StatusEnum.BOOKING_IN_PROGRESS);
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
@@ -180,8 +268,34 @@ class DancerServiceImpl implements DancerService {
                         SecurityContextHolder.getContext().getAuthentication().getName())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
+        // 4. Validate dancer có quyền start work booking này
+        if (booking.getDancer() == null || !booking.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
         booking.setStatus(inProgress);
+
+        // 5. Cập nhật status của crew members thành DANCE_CREW_WORK
+        Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewWorkStatus);
+                // Nếu có link về member gốc, cập nhật status member gốc
+                if (crew.getOriginalCrew() != null) {
+                    crew.getOriginalCrew().setStatus(crewWorkStatus);
+                }
+            }
+        }
+
         bookingRepository.save(booking);
+
+        // Gửi notification cho customer
+        String customerUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                customerUUID,
+                BOOKING_ACCEPTED,
+                NotificationMapper.dancerStartedWorkForCustomer(booking.getId(), customerUUID)));
 
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(booking.getId())
@@ -408,10 +522,136 @@ class DancerServiceImpl implements DancerService {
 
         bookingRepository.save(booking);
 
+        // Gửi notification cho customer
+        String customerUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                customerUUID,
+                BOOKING_COMPLETED,
+                NotificationMapper.dancerCompletedWorkForCustomer(booking.getId(), customerUUID)));
+
         return DancerCompleteWorkResponse.builder()
                 .bookingId(booking.getId())
                 .status(workDoneStatus.getStatusName())
                 .message("Hoàn thành công việc thành công. Đang chờ khách hàng xác nhận.")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public DancerSetStatusBookingResponse assignMembersToBooking(AssignMembersRequest request) {
+        // 1. Lấy booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // 2. Validate booking status phải là ACTIVATE
+        if (!StatusEnum.BOOKING_ACTIVATE.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // 3. Lấy Dancer đang đăng nhập
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // 4. Validate dancer có quyền
+        if (booking.getDancer() == null || !booking.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // 5. Validate số lượng member
+        if (request.getCrewIds().size() != booking.getNumberOfTeamMember()) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
+        }
+
+        // 6. Validate và lấy các crew members
+        Set<CrewDanceGroup> selectedCrews = new LinkedHashSet<>();
+        for (Long crewId : request.getCrewIds()) {
+            CrewDanceGroup crew = crewDanceGroupRepository
+                    .findById(crewId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+
+            // Kiểm tra crew này thuộc về dancer này
+            if (!crew.getDancer().getId().equals(dancer.getId())) {
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
+
+            // Kiểm tra crew này đang active
+            if (!crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName())) {
+                throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
+            }
+
+            selectedCrews.add(crew);
+        }
+
+        // 7. Validate trùng lịch cho các member mới
+        Instant startInstant = booking.getStartTime();
+        Instant endInstant = booking.getEndTime();
+        for (CrewDanceGroup crew : selectedCrews) {
+            // Lấy tất cả bookings của crew member này (trừ booking hiện tại)
+            List<Booking> crewBookings = bookingRepository
+                    .findByUserId(dancer.getUser().getId())
+                    .stream()
+                    .filter(b -> !b.getId().equals(booking.getId())) // Loại trừ booking hiện tại
+                    .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
+                    .filter(b -> b.getCrewDanceGroups() != null
+                            && b.getCrewDanceGroups().stream()
+                            .anyMatch(c -> (c.getOriginalCrew() != null
+                                    && c.getOriginalCrew().getId().equals(crew.getId()))
+                                    || (c.getOriginalCrew() == null
+                                    && c.getDancerName().equals(crew.getDancerName())
+                                    && c.getDancer().getId().equals(crew.getDancer().getId()))))
+                    .filter(b -> StatusEnum.BOOKING_ACTIVATE
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
+                            || StatusEnum.BOOKING_IN_PROGRESS
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
+                            || StatusEnum.BOOKING_WORK_DONE
+                            .getName()
+                            .equals(b.getStatus().getStatusName()))
+                    .toList();
+
+            // Kiểm tra trùng thời gian
+            for (Booking existingBooking : crewBookings) {
+                if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
+                    boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime())
+                            && endInstant.isAfter(existingBooking.getStartTime()));
+                    if (timeOverlap) {
+                        throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
+                    }
+                }
+            }
+        }
+
+        // 8. Xóa crew members cũ
+        booking.getCrewDanceGroups().clear();
+
+        // 9. Tạo crew members mới
+        Set<CrewDanceGroup> newCrews = new LinkedHashSet<>();
+        for (CrewDanceGroup selectedCrew : selectedCrews) {
+            CrewDanceGroup bookingCrew = CrewDanceGroup.builder()
+                    .booking(booking)
+                    .dancerName(selectedCrew.getDancerName())
+                    .sex(selectedCrew.isSex())
+                    .description(selectedCrew.getDescription())
+                    .status(statusHelperService.get(StatusEnum.ACTIVE))
+                    .dancer(dancer)
+                    .originalCrew(selectedCrew) // Link về member gốc
+                    .build();
+            newCrews.add(bookingCrew);
+        }
+        booking.setCrewDanceGroups(newCrews);
+
+        // 10. Lưu booking
+        bookingRepository.save(booking);
+
+        return DancerSetStatusBookingResponse.builder()
+                .bookingId(booking.getId())
+                .dancerId(dancer.getId())
+                .status(booking.getStatus().getStatusName())
                 .build();
     }
 }

@@ -3,8 +3,10 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.*;
 import capstone.dhop.site.dto.response.complain.*;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.ComplainType;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -17,6 +19,8 @@ import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import org.springframework.context.ApplicationEventPublisher;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -53,6 +57,7 @@ class ComplainServiceImpl implements ComplainService {
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     private static final int CANCELLATION_TIME_LIMIT_DANCER_HOURS = 36;
     private static final int CANCELLATION_TIME_LIMIT_CHOREOGRAPHER_HOURS = 24;
@@ -129,6 +134,30 @@ class ComplainServiceImpl implements ComplainService {
         booking.setStatus(complainBookingStatus);
         bookingRepository.save(booking);
 
+        // Gửi notification cho staff (cần xử lý complain)
+        // TODO: Cần có method để lấy danh sách staff UUID, tạm thời bỏ qua hoặc dùng một UUID mặc định
+        // applicationEventPublisher.publishEvent(new NotificationEvent(
+        //         this,
+        //         staffUUID,
+        //         COMPLAIN_CREATED,
+        //         NotificationMapper.complainCreatedForStaff(complain.getId(), booking.getId(), staffUUID)));
+
+        // Gửi notification cho provider (dancer/choreographer) - người bị khiếu nại
+        String providerUUID = null;
+        if (booking.getDancer() != null) {
+            providerUUID = booking.getDancer().getUser().getUserUUID();
+        } else if (booking.getChoreography() != null) {
+            providerUUID = booking.getChoreography().getUser().getUserUUID();
+        }
+
+        if (providerUUID != null) {
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    providerUUID,
+                    COMPLAIN_CREATED,
+                    NotificationMapper.complainCreatedForProvider(complain.getId(), booking.getId(), providerUUID)));
+        }
+
         log.info(
                 "Complain created successfully for booking ID: {} by user: {}",
                 booking.getId(),
@@ -174,6 +203,14 @@ class ComplainServiceImpl implements ComplainService {
         complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
         complainRepository.save(complain);
 
+        // Gửi notification cho staff (nếu cần)
+        // TODO: Cần có method để lấy danh sách staff UUID
+        // applicationEventPublisher.publishEvent(new NotificationEvent(
+        //         this,
+        //         staffUUID,
+        //         COMPLAIN_DENIED,
+        //         NotificationMapper.complainCancelledForStaff(complain.getId(), booking.getId(), staffUUID)));
+
         log.info("Complain cancelled for complain ID: {} by user: {}", complain.getId(), currentUser.getUserUUID());
 
         return CancelComplainResponse.builder()
@@ -214,6 +251,14 @@ class ComplainServiceImpl implements ComplainService {
         complain.setProcessByUser(currentUser);
         complain.setResolutionNote(request.getResolutionNote());
         complainRepository.save(complain);
+
+        // Gửi notification cho người tạo complain
+        String fromUserUUID = complain.getFromUser().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                fromUserUUID,
+                COMPLAIN_DENIED,
+                NotificationMapper.complainDeniedForUser(complain.getId(), booking.getId(), fromUserUUID)));
 
         log.info("Complain denied for complain ID: {} by staff: {}", complain.getId(), currentUser.getUserUUID());
 
@@ -260,6 +305,14 @@ class ComplainServiceImpl implements ComplainService {
             complain.setResolutionNote(request.getResolutionNote());
         }
         complainRepository.save(complain);
+
+        // Gửi notification cho người tạo complain
+        String fromUserUUID = complain.getFromUser().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                fromUserUUID,
+                COMPLAIN_APPROVED,
+                NotificationMapper.complainApprovedForUser(complain.getId(), booking.getId(), fromUserUUID)));
 
         log.info("Complain approved for complain ID: {} by staff: {}", complain.getId(), currentUser.getUserUUID());
 
@@ -324,6 +377,14 @@ class ComplainServiceImpl implements ComplainService {
         // Restore booking to previous status before COMPLAIN
         booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
+
+        // Gửi notification cho người tạo complain
+        String fromUserUUID = complain.getFromUser().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                fromUserUUID,
+                COMPLAIN_COMPLETED,
+                NotificationMapper.complainCompletedForUser(complain.getId(), booking.getId(), fromUserUUID)));
 
         log.info(
                 "Complain completed for booking ID: {} by staff: {} with refund: {}",
@@ -773,4 +834,6 @@ class ComplainServiceImpl implements ComplainService {
         }
         return roles.stream().anyMatch(type::supports);
     }
+
+
 }
