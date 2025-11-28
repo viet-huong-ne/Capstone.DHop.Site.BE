@@ -3,14 +3,17 @@ package capstone.dhop.site.controller;
 import static org.springframework.http.ResponseEntity.noContent;
 import static org.springframework.http.ResponseEntity.ok;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.SubscriptionMapper;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -94,5 +97,27 @@ class SubscriptionController {
     @GetMapping("/info")
     ResponseEntity<Set<UserSubscriptionResponse>> getSubscriptionInfo() {
         return ok(userSubscriptionService.getCurrentUserSubscription());
+    }
+
+    @GetMapping("/staff/vip")
+    @Operation(summary = "Staff - danh sách user mua gói VIP (dancer/choreographer)")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    ResponseEntity<PageResponse<List<StaffUserSubscriptionResponse>>> getVipSubscribers(
+            @RequestParam(defaultValue = "1", required = false) int pageNo,
+            @RequestParam(defaultValue = "20", required = false) int pageSize,
+            @RequestParam(required = false) RoleEnum role,
+            @RequestParam(required = false) String sortBy) {
+        return ok(subscriptionService.getVipMembershipSubscribers(pageNo, pageSize, role, sortBy));
+    }
+
+    @GetMapping("/staff/boost")
+    @Operation(summary = "Staff - danh sách user mua gói đẩy tin")
+    @PreAuthorize("hasRole('ROLE_STAFF')")
+    ResponseEntity<PageResponse<List<StaffUserSubscriptionResponse>>> getBoostSubscribers(
+            @RequestParam(defaultValue = "1", required = false) int pageNo,
+            @RequestParam(defaultValue = "20", required = false) int pageSize,
+            @RequestParam(required = false) RoleEnum role,
+            @RequestParam(required = false) String sortBy) {
+        return ok(subscriptionService.getBoostSubscribers(pageNo, pageSize, role, sortBy));
     }
 }

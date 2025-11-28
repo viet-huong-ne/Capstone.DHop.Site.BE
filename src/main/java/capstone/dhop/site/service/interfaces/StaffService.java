@@ -4,7 +4,6 @@ import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
-import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
@@ -25,4 +24,5 @@ public interface StaffService {
     ResponseData processApprovalChoreographer(Long id, ApprovalAction action);
 
     List<ChatMessageResponse> getAllReportConversation();
+
 }
