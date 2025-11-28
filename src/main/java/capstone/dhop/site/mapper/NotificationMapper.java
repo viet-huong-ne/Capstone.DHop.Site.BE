@@ -3,6 +3,7 @@ package capstone.dhop.site.mapper;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
+import capstone.dhop.site.model.enums.NotificationCategory;
 import capstone.dhop.site.model.enums.NotificationEventEnum;
 import capstone.dhop.site.model.enums.NotificationType;
 import capstone.dhop.site.model.nosql.Notification;
@@ -12,17 +13,58 @@ import org.springframework.stereotype.Component;
 public class NotificationMapper {
 
     public static NotificationResponse response(Notification notification) {
-        return NotificationResponse.builder()
+        NotificationCategory category = NotificationCategory.fromEvent(notification.getEvent());
+        
+        NotificationResponse.NotificationResponseBuilder builder = NotificationResponse.builder()
                 .id(notification.getId())
-                .bookingId(notification.getBookingId())
+                .userUUID(notification.getUserUUID())
                 .title(notification.getTitle())
                 .message(notification.getMessage())
                 .type(notification.getType())
-                .userUUID(notification.getUserUUID())
-                .createdAt(notification.getCreatedAt())
-                .read(notification.isRead())
                 .link(notification.getLink())
-                .build();
+                .read(notification.isRead())
+                .createdAt(notification.getCreatedAt())
+                .notificationType(category != null ? category.getCode() : null)
+                .notificationTypeDescription(category != null ? category.getDescription() : null);
+        
+        // Chỉ set field liên quan đến category
+        if (category == NotificationCategory.BOOKING || category == NotificationCategory.COMPLAIN) {
+            builder.bookingId(notification.getBookingId());
+        }
+        
+        if (category == NotificationCategory.CHAT) {
+            // Extract conversationId từ link: "/conversations/{id}"
+            String link = notification.getLink();
+            if (link != null && link.contains("/conversations/")) {
+                String conversationId = link.substring(link.lastIndexOf("/conversations/") + 15);
+                builder.conversationId(conversationId);
+            }
+        }
+        
+        if (category == NotificationCategory.COMPLAIN) {
+            // Extract complainId từ link hoặc có thể thêm field riêng
+            String link = notification.getLink();
+            if (link != null && link.contains("/complain/")) {
+                String complainId = link.substring(link.lastIndexOf("/complain/") + 10);
+                builder.complainId(complainId);
+            } else if (notification.getBookingId() != null) {
+                // Nếu không có link, có thể dùng bookingId làm complainId tạm thời
+                // Hoặc có thể thêm field complainId riêng vào Notification entity sau
+                builder.complainId(notification.getBookingId());
+            }
+        }
+        
+        if (category == NotificationCategory.SUBSCRIPTION) {
+            // Extract subscriptionId từ link
+            String link = notification.getLink();
+            if (link != null && link.contains("/subscription/")) {
+                String subscriptionId = link.substring(link.lastIndexOf("/subscription/") + 14);
+                builder.subscriptionId(subscriptionId);
+            }
+        }
+        
+        // Không set các field không liên quan (sẽ là null và không xuất hiện trong JSON response)
+        return builder.build();
     }
 
     public static NotificationRequest customerCreateNewBookingForChoreographer(Long bookingId, String userUUID) {

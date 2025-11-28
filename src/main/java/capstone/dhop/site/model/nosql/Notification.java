@@ -1,5 +1,6 @@
 package capstone.dhop.site.model.nosql;
 
+import capstone.dhop.site.model.enums.NotificationEventEnum;
 import capstone.dhop.site.model.enums.NotificationType;
 import java.time.Instant;
 import lombok.*;
@@ -16,6 +17,7 @@ public class Notification {
     @MongoId
     private String id;
 
+    private NotificationEventEnum event; // Event để phân loại notification
     private String bookingId; // ID của booking liên quan (có thể null nếu không liên quan đến booking)
     private String userUUID;
     private String title;
