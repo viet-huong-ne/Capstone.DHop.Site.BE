@@ -40,6 +40,7 @@ class NotificationServiceImpl implements NotificationService {
 
         Notification notification = Notification.builder()
                 .userUUID(request.getUserUUID())
+                .event(request.getEvent()) // Lưu event để phân loại
                 .bookingId(request.getBookingId() != null ? String.valueOf(request.getBookingId()) : null)
                 .title(request.getTitle())
                 .message(request.getMessage())
@@ -51,23 +52,14 @@ class NotificationServiceImpl implements NotificationService {
 
         notificationRepository.save(notification);
 
-        return NotificationResponse.builder()
-                .id(notification.getId())
-                .bookingId(notification.getBookingId())
-                .userUUID(notification.getUserUUID())
-                .title(notification.getTitle())
-                .message(notification.getMessage())
-                .type(notification.getType())
-                .link(notification.getLink())
-                .read(notification.isRead())
-                .createdAt(notification.getCreatedAt())
-                .build();
+        return NotificationMapper.response(notification);
     }
 
     @Override
     public void saveNotification(NotificationRequest request) {
         Notification notification = Notification.builder()
                 .type(request.getType())
+                .event(request.getEvent()) // Lưu event để phân loại
                 .message(request.getMessage())
                 .userUUID(request.getUserUUID())
                 .bookingId(request.getBookingId() != null ? String.valueOf(request.getBookingId()) : null)
