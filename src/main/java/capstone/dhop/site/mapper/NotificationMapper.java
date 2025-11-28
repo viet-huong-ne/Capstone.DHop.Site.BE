@@ -42,15 +42,18 @@ public class NotificationMapper {
         }
 
         if (category == NotificationCategory.COMPLAIN) {
-            // Extract complainId từ link hoặc có thể thêm field riêng
-            String link = notification.getLink();
-            if (link != null && link.contains("/complain/")) {
-                String complainId = link.substring(link.lastIndexOf("/complain/") + 10);
-                builder.complainId(complainId);
-            } else if (notification.getBookingId() != null) {
-                // Nếu không có link, có thể dùng bookingId làm complainId tạm thời
-                // Hoặc có thể thêm field complainId riêng vào Notification entity sau
-                builder.complainId(notification.getBookingId());
+            // Ưu tiên dùng complainId từ field, nếu không có thì extract từ link
+            if (notification.getComplainId() != null) {
+                builder.complainId(notification.getComplainId());
+            } else {
+                String link = notification.getLink();
+                if (link != null && link.contains("/complain/")) {
+                    String complainId = link.substring(link.lastIndexOf("/complain/") + 10);
+                    builder.complainId(complainId);
+                } else if (notification.getBookingId() != null) {
+                    // Fallback: dùng bookingId nếu không có complainId
+                    builder.complainId(notification.getBookingId());
+                }
             }
         }
 
@@ -187,6 +190,181 @@ public class NotificationMapper {
                 .type(type)
                 .link(null)
                 .event(event)
+                .build();
+    }
+
+    // ====== Dancer Booking Notifications ======
+
+    /**
+     * Notification khi customer tạo booking cho dancer
+     */
+    public static NotificationRequest customerCreateNewBookingForDancer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Bạn có đơn đặt mới")
+                .userUUID(userUUID)
+                .message("Một khách hàng vừa đặt đơn số " + bookingId + " cho nhóm nhảy của bạn")
+                .type(NotificationType.info)
+                .link("/dancers/schedule?bookingId=" + bookingId)
+                .event(NotificationEventEnum.NEW_BOOKING)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi dancer chấp nhận booking
+     */
+    public static NotificationRequest dancerAcceptedBookingForCustomer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã được chấp nhận")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số " + bookingId + " của bạn đã được nhóm nhảy chấp nhận")
+                .type(NotificationType.success)
+                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_ACCEPTED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi dancer từ chối booking
+     */
+    public static NotificationRequest dancerRejectedBookingForCustomer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã bị từ chối")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số " + bookingId + " đã bị nhóm nhảy từ chối")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi dancer bắt đầu làm việc
+     */
+    public static NotificationRequest dancerStartedWorkForCustomer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Nhóm nhảy đã bắt đầu làm việc")
+                .userUUID(userUUID)
+                .message("Nhóm nhảy đã bắt đầu thực hiện đơn hàng mã số " + bookingId)
+                .type(NotificationType.info)
+                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_ACCEPTED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi dancer hoàn thành công việc (chờ customer xác nhận)
+     */
+    public static NotificationRequest dancerCompletedWorkForCustomer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Nhóm nhảy đã hoàn thành công việc")
+                .userUUID(userUUID)
+                .message("Nhóm nhảy đã hoàn thành đơn hàng mã số " + bookingId + ". Vui lòng xác nhận hoàn thành")
+                .type(NotificationType.success)
+                .link("/booking/" + bookingId + "/confirm")
+                .event(NotificationEventEnum.BOOKING_COMPLETED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    // ====== Complain Notifications ======
+
+    /**
+     * Notification khi tạo complain (gửi cho staff)
+     */
+    public static NotificationRequest complainCreatedForStaff(Long complainId, Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Có khiếu nại mới")
+                .userUUID(userUUID)
+                .message("Có khiếu nại mới về đơn hàng mã số " + bookingId)
+                .type(NotificationType.warning)
+                .link("/admin/complains?complainId=" + complainId)
+                .event(NotificationEventEnum.COMPLAIN_CREATED)
+                .bookingId(bookingId)
+                .complainId(complainId)
+                .build();
+    }
+
+    /**
+     * Notification khi tạo complain (gửi cho đối tượng bị khiếu nại - dancer/choreographer)
+     */
+    public static NotificationRequest complainCreatedForProvider(Long complainId, Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Bạn có khiếu nại mới")
+                .userUUID(userUUID)
+                .message("Có khiếu nại về đơn hàng mã số " + bookingId + " của bạn")
+                .type(NotificationType.warning)
+                .link("/complain/booking/" + bookingId)
+                .event(NotificationEventEnum.COMPLAIN_CREATED)
+                .bookingId(bookingId)
+                .complainId(complainId)
+                .build();
+    }
+
+    /**
+     * Notification khi staff approve complain (gửi cho người tạo complain)
+     */
+    public static NotificationRequest complainApprovedForUser(Long complainId, Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Khiếu nại đã được chấp nhận")
+                .userUUID(userUUID)
+                .message("Khiếu nại về đơn hàng mã số " + bookingId + " đã được chấp nhận và đang được xử lý")
+                .type(NotificationType.success)
+                .link("/complain/booking/" + bookingId)
+                .event(NotificationEventEnum.COMPLAIN_APPROVED)
+                .bookingId(bookingId)
+                .complainId(complainId)
+                .build();
+    }
+
+    /**
+     * Notification khi staff deny complain (gửi cho người tạo complain)
+     */
+    public static NotificationRequest complainDeniedForUser(Long complainId, Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Khiếu nại đã bị từ chối")
+                .userUUID(userUUID)
+                .message("Khiếu nại về đơn hàng mã số " + bookingId + " đã bị từ chối")
+                .type(NotificationType.warning)
+                .link("/complain/booking/" + bookingId)
+                .event(NotificationEventEnum.COMPLAIN_DENIED)
+                .bookingId(bookingId)
+                .complainId(complainId)
+                .build();
+    }
+
+    /**
+     * Notification khi staff complete complain (gửi cho người tạo complain)
+     */
+    public static NotificationRequest complainCompletedForUser(Long complainId, Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Khiếu nại đã được giải quyết")
+                .userUUID(userUUID)
+                .message("Khiếu nại về đơn hàng mã số " + bookingId + " đã được giải quyết")
+                .type(NotificationType.success)
+                .link("/complain/booking/" + bookingId)
+                .event(NotificationEventEnum.COMPLAIN_COMPLETED)
+                .bookingId(bookingId)
+                .complainId(complainId)
+                .build();
+    }
+
+    /**
+     * Notification khi user cancel complain (gửi cho staff)
+     */
+    public static NotificationRequest complainCancelledForStaff(Long complainId, Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Khiếu nại đã được hủy")
+                .userUUID(userUUID)
+                .message("Khiếu nại về đơn hàng mã số " + bookingId + " đã được người dùng hủy")
+                .type(NotificationType.info)
+                .link("/admin/complains?complainId=" + complainId)
+                .event(NotificationEventEnum.COMPLAIN_DENIED)
+                .bookingId(bookingId)
+                .complainId(complainId)
                 .build();
     }
 }
