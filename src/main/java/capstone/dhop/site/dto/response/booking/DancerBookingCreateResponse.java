@@ -43,7 +43,7 @@ public class DancerBookingCreateResponse {
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
 
-    private BigDecimal Price;
+    private BigDecimal price;
 
     private DancerResponse dancerResponse;
 
@@ -51,6 +51,7 @@ public class DancerBookingCreateResponse {
 
     private UserResponse userResponse;
 
+    private String statusCode;
     private String statusName;
 
     public static DancerBookingCreateResponse convert(final Booking booking) {
@@ -62,8 +63,10 @@ public class DancerBookingCreateResponse {
                 crewResponses.add(CrewDanceGroupResponse.builder()
                         .crewId(crew.getId())
                         .dancerName(crew.getDancerName())
-                        .dancerStatus(
-                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+                        .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                        .sex(crew.isSex())
+                        .description(crew.getDescription())
+                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
                         .build());
             }
         }
@@ -93,13 +96,14 @@ public class DancerBookingCreateResponse {
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .crewDanceGroups(crewResponses)
                 .bookingExtraServices(extraServicesResponse)
-                .Price(booking.getPrice())
+                .price(booking.getPrice())
                 .dancerResponse(
                         booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .areaResponse(booking.getArea() != null ? AreaMapper.from(booking.getArea()) : null)
                 .userResponse(
                         booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
-                .statusName(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
                 .build();
     }
 }

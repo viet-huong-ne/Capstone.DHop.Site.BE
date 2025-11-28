@@ -13,5 +13,7 @@ public class DancerSetStatusBookingResponse {
 
     private Long dancerId;
 
-    private String status;
+    private String statusCode;
+    private String statusName;
+    private String message;
 }
