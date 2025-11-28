@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface NotificationRepository extends MongoRepository<Notification, String> {
-    @Query("{ 'userUUID': ?0, 'read': false }")
+    @Query("{ 'userUUID': ?0 }")
     Page<Notification> findAllByUserUUID(String userUUID, Pageable pageable);
 
     long countByUserUUIDAndReadFalse(String userUUID);
