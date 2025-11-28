@@ -58,6 +58,7 @@ public enum ErrorConstant {
     DANCER_PHONE_NOT_BLANK(400, "Số điện thoại của dancer không được để trống", HttpStatus.BAD_REQUEST),
     DANCER_DANCE_CREW_NAME_NOT_EMPTY(400, "Tên nhóm nhảy không được để trống", HttpStatus.BAD_REQUEST),
     PAYMENT_MIN_VALUE_ERROR(400, "Mệnh giá tối thiểu để nạp vào ví là {value} VND", HttpStatus.BAD_REQUEST),
+    REFUND_AMOUNT_INVALID(400, "Số tiền hoàn không hợp lệ", HttpStatus.BAD_REQUEST),
     PAYMENT_NOT_FOUND(404, "Không tìm thấy thông tin thanh toán", HttpStatus.NOT_FOUND),
     PAYMENT_NOT_LINK_TO_AN_USER(400, "Giao dịch thanh toán không liên kết với người dùng nào", HttpStatus.BAD_REQUEST),
     DANCER_AREA_SIZE_VALUE(400, "Dancer phải chọn ít nhất {min} khu vực để làm việc", HttpStatus.BAD_REQUEST),
