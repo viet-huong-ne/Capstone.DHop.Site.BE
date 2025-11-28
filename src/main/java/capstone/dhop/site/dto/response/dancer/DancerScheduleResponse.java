@@ -24,8 +24,10 @@ public class DancerScheduleResponse {
     private String statusName; // Trạng thái booking (formatted)
     private Integer numberOfTeamMember; // Số lượng thành viên
     private BigDecimal price; // Giá booking
+
     @Builder.Default
     private Set<CrewDanceGroupResponse> crewMembers = new LinkedHashSet<>(); // Danh sách member
+
     @Builder.Default
     private Set<BookingExtraServiceResponse> extraServices = new LinkedHashSet<>(); // Extra services
 }

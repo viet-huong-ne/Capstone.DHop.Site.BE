@@ -35,4 +35,3 @@ public class DancerBookingPriceRequest {
     @Schema(example = "Truyền các thông tin về gói dịch vụ thêm vào đây")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 }
-

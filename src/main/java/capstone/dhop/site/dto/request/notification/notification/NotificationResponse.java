@@ -17,14 +17,14 @@ public class NotificationResponse {
     private String link;
     private boolean read;
     private Instant createdAt;
-    
+
     // Category fields - để FE biết loại notification
     private String notificationType; // "BOOKING", "CHAT", "COMPLAIN", "SUBSCRIPTION", "STAFF_APPROVAL"
     private String notificationTypeDescription; // Mô tả category
-    
+
     // Optional fields - chỉ có khi liên quan
-    private String bookingId;      // Chỉ có khi notificationType = BOOKING hoặc COMPLAIN
+    private String bookingId; // Chỉ có khi notificationType = BOOKING hoặc COMPLAIN
     private String conversationId; // Chỉ có khi notificationType = CHAT
-    private String complainId;     // Chỉ có khi notificationType = COMPLAIN
+    private String complainId; // Chỉ có khi notificationType = COMPLAIN
     private String subscriptionId; // Chỉ có khi notificationType = SUBSCRIPTION
 }

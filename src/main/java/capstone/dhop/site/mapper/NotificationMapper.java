@@ -14,7 +14,7 @@ public class NotificationMapper {
 
     public static NotificationResponse response(Notification notification) {
         NotificationCategory category = NotificationCategory.fromEvent(notification.getEvent());
-        
+
         NotificationResponse.NotificationResponseBuilder builder = NotificationResponse.builder()
                 .id(notification.getId())
                 .userUUID(notification.getUserUUID())
@@ -26,12 +26,12 @@ public class NotificationMapper {
                 .createdAt(notification.getCreatedAt())
                 .notificationType(category != null ? category.getCode() : null)
                 .notificationTypeDescription(category != null ? category.getDescription() : null);
-        
+
         // Chỉ set field liên quan đến category
         if (category == NotificationCategory.BOOKING || category == NotificationCategory.COMPLAIN) {
             builder.bookingId(notification.getBookingId());
         }
-        
+
         if (category == NotificationCategory.CHAT) {
             // Extract conversationId từ link: "/conversations/{id}"
             String link = notification.getLink();
@@ -40,7 +40,7 @@ public class NotificationMapper {
                 builder.conversationId(conversationId);
             }
         }
-        
+
         if (category == NotificationCategory.COMPLAIN) {
             // Ưu tiên dùng complainId từ field, nếu không có thì extract từ link
             if (notification.getComplainId() != null) {
@@ -56,7 +56,7 @@ public class NotificationMapper {
                 }
             }
         }
-        
+
         if (category == NotificationCategory.SUBSCRIPTION) {
             // Extract subscriptionId từ link
             String link = notification.getLink();
@@ -65,7 +65,7 @@ public class NotificationMapper {
                 builder.subscriptionId(subscriptionId);
             }
         }
-        
+
         // Không set các field không liên quan (sẽ là null và không xuất hiện trong JSON response)
         return builder.build();
     }

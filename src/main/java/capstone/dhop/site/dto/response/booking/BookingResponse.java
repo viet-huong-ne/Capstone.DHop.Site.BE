@@ -72,7 +72,8 @@ public class BookingResponse {
                 crewResponses.add(CrewDanceGroupResponse.builder()
                         .crewId(crew.getId())
                         .dancerName(crew.getDancerName())
-                        .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                        .dancerStatus(
+                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
                         .sex(crew.isSex())
                         .description(crew.getDescription())
                         .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)

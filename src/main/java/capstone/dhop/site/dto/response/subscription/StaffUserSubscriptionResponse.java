@@ -46,4 +46,3 @@ public class StaffUserSubscriptionResponse {
     private Integer choreographerYearExperience;
     private BigDecimal choreographerServicePrice;
 }
-
