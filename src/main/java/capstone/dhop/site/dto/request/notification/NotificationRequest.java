@@ -14,4 +14,5 @@ public class NotificationRequest {
     private NotificationType type;
     private String link;
     private NotificationEventEnum event;
+    private Long bookingId; // ID của booking liên quan (có thể null)
 }

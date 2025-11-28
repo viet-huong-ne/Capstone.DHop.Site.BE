@@ -13,6 +13,9 @@ public interface NotificationRepository extends MongoRepository<Notification, St
     @Query("{ 'userUUID': ?0 }")
     Page<Notification> findAllByUserUUID(String userUUID, Pageable pageable);
 
+    @Query("{ 'userUUID': ?0, 'read': false }")
+    Page<Notification> findAllByUserUUIDRead(String userUUID, Pageable pageable);
+
     long countByUserUUIDAndReadFalse(String userUUID);
 
     void deleteAllByUserUUID(String userUUID);

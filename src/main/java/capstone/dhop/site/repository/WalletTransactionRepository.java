@@ -1,7 +1,10 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.WalletTransaction;
+
+import java.util.List;
 import java.util.Optional;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -27,4 +30,21 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
                         WHERE wt.id = :id
                     """)
     Optional<WalletTransaction> findByIdWithAllRelations(@Param("id") Long id);
+    @Query("""
+        SELECT DISTINCT wt
+        FROM WalletTransaction wt
+        JOIN FETCH wt.status s
+        JOIN FETCH wt.wallet w
+        JOIN FETCH w.user u
+        LEFT JOIN FETCH wt.booking b
+        LEFT JOIN FETCH b.status
+        LEFT JOIN FETCH wt.payment p
+        WHERE wt.wallet.id = :walletId
+        AND wt.type = :type
+    """)
+    List<WalletTransaction> findByWalletIdAndType(
+            @Param("walletId") Long walletId,
+            @Param("type") WalletTransactionType type
+    );
+
 }

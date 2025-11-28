@@ -1,6 +1,8 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.BookingFeedback;
+
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
@@ -48,4 +50,12 @@ public interface BookingFeedbackRepository extends JpaRepository<BookingFeedback
             ORDER BY bf.createdAt DESC
             """)
     Page<BookingFeedback> findByToUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    @Query("""
+        SELECT f FROM BookingFeedback f
+        WHERE f.toUser.id = :userId
+
+    """)
+    List<BookingFeedback> findFeedbackOfChoreographer(
+            @Param("userId") Long userId
+    );
 }
