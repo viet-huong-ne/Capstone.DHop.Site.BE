@@ -8,5 +8,5 @@ import lombok.*;
 @AllArgsConstructor
 public class BookingExtraServiceRequest {
     private Long extraServiceId;
-    private Integer quantity;
+    private Integer quantity = 1;
 }

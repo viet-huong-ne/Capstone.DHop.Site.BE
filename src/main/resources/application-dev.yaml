@@ -3,6 +3,9 @@ spring:
     name: DHop.Site.BE
   ai:
     openai:
+      moderation:
+        options:
+          model: omni-moderation-latest
       embedding:
         metadata-mode: embed
         options:

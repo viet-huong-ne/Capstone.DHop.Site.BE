@@ -14,13 +14,15 @@ import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingFeedbackService;
+import capstone.dhop.site.service.interfaces.OpenAIService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.ArrayList;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +34,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
     private final BookingRepository bookingRepository;
     private final ModelMapper modelMapper;
     private final StatusHelperService statusHelperService;
+    private final OpenAIService openAIService;
 
     @Override
     public List<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
@@ -40,15 +43,21 @@ class BookingFeedbackImpl implements BookingFeedbackService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
         ArrayList<BookingFeedbackResponse> responses = new ArrayList<>();
         for (BookingFeedback bookingFeedback : booking.getBookingFeedbacks()) {
-            BookingFeedbackResponse bookingFeedbackResponse =
-                    modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
-            responses.add(bookingFeedbackResponse);
+            boolean inappropriateContent = openAIService.containsInappropriateContent(bookingFeedback.getComment());
+            if (!inappropriateContent) {
+                BookingFeedbackResponse bookingFeedbackResponse =
+                        modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
+                responses.add(bookingFeedbackResponse);
+            }
         }
         return responses;
     }
 
     @Override
     public BookingFeedbackResponse addFeedback(BookingFeedbackRequest model) {
+        if (openAIService.containsInappropriateContent(model.getComment())) {
+            throw new ApplicationException(ErrorConstant.INAPPROPRIATE_CONTENT);
+        }
         BookingFeedback bookingFeedback = modelMapper.map(model, BookingFeedback.class);
         User fromUser = authService.getCurrentUser();
         Booking booking = bookingRepository
@@ -70,6 +79,9 @@ class BookingFeedbackImpl implements BookingFeedbackService {
 
     @Override
     public BookingFeedbackResponse updateFeedback(UpdateBookingFeedbackRequest model) {
+        if (openAIService.containsInappropriateContent(model.getComment())) {
+            throw new ApplicationException(ErrorConstant.INAPPROPRIATE_CONTENT);
+        }
         BookingFeedback bookingFeedback = bookingFeedbackRepository
                 .findByIdWithDetails(model.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
