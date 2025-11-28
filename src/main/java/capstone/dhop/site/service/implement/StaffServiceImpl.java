@@ -16,7 +16,6 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
-import capstone.dhop.site.repository.nosql.ChatRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatService;
 import capstone.dhop.site.service.interfaces.PaginationService;
@@ -45,7 +44,6 @@ class StaffServiceImpl implements StaffService {
     private final StatusHelperService statusHelperService;
     private final PaginationService paginationService;
     private final ConversationRepository conversationRepository;
-    private final ChatRepository chatRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ChatService chatService;
 

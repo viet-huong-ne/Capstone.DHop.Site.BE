@@ -3,16 +3,20 @@ package capstone.dhop.site.service.implement;
 import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
 import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.SubscriptionMapper;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.Subscription;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
+import capstone.dhop.site.repository.UserSubscriptionRepository;
+import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import java.math.BigDecimal;
@@ -31,6 +35,11 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
     private final SubscriptionRepository subscriptionRepository;
     private final StatusHelperService statusHelperService;
+    private final UserSubscriptionRepository userSubscriptionRepository;
+    private final PaginationService paginationService;
+
+    private static final List<String> VIP_SUBSCRIPTION_CODES = List.of(DANCER_VIP, CHOREOGRAPHER_VIP);
+    private static final List<String> BOOST_SUBSCRIPTION_CODES = List.of(BASE_BOOST, VIP_BOOST);
 
     @Transactional
     public SubscriptionResponse createSubscription(SubscriptionRequest request) {
@@ -185,6 +194,20 @@ class SubscriptionServiceImpl implements SubscriptionService {
                                 buildSubscriptionPermission(BASE_MAX_TEAM_SIZE, 15))));
     }
 
+    @Override
+    public PageResponse<List<StaffUserSubscriptionResponse>> getVipMembershipSubscribers(
+            int pageNo, int pageSize, RoleEnum role, String sortBy) {
+        validateRoleFilter(role);
+        return buildSubscriptionResponse(pageNo, pageSize, sortBy, VIP_SUBSCRIPTION_CODES, role);
+    }
+
+    @Override
+    public PageResponse<List<StaffUserSubscriptionResponse>> getBoostSubscribers(
+            int pageNo, int pageSize, RoleEnum role, String sortBy) {
+        validateRoleFilter(role);
+        return buildSubscriptionResponse(pageNo, pageSize, sortBy, BOOST_SUBSCRIPTION_CODES, role);
+    }
+
     private Subscription createSubscription(
             String name,
             BigDecimal price,
@@ -200,5 +223,78 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 .build();
         subscription.addPermissions(permissions);
         return subscriptionRepository.save(subscription);
+    }
+
+    private PageResponse<List<StaffUserSubscriptionResponse>> buildSubscriptionResponse(
+            int pageNo, int pageSize, String sortBy, List<String> subscriptionCodes, RoleEnum role) {
+        String effectiveSort = (sortBy == null || sortBy.isBlank()) ? "fromDate,DESC" : sortBy;
+        return paginationService.getPaginatedResponse(
+                pageNo,
+                pageSize,
+                effectiveSort,
+                pageable -> userSubscriptionRepository
+                        .findActiveSubscriptionsByNamesAndRole(
+                                subscriptionCodes, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), role, pageable)
+                        .map(us -> toStaffUserSubscriptionResponse(us, role)));
+    }
+
+    private StaffUserSubscriptionResponse toStaffUserSubscriptionResponse(UserSubscription us, RoleEnum roleFilter) {
+        User user = us.getUser();
+        Subscription subscription = us.getSubscription();
+        Dancer dancer = user.getDancer();
+        Choreography choreography = user.getChoreography();
+        RoleEnum resolvedRole = roleFilter != null ? roleFilter : inferRole(dancer, choreography);
+        BigDecimal subscriptionPrice = subscription.getPrice();
+        boolean isActive = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName().equals(us.getStatus().getStatusName());
+
+        return StaffUserSubscriptionResponse.builder()
+                .userSubscriptionId(us.getId())
+                .purchasedAt(us.getCreatedAt())
+                .activatedAt(us.getFromDate())
+                .expiredAt(us.getToDate())
+                .active(isActive)
+                .statusName(us.getStatus().getStatusName())
+                .subscriptionId(subscription.getId())
+                .subscriptionCode(subscription.getName())
+                .subscriptionDisplayName(subscription.getContent())
+                .subscriptionDescription(subscription.getContent())
+                .subscriptionDurationDays(subscription.getDuration())
+                .subscriptionPrice(subscriptionPrice)
+                .transactionAmount(subscriptionPrice)
+                .transactionNote("Mua gói đăng ký qua ví nội bộ")
+                .userId(user.getId())
+                .userUuid(user.getUserUUID())
+                .userName(user.getName())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .avatar(user.getAvatar())
+                .role(resolvedRole)
+                .danceCrewName(dancer != null ? dancer.getDanceCrewName() : null)
+                .dancerTeamSize(dancer != null ? dancer.getTeamSize() : null)
+                .dancerYearExperience(dancer != null ? dancer.getYearExperience() : null)
+                .dancerServicePrice(dancer != null ? dancer.getPrice() : null)
+                .choreographerNickName(choreography != null ? choreography.getNickName() : null)
+                .choreographerYearExperience(choreography != null ? choreography.getYearExperience() : null)
+                .choreographerServicePrice(choreography != null ? choreography.getPrice() : null)
+                .build();
+    }
+
+    private RoleEnum inferRole(Dancer dancer, Choreography choreography) {
+        if (dancer != null) {
+            return RoleEnum.DANCER;
+        }
+        if (choreography != null) {
+            return RoleEnum.CHOREOGRAPHY;
+        }
+        return RoleEnum.USER;
+    }
+
+    private void validateRoleFilter(RoleEnum role) {
+        if (role == null) {
+            return;
+        }
+        if (role != RoleEnum.DANCER && role != RoleEnum.CHOREOGRAPHY) {
+            throw new ApplicationException(ErrorConstant.ROLE_NOT_FOUND);
+        }
     }
 }

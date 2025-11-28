@@ -1,9 +1,12 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
 import capstone.dhop.site.model.Subscription;
+import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,4 +29,10 @@ public interface SubscriptionService {
     void defaultSubscriptionPack();
 
     Subscription getBaseSubscription(String name);
+
+    PageResponse<List<StaffUserSubscriptionResponse>> getVipMembershipSubscribers(
+            int pageNo, int pageSize, RoleEnum role, String sortBy);
+
+    PageResponse<List<StaffUserSubscriptionResponse>> getBoostSubscribers(
+            int pageNo, int pageSize, RoleEnum role, String sortBy);
 }
