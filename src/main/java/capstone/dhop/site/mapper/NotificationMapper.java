@@ -14,7 +14,7 @@ public class NotificationMapper {
 
     public static NotificationResponse response(Notification notification) {
         NotificationCategory category = NotificationCategory.fromEvent(notification.getEvent());
-        
+
         NotificationResponse.NotificationResponseBuilder builder = NotificationResponse.builder()
                 .id(notification.getId())
                 .userUUID(notification.getUserUUID())
@@ -26,12 +26,12 @@ public class NotificationMapper {
                 .createdAt(notification.getCreatedAt())
                 .notificationType(category != null ? category.getCode() : null)
                 .notificationTypeDescription(category != null ? category.getDescription() : null);
-        
+
         // Chỉ set field liên quan đến category
         if (category == NotificationCategory.BOOKING || category == NotificationCategory.COMPLAIN) {
             builder.bookingId(notification.getBookingId());
         }
-        
+
         if (category == NotificationCategory.CHAT) {
             // Extract conversationId từ link: "/conversations/{id}"
             String link = notification.getLink();
@@ -40,7 +40,7 @@ public class NotificationMapper {
                 builder.conversationId(conversationId);
             }
         }
-        
+
         if (category == NotificationCategory.COMPLAIN) {
             // Extract complainId từ link hoặc có thể thêm field riêng
             String link = notification.getLink();
@@ -53,7 +53,7 @@ public class NotificationMapper {
                 builder.complainId(notification.getBookingId());
             }
         }
-        
+
         if (category == NotificationCategory.SUBSCRIPTION) {
             // Extract subscriptionId từ link
             String link = notification.getLink();
@@ -62,7 +62,7 @@ public class NotificationMapper {
                 builder.subscriptionId(subscriptionId);
             }
         }
-        
+
         // Không set các field không liên quan (sẽ là null và không xuất hiện trong JSON response)
         return builder.build();
     }
@@ -74,6 +74,30 @@ public class NotificationMapper {
                 .message("Một khách hàng vừa đặt đơn số " + bookingId)
                 .type(NotificationType.info)
                 .link("/choreographers_home?tab=bookings")
+                .event(NotificationEventEnum.NEW_BOOKING)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest reviewsNotificationForChoreographer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Bạn có đơn đặt mới")
+                .userUUID(userUUID)
+                .message("Một khách hàng vừa đặt đơn số " + bookingId)
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=reviews")
+                .event(NotificationEventEnum.NEW_BOOKING)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest subscriptionNotificationForChoreographer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Bạn có đơn đặt mới")
+                .userUUID(userUUID)
+                .message("Một khách hàng vừa đặt đơn số " + bookingId)
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=subscription")
                 .event(NotificationEventEnum.NEW_BOOKING)
                 .bookingId(bookingId)
                 .build();
@@ -98,7 +122,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã bị hủy.")
                 .type(NotificationType.warning)
-                .link("/booking/" + bookingId)
+                .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
                 .bookingId(bookingId)
                 .build();
@@ -110,7 +134,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã hoàn tất.")
                 .type(NotificationType.success)
-                .link("/booking/" + bookingId)
+                .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_COMPLETED)
                 .bookingId(bookingId)
                 .build();
@@ -122,7 +146,18 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Bạn có tin nhắn mới")
                 .type(NotificationType.info)
-                .link("/conversations/" + conversationId)
+                .link("/profile?tab=messages&conversation=" + conversationId)
+                .event(NotificationEventEnum.CHAT_MESSAGE)
+                .build();
+    }
+
+    public static NotificationRequest newChatMessageSendToChoreographer(String userUUID, String conversationId) {
+        return NotificationRequest.builder()
+                .title("Bạn có tin nhắn mới")
+                .userUUID(userUUID)
+                .message("Bạn có tin nhắn mới")
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=messages&conversation=" + conversationId)
                 .event(NotificationEventEnum.CHAT_MESSAGE)
                 .build();
     }

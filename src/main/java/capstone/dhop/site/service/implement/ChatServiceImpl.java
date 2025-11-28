@@ -1,7 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.CHAT_MESSAGE;
-
 import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.event.NotificationEvent;
@@ -10,6 +8,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ChatMessageMapper;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.model.nosql.ParticipantInfo;
@@ -22,16 +21,19 @@ import capstone.dhop.site.service.interfaces.ChatService;
 import com.corundumstudio.socketio.SocketIOServer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHAT_MESSAGE;
 
 @Service
 @RequiredArgsConstructor
@@ -107,6 +109,17 @@ class ChatServiceImpl implements ChatService {
                 .filter(uuid -> !uuid.equals(currentUserUUID))
                 .findFirst()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        User user = userRepository.findByUserUUID(receiverUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    receiverUUID,
+                    CHAT_MESSAGE,
+                    NotificationMapper.newChatMessageSendToChoreographer(receiverUUID, conversation.getId())));
+        }
 
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,
