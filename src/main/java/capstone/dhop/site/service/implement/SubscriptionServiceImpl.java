@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.SubscriptionMapper;
@@ -16,6 +17,7 @@ import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.SubscriptionRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
+import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
@@ -36,6 +38,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final StatusHelperService statusHelperService;
     private final UserSubscriptionRepository userSubscriptionRepository;
+    private final BookingFeedbackRepository bookingFeedbackRepository;
     private final PaginationService paginationService;
 
     private static final List<String> VIP_SUBSCRIPTION_CODES = List.of(DANCER_VIP, CHOREOGRAPHER_VIP);
@@ -208,6 +211,36 @@ class SubscriptionServiceImpl implements SubscriptionService {
         return buildSubscriptionResponse(pageNo, pageSize, sortBy, BOOST_SUBSCRIPTION_CODES, role);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<BoostedPerformerResponse> getBoostHighlightPerformers(RoleEnum role, int limit) {
+        validateRoleFilter(role);
+        int effectiveLimit = limit <= 0 ? 8 : Math.min(limit, 50);
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                0,
+                effectiveLimit,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "fromDate"));
+
+        var page = userSubscriptionRepository.findActiveSubscriptionsByNamesAndRole(
+                BOOST_SUBSCRIPTION_CODES, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), role, pageable);
+
+        var subscriptions = page.getContent();
+        if (subscriptions.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> userIds = subscriptions.stream()
+                .map(us -> us.getUser().getId())
+                .distinct()
+                .toList();
+
+        var ratingMap = fetchAverageRatings(userIds);
+
+        return subscriptions.stream()
+                .map(us -> toBoostedPerformerResponse(us, role, ratingMap))
+                .toList();
+    }
+
     private Subscription createSubscription(
             String name,
             BigDecimal price,
@@ -279,6 +312,35 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 .build();
     }
 
+    private BoostedPerformerResponse toBoostedPerformerResponse(
+            UserSubscription us, RoleEnum roleFilter, java.util.Map<Long, Double> ratingMap) {
+        User user = us.getUser();
+        Dancer dancer = user.getDancer();
+        Choreography choreography = user.getChoreography();
+        RoleEnum resolvedRole = roleFilter != null ? roleFilter : inferRole(dancer, choreography);
+        Long performerId = dancer != null ? dancer.getId() : choreography != null ? choreography.getId() : null;
+        String displayName = dancer != null
+                ? dancer.getDanceCrewName()
+                : choreography != null && choreography.getNickName() != null
+                        ? choreography.getNickName()
+                        : user.getName();
+
+        List<String> performanceImages = collectPerformanceImages(dancer, choreography);
+        Double averageRating = ratingMap.getOrDefault(user.getId(), 0.0);
+
+        return BoostedPerformerResponse.builder()
+                .userId(user.getId())
+                .userUuid(user.getUserUUID())
+                .performerId(performerId)
+                .role(resolvedRole)
+                .displayName(displayName)
+                .avatarUrl(user.getAvatar())
+                .teamSize(dancer != null ? dancer.getTeamSize() : null)
+                .averageRating(averageRating)
+                .performanceImages(performanceImages)
+                .build();
+    }
+
     private RoleEnum inferRole(Dancer dancer, Choreography choreography) {
         if (dancer != null) {
             return RoleEnum.DANCER;
@@ -296,5 +358,39 @@ class SubscriptionServiceImpl implements SubscriptionService {
         if (role != RoleEnum.DANCER && role != RoleEnum.CHOREOGRAPHY) {
             throw new ApplicationException(ErrorConstant.ROLE_NOT_FOUND);
         }
+    }
+
+    private java.util.Map<Long, Double> fetchAverageRatings(List<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+        return bookingFeedbackRepository.findAverageRatingByUserIds(userIds).stream()
+                .filter(row -> row.length >= 2)
+                .collect(java.util.stream.Collectors.toMap(
+                        row -> (Long) row[0],
+                        row -> {
+                            Double value = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
+                            return value != null ? Math.round(value * 10.0) / 10.0 : 0.0;
+                        }));
+    }
+
+    private List<String> collectPerformanceImages(Dancer dancer, Choreography choreography) {
+        java.util.List<String> images = new java.util.ArrayList<>();
+        if (dancer != null && dancer.getPerformances() != null) {
+            dancer.getPerformances().forEach(performance -> {
+                if (performance.getImages() != null) {
+                    images.addAll(performance.getImages());
+                }
+            });
+        }
+        if (choreography != null && choreography.getPerformances() != null) {
+            choreography.getPerformances().forEach(performance -> {
+                if (performance.getImages() != null) {
+                    images.addAll(performance.getImages());
+                }
+            });
+        }
+        // Tránh trả về quá nhiều ảnh
+        return images.stream().filter(java.util.Objects::nonNull).limit(10).toList();
     }
 }

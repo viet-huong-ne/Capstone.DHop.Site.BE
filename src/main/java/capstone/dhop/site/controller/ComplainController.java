@@ -27,30 +27,30 @@ class ComplainController {
         return ResponseEntity.ok(complainService.createBookingComplains(request));
     }
 
-    @PutMapping("/booking/{bookingId}/approve")
+    @PutMapping("/{complainId}/approve")
     @Operation(summary = "Approve booking complain (for staff)")
     public ResponseEntity<ApproveComplainResponse> approveBookingComplain(
-            @PathVariable Long bookingId, @RequestBody(required = false) ApproveComplainRequest request) {
+            @PathVariable Long complainId, @RequestBody(required = false) ApproveComplainRequest request) {
         if (request == null) {
-            request = ApproveComplainRequest.builder().bookingId(bookingId).build();
+            request = ApproveComplainRequest.builder().complainId(complainId).build();
         } else {
             request = ApproveComplainRequest.builder()
-                    .bookingId(bookingId)
+                    .complainId(complainId)
                     .resolutionNote(request.getResolutionNote())
                     .build();
         }
         return ResponseEntity.ok(complainService.approveBookingComplains(request));
     }
 
-    @PutMapping("/booking/{bookingId}/deny")
+    @PutMapping("/{complainId}/deny")
     @Operation(summary = "Deny booking complain (for staff)")
     public ResponseEntity<DenyComplainResponse> denyBookingComplain(
-            @PathVariable Long bookingId, @RequestBody(required = false) DenyComplainRequest request) {
+            @PathVariable Long complainId, @RequestBody(required = false) DenyComplainRequest request) {
         if (request == null) {
-            request = DenyComplainRequest.builder().bookingId(bookingId).build();
+            request = DenyComplainRequest.builder().complainId(complainId).build();
         } else {
             request = DenyComplainRequest.builder()
-                    .bookingId(bookingId)
+                    .complainId(complainId)
                     .resolutionNote(request.getResolutionNote())
                     .build();
         }
@@ -64,11 +64,11 @@ class ComplainController {
         return ResponseEntity.ok(complainService.completeBookingComplains(request));
     }
 
-    @PutMapping("/booking/{bookingId}/cancel")
+    @PutMapping("/{complainId}/cancel")
     @Operation(summary = "Cancel complain for booking (for customer, dancer, choreographer)")
-    public ResponseEntity<CancelComplainResponse> cancelBookingComplain(@PathVariable Long bookingId) {
+    public ResponseEntity<CancelComplainResponse> cancelBookingComplain(@PathVariable Long complainId) {
         CancelComplainRequest request =
-                CancelComplainRequest.builder().bookingId(bookingId).build();
+                CancelComplainRequest.builder().complainId(complainId).build();
         return ResponseEntity.ok(complainService.cancelBookingComplains(request));
     }
 

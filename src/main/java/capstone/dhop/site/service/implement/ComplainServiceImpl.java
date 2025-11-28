@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -149,13 +150,14 @@ class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public CancelComplainResponse cancelBookingComplains(CancelComplainRequest request) {
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
         Complain complain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
+                .findById(request.getComplainId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        Booking booking = complain.getBooking();
+        if (booking == null) {
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
 
         // Kiểm tra quyền: chỉ người tạo complain mới được hủy
         User currentUser = authService.getCurrentUser();
@@ -172,7 +174,7 @@ class ComplainServiceImpl implements ComplainService {
         complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
         complainRepository.save(complain);
 
-        log.info("Complain cancelled for booking ID: {} by user: {}", booking.getId(), currentUser.getUserUUID());
+        log.info("Complain cancelled for complain ID: {} by user: {}", complain.getId(), currentUser.getUserUUID());
 
         return CancelComplainResponse.builder()
                 .id(complain.getId())
@@ -192,13 +194,14 @@ class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public DenyComplainResponse denyBookingComplains(DenyComplainRequest request) {
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
         Complain complain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
+                .findById(request.getComplainId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        Booking booking = complain.getBooking();
+        if (booking == null) {
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
 
         User currentUser = authService.getCurrentUser();
 
@@ -212,7 +215,7 @@ class ComplainServiceImpl implements ComplainService {
         complain.setResolutionNote(request.getResolutionNote());
         complainRepository.save(complain);
 
-        log.info("Complain denied for booking ID: {} by staff: {}", booking.getId(), currentUser.getUserUUID());
+        log.info("Complain denied for complain ID: {} by staff: {}", complain.getId(), currentUser.getUserUUID());
 
         return DenyComplainResponse.builder()
                 .id(complain.getId())
@@ -233,13 +236,14 @@ class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public ApproveComplainResponse approveBookingComplains(ApproveComplainRequest request) {
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
         Complain complain = complainRepository
-                .findTopByBooking_IdOrderByCreatedAtDesc(request.getBookingId())
+                .findById(request.getComplainId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        Booking booking = complain.getBooking();
+        if (booking == null) {
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
 
         User currentUser = authService.getCurrentUser();
 
@@ -257,7 +261,7 @@ class ComplainServiceImpl implements ComplainService {
         }
         complainRepository.save(complain);
 
-        log.info("Complain approved for booking ID: {} by staff: {}", booking.getId(), currentUser.getUserUUID());
+        log.info("Complain approved for complain ID: {} by staff: {}", complain.getId(), currentUser.getUserUUID());
 
         return ApproveComplainResponse.builder()
                 .id(complain.getId())
@@ -370,10 +374,14 @@ class ComplainServiceImpl implements ComplainService {
                     .collect(Collectors.toList());
         }
         if (fromUserName != null && !fromUserName.isBlank()) {
+            String keyword = fromUserName.trim().toLowerCase(Locale.ROOT);
             filtered = filtered.stream()
-                    .filter(c -> c.getFromUser() != null
-                            && c.getFromUser().getName() != null
-                            && c.getFromUser().getName().contains(fromUserName))
+                    .filter(c -> {
+                        if (c.getFromUser() == null || c.getFromUser().getName() == null) {
+                            return false;
+                        }
+                        return c.getFromUser().getName().toLowerCase(Locale.ROOT).contains(keyword);
+                    })
                     .collect(Collectors.toList());
         }
 
