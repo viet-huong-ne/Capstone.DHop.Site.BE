@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.enums.RoleEnum;
 import java.util.List;
@@ -35,4 +36,6 @@ public interface SubscriptionService {
 
     PageResponse<List<StaffUserSubscriptionResponse>> getBoostSubscribers(
             int pageNo, int pageSize, RoleEnum role, String sortBy);
+
+    List<BoostedPerformerResponse> getBoostHighlightPerformers(RoleEnum role, int limit);
 }

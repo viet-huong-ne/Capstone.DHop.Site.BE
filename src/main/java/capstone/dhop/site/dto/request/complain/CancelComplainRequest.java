@@ -9,7 +9,7 @@ import lombok.Getter;
 @Builder
 public class CancelComplainRequest {
 
-    @NotNull(message = "Booking ID is required")
-    @Schema(example = "1", description = "ID of the booking")
-    private Long bookingId;
+    @NotNull(message = "Complain ID is required")
+    @Schema(example = "10", description = "ID of the complain")
+    private Long complainId;
 }

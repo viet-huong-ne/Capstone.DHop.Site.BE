@@ -9,6 +9,7 @@ import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
+import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -19,6 +20,8 @@ import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -119,5 +122,13 @@ class SubscriptionController {
             @RequestParam(required = false) RoleEnum role,
             @RequestParam(required = false) String sortBy) {
         return ok(subscriptionService.getBoostSubscribers(pageNo, pageSize, role, sortBy));
+    }
+
+    @GetMapping("/boost/highlight")
+    @Operation(summary = "Danh sách performer đang mua gói đẩy tin để hiển thị ở homepage")
+    public ResponseEntity<List<BoostedPerformerResponse>> getBoostHighlights(
+            @RequestParam(required = false) RoleEnum role,
+            @RequestParam(defaultValue = "8") @Min(1) @Max(50) int limit) {
+        return ok(subscriptionService.getBoostHighlightPerformers(role, limit));
     }
 }
