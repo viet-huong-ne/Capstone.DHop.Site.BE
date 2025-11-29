@@ -4,14 +4,15 @@ import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.RoleEnum;
-import java.time.Instant;
-import java.util.List;
-import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 
 public interface UserSubscriptionRepository extends JpaRepository<UserSubscription, Long> {
     @Query(
@@ -52,54 +53,37 @@ public interface UserSubscriptionRepository extends JpaRepository<UserSubscripti
 
     @Query(
             """
-            SELECT us
-            FROM UserSubscription us
-            LEFT JOIN FETCH us.subscription sub
-            LEFT JOIN FETCH us.status s
-            LEFT JOIN FETCH us.user
-            WHERE sub.name = :subscriptionName AND s.statusName = :statusName
-            """)
+                    SELECT us
+                    FROM UserSubscription us
+                    LEFT JOIN FETCH us.subscription sub
+                    LEFT JOIN FETCH us.status s
+                    LEFT JOIN FETCH us.user
+                    WHERE sub.name = :subscriptionName AND s.statusName = :statusName
+                    """)
     List<UserSubscription> findBySubscriptionNameAndStatus(
             @Param("subscriptionName") String subscriptionName, @Param("statusName") String statusName);
 
-    @Query(
-            value =
-                    """
-                    SELECT DISTINCT us
-                    FROM UserSubscription us
-                    JOIN FETCH us.subscription sub
-                    JOIN FETCH us.status s
-                    JOIN FETCH us.user u
-                    LEFT JOIN FETCH u.dancer d
-                    LEFT JOIN FETCH u.choreography ch
-                    WHERE sub.name IN :subscriptionNames
-                      AND s.statusName = :statusName
-                      AND (
-                            :role IS NULL
-                            OR (:role = capstone.dhop.site.model.enums.RoleEnum.DANCER AND d IS NOT NULL)
-                            OR (:role = capstone.dhop.site.model.enums.RoleEnum.CHOREOGRAPHY AND ch IS NOT NULL)
-                      )
-                    """,
-            countQuery =
-                    """
-                    SELECT COUNT(DISTINCT us)
-                    FROM UserSubscription us
-                    JOIN us.subscription sub
-                    JOIN us.status s
-                    JOIN us.user u
-                    LEFT JOIN u.dancer d
-                    LEFT JOIN u.choreography ch
-                    WHERE sub.name IN :subscriptionNames
-                      AND s.statusName = :statusName
-                      AND (
-                            :role IS NULL
-                            OR (:role = capstone.dhop.site.model.enums.RoleEnum.DANCER AND d IS NOT NULL)
-                            OR (:role = capstone.dhop.site.model.enums.RoleEnum.CHOREOGRAPHY AND ch IS NOT NULL)
-                      )
-                    """)
+    @Query(value = """
+    SELECT DISTINCT us
+    FROM UserSubscription us
+    JOIN FETCH us.subscription sub
+    JOIN FETCH us.status s
+    JOIN FETCH us.user u
+    JOIN FETCH u.roles r
+    LEFT JOIN FETCH u.dancer d
+    LEFT JOIN FETCH u.choreography ch
+    WHERE sub.name IN :subscriptionNames
+        AND s.statusName = :statusName
+        AND (
+            (:role IS NULL AND (d IS NOT NULL OR ch IS NOT NULL))
+            OR (:role = 'DANCER' AND d IS NOT NULL)
+            OR (:role = 'CHOREOGRAPHY' AND ch IS NOT NULL)
+        )
+    """)
     Page<UserSubscription> findActiveSubscriptionsByNamesAndRole(
             @Param("subscriptionNames") List<String> subscriptionNames,
             @Param("statusName") String statusName,
-            @Param("role") RoleEnum role,
+            @Param("role") String role,
             Pageable pageable);
+
 }

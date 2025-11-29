@@ -1,8 +1,6 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
-import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
-
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
@@ -21,14 +19,24 @@ import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
+import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
+import static org.springframework.data.domain.PageRequest.of;
+import static org.springframework.data.domain.Sort.Direction;
+import static org.springframework.data.domain.Sort.by;
 
 @Service
 @RequiredArgsConstructor
@@ -216,29 +224,58 @@ class SubscriptionServiceImpl implements SubscriptionService {
     public List<BoostedPerformerResponse> getBoostHighlightPerformers(RoleEnum role, int limit) {
         validateRoleFilter(role);
         int effectiveLimit = limit <= 0 ? 8 : Math.min(limit, 50);
-        var pageable = org.springframework.data.domain.PageRequest.of(
-                0,
-                effectiveLimit,
-                org.springframework.data.domain.Sort.by(
-                        org.springframework.data.domain.Sort.Direction.DESC, "fromDate"));
 
-        var page = userSubscriptionRepository.findActiveSubscriptionsByNamesAndRole(
-                BOOST_SUBSCRIPTION_CODES, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), role, pageable);
+        String statusName = StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName();
+        List<String> vipNames = List.of(VIP_BOOST);
+        List<String> baseNames = List.of(BASE_BOOST);
+        String roleStr = role != null ? role.name() : null;
+        // Fetch VIP subscriptions first, ordered by createdAt DESC
+        Pageable vipPageable = PageRequest.of(0, effectiveLimit, Sort.by(Direction.DESC, "createdAt"));
+        Page<UserSubscription> vipPage = userSubscriptionRepository.findActiveSubscriptionsByNamesAndRole(
+                vipNames, statusName, roleStr, vipPageable);
+        List<UserSubscription> vipList = vipPage.getContent();
 
-        var subscriptions = page.getContent();
-        if (subscriptions.isEmpty()) {
+        Set<Long> boostedUserIds = vipList.stream()
+                .map(us -> us.getUser().getId())
+                .collect(Collectors.toSet());
+
+        List<UserSubscription> selectedSubs = new ArrayList<>(vipList);
+
+        int remaining = effectiveLimit - vipList.size();
+        if (remaining > 0) {
+            int baseFetchSize = remaining * 10;
+            Pageable basePageable = PageRequest.of(0, baseFetchSize, Sort.by(Direction.DESC, "createdAt"));
+            Page<UserSubscription> basePage = userSubscriptionRepository.findActiveSubscriptionsByNamesAndRole(
+                    baseNames, statusName, roleStr, basePageable);
+
+
+
+            List<UserSubscription> baseList = basePage.getContent().stream()
+                    .filter(us -> !boostedUserIds.contains(us.getUser().getId()))
+                    .limit(remaining)
+                    .toList();
+            selectedSubs.addAll(baseList);
+        }
+
+        if (selectedSubs.isEmpty()) {
             return List.of();
         }
 
-        List<Long> userIds = subscriptions.stream()
+        List<Long> userIds = selectedSubs.stream()
                 .map(us -> us.getUser().getId())
                 .distinct()
                 .toList();
 
         var ratingMap = fetchAverageRatings(userIds);
 
-        return subscriptions.stream()
-                .map(us -> toBoostedPerformerResponse(us, role, ratingMap))
+        return selectedSubs.stream()
+                .map(us -> {
+                    RoleEnum effectiveRole = role;
+                    if (effectiveRole == null) {
+                        effectiveRole = us.getUser().getDancer() != null ? RoleEnum.DANCER : RoleEnum.CHOREOGRAPHY;
+                    }
+                    return toBoostedPerformerResponse(us, effectiveRole, ratingMap);
+                })
                 .toList();
     }
 
@@ -262,10 +299,11 @@ class SubscriptionServiceImpl implements SubscriptionService {
     private PageResponse<List<StaffUserSubscriptionResponse>> buildSubscriptionResponse(
             int pageNo, int pageSize, String sortBy, List<String> subscriptionCodes, RoleEnum role) {
         String effectiveSort = (sortBy == null || sortBy.isBlank()) ? "fromDate,DESC" : sortBy;
+        String roleStr = role != null ? role.name() : null;
         return paginationService.getPaginatedResponse(
                 pageNo, pageSize, effectiveSort, pageable -> userSubscriptionRepository
                         .findActiveSubscriptionsByNamesAndRole(
-                                subscriptionCodes, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), role, pageable)
+                                subscriptionCodes, StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName(), roleStr, pageable)
                         .map(us -> toStaffUserSubscriptionResponse(us, role)));
     }
 
@@ -313,7 +351,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     private BoostedPerformerResponse toBoostedPerformerResponse(
-            UserSubscription us, RoleEnum roleFilter, java.util.Map<Long, Double> ratingMap) {
+            UserSubscription us, RoleEnum roleFilter, Map<Long, Double> ratingMap) {
         User user = us.getUser();
         Dancer dancer = user.getDancer();
         Choreography choreography = user.getChoreography();
@@ -322,8 +360,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
         String displayName = dancer != null
                 ? dancer.getDanceCrewName()
                 : choreography != null && choreography.getNickName() != null
-                        ? choreography.getNickName()
-                        : user.getName();
+                ? choreography.getNickName()
+                : user.getName();
 
         List<String> performanceImages = collectPerformanceImages(dancer, choreography);
         Double averageRating = ratingMap.getOrDefault(user.getId(), 0.0);
@@ -360,7 +398,7 @@ class SubscriptionServiceImpl implements SubscriptionService {
         }
     }
 
-    private java.util.Map<Long, Double> fetchAverageRatings(List<Long> userIds) {
+    private Map<Long, Double> fetchAverageRatings(List<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
             return java.util.Collections.emptyMap();
         }

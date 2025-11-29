@@ -7,4 +7,8 @@ public interface MetaDataService {
     void syncDancerToMetaData(Dancer dancer);
 
     void syncChoreographerToMetaData(Choreography choreography);
+
+    void syncAllDancerToMetaData();
+
+    void syncAllChoreographerToMetaData();
 }

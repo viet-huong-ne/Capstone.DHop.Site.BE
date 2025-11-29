@@ -13,7 +13,7 @@ import lombok.*;
 public class CrewDanceGroup extends AbstractBaseModel {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "booking_id", nullable = false)
+    @JoinColumn(name = "booking_id")
     private Booking booking;
 
     @Column(name = "dancer_name", nullable = false)

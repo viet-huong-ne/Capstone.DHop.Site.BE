@@ -13,6 +13,11 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.service.interfaces.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -20,10 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -52,76 +53,6 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
         userSubscriptionRepository.save(userSubscription);
     }
 
-    /**
-     *
-     * ### 1. Booking Routes
-     * - Pattern: /booking/:id
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - Choreographer → /choreographers_home?tab=bookings&bookingId=:id
-     * - Dancer → /dancer/dashboard?tab=bookings&bookingId=:id
-     * <p>
-     * ### 2. Schedule Routes
-     * - Pattern: /schedule/:id
-     * <p>
-     * /profile?tab=bookings
-     * <p>
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - Choreographer → /choreographers_home?tab=schedule&scheduleId=:id
-     * - Dancer → /profile?tab=schedule&scheduleId=:id
-     * <p>
-     * ### 3. Payment Routes
-     * - Pattern: /payment/:id
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - Choreographer → /choreographers_home?tab=wallet&paymentId=:id
-     * - Dancer → /wallet?paymentId=:id (Profile không có wallet tab)
-     * <p>
-     * ### 4. Wallet Routes
-     * - Pattern: /wallet
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - Choreographer → /choreographers_home?tab=wallet
-     * - Dancer → /wallet (Profile không có wallet tab)
-     * <p>
-     * ### 5. Profile Routes
-     * - Pattern: /profile
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - Choreographer → /choreographers_home?tab=profile
-     * - Dancer → /profile (Default tab is 'profile')
-     * <p>
-     * ### 6. Choreographer Approval Routes
-     * - Pattern: /choreographer/approval/:id
-     * - Roles: STAFF, ADMIN
-     * - Staff → /staff-dashboard?tab=approval&choreographerId=:id
-     * <p>
-     * ### 7. Performance Routes
-     * - Pattern: /performance/:id
-     * - Roles: CHOREOGRAPHY, GROUP, STAFF, ADMIN
-     * - Choreographer → /choreographers_home?tab=performances&performanceId=:id
-     * - Staff → /staff-dashboard?tab=performances&performanceId=:id
-     * <p>
-     * ### 8. Feedback Routes
-     * - Pattern: /feedback/:id
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - Choreographer → /choreographers_home?tab=feedback&feedbackId=:id
-     * - Dancer → /feedback/:id (Profile không có feedback tab)
-     * <p>
-     * ### 9. Subscription Routes
-     * - Pattern: /subscription
-     * - Roles: CHOREOGRAPHY, GROUP
-     * - Choreographer → /choreographers_home?tab=subscription
-     * <p>
-     * ### 10. Chat Routes
-     * - Pattern: /chat/:conversationId
-     * - Roles: CHOREOGRAPHY, GROUP, DANCER, USER
-     * - All → /chat?conversationId=:id
-     * <p>
-     * ### 11. Notifications Page
-     * - Pattern: /notifications
-     * - Roles: ALL
-     * - Choreographer → /choreographers_home?tab=notifications
-     * - Dancer → /notifications (Profile không có notifications tab)
-     * - Staff → /staff-dashboard?tab=notifications
-     *
-     */
     @Override
     @Transactional
     public ResponseData checkoutUrlForSubscription(Long id) {
@@ -235,5 +166,24 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
         return userSubscriptions.stream()
                 .map(SubscriptionMapper::buildUserSubscription)
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public ResponseData testUse(long id) {
+        User user = authService.getCurrentUser();
+        Subscription subscription = subscriptionService.getSubscription(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
+        UserSubscription userSubscription = UserSubscription.builder()
+                .user(user)
+                .subscription(subscription)
+                .fromDate(Instant.now())
+                .toDate(Instant.now().plus(subscription.getDuration(), ChronoUnit.MINUTES))
+                .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
+                .build();
+        user.getUserSubscriptions().add(userSubscription);
+        return ResponseData.builder()
+                .code(200)
+                .message("oke")
+                .build();
     }
 }
