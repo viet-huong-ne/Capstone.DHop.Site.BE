@@ -8,7 +8,7 @@ public interface AdminService {
 
     AdminDashBoardResponse getDashBoardMetrics();
 
-    void defaultAdmin();
+    String defaultAdmin();
 
     void defaultStaff();
 
@@ -18,5 +18,5 @@ public interface AdminService {
 
     void deleteUser(Long id);
 
-    void initData();
+    void initData(String sqlFile);
 }

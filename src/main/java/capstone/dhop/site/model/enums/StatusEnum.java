@@ -19,9 +19,9 @@ public enum StatusEnum {
     DANCER_DENY_APPROVAL(Dancer.TYPE, Dancer.DENY_APPROVAL, "Nhóm nhảy bị từ chối"),
 
     // ================= Dance Crew =================
-    DANCE_CREW_ACTIVE(Dancer.TYPE, Dancer.DENY_APPROVAL, "Thành viên đang hoạt động "),
-    DANCE_CREW_INACTIVE(Dancer.TYPE, Dancer.DENY_APPROVAL, "Thành viên không hoạt động"),
-    DANCE_CREW_WORK(Dancer.TYPE, Dancer.DENY_APPROVAL, "Thành viên đang làm việc"),
+    DANCE_CREW_ACTIVE(DancerCrew.TYPE, DancerCrew.CREW_ACTIVE, "Thành viên đang hoạt động "),
+    DANCE_CREW_INACTIVE(DancerCrew.TYPE, DancerCrew.CREW_INACTIVE, "Thành viên không hoạt động"),
+    DANCE_CREW_WORK(DancerCrew.TYPE, DancerCrew.CREW_WORD, "Thành viên đang làm việc"),
 
     // ================= CHOREOGRAPHER =================
     CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),

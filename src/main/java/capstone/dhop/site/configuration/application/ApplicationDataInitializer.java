@@ -3,11 +3,12 @@ package capstone.dhop.site.configuration.application;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.service.interfaces.*;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 /**
  * This class is responsible for initializing application data at startup.
@@ -36,9 +37,13 @@ class ApplicationDataInitializer implements CommandLineRunner {
         }
 
         log.info("Loading status cache from database successful.");
-        adminService.defaultAdmin();
         subscriptionService.defaultSubscriptionPack();
         adminService.defaultStaff();
+        String defaultAdmin = adminService.defaultAdmin();
+        if (defaultAdmin != null) {
+            adminService.initData("db/data/dancer.sql");
+            adminService.initData("db/data/choreographer.sql");
+        }
     }
 
     private void createStatus(StatusEnum statusEnum) {
