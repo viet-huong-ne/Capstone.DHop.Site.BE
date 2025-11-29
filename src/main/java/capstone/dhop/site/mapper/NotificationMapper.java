@@ -82,6 +82,30 @@ public class NotificationMapper {
                 .build();
     }
 
+    public static NotificationRequest reviewsNotificationForChoreographer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Bạn có đơn đặt mới")
+                .userUUID(userUUID)
+                .message("Một khách hàng vừa đặt đơn số " + bookingId)
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=reviews")
+                .event(NotificationEventEnum.NEW_BOOKING)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest subscriptionNotificationForChoreographer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Bạn có đơn đặt mới")
+                .userUUID(userUUID)
+                .message("Một khách hàng vừa đặt đơn số " + bookingId)
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=subscription")
+                .event(NotificationEventEnum.NEW_BOOKING)
+                .bookingId(bookingId)
+                .build();
+    }
+
     // Bien dao chap nhan
     public static NotificationRequest choreographerAcceptedBookingOfCustomer(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
@@ -101,7 +125,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã bị hủy.")
                 .type(NotificationType.warning)
-                .link("/booking/" + bookingId)
+                .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
                 .bookingId(bookingId)
                 .build();
@@ -113,7 +137,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã hoàn tất.")
                 .type(NotificationType.success)
-                .link("/booking/" + bookingId)
+                .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_COMPLETED)
                 .bookingId(bookingId)
                 .build();
@@ -125,7 +149,29 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Bạn có tin nhắn mới")
                 .type(NotificationType.info)
-                .link("/conversations/" + conversationId)
+                .link("/profile?tab=messages&conversation=" + conversationId)
+                .event(NotificationEventEnum.CHAT_MESSAGE)
+                .build();
+    }
+
+    public static NotificationRequest newChatMessageForDancer(String userUUID, String conversationId) {
+        return NotificationRequest.builder()
+                .title("Bạn có tin nhắn mới")
+                .userUUID(userUUID)
+                .message("Bạn có tin nhắn mới")
+                .type(NotificationType.info)
+                .link("/dancers_home?tab=messages&conversation=" + conversationId)
+                .event(NotificationEventEnum.CHAT_MESSAGE)
+                .build();
+    }
+
+    public static NotificationRequest newChatMessageSendToChoreographer(String userUUID, String conversationId) {
+        return NotificationRequest.builder()
+                .title("Bạn có tin nhắn mới")
+                .userUUID(userUUID)
+                .message("Bạn có tin nhắn mới")
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=messages&conversation=" + conversationId)
                 .event(NotificationEventEnum.CHAT_MESSAGE)
                 .build();
     }
@@ -232,6 +278,34 @@ public class NotificationMapper {
                 .link("/booking/" + bookingId + "/confirm")
                 .event(NotificationEventEnum.BOOKING_COMPLETED)
                 .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest withdrawalNotification(ApprovalAction action, String userUUID) {
+        String title = "";
+        String message = "";
+        NotificationType type = null;
+        NotificationEventEnum event = null;
+
+        if (action == ApprovalAction.approve) {
+            title = "Yêu cầu phê duyệt đã được chấp nhận";
+            message = "Yêu cầu của bạn đã được chấp nhận bởi quản trị viên.";
+            type = NotificationType.success;
+            event = NotificationEventEnum.STAFF_APPROVED;
+        } else if (action == ApprovalAction.reject) {
+            title = "Yêu cầu phê duyệt bị từ chối";
+            message = "Yêu cầu của bạn đã bị từ chối. Vui lòng kiểm tra lại thông tin.";
+            type = NotificationType.warning;
+            event = NotificationEventEnum.STAFF_REJECTED;
+        }
+
+        return NotificationRequest.builder()
+                .title(title)
+                .userUUID(userUUID)
+                .message(message)
+                .type(type)
+                .link(null)
+                .event(event)
                 .build();
     }
 

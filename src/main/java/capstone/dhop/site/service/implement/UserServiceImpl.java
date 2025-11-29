@@ -1,9 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
-
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -22,9 +18,6 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,6 +27,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
 
 @Service
 @RequiredArgsConstructor
@@ -71,74 +72,88 @@ class UserServiceImpl implements UserService {
     @Transactional
     public CurrentUserInfoResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository
-                .findByUserUUID(userUUID)
+        User user = userRepository.findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
+        CurrentUserInfoResponse response = UserMapper.buildCurrentUserInfoResponse(user);
+
         if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            Optional<Choreography> optionalChoreographer =
-                    choreographyRepository.findByUserIdWithProfiles(user.getId());
-            CurrentUserInfoResponse userResponse = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(
-                    user, optionalChoreographer.isEmpty());
-            boolean performanceEmpty = optionalChoreographer
-                    .map(ch ->
-                            ch.getPerformances() == null || ch.getPerformances().isEmpty())
-                    .orElse(true);
-
-            userResponse.setPerformanceEmpty(performanceEmpty);
-
-            Boolean isProfileComplete = validateProfileOfChoreographer(optionalChoreographer);
-
-            Boolean profileEmpty = !isProfileComplete;
-            userResponse.setProfileEmpty(profileEmpty);
-
-            boolean isChoreographerProfileCompleted = optionalChoreographer
-                    .map(ch -> !profileEmpty && !performanceEmpty)
-                    .orElse(false);
-
-            userResponse.setProfileCompleted(isChoreographerProfileCompleted);
-
-            optionalChoreographer.ifPresent(choreography -> {
-                ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(choreography);
-                detail.setProfiles(choreography.getProfiles().stream()
-                        .map(ChoreographerProfileMapper::build)
-                        .toList());
-                userResponse.setChoreography(detail);
-            });
-            return userResponse;
+            return buildChoreographerResponse(user);
         }
 
         if (user.hasRole(RoleEnum.DANCER)) {
-            Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
-            CurrentUserInfoResponse userResponse =
-                    UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
-
-            boolean performanceEmpty = optionalDancer
-                    .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
-                    .orElse(true);
-            userResponse.setPerformanceEmpty(performanceEmpty);
-
-            Boolean isProfileCompleted = validateProfileOfDancer(optionalDancer);
-            Boolean profileEmpty = !isProfileCompleted;
-
-            userResponse.setProfileEmpty(profileEmpty);
-
-            boolean isDancerProfileCompleted =
-                    optionalDancer.map(d -> !profileEmpty && !performanceEmpty).orElse(false);
-
-            userResponse.setProfileCompleted(isDancerProfileCompleted);
-
-            optionalDancer.ifPresent(dancer -> {
-                DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
-                detailResponse.setProfiles(dancer.getProfiles().stream()
-                        .map(DancerProfileMapper::build)
-                        .toList());
-                userResponse.setDancer(detailResponse);
-            });
-            return userResponse;
+            return buildDancerResponse(user);
         }
 
-        return UserMapper.buildCurrentUserInfoResponse(user);
+        // USER role
+        response.setProfileEmpty(false);
+        response.setPerformanceEmpty(false);
+        response.setProfileCompleted(true);
+        return response;
+    }
+
+    private CurrentUserInfoResponse buildChoreographerResponse(User user) {
+        Optional<Choreography> optionalChoreography = choreographyRepository.findByUserIdWithProfiles(user.getId());
+
+        CurrentUserInfoResponse response = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(
+                user,
+                optionalChoreography.isEmpty()
+        );
+
+        boolean performanceEmpty = optionalChoreography
+                .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
+                .orElse(true);
+        response.setPerformanceEmpty(performanceEmpty);
+
+        boolean profileEmpty = !validateProfileOfChoreographer(optionalChoreography);
+        response.setProfileEmpty(profileEmpty);
+
+        boolean profileCompleted = optionalChoreography
+                .map(ch -> !profileEmpty && !performanceEmpty)
+                .orElse(false);
+        response.setProfileCompleted(profileCompleted);
+
+        optionalChoreography.ifPresent(ch -> {
+            ChoreographerDetailResponse detail = ChoreographerMapper.buildChoreographerDetailResponse(ch);
+            detail.setProfiles(ch.getProfiles().stream()
+                    .map(ChoreographerProfileMapper::build)
+                    .toList());
+            response.setChoreography(detail);
+        });
+
+        return response;
+    }
+
+    private CurrentUserInfoResponse buildDancerResponse(User user) {
+        Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
+
+        CurrentUserInfoResponse response = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(
+                user,
+                optionalDancer.isEmpty()
+        );
+
+        boolean performanceEmpty = optionalDancer
+                .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
+                .orElse(true);
+        response.setPerformanceEmpty(performanceEmpty);
+
+        boolean profileEmpty = !validateProfileOfDancer(optionalDancer);
+        response.setProfileEmpty(profileEmpty);
+
+        boolean profileCompleted = optionalDancer
+                .map(d -> !profileEmpty && !performanceEmpty)
+                .orElse(false);
+        response.setProfileCompleted(profileCompleted);
+
+        optionalDancer.ifPresent(d -> {
+            DancerDetailResponse detail = DancerMapper.buildDancerResponse(d);
+            detail.setProfiles(d.getProfiles().stream()
+                    .map(DancerProfileMapper::build)
+                    .toList());
+            response.setDancer(detail);
+        });
+
+        return response;
     }
 
     @Override

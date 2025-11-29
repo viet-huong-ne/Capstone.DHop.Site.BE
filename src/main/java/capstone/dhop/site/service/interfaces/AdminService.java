@@ -25,4 +25,6 @@ public interface AdminService {
      * @return Settlement response with total amount settled
      */
     SettlePlatformFeesResponse settlePlatformFees(Long staffUserId);
+
+    void initData();
 }

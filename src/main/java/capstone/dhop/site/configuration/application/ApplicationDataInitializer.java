@@ -39,6 +39,7 @@ class ApplicationDataInitializer implements CommandLineRunner {
         adminService.defaultAdmin();
         subscriptionService.defaultSubscriptionPack();
         adminService.defaultStaff();
+        adminService.initData();
     }
 
     private void createStatus(StatusEnum statusEnum) {

@@ -17,6 +17,8 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -185,35 +187,45 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     public List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList) {
 
         List<TrainingSessionResponse> updatedSessions = new ArrayList<>();
-
         List<TrainingSession> sessions = trainingSessionRepository.findAllById(sessionIdList);
 
-        LocalDateTime now = LocalDateTime.now();
+        // Server đang chạy UTC nhưng app logic chạy theo giờ VN
+        ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+        // NOW theo giờ VN
+        Instant now = Instant.now(); // vẫn là now UTC
+        ZonedDateTime nowVN = now.atZone(VN_ZONE);
 
         for (TrainingSession session : sessions) {
-            // Bỏ qua các session đã bị hủy - không cần update status
-            Status cancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
-            if (session.getStatus().getStatusName().equals(cancelledStatus.getStatusName())) {
+
+            // === Bỏ qua buổi bị cancel ===
+            Status cancelled = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+            if (session.getStatus().getStatusName().equals(cancelled.getStatusName())) {
                 updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
                 continue;
             }
 
-            LocalDateTime start = session.getScheduledTime();
-            LocalDateTime end = start.plusMinutes(session.getDurationMinutes());
+            // ==================== CHUẨN HÓA START - END =====================
+            // LocalDateTime trong DB chính là giờ VN → gán đúng timezone
+            ZonedDateTime startVN = session.getScheduledTime().atZone(VN_ZONE);
+            ZonedDateTime endVN = startVN.plusMinutes(session.getDurationMinutes());
+
+            Instant startInstant = startVN.toInstant();
+            Instant endInstant = endVN.toInstant();
+
             boolean customerChecked = Boolean.TRUE.equals(session.getCustomerChecked());
             boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
 
             // =============== AUTO STATUS LOGIC ===================
-
-            // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
-            if (now.isAfter(start) && now.isBefore(end)) {
-                if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED)) {
+            // Buổi đang diễn ra → STARTED
+            if (now.isAfter(startInstant) && now.isBefore(endInstant)) {
+                if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED.getName())) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
                 }
             }
 
-            // Quá thời gian end và cả 2 chưa checkin → SESSION_ABSENT
-            if (now.isAfter(end)) {
+            // Buổi đã kết thúc → ABSENT
+            if (now.isAfter(endInstant)) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
                 }
@@ -225,4 +237,5 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return updatedSessions;
     }
+
 }

@@ -12,4 +12,5 @@ public class ChoreographerDashboardResponse {
     private Long totalCustomers;
     private Long totalSessions;
     private BigDecimal totalRevenue;
+    private Double totalTeachingHours;
 }

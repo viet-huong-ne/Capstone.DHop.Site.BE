@@ -20,10 +20,6 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +28,11 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -91,53 +92,91 @@ class AuthServiceImpl implements AuthService {
 
     @Override
     public ResponseData register(RegisterRequest request) {
-        // 1. Kiểm tra User đã tồn tại
+
         Optional<User> existingUserOpt = userRepository.findByEmail(request.getEmail());
 
         if (existingUserOpt.isPresent()) {
             User existingUser = existingUserOpt.get();
 
-            // 2. Nếu đã tồn tại VÀ ĐÃ XÁC THỰC
-            if (existingUser.getStatus().getStatusName().equals(StatusEnum.USER_ACTIVE.getName())) {
+            if (existingUser.getStatus() != null &&
+                    existingUser.getStatus().getStatusName().equals(StatusEnum.USER_ACTIVE.getName())) {
+
                 throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
             }
 
-            // 3. Nếu đã tồn tại NHƯNG CHƯA XÁC THỰC => Gửi lại OTP
             sendOtpEmail(existingUser.getEmail(), existingUser.getName(), "Xác nhận tài khoản");
 
             return CommonMapper.successResponse(
-                    "Tài khoản đã được đăng ký nhưng chưa kích hoạt. OTP mới đã được gửi lại đến email của bạn", null);
+                    "Tài khoản đã được đăng ký nhưng chưa kích hoạt. OTP mới đã được gửi lại đến email của bạn",
+                    null
+            );
         }
 
-        User user = checkNewUser(request);
-
-        Status status;
-
-        if (request.getRole().equals(RoleEnum.DANCER)) {
-            status = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL);
-            dancerRepository.save(Dancer.builder()
-                    .user(user)
-                    .status(status)
-                    .identificationDocument("")
-                    .businessLicense("")
-                    .build());
-        } else if (request.getRole().equals(RoleEnum.CHOREOGRAPHY)) {
-            status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
-            choreographyRepository.save(Choreography.builder()
-                    .user(user)
-                    .identificationDocument("")
-                    .status(status)
-                    .build());
-        } else if (request.getRole().equals(RoleEnum.USER)) {
-            user.setActive(true);
-            userRepository.save(user);
-        }
+        User user = createNewUserByRole(request);
 
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
 
         return CommonMapper.successResponse(
-                "Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
+                "Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn",
+                null
+        );
     }
+
+    private User createNewUserByRole(RegisterRequest request) {
+        Role role = roleService.findRoleByName(request.getRole());
+        User user;
+
+        // Tạo user chung
+        user = User.builder()
+                .email(request.getEmail())
+                .name(request.getName())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .roles(Set.of(role))
+                .build();
+
+        // Xử lý theo từng role
+        if (request.getRole().equals(RoleEnum.USER)) {
+            Status status = statusHelperService.get(StatusEnum.USER_INACTIVE);
+            user.setStatus(status);
+            user.setActive(true);
+            user = userRepository.save(user);
+
+        } else if (request.getRole().equals(RoleEnum.DANCER)) {
+            Status dancerStatus = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL);
+
+            Status status = statusHelperService.get(StatusEnum.USER_INACTIVE);
+            user.setStatus(status);
+            user.setActive(false);
+            user = userRepository.save(user);
+
+            dancerRepository.save(
+                    Dancer.builder()
+                            .user(user)
+                            .status(dancerStatus)
+                            .identificationDocument("")
+                            .businessLicense("")
+                            .build()
+            );
+
+        } else if (request.getRole().equals(RoleEnum.CHOREOGRAPHY)) {
+            Status choreographerStatus = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
+
+            Status status = statusHelperService.get(StatusEnum.USER_INACTIVE);
+            user.setStatus(status);
+            user.setActive(false);
+            user = userRepository.save(user);
+
+            choreographyRepository.save(
+                    Choreography.builder()
+                            .user(user)
+                            .status(choreographerStatus)
+                            .identificationDocument("")
+                            .build()
+            );
+        }
+        return user;
+    }
+
 
     @Override
     @Transactional
@@ -151,7 +190,6 @@ class AuthServiceImpl implements AuthService {
 
         Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
-        user.setActive(false);
         user.setStatus(status);
 
         userRepository.save(user);
@@ -306,17 +344,5 @@ class AuthServiceImpl implements AuthService {
         applicationEventPublisher.publishEvent(new MetaDataEvent(this, null, choreography));
     }
 
-    private User checkNewUser(RegisterRequest request) {
-        Role role = roleService.findRoleByName(request.getRole());
-        Status status = statusHelperService.get(StatusEnum.USER_INACTIVE);
 
-        return userRepository.save(User.builder()
-                .email(request.getEmail())
-                .name(request.getName())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .roles(Set.of(role))
-                .active(false)
-                .status(status)
-                .build());
-    }
 }
