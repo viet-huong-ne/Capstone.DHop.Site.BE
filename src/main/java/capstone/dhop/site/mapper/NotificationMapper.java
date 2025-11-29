@@ -154,6 +154,17 @@ public class NotificationMapper {
                 .build();
     }
 
+    public static NotificationRequest newChatMessageForDancer(String userUUID, String conversationId) {
+        return NotificationRequest.builder()
+                .title("Bạn có tin nhắn mới")
+                .userUUID(userUUID)
+                .message("Bạn có tin nhắn mới")
+                .type(NotificationType.info)
+                .link("/dancers_home?tab=messages&conversation=" + conversationId)
+                .event(NotificationEventEnum.CHAT_MESSAGE)
+                .build();
+    }
+
     public static NotificationRequest newChatMessageSendToChoreographer(String userUUID, String conversationId) {
         return NotificationRequest.builder()
                 .title("Bạn có tin nhắn mới")
