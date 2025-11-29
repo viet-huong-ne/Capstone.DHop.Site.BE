@@ -29,8 +29,37 @@ public enum NotificationEventEnum {
     // Staff approval events
     STAFF_APPROVED("STAFF_APPROVED"),
     STAFF_REJECTED("STAFF_REJECTED"),
+
+    //Withdraw events
+    WITHDRAW_COMPLETED("WITHDRAW_COMPLETED"),
+    WITHDRAW_FAILED("WITHDRAW_FAILED"),
     ;
     private final String event;
+
+    /**
+     * chat
+     * /profile?tab=messages&conversation=6927fba961fca039468615b1
+     * <br>
+     * booking
+     * /profile?tab=bookings
+     * <br>
+     * lịch trình
+     * /profile?tab=schedule
+     * <br>
+     * biên đạo
+     * chat
+     * /choreographers_home?tab=messages&conversation=6927fba961fca039468615b1
+     * <br>
+     * booking
+     * /choreographers_home?tab=bookings
+     * <br>
+     * đánh giá
+     * /choreographers_home?tab=reviews
+     * <br>
+     * gói dịch vụ
+     * /choreographers_home?tab=subscription
+     * <br>
+     */
 
     @Override
     public String toString() {

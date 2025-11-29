@@ -270,6 +270,34 @@ public class NotificationMapper {
                 .build();
     }
 
+    public static NotificationRequest withdrawalNotification(ApprovalAction action, String userUUID) {
+        String title = "";
+        String message = "";
+        NotificationType type = null;
+        NotificationEventEnum event = null;
+
+        if (action == ApprovalAction.approve) {
+            title = "Yêu cầu phê duyệt đã được chấp nhận";
+            message = "Yêu cầu của bạn đã được chấp nhận bởi quản trị viên.";
+            type = NotificationType.success;
+            event = NotificationEventEnum.STAFF_APPROVED;
+        } else if (action == ApprovalAction.reject) {
+            title = "Yêu cầu phê duyệt bị từ chối";
+            message = "Yêu cầu của bạn đã bị từ chối. Vui lòng kiểm tra lại thông tin.";
+            type = NotificationType.warning;
+            event = NotificationEventEnum.STAFF_REJECTED;
+        }
+
+        return NotificationRequest.builder()
+                .title(title)
+                .userUUID(userUUID)
+                .message(message)
+                .type(type)
+                .link(null)
+                .event(event)
+                .build();
+    }
+
     // ====== Complain Notifications ======
 
     /**
