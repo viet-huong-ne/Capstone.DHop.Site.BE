@@ -8,4 +8,7 @@ import lombok.Getter;
 public class CreateStaffRequest {
     private String email;
     private String password;
+    private String name;
+    private String phone;
+    private String avatar;
 }

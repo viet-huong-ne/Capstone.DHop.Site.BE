@@ -19,7 +19,6 @@ public interface AreaRepository extends JpaRepository<Area, Long> {
                     LEFT JOIN FETCH a.choreographers
                     LEFT JOIN FETCH a.dancers
                     LEFT JOIN FETCH a.bookings
-                    LEFT JOIN FETCH a.users
                     WHERE a.id = :id
                     """)
     Optional<Area> findAllRelationWithId(Long id);

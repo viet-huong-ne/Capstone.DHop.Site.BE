@@ -47,7 +47,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
                     LEFT JOIN FETCH u.status
-                    LEFT JOIN FETCH u.area
                     LEFT JOIN FETCH u.roles
                     WHERE u.id = :id
                     """)
@@ -82,7 +81,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     LEFT JOIN FETCH u.roles
                     LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH u.choreography
-                    LEFT JOIN FETCH u.area
                     LEFT JOIN FETCH u.wallet
                     LEFT JOIN FETCH u.userSubscriptions
                     """)

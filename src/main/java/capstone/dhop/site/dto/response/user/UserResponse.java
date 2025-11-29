@@ -18,7 +18,6 @@ import lombok.*;
 public class UserResponse implements Serializable {
     private Long id;
     private String userUUID;
-    private Integer age;
     private String avatar;
     private String email;
     private String name;

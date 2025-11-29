@@ -7,6 +7,7 @@ public class StatusConstant {
     public static class Type {
         public static final String USER = "USER";
         public static final String DANCER = "DANCER";
+        public static final String DANCE = "DANCE";
         public static final String CHOREOGRAPHER = "CHOREOGRAPHER";
         public static final String AREA = "AREA";
         public static final String BOOKING = "BOOKING";
@@ -43,6 +44,13 @@ public class StatusConstant {
         public static final String DENY_APPROVAL = of(Type.DANCER, "DENY_APPROVAL");
         public static final String ACTIVE = of(Type.DANCER, "ACTIVE");
         public static final String INACTIVE = of(Type.DANCER, "INACTIVE");
+    }
+
+    public static class DancerCrew {
+        public static final String TYPE = Type.DANCE;
+        public static final String CREW_ACTIVE = of(TYPE, "CREW_ACTIVE");
+        public static final String CREW_INACTIVE = of(TYPE, "CREW_INACTIVE");
+        public static final String CREW_WORD = of(TYPE, "CREW_WORD");
     }
 
     public static class Choreographer {
