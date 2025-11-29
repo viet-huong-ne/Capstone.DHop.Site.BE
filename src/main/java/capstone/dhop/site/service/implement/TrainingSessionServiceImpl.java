@@ -205,20 +205,16 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
 
             // =============== AUTO STATUS LOGIC ===================
-            log.info("SERVER ZONE: {}", ZoneId.systemDefault());
-            log.info("NOW: {}", Instant.now());
-            log.info("SESSION START: {}", start.atZone(ZoneId.systemDefault()).toInstant());
-            log.info("SESSION END: {}", end.atZone(ZoneId.systemDefault()).toInstant());
-
+            ZoneId vnZone = ZoneId.of("Asia/Ho_Chi_Minh");
             // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
-            if (now.isAfter(start.atZone(ZoneId.systemDefault()).toInstant()) && now.isBefore(end.atZone(ZoneId.systemDefault()).toInstant())) {
+            if (now.isAfter(start.atZone(vnZone).toInstant()) && now.isBefore(end.atZone(vnZone).toInstant())) {
                 if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED.getName())) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
                 }
             }
 
             // Quá thời gian end và cả 2 chưa checkin → SESSION_ABSENT
-            if (now.isAfter(end.atZone(ZoneId.systemDefault()).toInstant())) {
+            if (now.isAfter(end.atZone(vnZone).toInstant())) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
                 }
