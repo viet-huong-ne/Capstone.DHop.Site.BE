@@ -113,6 +113,7 @@ dhop:
       - "/auth/resend-otp"
       - "/auth/verify-otp"
       - "/auth/forgot-password"
+      - "/subscription/boost/highlight"
       - "/auth/reset-password"
       - "/auth/verify-reset-password"
       - "/swagger-ui.html"
