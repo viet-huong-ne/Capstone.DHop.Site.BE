@@ -62,8 +62,8 @@ class AdminServiceImpl implements AdminService {
     private String STAFF_DEFAULT_EMAIL;
 
     private static final int BATCH_SIZE = 4;
-    private static final int DANCER_COUNT = 12;
-    private static final int CHOREOGRAPHER_COUNT = 12;
+    private static final int DANCER_COUNT = 5;
+    private static final int CHOREOGRAPHER_COUNT = 5;
 
     @Override
     @Transactional(readOnly = true)
