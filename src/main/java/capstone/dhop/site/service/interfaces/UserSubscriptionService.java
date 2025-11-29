@@ -13,6 +13,4 @@ public interface UserSubscriptionService {
     ResponseData checkoutUrlForSubscription(Long id);
 
     Set<UserSubscriptionResponse> getCurrentUserSubscription();
-
-    ResponseData testUse(long id);
 }
