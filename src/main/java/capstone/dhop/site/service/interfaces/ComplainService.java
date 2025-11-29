@@ -20,7 +20,7 @@ public interface ComplainService {
 
     ApproveComplainResponse approveBookingComplains(long complainId, ApproveComplainRequest request);
 
-    CompleteComplainResponse completeBookingComplains(long complainId, CompleteComplainRequest request);
+    CompleteComplainResponse completeBookingComplains(Long complainId, CompleteComplainRequest request);
 
     PageResponse<List<ListComplainsResponse>> getAllBookingComplaintsFromUsers(
             Integer pageNo, Integer pageSize, String statusName, Long bookingId, String fromUserName);

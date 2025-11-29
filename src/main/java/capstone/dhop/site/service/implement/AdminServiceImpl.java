@@ -2,24 +2,32 @@ package capstone.dhop.site.service.implement;
 
 import static capstone.dhop.site.model.enums.PermissionEnum.*;
 
+import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
+import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
+import capstone.dhop.site.event.MetaDataEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.Permission;
-import capstone.dhop.site.model.Role;
-import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AdminService;
+import capstone.dhop.site.service.interfaces.PlatformFeeService;
+import capstone.dhop.site.service.interfaces.RoleService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.SubscriptionService;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +43,14 @@ class AdminServiceImpl implements AdminService {
     private final StatusHelperService statusHelperService;
     private final PaymentRepository paymentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PlatformFeeService platformFeeService;
+    private final RoleService roleService;
+    private final SubscriptionService subscriptionService;
+    private final DanceTypeRepository danceTypeRepository;
+    private final AreaRepository areaRepository;
+    private final DancerRepository dancerRepository;
+    private final ChoreographyRepository choreographyRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Value("${dhop.site.application.password}")
     private String DEFAULT_PASSWORD;

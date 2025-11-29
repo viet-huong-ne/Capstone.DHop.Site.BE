@@ -20,6 +20,7 @@ import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
+import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -45,15 +46,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.*;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 @Service
 @AllArgsConstructor
@@ -345,9 +337,9 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public CompleteComplainResponse completeBookingComplains(CompleteComplainRequest request) {
+    public CompleteComplainResponse completeBookingComplains(Long complainId, CompleteComplainRequest request) {
         // 1. Validate request
-        if (request.getComplainId() == null) {
+        if (complainId == null) {
             throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
         }
 
@@ -360,7 +352,6 @@ class ComplainServiceImpl implements ComplainService {
         }
 
         // 2. Lấy complain và booking
-    public CompleteComplainResponse completeBookingComplains(long complainId, CompleteComplainRequest request) {
         Complain complain = complainRepository
                 .findById(complainId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
