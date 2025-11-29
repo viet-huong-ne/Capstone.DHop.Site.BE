@@ -190,7 +190,6 @@ class AuthServiceImpl implements AuthService {
 
         Status status = statusHelperService.get(StatusEnum.USER_ACTIVE);
 
-        user.setActive(false);
         user.setStatus(status);
 
         userRepository.save(user);
