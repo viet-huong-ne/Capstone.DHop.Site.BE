@@ -4,16 +4,14 @@ import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
+import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.AdminService;
-import capstone.dhop.site.service.interfaces.RoleService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.service.interfaces.SubscriptionService;
+import capstone.dhop.site.service.interfaces.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +44,7 @@ class AdminServiceImpl implements AdminService {
     private final RoleService roleService;
     private final DanceTypeRepository danceTypeRepository;
     private final AreaRepository areaRepository;
+    private final PlatformFeeService platformFeeService;
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
 
@@ -204,6 +203,24 @@ class AdminServiceImpl implements AdminService {
             log.error("Failed to initialize data", e);
             throw e;
         }
+    }
+
+    @Override
+    public SettlePlatformFeesResponse settlePlatformFees(Long staffUserId) {
+        BigDecimal totalSettled = platformFeeService.settlePlatformFeesToAdmin(staffUserId);
+
+        // Count number of staff settled
+        int numberOfStaffSettled = 1; // At least 1 if staffUserId provided
+        if (staffUserId == null) {
+            // Count all staff users
+            numberOfStaffSettled = (int) userRepository.countByRoles(RoleEnum.STAFF);
+        }
+
+        return SettlePlatformFeesResponse.builder()
+                .totalAmountSettled(totalSettled)
+                .numberOfStaffSettled(numberOfStaffSettled)
+                .message(String.format("Đã tất toán %s từ %d staff vào ví admin", totalSettled, numberOfStaffSettled))
+                .build();
     }
 
     private void generateSampleDancers() {
