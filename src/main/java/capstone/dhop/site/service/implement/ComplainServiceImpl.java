@@ -1,9 +1,10 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
-
 import capstone.dhop.site.dto.PageResponse;
-import capstone.dhop.site.dto.request.complain.*;
+import capstone.dhop.site.dto.request.complain.ApproveComplainRequest;
+import capstone.dhop.site.dto.request.complain.CompleteComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
+import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
@@ -24,19 +25,6 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -45,6 +33,15 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 @Service
 @AllArgsConstructor
@@ -88,9 +85,9 @@ class ComplainServiceImpl implements ComplainService {
         // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
         boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
                 || (booking.getDancer() != null
-                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                && booking.getDancer().getUser().getId().equals(currentUser.getId()))
                 || (booking.getChoreography() != null
-                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+                && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
 
         if (!hasPermission) {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
@@ -179,9 +176,9 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public CancelComplainResponse cancelBookingComplains(CancelComplainRequest request) {
+    public CancelComplainResponse cancelBookingComplains(long complainId) {
         Complain complain = complainRepository
-                .findById(request.getComplainId())
+                .findById(complainId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         Booking booking = complain.getBooking();
@@ -231,9 +228,9 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public DenyComplainResponse denyBookingComplains(DenyComplainRequest request) {
+    public DenyComplainResponse denyBookingComplains(long complainId, DenyComplainRequest request) {
         Complain complain = complainRepository
-                .findById(request.getComplainId())
+                .findById(complainId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         Booking booking = complain.getBooking();
@@ -281,9 +278,9 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public ApproveComplainResponse approveBookingComplains(ApproveComplainRequest request) {
+    public ApproveComplainResponse approveBookingComplains(long complainId, ApproveComplainRequest request) {
         Complain complain = complainRepository
-                .findById(request.getComplainId())
+                .findById(complainId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         Booking booking = complain.getBooking();
@@ -335,13 +332,9 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public CompleteComplainResponse completeBookingComplains(CompleteComplainRequest request) {
-        if (request.getComplainId() == null) {
-            throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
-        }
-
+    public CompleteComplainResponse completeBookingComplains(long complainId, CompleteComplainRequest request) {
         Complain complain = complainRepository
-                .findById(request.getComplainId())
+                .findById(complainId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
 
         Booking booking = complain.getBooking();
@@ -506,13 +499,13 @@ class ComplainServiceImpl implements ComplainService {
                 .filter(c -> c.getFromUser() != null && c.getFromUser().getId().equals(currentUser.getId())
                         || (c.getBooking().getCustomer().getId().equals(currentUser.getId()))
                         || (c.getBooking().getDancer() != null
-                                && c.getBooking().getDancer().getUser().getId().equals(currentUser.getId()))
+                        && c.getBooking().getDancer().getUser().getId().equals(currentUser.getId()))
                         || (c.getBooking().getChoreography() != null
-                                && c.getBooking()
-                                        .getChoreography()
-                                        .getUser()
-                                        .getId()
-                                        .equals(currentUser.getId())))
+                        && c.getBooking()
+                        .getChoreography()
+                        .getUser()
+                        .getId()
+                        .equals(currentUser.getId())))
                 .collect(Collectors.toList());
 
         List<ListComplainsResponse> responses = filtered.stream()
@@ -560,9 +553,9 @@ class ComplainServiceImpl implements ComplainService {
         Booking booking = complain.getBooking();
         boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
                 || (booking.getDancer() != null
-                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                && booking.getDancer().getUser().getId().equals(currentUser.getId()))
                 || (booking.getChoreography() != null
-                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+                && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
 
         if (!hasPermission) {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
@@ -809,7 +802,8 @@ class ComplainServiceImpl implements ComplainService {
             return Collections.emptyList();
         }
         try {
-            return objectMapper.readValue(evidenceUrlJson, new TypeReference<List<String>>() {});
+            return objectMapper.readValue(evidenceUrlJson, new TypeReference<List<String>>() {
+            });
         } catch (Exception ex) {
             log.warn("Failed to parse evidence urls: {}", evidenceUrlJson, ex);
             return Collections.emptyList();
