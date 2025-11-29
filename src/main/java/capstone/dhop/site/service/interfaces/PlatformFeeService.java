@@ -60,4 +60,3 @@ public interface PlatformFeeService {
      */
     BigDecimal settlePlatformFeesToAdmin(Long staffUserId);
 }
-

@@ -1,16 +1,10 @@
 package capstone.dhop.site.dto.request.complain;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-import jakarta.validation.constraints.AssertTrue;
 
 @Getter
 @Setter
@@ -18,8 +12,6 @@ import jakarta.validation.constraints.AssertTrue;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CompleteComplainRequest {
-    @Schema(example = "Đã hoàn tiền 100% cho người gửi khiếu nại", description = "Resolution note")
-
     // complainId is now passed as path parameter, not in request body
 
     @Schema(example = "Đã hoàn tiền cho các bên liên quan", description = "Resolution note")

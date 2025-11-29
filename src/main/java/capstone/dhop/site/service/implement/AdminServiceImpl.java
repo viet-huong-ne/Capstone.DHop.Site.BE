@@ -199,10 +199,7 @@ class AdminServiceImpl implements AdminService {
         return SettlePlatformFeesResponse.builder()
                 .totalAmountSettled(totalSettled)
                 .numberOfStaffSettled(numberOfStaffSettled)
-                .message(String.format(
-                        "Đã tất toán %s từ %d staff vào ví admin",
-                        totalSettled,
-                        numberOfStaffSettled))
+                .message(String.format("Đã tất toán %s từ %d staff vào ví admin", totalSettled, numberOfStaffSettled))
                 .build();
     }
 
@@ -270,49 +267,39 @@ class AdminServiceImpl implements AdminService {
                     .dancer(dancer)
                     .videos(Set.of(
                             "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
-                            "https://example.com/video/dancer_" + i + "_performance.mp4"
-                    ))
+                            "https://example.com/video/dancer_" + i + "_performance.mp4"))
                     .images(Set.of(
                             "https://picsum.photos/seed/" + i + "a/300/300",
-                            "https://picsum.photos/seed/" + i + "b/300/300"
-                    ))
+                            "https://picsum.photos/seed/" + i + "b/300/300"))
                     .achievements(Set.of(
-                            "Top 10 Dance Battle City " + (2020 + i % 3),
-                            "Winner Street Dance Cup " + (2018 + i % 5)
-                    ))
+                            "Top 10 Dance Battle City " + (2020 + i % 3), "Winner Street Dance Cup " + (2018 + i % 5)))
                     .build();
 
-            profile.getExperiences().add(
-                    DancerExperiences.builder()
+            profile.getExperiences()
+                    .add(DancerExperiences.builder()
                             .experienceIndex(0)
                             .title("Lead Dancer")
                             .subject("Urban Dance Crew")
                             .years("2019 - Present")
                             .experiencesProfile(profile)
-                            .build()
-            );
+                            .build());
 
-            profile.getExperiences().add(
-                    DancerExperiences.builder()
+            profile.getExperiences()
+                    .add(DancerExperiences.builder()
                             .experienceIndex(1)
                             .title("Freestyle Performer")
                             .subject("Night Festival Show")
                             .years("2018")
                             .experiencesProfile(profile)
-                            .build()
-            );
+                            .build());
 
             dancer.getProfiles().add(profile);
 
             Performance performance = Performance.builder()
                     .description("Sample performance for dancer " + i)
                     .purpose("Showcase event")
-                    .videos(Set.of(
-                            "https://example.com/performance/video_" + i + ".mp4"
-                    ))
-                    .images(Set.of(
-                            "https://picsum.photos/seed/perf" + i + "/300/200"
-                    ))
+                    .videos(Set.of("https://example.com/performance/video_" + i + ".mp4"))
+                    .images(Set.of("https://picsum.photos/seed/perf" + i + "/300/200"))
                     .status(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
                     .dancer(dancer)
                     .build();
@@ -322,7 +309,6 @@ class AdminServiceImpl implements AdminService {
             applicationEventPublisher.publishEvent(new MetaDataEvent(this, dancer, null));
         }
     }
-
 
     private void generateSampleChoreographers() {
         Role role = roleService.findRoleByName(RoleEnum.CHOREOGRAPHY);
@@ -379,49 +365,39 @@ class AdminServiceImpl implements AdminService {
                     .choreography(choreographer)
                     .videos(Set.of(
                             "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
-                            "https://example.com/video/dancer_" + i + "_performance.mp4"
-                    ))
+                            "https://example.com/video/dancer_" + i + "_performance.mp4"))
                     .images(Set.of(
                             "https://picsum.photos/seed/" + i + "a/300/300",
-                            "https://picsum.photos/seed/" + i + "b/300/300"
-                    ))
+                            "https://picsum.photos/seed/" + i + "b/300/300"))
                     .achievements(Set.of(
-                            "Top 10 Dance Battle City " + (2020 + i % 3),
-                            "Winner Street Dance Cup " + (2018 + i % 5)
-                    ))
+                            "Top 10 Dance Battle City " + (2020 + i % 3), "Winner Street Dance Cup " + (2018 + i % 5)))
                     .build();
 
-            profile.getExperiences().add(
-                    ChoreographerExperiences.builder()
+            profile.getExperiences()
+                    .add(ChoreographerExperiences.builder()
                             .experienceIndex(0)
                             .title("Lead Dancer")
                             .subject("Urban Dance Crew")
                             .years("2019 - Present")
                             .experiencesProfile(profile)
-                            .build()
-            );
+                            .build());
 
-            profile.getExperiences().add(
-                    ChoreographerExperiences.builder()
+            profile.getExperiences()
+                    .add(ChoreographerExperiences.builder()
                             .experienceIndex(1)
                             .title("Freestyle Performer")
                             .subject("Night Festival Show")
                             .years("2018")
                             .experiencesProfile(profile)
-                            .build()
-            );
+                            .build());
 
             choreographer.getProfiles().add(profile);
 
             Performance performance = Performance.builder()
                     .description("Sample performance for dancer " + i)
                     .purpose("Showcase event")
-                    .videos(Set.of(
-                            "https://example.com/performance/video_" + i + ".mp4"
-                    ))
-                    .images(Set.of(
-                            "https://picsum.photos/seed/perf" + i + "/300/200"
-                    ))
+                    .videos(Set.of("https://example.com/performance/video_" + i + ".mp4"))
+                    .images(Set.of("https://picsum.photos/seed/perf" + i + "/300/200"))
                     .status(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
                     .choreographer(choreographer)
                     .build();

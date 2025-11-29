@@ -30,7 +30,7 @@ public enum NotificationEventEnum {
     STAFF_APPROVED("STAFF_APPROVED"),
     STAFF_REJECTED("STAFF_REJECTED"),
 
-    //Withdraw events
+    // Withdraw events
     WITHDRAW_COMPLETED("WITHDRAW_COMPLETED"),
     WITHDRAW_FAILED("WITHDRAW_FAILED"),
     ;
@@ -60,7 +60,6 @@ public enum NotificationEventEnum {
      * /choreographers_home?tab=subscription
      * <br>
      */
-
     @Override
     public String toString() {
         return event;

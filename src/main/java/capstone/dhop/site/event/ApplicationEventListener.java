@@ -5,14 +5,13 @@ import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.*;
 import com.corundumstudio.socketio.SocketIOServer;
+import java.util.LinkedList;
+import java.util.Queue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
-
-import java.util.LinkedList;
-import java.util.Queue;
 
 @Component
 @RequiredArgsConstructor

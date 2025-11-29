@@ -119,8 +119,7 @@ class AdminController {
     @PostMapping("/platform-fees/settle")
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @Operation(summary = "Settle platform fees from staff wallets to admin wallet")
-    ResponseEntity<ResponseData> settlePlatformFees(
-            @RequestParam(required = false) Long staffUserId) {
+    ResponseEntity<ResponseData> settlePlatformFees(@RequestParam(required = false) Long staffUserId) {
         SettlePlatformFeesResponse response = adminService.settlePlatformFees(staffUserId);
         return ok(ResponseData.builder()
                 .code(null)

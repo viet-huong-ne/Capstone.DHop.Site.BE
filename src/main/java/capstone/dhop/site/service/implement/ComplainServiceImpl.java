@@ -387,8 +387,7 @@ class ComplainServiceImpl implements ComplainService {
         // 6.1. Hoàn tiền cho Platform (nếu có) - vào wallet của staff đang xử lý complain
         if (platformAmount.compareTo(BigDecimal.ZERO) > 0) {
             // Validate currentUser is staff
-            boolean isStaff = currentUser.getRoles().stream()
-                    .anyMatch(role -> role.getName() == RoleEnum.STAFF);
+            boolean isStaff = currentUser.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.STAFF);
             if (!isStaff) {
                 throw new ApplicationException(ErrorConstant.STAFF_WALLET_NOT_FOUND);
             }
@@ -442,8 +441,8 @@ class ComplainServiceImpl implements ComplainService {
         if (platform > 0 || provider > 0 || customer > 0) {
             newBookingStatus = statusHelperService.get(StatusEnum.BOOKING_FINISH_WITH_COMPLAIN_REFUND);
             bookingStatusDescription = String.format(
-                    "Booking đã kết thúc do khiếu nại. " +
-                            "Đã hoàn tiền: Platform %d%% (%s), Provider %d%% (%s), Customer %d%% (%s)",
+                    "Booking đã kết thúc do khiếu nại. "
+                            + "Đã hoàn tiền: Platform %d%% (%s), Provider %d%% (%s), Customer %d%% (%s)",
                     platform, platformAmount, provider, providerAmount, customer, customerAmount);
         } else {
             // Nếu không có refund → Restore về previous status
@@ -488,23 +487,21 @@ class ComplainServiceImpl implements ComplainService {
                 .resolutionNote(complain.getResolutionNote())
                 .platformRefundPercentage(complain.getPlatformRefundPercentage())
                 .platformRefundAmount(complain.getPlatformRefundAmount())
-                .platformRefundTransactionId(
-                        platformTransaction != null ? platformTransaction.getId() : null)
+                .platformRefundTransactionId(platformTransaction != null ? platformTransaction.getId() : null)
                 .providerRefundPercentage(complain.getProviderRefundPercentage())
                 .providerRefundAmount(complain.getProviderRefundAmount())
-                .providerRefundTransactionId(
-                        providerTransaction != null ? providerTransaction.getId() : null)
+                .providerRefundTransactionId(providerTransaction != null ? providerTransaction.getId() : null)
                 .customerRefundPercentage(complain.getCustomerRefundPercentage())
                 .customerRefundAmount(complain.getCustomerRefundAmount())
-                .customerRefundTransactionId(
-                        customerTransaction != null ? customerTransaction.getId() : null)
+                .customerRefundTransactionId(customerTransaction != null ? customerTransaction.getId() : null)
                 .totalBookingAmount(totalAmount)
                 .bookingStatusCode(booking.getStatus().getStatusName())
                 .bookingStatusName(booking.getStatus().getDescription())
                 .bookingStatusDescription(bookingStatusDescription)
                 .complainStatusCode(getStatusCode(complain.getStatus()))
                 .complainStatusName(getStatusLabel(complain.getStatus()))
-                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .fromUserName(
+                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
@@ -603,13 +600,13 @@ class ComplainServiceImpl implements ComplainService {
                 .filter(c -> c.getFromUser() != null && c.getFromUser().getId().equals(currentUser.getId())
                         || (c.getBooking().getCustomer().getId().equals(currentUser.getId()))
                         || (c.getBooking().getDancer() != null
-                        && c.getBooking().getDancer().getUser().getId().equals(currentUser.getId()))
+                                && c.getBooking().getDancer().getUser().getId().equals(currentUser.getId()))
                         || (c.getBooking().getChoreography() != null
-                        && c.getBooking()
-                        .getChoreography()
-                        .getUser()
-                        .getId()
-                        .equals(currentUser.getId())))
+                                && c.getBooking()
+                                        .getChoreography()
+                                        .getUser()
+                                        .getId()
+                                        .equals(currentUser.getId())))
                 .collect(Collectors.toList());
 
         List<ListComplainsResponse> responses = filtered.stream()
@@ -657,9 +654,9 @@ class ComplainServiceImpl implements ComplainService {
         Booking booking = complain.getBooking();
         boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
                 || (booking.getDancer() != null
-                && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
                 || (booking.getChoreography() != null
-                && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
 
         if (!hasPermission) {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
@@ -757,7 +754,9 @@ class ComplainServiceImpl implements ComplainService {
         Payment payment = complain.getPayment();
         if (payment == null
                 || (payment.getStatus() == null
-                        || !StatusEnum.PAYMENT_PAID.getName().equals(payment.getStatus().getStatusName()))) {
+                        || !StatusEnum.PAYMENT_PAID
+                                .getName()
+                                .equals(payment.getStatus().getStatusName()))) {
             // Nếu không có payment, kiểm tra booking price
             Booking booking = complain.getBooking();
             if (booking == null || booking.getPrice() == null) {
@@ -841,10 +840,7 @@ class ComplainServiceImpl implements ComplainService {
         Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
         String description = String.format(
                 "%s - Booking #%d - %d%% (%s)",
-                descriptionPrefix,
-                booking.getId(),
-                refundPercentage != null ? refundPercentage : 0,
-                refundAmount);
+                descriptionPrefix, booking.getId(), refundPercentage != null ? refundPercentage : 0, refundAmount);
 
         WalletTransaction refundTransaction = WalletTransaction.builder()
                 .wallet(wallet)
@@ -859,10 +855,7 @@ class ComplainServiceImpl implements ComplainService {
 
         log.info(
                 "Refund processed: {} ({}%) to wallet {} for booking ID: {}",
-                refundAmount,
-                refundPercentage,
-                wallet.getId(),
-                booking.getId());
+                refundAmount, refundPercentage, wallet.getId(), booking.getId());
 
         return refundTransaction;
     }
@@ -928,7 +921,7 @@ class ComplainServiceImpl implements ComplainService {
 
     private String formatEnumLabel(String value) {
         if (value == null) {
-        return null;
+            return null;
         }
         String[] parts = value.toLowerCase().split("_");
         StringBuilder builder = new StringBuilder();
@@ -952,8 +945,7 @@ class ComplainServiceImpl implements ComplainService {
             return Collections.emptyList();
         }
         try {
-            return objectMapper.readValue(evidenceUrlJson, new TypeReference<List<String>>() {
-            });
+            return objectMapper.readValue(evidenceUrlJson, new TypeReference<List<String>>() {});
         } catch (Exception ex) {
             log.warn("Failed to parse evidence urls: {}", evidenceUrlJson, ex);
             return Collections.emptyList();

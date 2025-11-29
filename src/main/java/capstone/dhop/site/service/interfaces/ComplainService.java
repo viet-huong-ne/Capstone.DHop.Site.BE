@@ -7,7 +7,6 @@ import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
 import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.model.enums.RoleEnum;
-
 import java.util.List;
 
 public interface ComplainService {

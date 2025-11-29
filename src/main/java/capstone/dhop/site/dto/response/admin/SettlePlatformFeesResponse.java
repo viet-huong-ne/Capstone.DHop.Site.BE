@@ -15,4 +15,3 @@ public class SettlePlatformFeesResponse {
     private Integer numberOfStaffSettled;
     private String message;
 }
-

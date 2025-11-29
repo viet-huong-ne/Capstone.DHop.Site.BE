@@ -2,6 +2,7 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.Wallet;
 import capstone.dhop.site.model.WalletTransaction;
@@ -11,9 +12,9 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.repository.WalletTransactionRepository;
-import capstone.dhop.site.model.Status;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -21,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -41,9 +41,7 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
         if (basePrice == null || basePrice.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        return basePrice
-                .multiply(PLATFORM_FEE_PERCENTAGE)
-                .setScale(2, RoundingMode.HALF_UP);
+        return basePrice.multiply(PLATFORM_FEE_PERCENTAGE).setScale(2, RoundingMode.HALF_UP);
     }
 
     @Override
@@ -64,14 +62,12 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         // Check if user is staff
-        boolean isStaff = currentUser.getRoles().stream()
-                .anyMatch(role -> role.getName() == RoleEnum.STAFF);
+        boolean isStaff = currentUser.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.STAFF);
 
         if (!isStaff) {
             // If not staff, get first available staff user
             List<User> staffUsers = userRepository.findAllUsers().stream()
-                    .filter(user -> user.getRoles().stream()
-                            .anyMatch(role -> role.getName() == RoleEnum.STAFF))
+                    .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.STAFF))
                     .filter(user -> user.getWallet() != null)
                     .toList();
 
@@ -93,8 +89,7 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
     @Override
     public Wallet getAdminWallet() {
         List<User> adminUsers = userRepository.findAllUsers().stream()
-                .filter(user -> user.getRoles().stream()
-                        .anyMatch(role -> role.getName() == RoleEnum.ADMIN))
+                .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.ADMIN))
                 .filter(user -> user.getWallet() != null)
                 .toList();
 
@@ -133,8 +128,7 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
         }
 
         // Validate staff user has STAFF role
-        boolean isStaff = staffUser.getRoles().stream()
-                .anyMatch(role -> role.getName() == RoleEnum.STAFF);
+        boolean isStaff = staffUser.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.STAFF);
 
         if (!isStaff) {
             throw new ApplicationException(ErrorConstant.STAFF_WALLET_NOT_FOUND);
@@ -154,8 +148,7 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
     private Long transferPlatformFeeToWallet(Wallet wallet, BigDecimal amount, Long bookingId) {
 
         // Add amount to wallet
-        BigDecimal currentBalance =
-                wallet.getBalance() != null ? wallet.getBalance() : BigDecimal.ZERO;
+        BigDecimal currentBalance = wallet.getBalance() != null ? wallet.getBalance() : BigDecimal.ZERO;
         wallet.setBalance(currentBalance.add(amount));
         walletRepository.save(wallet);
 
@@ -191,15 +184,15 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
         } else {
             // Settle for all staff
             staffUsers = userRepository.findAllUsers().stream()
-                    .filter(user -> user.getRoles().stream()
-                            .anyMatch(role -> role.getName() == RoleEnum.STAFF))
+                    .filter(user -> user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.STAFF))
                     .filter(user -> user.getWallet() != null)
                     .toList();
         }
 
         for (User staffUser : staffUsers) {
             Wallet staffWallet = staffUser.getWallet();
-            if (staffWallet == null || staffWallet.getBalance() == null
+            if (staffWallet == null
+                    || staffWallet.getBalance() == null
                     || staffWallet.getBalance().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
@@ -247,4 +240,3 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
         return totalSettled;
     }
 }
-
