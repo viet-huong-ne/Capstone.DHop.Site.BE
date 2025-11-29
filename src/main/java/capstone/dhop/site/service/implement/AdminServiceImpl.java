@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.PermissionEnum.*;
+
 import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
@@ -14,20 +16,17 @@ import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Set;
-
-import static capstone.dhop.site.model.enums.PermissionEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -273,12 +272,11 @@ class AdminServiceImpl implements AdminService {
         }
 
         long duration = System.currentTimeMillis() - startTime;
-        log.info("Dancer generation completed - Created: {}, Skipped: {}, Duration: {}ms",
-                created, skipped, duration);
+        log.info("Dancer generation completed - Created: {}, Skipped: {}, Duration: {}ms", created, skipped, duration);
     }
 
-    private void createDancer(int index, Role role, Subscription baseSubscription,
-                              List<DanceType> types, List<Area> areas) {
+    private void createDancer(
+            int index, Role role, Subscription baseSubscription, List<DanceType> types, List<Area> areas) {
 
         String email = "dancer" + index + "@dhop.com";
 
@@ -338,37 +336,32 @@ class AdminServiceImpl implements AdminService {
                 .dancer(dancer)
                 .videos(Set.of(
                         "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
-                        "https://example.com/video/dancer_" + index + "_performance.mp4"
-                ))
+                        "https://example.com/video/dancer_" + index + "_performance.mp4"))
                 .images(Set.of(
                         "https://picsum.photos/seed/" + index + "a/300/300",
-                        "https://picsum.photos/seed/" + index + "b/300/300"
-                ))
+                        "https://picsum.photos/seed/" + index + "b/300/300"))
                 .achievements(Set.of(
                         "Top 10 Dance Battle City " + (2020 + index % 3),
-                        "Winner Street Dance Cup " + (2018 + index % 5)
-                ))
+                        "Winner Street Dance Cup " + (2018 + index % 5)))
                 .build();
 
-        profile.getExperiences().add(
-                DancerExperiences.builder()
+        profile.getExperiences()
+                .add(DancerExperiences.builder()
                         .experienceIndex(0)
                         .title("Lead Dancer")
                         .subject("Urban Dance Crew")
                         .years("2019 - Present")
                         .experiencesProfile(profile)
-                        .build()
-        );
+                        .build());
 
-        profile.getExperiences().add(
-                DancerExperiences.builder()
+        profile.getExperiences()
+                .add(DancerExperiences.builder()
                         .experienceIndex(1)
                         .title("Freestyle Performer")
                         .subject("Night Festival Show")
                         .years("2018")
                         .experiencesProfile(profile)
-                        .build()
-        );
+                        .build());
 
         return profile;
     }
@@ -434,12 +427,15 @@ class AdminServiceImpl implements AdminService {
         }
 
         long duration = System.currentTimeMillis() - startTime;
-        log.info("Choreographer generation completed - Created: {}, Skipped: {}, Duration: {}ms",
-                created, skipped, duration);
+        log.info(
+                "Choreographer generation completed - Created: {}, Skipped: {}, Duration: {}ms",
+                created,
+                skipped,
+                duration);
     }
 
-    private void createChoreographer(int index, Role role, Subscription baseSubscription,
-                                     List<DanceType> types, List<Area> areas) {
+    private void createChoreographer(
+            int index, Role role, Subscription baseSubscription, List<DanceType> types, List<Area> areas) {
 
         String email = "choreographer" + index + "@dhop.com";
 
@@ -498,37 +494,32 @@ class AdminServiceImpl implements AdminService {
                 .choreography(choreographer)
                 .videos(Set.of(
                         "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
-                        "https://example.com/video/dancer_" + index + "_performance.mp4"
-                ))
+                        "https://example.com/video/dancer_" + index + "_performance.mp4"))
                 .images(Set.of(
                         "https://picsum.photos/seed/" + index + "a/300/300",
-                        "https://picsum.photos/seed/" + index + "b/300/300"
-                ))
+                        "https://picsum.photos/seed/" + index + "b/300/300"))
                 .achievements(Set.of(
                         "Top 10 Dance Battle City " + (2020 + index % 3),
-                        "Winner Street Dance Cup " + (2018 + index % 5)
-                ))
+                        "Winner Street Dance Cup " + (2018 + index % 5)))
                 .build();
 
-        profile.getExperiences().add(
-                ChoreographerExperiences.builder()
+        profile.getExperiences()
+                .add(ChoreographerExperiences.builder()
                         .experienceIndex(0)
                         .title("Lead Dancer")
                         .subject("Urban Dance Crew")
                         .years("2019 - Present")
                         .experiencesProfile(profile)
-                        .build()
-        );
+                        .build());
 
-        profile.getExperiences().add(
-                ChoreographerExperiences.builder()
+        profile.getExperiences()
+                .add(ChoreographerExperiences.builder()
                         .experienceIndex(1)
                         .title("Freestyle Performer")
                         .subject("Night Festival Show")
                         .years("2018")
                         .experiencesProfile(profile)
-                        .build()
-        );
+                        .build());
 
         return profile;
     }
