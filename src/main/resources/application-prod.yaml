@@ -111,6 +111,7 @@ dhop:
       - "/dance-types/**"
       - "/auth/refresh"
       - "/auth/resend-otp"
+      - "/subscription/boost/highlight"
       - "/auth/verify-otp"
       - "/auth/forgot-password"
       - "/auth/reset-password"
