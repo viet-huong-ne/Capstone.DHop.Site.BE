@@ -205,13 +205,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
 
             // =============== AUTO STATUS LOGIC ===================
+            log.info("SERVER ZONE: {}", ZoneId.systemDefault());
+            log.info("NOW: {}", Instant.now());
+            log.info("SESSION START: {}", start.atZone(ZoneId.systemDefault()).toInstant());
+            log.info("SESSION END: {}", end.atZone(ZoneId.systemDefault()).toInstant());
 
             // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
             if (now.isAfter(start.atZone(ZoneId.systemDefault()).toInstant()) && now.isBefore(end.atZone(ZoneId.systemDefault()).toInstant())) {
                 if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED.getName())) {
-                    log.info("start time: {}", start);
-                    log.info("end time: {}", end);
-                    log.info("current time: {}", Instant.now());
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
                 }
             }
