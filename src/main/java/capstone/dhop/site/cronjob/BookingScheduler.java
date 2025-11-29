@@ -19,8 +19,8 @@ public class BookingScheduler {
     private final BookingRepository bookingRepository;
     private final PaymentService paymentService;
     private final StatusHelperService statusHelperService;
-    // Chạy mỗi 10 phút
-    @Scheduled(fixedRate = 600000)
+
+    @Scheduled(cron = "0 0 0 * * *")
     public void autoCancelUnconfirmedBookings() {
 
         Instant expiredTime = Instant.now().minus(12, ChronoUnit.HOURS);
