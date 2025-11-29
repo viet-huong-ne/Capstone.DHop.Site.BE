@@ -90,20 +90,19 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     Optional<Dancer> findByUserUUID(String userUUID);
 
     @Query("""
-                SELECT d FROM Dancer d
-                LEFT JOIN d.user
-                LEFT JOIN d.profiles p
-                LEFT JOIN FETCH p.experiences
-                LEFT JOIN FETCH p.videos
-                LEFT JOIN FETCH p.images
-                LEFT JOIN FETCH p.achievements
-                LEFT JOIN FETCH d.areas
-                LEFT JOIN FETCH d.danceTypes
-                LEFT JOIN FETCH d.performances perf
-                LEFT JOIN FETCH perf.videos
-                LEFT JOIN FETCH perf.images
-                WHERE d.id = :id
-            """)
+        SELECT d FROM Dancer d
+        LEFT JOIN FETCH d.user u
+        LEFT JOIN FETCH d.profiles p
+        LEFT JOIN FETCH p.experiences
+        LEFT JOIN FETCH p.videos
+        LEFT JOIN FETCH p.images
+        LEFT JOIN FETCH p.achievements
+        LEFT JOIN FETCH d.areas
+        LEFT JOIN FETCH d.danceTypes
+        LEFT JOIN FETCH d.performances perf
+        LEFT JOIN FETCH perf.videos
+        LEFT JOIN FETCH perf.images
+        WHERE d.id = :id""")
     Optional<Dancer> findByDancerId(@Param("id") Long id);
 
 
