@@ -292,7 +292,6 @@ class AdminServiceImpl implements AdminService {
 
             dancer.getPerformances().add(performance);
             dancerRepository.save(dancer);
-            applicationEventPublisher.publishEvent(new MetaDataEvent(this, dancer, null));
         }
     }
 
@@ -401,7 +400,6 @@ class AdminServiceImpl implements AdminService {
 
             choreographer.getPerformances().add(performance);
             choreographyRepository.save(choreographer);
-            applicationEventPublisher.publishEvent(new MetaDataEvent(this, null, choreographer));
         }
     }
 }
