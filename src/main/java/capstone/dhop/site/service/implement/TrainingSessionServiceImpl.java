@@ -208,7 +208,10 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
             // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
             if (now.isAfter(start.atZone(ZoneId.systemDefault()).toInstant()) && now.isBefore(end.atZone(ZoneId.systemDefault()).toInstant())) {
-                if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED)) {
+                if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED.getName())) {
+                    log.info("start time: {}", start);
+                    log.info("end time: {}", end);
+                    log.info("current time: {}", Instant.now());
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
                 }
             }
