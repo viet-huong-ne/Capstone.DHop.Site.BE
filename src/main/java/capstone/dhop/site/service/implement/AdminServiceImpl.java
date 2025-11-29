@@ -4,18 +4,21 @@ import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
-import capstone.dhop.site.event.MetaDataEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.*;
+import capstone.dhop.site.service.interfaces.AdminService;
+import capstone.dhop.site.service.interfaces.RoleService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.SubscriptionService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,9 +46,11 @@ class AdminServiceImpl implements AdminService {
     private final RoleService roleService;
     private final DanceTypeRepository danceTypeRepository;
     private final AreaRepository areaRepository;
-    private final ApplicationEventPublisher applicationEventPublisher;
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Value("${dhop.site.application.password}")
     private String DEFAULT_PASSWORD;
@@ -55,6 +60,10 @@ class AdminServiceImpl implements AdminService {
 
     @Value("${dhop.site.application.staffEmail}")
     private String STAFF_DEFAULT_EMAIL;
+
+    private static final int BATCH_SIZE = 10;
+    private static final int DANCER_COUNT = 20;
+    private static final int CHOREOGRAPHER_COUNT = 20;
 
     @Override
     @Transactional(readOnly = true)
@@ -182,224 +191,339 @@ class AdminServiceImpl implements AdminService {
     @Override
     @Transactional
     public void initData() {
-        generateSampleDancers();
-        generateSampleChoreographers();
+        log.info("=== Starting data initialization ===");
+        long startTime = System.currentTimeMillis();
+
+        try {
+            generateSampleDancers();
+            generateSampleChoreographers();
+
+            long duration = System.currentTimeMillis() - startTime;
+            log.info("=== Data initialization completed successfully in {}ms ===", duration);
+        } catch (Exception e) {
+            log.error("Failed to initialize data", e);
+            throw e;
+        }
     }
 
     private void generateSampleDancers() {
+        log.info("Starting dancer generation - target count: {}", DANCER_COUNT);
+        long startTime = System.currentTimeMillis();
+
+        // Load shared data once
         Role role = roleService.findRoleByName(RoleEnum.DANCER);
         Subscription baseSubscription = subscriptionService.getBaseSubscription(StatusConstant.Subscription.BASE);
-
         List<DanceType> types = danceTypeRepository.findAll();
         List<Area> areas = areaRepository.findAll();
 
-        for (int i = 1; i <= 20; i++) {
+        log.debug("Loaded shared data - DanceTypes: {}, Areas: {}", types.size(), areas.size());
 
-            String email = "dancer" + i + "@dhop.com";
-            if (userRepository.existsByEmail(email)) {
-                continue;
+        int created = 0;
+        int skipped = 0;
+
+        // Process in batches to reduce memory pressure
+        for (int batch = 0; batch < DANCER_COUNT; batch += BATCH_SIZE) {
+            int batchEnd = Math.min(batch + BATCH_SIZE, DANCER_COUNT);
+            log.debug("Processing dancer batch {}-{}", batch + 1, batchEnd);
+
+            for (int i = batch + 1; i <= batchEnd; i++) {
+                String email = "dancer" + i + "@dhop.com";
+
+                if (userRepository.existsByEmail(email)) {
+                    log.debug("Skipping dancer {} - email already exists: {}", i, email);
+                    skipped++;
+                    continue;
+                }
+
+                try {
+                    createDancer(i, role, baseSubscription, types, areas);
+                    created++;
+
+                    if (created % 5 == 0) {
+                        log.info("Progress: Created {}/{} dancers", created, DANCER_COUNT);
+                    }
+                } catch (Exception e) {
+                    log.error("Failed to create dancer {}", i, e);
+                }
             }
 
-            User user = User.builder()
-                    .email(email)
-                    .name("Dancer " + i)
-                    .age(18 + i)
-                    .avatar("https://picsum.photos/200/300")
-                    .password(passwordEncoder.encode(DEFAULT_PASSWORD))
-                    .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
-                    .roles(Set.of(role))
-                    .phone("098765432" + i)
-                    .active(true)
-                    .build();
-
-            UserSubscription userSubscription = UserSubscription.builder()
-                    .subscription(baseSubscription)
-                    .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
-                    .fromDate(Instant.now())
-                    .toDate(Instant.now().plus(baseSubscription.getDuration(), ChronoUnit.DAYS))
-                    .user(user)
-                    .build();
-
-            user.getUserSubscriptions().add(userSubscription);
-
-            Dancer dancer = Dancer.builder()
-                    .about("Sample about dancer " + i)
-                    .danceCrewName("Crew " + i)
-                    .teamSize(3 + i % 5)
-                    .price(BigDecimal.valueOf(100 + i * 10))
-                    .yearExperience(1 + i % 10)
-                    .bankAccount("123456789" + i)
-                    .identificationDocument("https://picsum.photos/200/300")
-                    .businessLicense("https://picsum.photos/200/300")
-                    .status(statusHelperService.get(StatusEnum.DANCER_ACTIVE))
-                    .danceTypes(Set.of(types.get(i % types.size())))
-                    .areas(Set.of(areas.get(i % areas.size())))
-                    .build();
-
-            dancer.setUser(user);
-            userRepository.save(user);
-
-            DancerProfile profile = DancerProfile.builder()
-                    .dancer(dancer)
-                    .videos(Set.of(
-                            "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
-                            "https://example.com/video/dancer_" + i + "_performance.mp4"
-                    ))
-                    .images(Set.of(
-                            "https://picsum.photos/seed/" + i + "a/300/300",
-                            "https://picsum.photos/seed/" + i + "b/300/300"
-                    ))
-                    .achievements(Set.of(
-                            "Top 10 Dance Battle City " + (2020 + i % 3),
-                            "Winner Street Dance Cup " + (2018 + i % 5)
-                    ))
-                    .build();
-
-            profile.getExperiences().add(
-                    DancerExperiences.builder()
-                            .experienceIndex(0)
-                            .title("Lead Dancer")
-                            .subject("Urban Dance Crew")
-                            .years("2019 - Present")
-                            .experiencesProfile(profile)
-                            .build()
-            );
-
-            profile.getExperiences().add(
-                    DancerExperiences.builder()
-                            .experienceIndex(1)
-                            .title("Freestyle Performer")
-                            .subject("Night Festival Show")
-                            .years("2018")
-                            .experiencesProfile(profile)
-                            .build()
-            );
-
-            dancer.getProfiles().add(profile);
-
-            Performance performance = Performance.builder()
-                    .description("Sample performance for dancer " + i)
-                    .purpose("Showcase event")
-                    .videos(Set.of(
-                            "https://example.com/performance/video_" + i + ".mp4"
-                    ))
-                    .images(Set.of(
-                            "https://picsum.photos/seed/perf" + i + "/300/200"
-                    ))
-                    .status(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                    .dancer(dancer)
-                    .build();
-
-            dancer.getPerformances().add(performance);
-            dancerRepository.save(dancer);
+            // Clear persistence context to free memory
+            if (batch > 0 && batch % BATCH_SIZE == 0) {
+                entityManager.flush();
+                entityManager.clear();
+                log.debug("Cleared persistence context after batch");
+            }
         }
+
+        long duration = System.currentTimeMillis() - startTime;
+        log.info("Dancer generation completed - Created: {}, Skipped: {}, Duration: {}ms",
+                created, skipped, duration);
     }
 
+    private void createDancer(int index, Role role, Subscription baseSubscription,
+                              List<DanceType> types, List<Area> areas) {
+
+        String email = "dancer" + index + "@dhop.com";
+
+        User user = User.builder()
+                .email(email)
+                .name("Dancer " + index)
+                .age(18 + index)
+                .avatar("https://picsum.photos/200/300")
+                .password(passwordEncoder.encode(DEFAULT_PASSWORD))
+                .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
+                .roles(Set.of(role))
+                .phone("098765432" + index)
+                .active(true)
+                .build();
+
+        Instant now = Instant.now();
+        UserSubscription userSubscription = UserSubscription.builder()
+                .subscription(baseSubscription)
+                .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
+                .fromDate(now)
+                .toDate(now.plus(baseSubscription.getDuration(), ChronoUnit.DAYS))
+                .user(user)
+                .build();
+
+        user.getUserSubscriptions().add(userSubscription);
+
+        Dancer dancer = Dancer.builder()
+                .about("Sample about dancer " + index)
+                .danceCrewName("Crew " + index)
+                .teamSize(3 + index % 5)
+                .price(BigDecimal.valueOf(100 + index * 10))
+                .yearExperience(1 + index % 10)
+                .bankAccount("123456789" + index)
+                .identificationDocument("https://picsum.photos/200/300")
+                .businessLicense("https://picsum.photos/200/300")
+                .status(statusHelperService.get(StatusEnum.DANCER_ACTIVE))
+                .danceTypes(Set.of(types.get(index % types.size())))
+                .areas(Set.of(areas.get(index % areas.size())))
+                .build();
+
+        dancer.setUser(user);
+        userRepository.save(user);
+
+        DancerProfile profile = createDancerProfile(dancer, index);
+        dancer.getProfiles().add(profile);
+
+        Performance performance = createPerformance(dancer, index);
+        dancer.getPerformances().add(performance);
+
+        dancerRepository.save(dancer);
+
+        log.debug("Successfully created dancer {} with email {}", index, email);
+    }
+
+    private DancerProfile createDancerProfile(Dancer dancer, int index) {
+        DancerProfile profile = DancerProfile.builder()
+                .dancer(dancer)
+                .videos(Set.of(
+                        "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
+                        "https://example.com/video/dancer_" + index + "_performance.mp4"
+                ))
+                .images(Set.of(
+                        "https://picsum.photos/seed/" + index + "a/300/300",
+                        "https://picsum.photos/seed/" + index + "b/300/300"
+                ))
+                .achievements(Set.of(
+                        "Top 10 Dance Battle City " + (2020 + index % 3),
+                        "Winner Street Dance Cup " + (2018 + index % 5)
+                ))
+                .build();
+
+        profile.getExperiences().add(
+                DancerExperiences.builder()
+                        .experienceIndex(0)
+                        .title("Lead Dancer")
+                        .subject("Urban Dance Crew")
+                        .years("2019 - Present")
+                        .experiencesProfile(profile)
+                        .build()
+        );
+
+        profile.getExperiences().add(
+                DancerExperiences.builder()
+                        .experienceIndex(1)
+                        .title("Freestyle Performer")
+                        .subject("Night Festival Show")
+                        .years("2018")
+                        .experiencesProfile(profile)
+                        .build()
+        );
+
+        return profile;
+    }
+
+    private Performance createPerformance(Dancer dancer, int index) {
+        return Performance.builder()
+                .description("Sample performance for dancer " + index)
+                .purpose("Showcase event")
+                .videos(Set.of("https://example.com/performance/video_" + index + ".mp4"))
+                .images(Set.of("https://picsum.photos/seed/perf" + index + "/300/200"))
+                .status(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
+                .dancer(dancer)
+                .build();
+    }
 
     private void generateSampleChoreographers() {
+        log.info("Starting choreographer generation - target count: {}", CHOREOGRAPHER_COUNT);
+        long startTime = System.currentTimeMillis();
+
+        // Load shared data once
         Role role = roleService.findRoleByName(RoleEnum.CHOREOGRAPHY);
         Subscription baseSubscription = subscriptionService.getBaseSubscription(StatusConstant.Subscription.BASE);
-
         List<DanceType> types = danceTypeRepository.findAll();
         List<Area> areas = areaRepository.findAll();
 
-        for (int i = 1; i <= 20; i++) {
-            String email = "choreographer" + i + "@dhop.com";
-            if (userRepository.existsByEmail(email)) {
-                continue;
+        log.debug("Loaded shared data - DanceTypes: {}, Areas: {}", types.size(), areas.size());
+
+        int created = 0;
+        int skipped = 0;
+
+        // Process in batches to reduce memory pressure
+        for (int batch = 0; batch < CHOREOGRAPHER_COUNT; batch += BATCH_SIZE) {
+            int batchEnd = Math.min(batch + BATCH_SIZE, CHOREOGRAPHER_COUNT);
+            log.debug("Processing choreographer batch {}-{}", batch + 1, batchEnd);
+
+            for (int i = batch + 1; i <= batchEnd; i++) {
+                String email = "choreographer" + i + "@dhop.com";
+
+                if (userRepository.existsByEmail(email)) {
+                    log.debug("Skipping choreographer {} - email already exists: {}", i, email);
+                    skipped++;
+                    continue;
+                }
+
+                try {
+                    createChoreographer(i, role, baseSubscription, types, areas);
+                    created++;
+
+                    if (created % 5 == 0) {
+                        log.info("Progress: Created {}/{} choreographers", created, CHOREOGRAPHER_COUNT);
+                    }
+                } catch (Exception e) {
+                    log.error("Failed to create choreographer {}", i, e);
+                }
             }
 
-            User user = User.builder()
-                    .email(email)
-                    .name("Choreographer " + i)
-                    .age(18 + i)
-                    .avatar("https://picsum.photos/200/300")
-                    .password(passwordEncoder.encode(DEFAULT_PASSWORD))
-                    .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
-                    .roles(Set.of(role))
-                    .phone("098765432" + i)
-                    .active(true)
-                    .build();
-
-            UserSubscription userSubscription = UserSubscription.builder()
-                    .subscription(baseSubscription)
-                    .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
-                    .fromDate(Instant.now())
-                    .toDate(Instant.now().plus(baseSubscription.getDuration(), ChronoUnit.DAYS))
-                    .user(user)
-                    .build();
-
-            user.getUserSubscriptions().add(userSubscription);
-
-            Choreography choreographer = Choreography.builder()
-                    .nickName("Choreographer: " + i)
-                    .about("Sample about choreographer: " + i)
-                    .price(BigDecimal.valueOf(100 + i * 10))
-                    .yearExperience(1 + i % 10)
-                    .bankAccount("123456789" + i)
-                    .identificationDocument("https://picsum.photos/200/300")
-                    .businessLicense("https://picsum.photos/200/300")
-                    .status(statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE))
-                    .danceTypes(Set.of(types.get(i % types.size())))
-                    .areas(Set.of(areas.get(i % areas.size())))
-                    .build();
-
-            choreographer.setUser(user);
-            userRepository.save(user);
-
-            ChoreographerProfile profile = ChoreographerProfile.builder()
-                    .choreography(choreographer)
-                    .videos(Set.of(
-                            "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
-                            "https://example.com/video/dancer_" + i + "_performance.mp4"
-                    ))
-                    .images(Set.of(
-                            "https://picsum.photos/seed/" + i + "a/300/300",
-                            "https://picsum.photos/seed/" + i + "b/300/300"
-                    ))
-                    .achievements(Set.of(
-                            "Top 10 Dance Battle City " + (2020 + i % 3),
-                            "Winner Street Dance Cup " + (2018 + i % 5)
-                    ))
-                    .build();
-
-            profile.getExperiences().add(
-                    ChoreographerExperiences.builder()
-                            .experienceIndex(0)
-                            .title("Lead Dancer")
-                            .subject("Urban Dance Crew")
-                            .years("2019 - Present")
-                            .experiencesProfile(profile)
-                            .build()
-            );
-
-            profile.getExperiences().add(
-                    ChoreographerExperiences.builder()
-                            .experienceIndex(1)
-                            .title("Freestyle Performer")
-                            .subject("Night Festival Show")
-                            .years("2018")
-                            .experiencesProfile(profile)
-                            .build()
-            );
-
-            choreographer.getProfiles().add(profile);
-
-            Performance performance = Performance.builder()
-                    .description("Sample performance for dancer " + i)
-                    .purpose("Showcase event")
-                    .videos(Set.of(
-                            "https://example.com/performance/video_" + i + ".mp4"
-                    ))
-                    .images(Set.of(
-                            "https://picsum.photos/seed/perf" + i + "/300/200"
-                    ))
-                    .status(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                    .choreographer(choreographer)
-                    .build();
-
-            choreographer.getPerformances().add(performance);
-            choreographyRepository.save(choreographer);
+            // Clear persistence context to free memory
+            if (batch > 0 && batch % BATCH_SIZE == 0) {
+                entityManager.flush();
+                entityManager.clear();
+                log.debug("Cleared persistence context after batch");
+            }
         }
+
+        long duration = System.currentTimeMillis() - startTime;
+        log.info("Choreographer generation completed - Created: {}, Skipped: {}, Duration: {}ms",
+                created, skipped, duration);
+    }
+
+    private void createChoreographer(int index, Role role, Subscription baseSubscription,
+                                     List<DanceType> types, List<Area> areas) {
+
+        String email = "choreographer" + index + "@dhop.com";
+
+        User user = User.builder()
+                .email(email)
+                .name("Choreographer " + index)
+                .age(18 + index)
+                .avatar("https://picsum.photos/200/300")
+                .password(passwordEncoder.encode(DEFAULT_PASSWORD))
+                .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
+                .roles(Set.of(role))
+                .phone("098765432" + index)
+                .active(true)
+                .build();
+
+        Instant now = Instant.now();
+        UserSubscription userSubscription = UserSubscription.builder()
+                .subscription(baseSubscription)
+                .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
+                .fromDate(now)
+                .toDate(now.plus(baseSubscription.getDuration(), ChronoUnit.DAYS))
+                .user(user)
+                .build();
+
+        user.getUserSubscriptions().add(userSubscription);
+
+        Choreography choreographer = Choreography.builder()
+                .nickName("Choreographer: " + index)
+                .about("Sample about choreographer: " + index)
+                .price(BigDecimal.valueOf(100 + index * 10))
+                .yearExperience(1 + index % 10)
+                .bankAccount("123456789" + index)
+                .identificationDocument("https://picsum.photos/200/300")
+                .businessLicense("https://picsum.photos/200/300")
+                .status(statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE))
+                .danceTypes(Set.of(types.get(index % types.size())))
+                .areas(Set.of(areas.get(index % areas.size())))
+                .build();
+
+        choreographer.setUser(user);
+        userRepository.save(user);
+
+        ChoreographerProfile profile = createChoreographerProfile(choreographer, index);
+        choreographer.getProfiles().add(profile);
+
+        Performance performance = createChoreographerPerformance(choreographer, index);
+        choreographer.getPerformances().add(performance);
+
+        choreographyRepository.save(choreographer);
+
+        log.debug("Successfully created choreographer {} with email {}", index, email);
+    }
+
+    private ChoreographerProfile createChoreographerProfile(Choreography choreographer, int index) {
+        ChoreographerProfile profile = ChoreographerProfile.builder()
+                .choreography(choreographer)
+                .videos(Set.of(
+                        "https://sample-videos.com/video123/mp4/720/_buck_bunny_720p_1mb.mp4",
+                        "https://example.com/video/dancer_" + index + "_performance.mp4"
+                ))
+                .images(Set.of(
+                        "https://picsum.photos/seed/" + index + "a/300/300",
+                        "https://picsum.photos/seed/" + index + "b/300/300"
+                ))
+                .achievements(Set.of(
+                        "Top 10 Dance Battle City " + (2020 + index % 3),
+                        "Winner Street Dance Cup " + (2018 + index % 5)
+                ))
+                .build();
+
+        profile.getExperiences().add(
+                ChoreographerExperiences.builder()
+                        .experienceIndex(0)
+                        .title("Lead Dancer")
+                        .subject("Urban Dance Crew")
+                        .years("2019 - Present")
+                        .experiencesProfile(profile)
+                        .build()
+        );
+
+        profile.getExperiences().add(
+                ChoreographerExperiences.builder()
+                        .experienceIndex(1)
+                        .title("Freestyle Performer")
+                        .subject("Night Festival Show")
+                        .years("2018")
+                        .experiencesProfile(profile)
+                        .build()
+        );
+
+        return profile;
+    }
+
+    private Performance createChoreographerPerformance(Choreography choreographer, int index) {
+        return Performance.builder()
+                .description("Sample performance for choreographer " + index)
+                .purpose("Showcase event")
+                .videos(Set.of("https://example.com/performance/video_" + index + ".mp4"))
+                .images(Set.of("https://picsum.photos/seed/perf" + index + "/300/200"))
+                .status(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
+                .choreographer(choreographer)
+                .build();
     }
 }
