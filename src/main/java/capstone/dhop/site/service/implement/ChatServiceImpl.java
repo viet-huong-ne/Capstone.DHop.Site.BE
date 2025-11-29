@@ -119,13 +119,13 @@ class ChatServiceImpl implements ChatService {
                     receiverUUID,
                     CHAT_MESSAGE,
                     NotificationMapper.newChatMessageSendToChoreographer(receiverUUID, conversation.getId())));
+        } else {
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    receiverUUID,
+                    CHAT_MESSAGE,
+                    NotificationMapper.newChatMessage(receiverUUID, conversation.getId())));
         }
-
-        applicationEventPublisher.publishEvent(new NotificationEvent(
-                this,
-                receiverUUID,
-                CHAT_MESSAGE,
-                NotificationMapper.newChatMessage(receiverUUID, conversation.getId())));
         return ChatMessageMapper.build(chatMessage);
     }
 
