@@ -61,9 +61,9 @@ class AdminServiceImpl implements AdminService {
     @Value("${dhop.site.application.staffEmail}")
     private String STAFF_DEFAULT_EMAIL;
 
-    private static final int BATCH_SIZE = 10;
-    private static final int DANCER_COUNT = 20;
-    private static final int CHOREOGRAPHER_COUNT = 20;
+    private static final int BATCH_SIZE = 4;
+    private static final int DANCER_COUNT = 12;
+    private static final int CHOREOGRAPHER_COUNT = 12;
 
     @Override
     @Transactional(readOnly = true)
@@ -292,7 +292,7 @@ class AdminServiceImpl implements AdminService {
                 .about("Sample about dancer " + index)
                 .danceCrewName("Crew " + index)
                 .teamSize(3 + index % 5)
-                .price(BigDecimal.valueOf(100 + index * 10))
+                .price(BigDecimal.valueOf(100 + index * 10L))
                 .yearExperience(1 + index % 10)
                 .bankAccount("123456789" + index)
                 .identificationDocument("https://picsum.photos/200/300")
@@ -452,7 +452,7 @@ class AdminServiceImpl implements AdminService {
         Choreography choreographer = Choreography.builder()
                 .nickName("Choreographer: " + index)
                 .about("Sample about choreographer: " + index)
-                .price(BigDecimal.valueOf(100 + index * 10))
+                .price(BigDecimal.valueOf(100 + index * 10L))
                 .yearExperience(1 + index % 10)
                 .bankAccount("123456789" + index)
                 .identificationDocument("https://picsum.photos/200/300")
