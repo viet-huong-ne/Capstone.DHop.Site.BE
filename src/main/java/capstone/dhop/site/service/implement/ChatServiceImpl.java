@@ -110,22 +110,35 @@ class ChatServiceImpl implements ChatService {
                 .findFirst()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        User user = userRepository.findByUserUUID(receiverUUID)
+        User receiver = userRepository.findByUserUUID(receiverUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            applicationEventPublisher.publishEvent(new NotificationEvent(
+        NotificationEvent event;
+        if (receiver.hasRole(RoleEnum.CHOREOGRAPHY)) {
+            event = new NotificationEvent(
                     this,
                     receiverUUID,
                     CHAT_MESSAGE,
-                    NotificationMapper.newChatMessageSendToChoreographer(receiverUUID, conversation.getId())));
+                    NotificationMapper.newChatMessageSendToChoreographer(receiverUUID, conversation.getId())
+            );
+        } else if (receiver.hasRole(RoleEnum.DANCER)) {
+            event = new NotificationEvent(
+                    this,
+                    receiverUUID,
+                    CHAT_MESSAGE,
+                    NotificationMapper.newChatMessageForDancer(receiverUUID, conversation.getId())
+            );
         } else {
-            applicationEventPublisher.publishEvent(new NotificationEvent(
+            event = new NotificationEvent(
                     this,
                     receiverUUID,
                     CHAT_MESSAGE,
-                    NotificationMapper.newChatMessage(receiverUUID, conversation.getId())));
+                    NotificationMapper.newChatMessage(receiverUUID, conversation.getId())
+            );
         }
+
+        applicationEventPublisher.publishEvent(event);
+
         return ChatMessageMapper.build(chatMessage);
     }
 
