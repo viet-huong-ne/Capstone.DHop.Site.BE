@@ -1,0 +1,5 @@
+ALTER TABLE dancer
+    ADD COLUMN IF NOT EXISTS vector_last_synced_at TIMESTAMP NULL DEFAULT NULL;
+
+ALTER TABLE choreography
+    ADD COLUMN IF NOT EXISTS vector_last_synced_at TIMESTAMP NULL DEFAULT NULL;

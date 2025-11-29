@@ -17,4 +17,6 @@ public interface AdminService {
     void banUser(Long id);
 
     void deleteUser(Long id);
+
+    void initData();
 }
