@@ -1,9 +1,11 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
 import capstone.dhop.site.dto.response.withdrawal.WithdrawalResponse;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.WithdrawalMapper;
@@ -14,13 +16,19 @@ import capstone.dhop.site.repository.WithdrawalRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WithdrawalService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+
+import static capstone.dhop.site.mapper.NotificationMapper.withdrawalNotification;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_COMPLETED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_FAILED;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +39,7 @@ class WithdrawalServiceImpl implements WithdrawalService {
     private final AuthService authService;
     private final StatusHelperService statusHelperService;
     private final WithdrawalRepository withdrawalRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
     public ResponseData submitWithdrawalRequest(WithdrawalRequest request) {
@@ -102,6 +111,10 @@ class WithdrawalServiceImpl implements WithdrawalService {
         withdrawal.setProcessedBy(processUser);
         withdrawal.setWalletTransaction(walletTransaction);
 
+        String targetUser = withdrawal.getUser().getUserUUID();
+        applicationEventPublisher.publishEvent
+                (new NotificationEvent(this, targetUser, WITHDRAW_COMPLETED, withdrawalNotification(ApprovalAction.approve, targetUser)));
+
         return WithdrawalMapper.build(withdrawal);
     }
 
@@ -121,6 +134,10 @@ class WithdrawalServiceImpl implements WithdrawalService {
         withdrawal.setStatus(status);
 
         withdrawalRepository.save(withdrawal);
+
+        String targetUser = withdrawal.getUser().getUserUUID();
+        applicationEventPublisher.publishEvent
+                (new NotificationEvent(this, targetUser, WITHDRAW_FAILED, withdrawalNotification(ApprovalAction.reject, targetUser)));
 
         return WithdrawalMapper.build(withdrawal);
     }

@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,6 +23,7 @@ class WithdrawalController {
     private final WithdrawalService withdrawalService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ROLE_DANCER') || hasRole('ROLE_CHOREOGRAPHY')")
     @Operation(summary = "Submit withdrawal request, only work for DANCER AND CHOREOGRAPHER")
     ResponseEntity<ResponseData> submitWithdrawalRequest(@Valid @RequestBody WithdrawalRequest request) {
         return ResponseEntity.ok(withdrawalService.submitWithdrawalRequest(request));

@@ -32,6 +32,8 @@ public enum NotificationCategory {
             case COMPLAIN_CREATED, COMPLAIN_APPROVED, COMPLAIN_DENIED, COMPLAIN_COMPLETED -> COMPLAIN;
             case SUBSCRIPTION_PURCHASED, SUBSCRIPTION_EXPIRED, SUBSCRIPTION_RENEWED -> SUBSCRIPTION;
             case STAFF_APPROVED, STAFF_REJECTED -> STAFF_APPROVAL;
+            case WITHDRAW_COMPLETED -> null;
+            case WITHDRAW_FAILED -> null;
         };
     }
 }
