@@ -20,6 +20,7 @@ import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ComplainService;
+import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -55,6 +56,7 @@ class ComplainServiceImpl implements ComplainService {
     private final ComplainRepository complainRepository;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final PlatformFeeService platformFeeService;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
     private final ObjectMapper objectMapper;
@@ -336,10 +338,20 @@ class ComplainServiceImpl implements ComplainService {
     @Override
     @Transactional
     public CompleteComplainResponse completeBookingComplains(CompleteComplainRequest request) {
+        // 1. Validate request
         if (request.getComplainId() == null) {
             throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
         }
 
+        // Validate tổng % = 100
+        int platform = request.getPlatformRefundPercentage() != null ? request.getPlatformRefundPercentage() : 0;
+        int provider = request.getProviderRefundPercentage() != null ? request.getProviderRefundPercentage() : 0;
+        int customer = request.getCustomerRefundPercentage() != null ? request.getCustomerRefundPercentage() : 0;
+        if ((platform + provider + customer) != 100) {
+            throw new ApplicationException(ErrorConstant.INVALID_REFUND_DISTRIBUTION);
+        }
+
+        // 2. Lấy complain và booking
         Complain complain = complainRepository
                 .findById(request.getComplainId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
@@ -351,35 +363,106 @@ class ComplainServiceImpl implements ComplainService {
 
         User currentUser = authService.getCurrentUser();
 
-        // Xử lý hoàn tiền nếu có
-        WalletTransaction refundTransaction = null;
-        BigDecimal refundAmount = null;
-        Integer refundPercentage = request.getRefundPercentage();
-        if (refundPercentage != null && refundPercentage > 0) {
-            validateRefundEligibility(complain);
-            refundAmount = calculateRefundAmount(complain, refundPercentage);
-            if (refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ApplicationException(ErrorConstant.REFUND_AMOUNT_INVALID);
-            }
-            refundTransaction = processRefund(
-                    booking, complain.getFromUser(), refundAmount, refundPercentage, complain.getComplainType());
-            complain.setWalletTransaction(refundTransaction);
-            complain.setRefundAmount(refundAmount);
-            complain.setRefundPercentage(refundPercentage);
+        // 3. Tính tổng tiền booking (final price - đã bao gồm platform fee)
+        BigDecimal totalAmount = resolveRefundBaseAmount(complain);
+
+        // 4. Tính số tiền cho từng phần
+        BigDecimal platformAmount = calculateRefundAmount(totalAmount, platform);
+        BigDecimal providerAmount = calculateRefundAmount(totalAmount, provider);
+        BigDecimal customerAmount = calculateRefundAmount(totalAmount, customer);
+
+        // 5. Xác định User của Provider (dancer hoặc choreographer)
+        User providerUser = null;
+        if (booking.getDancer() != null) {
+            providerUser = booking.getDancer().getUser();
+        } else if (booking.getChoreography() != null) {
+            providerUser = booking.getChoreography().getUser();
         }
 
-        // Move complain to COMPLETED
+        // 6. Xử lý hoàn tiền cho từng bên
+        WalletTransaction platformTransaction = null;
+        WalletTransaction providerTransaction = null;
+        WalletTransaction customerTransaction = null;
+
+        // 6.1. Hoàn tiền cho Platform (nếu có) - vào wallet của staff đang xử lý complain
+        if (platformAmount.compareTo(BigDecimal.ZERO) > 0) {
+            // Validate currentUser is staff
+            boolean isStaff = currentUser.getRoles().stream()
+                    .anyMatch(role -> role.getName() == RoleEnum.STAFF);
+            if (!isStaff) {
+                throw new ApplicationException(ErrorConstant.STAFF_WALLET_NOT_FOUND);
+            }
+            // Sử dụng wallet của staff đang xử lý complain này
+            Wallet staffWallet = currentUser.getWallet();
+            if (staffWallet == null) {
+                throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
+            }
+            platformTransaction = processRefundToWallet(
+                    booking, staffWallet, platformAmount, platform, "Hoàn tiền platform fee từ khiếu nại");
+        }
+
+        // 6.2. Hoàn tiền cho Provider (nếu có)
+        if (providerAmount.compareTo(BigDecimal.ZERO) > 0 && providerUser != null) {
+            Wallet providerWallet = providerUser.getWallet();
+            if (providerWallet == null) {
+                throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
+            }
+            providerTransaction = processRefundToWallet(
+                    booking, providerWallet, providerAmount, provider, "Hoàn tiền cho nhóm nhảy/biên đạo từ khiếu nại");
+        }
+
+        // 6.3. Hoàn tiền cho Customer (người khiếu nại)
+        if (customerAmount.compareTo(BigDecimal.ZERO) > 0) {
+            Wallet customerWallet = complain.getFromUser().getWallet();
+            if (customerWallet == null) {
+                throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
+            }
+            customerTransaction = processRefundToWallet(
+                    booking, customerWallet, customerAmount, customer, "Hoàn tiền cho khách hàng từ khiếu nại");
+        }
+
+        // 7. Lưu thông tin vào Complain
+        complain.setPlatformRefundPercentage(platform);
+        complain.setPlatformRefundAmount(platformAmount);
+        complain.setPlatformRefundTransaction(platformTransaction);
+
+        complain.setProviderRefundPercentage(provider);
+        complain.setProviderRefundAmount(providerAmount);
+        complain.setProviderRefundTransaction(providerTransaction);
+
+        complain.setCustomerRefundPercentage(customer);
+        complain.setCustomerRefundAmount(customerAmount);
+        complain.setCustomerRefundTransaction(customerTransaction);
+
+        // 8. Xác định trạng thái booking mới
+        Status newBookingStatus;
+        String bookingStatusDescription;
+
+        // Nếu bất kỳ refund > 0% → Booking kết thúc với complain refund
+        if (platform > 0 || provider > 0 || customer > 0) {
+            newBookingStatus = statusHelperService.get(StatusEnum.BOOKING_FINISH_WITH_COMPLAIN_REFUND);
+            bookingStatusDescription = String.format(
+                    "Booking đã kết thúc do khiếu nại. " +
+                            "Đã hoàn tiền: Platform %d%% (%s), Provider %d%% (%s), Customer %d%% (%s)",
+                    platform, platformAmount, provider, providerAmount, customer, customerAmount);
+        } else {
+            // Nếu không có refund → Restore về previous status
+            newBookingStatus = complain.getPreviousStatus();
+            bookingStatusDescription = "Booking đã được khôi phục về trạng thái trước khiếu nại";
+        }
+
+        // 9. Cập nhật trạng thái complain
         Status completedStatus = statusHelperService.get(StatusEnum.COMPLAIN_COMPLETED);
         complain.setStatus(completedStatus);
         complain.setProcessByUser(currentUser);
         complain.setResolutionNote(request.getResolutionNote());
         complainRepository.save(complain);
 
-        // Restore booking to previous status before COMPLAIN
-        booking.setStatus(complain.getPreviousStatus());
+        // 10. Cập nhật trạng thái booking
+        booking.setStatus(newBookingStatus);
         bookingRepository.save(booking);
 
-        // Gửi notification cho người tạo complain
+        // 11. Gửi notifications
         String fromUserUUID = complain.getFromUser().getUserUUID();
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,
@@ -388,11 +471,14 @@ class ComplainServiceImpl implements ComplainService {
                 NotificationMapper.complainCompletedForUser(complain.getId(), booking.getId(), fromUserUUID)));
 
         log.info(
-                "Complain completed for booking ID: {} by staff: {} with refund: {}",
+                "Complain completed for booking ID: {} by staff: {} with refunds - Platform: {}, Provider: {}, Customer: {}",
                 booking.getId(),
                 currentUser.getUserUUID(),
-                complain.getRefundAmount());
+                platformAmount,
+                providerAmount,
+                customerAmount);
 
+        // 12. Build response
         return CompleteComplainResponse.builder()
                 .id(complain.getId())
                 .bookingId(booking.getId())
@@ -400,18 +486,29 @@ class ComplainServiceImpl implements ComplainService {
                 .statusCode(getStatusCode(complain.getStatus()))
                 .statusName(getStatusLabel(complain.getStatus()))
                 .resolutionNote(complain.getResolutionNote())
-                .refundPercentage(complain.getRefundPercentage())
-                .refundAmount(complain.getRefundAmount())
-                .walletTransactionId(
-                        complain.getWalletTransaction() != null
-                                ? complain.getWalletTransaction().getId()
-                                : null)
-                .fromUserName(
-                        complain.getFromUser() != null ? complain.getFromUser().getName() : null)
+                .platformRefundPercentage(complain.getPlatformRefundPercentage())
+                .platformRefundAmount(complain.getPlatformRefundAmount())
+                .platformRefundTransactionId(
+                        platformTransaction != null ? platformTransaction.getId() : null)
+                .providerRefundPercentage(complain.getProviderRefundPercentage())
+                .providerRefundAmount(complain.getProviderRefundAmount())
+                .providerRefundTransactionId(
+                        providerTransaction != null ? providerTransaction.getId() : null)
+                .customerRefundPercentage(complain.getCustomerRefundPercentage())
+                .customerRefundAmount(complain.getCustomerRefundAmount())
+                .customerRefundTransactionId(
+                        customerTransaction != null ? customerTransaction.getId() : null)
+                .totalBookingAmount(totalAmount)
+                .bookingStatusCode(booking.getStatus().getStatusName())
+                .bookingStatusName(booking.getStatus().getDescription())
+                .bookingStatusDescription(bookingStatusDescription)
+                .complainStatusCode(getStatusCode(complain.getStatus()))
+                .complainStatusName(getStatusLabel(complain.getStatus()))
+                .fromUserName(complain.getFromUser() != null ? complain.getFromUser().getName() : null)
                 .processByUserName(currentUser.getName())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
-                .message("Khiếu nại đã được xử lý hoàn tất")
+                .message("Xử lý khiếu nại hoàn tất. " + bookingStatusDescription)
                 .build();
     }
 
@@ -654,35 +751,47 @@ class ComplainServiceImpl implements ComplainService {
     }
 
     private void validateRefundEligibility(Complain complain) {
-        Status previousStatus = complain.getPreviousStatus();
-        if (previousStatus == null) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
+        // BỎ RÀNG BUỘC: Cho phép hoàn tiền ở bất kỳ trạng thái nào nếu khách hàng là người khiếu nại
 
-        String previousStatusName = previousStatus.getStatusName();
-        boolean completedBeforeComplain = StatusEnum.BOOKING_COMPLETE.getName().equals(previousStatusName)
-                || StatusEnum.BOOKING_WORK_DONE.getName().equals(previousStatusName);
-
-        if (!completedBeforeComplain) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
-
+        // Chỉ validate payment và user
         Payment payment = complain.getPayment();
         if (payment == null
-                || payment.getStatus() == null
-                || !StatusEnum.PAYMENT_PAID.getName().equals(payment.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
+                || (payment.getStatus() == null
+                        || !StatusEnum.PAYMENT_PAID.getName().equals(payment.getStatus().getStatusName()))) {
+            // Nếu không có payment, kiểm tra booking price
+            Booking booking = complain.getBooking();
+            if (booking == null || booking.getPrice() == null) {
+                throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
+            }
         }
 
         if (complain.getFromUser() == null) {
             throw new ApplicationException(ErrorConstant.USER_NOT_FOUND);
         }
+
+        // KHÔNG CÒN validate previousStatus nữa - cho phép refund ở mọi trạng thái
     }
 
     private BigDecimal calculateRefundAmount(Complain complain, Integer refundPercentage) {
         BigDecimal baseAmount = resolveRefundBaseAmount(complain);
-        return baseAmount
-                .multiply(BigDecimal.valueOf(refundPercentage))
+        return calculateRefundAmount(baseAmount, refundPercentage);
+    }
+
+    /**
+     * Calculate refund amount from total amount and percentage
+     * @param totalAmount Total amount to calculate refund from
+     * @param percentage Refund percentage (0-100)
+     * @return Refund amount
+     */
+    private BigDecimal calculateRefundAmount(BigDecimal totalAmount, Integer percentage) {
+        if (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        if (percentage == null || percentage == 0) {
+            return BigDecimal.ZERO;
+        }
+        return totalAmount
+                .multiply(BigDecimal.valueOf(percentage))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
@@ -700,16 +809,27 @@ class ComplainServiceImpl implements ComplainService {
         throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
     }
 
-    private WalletTransaction processRefund(
+    /**
+     * Process refund to a specific wallet
+     * @param booking Booking associated with the refund
+     * @param wallet Target wallet to receive refund
+     * @param refundAmount Amount to refund
+     * @param refundPercentage Refund percentage
+     * @param descriptionPrefix Description prefix for transaction
+     * @return WalletTransaction created
+     */
+    private WalletTransaction processRefundToWallet(
             Booking booking,
-            User targetUser,
+            Wallet wallet,
             BigDecimal refundAmount,
             Integer refundPercentage,
-            ComplainType complainType) {
-        // Lấy wallet của người nhận (người gửi complain)
-        Wallet wallet = targetUser.getWallet();
+            String descriptionPrefix) {
+        if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+
         if (wallet == null) {
-            throw new ApplicationException(ErrorConstant.WALLET_TRANSACTION_NOT_FOUND);
+            throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
         }
 
         // Cộng tiền vào ví
@@ -720,11 +840,11 @@ class ComplainServiceImpl implements ComplainService {
         // Tạo wallet transaction
         Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
         String description = String.format(
-                "Hoàn tiền %d%% (%s) cho khiếu nại booking #%d - %s",
-                refundPercentage != null ? refundPercentage : 100,
-                refundAmount,
+                "%s - Booking #%d - %d%% (%s)",
+                descriptionPrefix,
                 booking.getId(),
-                complainType != null ? complainType.getDescription() : "");
+                refundPercentage != null ? refundPercentage : 0,
+                refundAmount);
 
         WalletTransaction refundTransaction = WalletTransaction.builder()
                 .wallet(wallet)
@@ -738,12 +858,35 @@ class ComplainServiceImpl implements ComplainService {
         refundTransaction = walletTransactionRepository.save(refundTransaction);
 
         log.info(
-                "Refund processed: {} ({}) for booking ID: {}",
+                "Refund processed: {} ({}%) to wallet {} for booking ID: {}",
                 refundAmount,
-                refundPercentage != null ? refundPercentage + "%" : "100%",
+                refundPercentage,
+                wallet.getId(),
                 booking.getId());
 
         return refundTransaction;
+    }
+
+    /**
+     * @deprecated Use processRefundToWallet instead
+     */
+    @Deprecated
+    private WalletTransaction processRefund(
+            Booking booking,
+            User targetUser,
+            BigDecimal refundAmount,
+            Integer refundPercentage,
+            ComplainType complainType) {
+        Wallet wallet = targetUser.getWallet();
+        if (wallet == null) {
+            throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
+        }
+        return processRefundToWallet(
+                booking,
+                wallet,
+                refundAmount,
+                refundPercentage,
+                "Hoàn tiền cho khiếu nại - " + (complainType != null ? complainType.getDescription() : ""));
     }
 
     private String getStatusCode(Status status) {
@@ -785,7 +928,7 @@ class ComplainServiceImpl implements ComplainService {
 
     private String formatEnumLabel(String value) {
         if (value == null) {
-            return null;
+        return null;
         }
         String[] parts = value.toLowerCase().split("_");
         StringBuilder builder = new StringBuilder();

@@ -13,7 +13,9 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
+import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
 import capstone.dhop.site.service.interfaces.AdminService;
+import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.math.BigDecimal;
 import java.util.Set;
@@ -35,6 +37,7 @@ class AdminServiceImpl implements AdminService {
     private final StatusHelperService statusHelperService;
     private final PaymentRepository paymentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PlatformFeeService platformFeeService;
 
     @Value("${dhop.site.application.password}")
     private String DEFAULT_PASSWORD;
@@ -166,5 +169,27 @@ class AdminServiceImpl implements AdminService {
                     return user;
                 })
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    }
+
+    @Override
+    @Transactional
+    public SettlePlatformFeesResponse settlePlatformFees(Long staffUserId) {
+        BigDecimal totalSettled = platformFeeService.settlePlatformFeesToAdmin(staffUserId);
+
+        // Count number of staff settled
+        int numberOfStaffSettled = 1; // At least 1 if staffUserId provided
+        if (staffUserId == null) {
+            // Count all staff users
+            numberOfStaffSettled = (int) userRepository.countByRoles(RoleEnum.STAFF);
+        }
+
+        return SettlePlatformFeesResponse.builder()
+                .totalAmountSettled(totalSettled)
+                .numberOfStaffSettled(numberOfStaffSettled)
+                .message(String.format(
+                        "Đã tất toán %s từ %d staff vào ví admin",
+                        totalSettled,
+                        numberOfStaffSettled))
+                .build();
     }
 }

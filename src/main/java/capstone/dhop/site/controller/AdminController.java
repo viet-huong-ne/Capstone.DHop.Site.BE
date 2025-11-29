@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.area.AreaRequest;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
+import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.service.interfaces.AdminService;
@@ -113,5 +114,18 @@ class AdminController {
     @Operation(summary = "Get admin dashboard metrics")
     ResponseEntity<AdminDashBoardResponse> getDashboardMetrics() {
         return ok(adminService.getDashBoardMetrics());
+    }
+
+    @PostMapping("/platform-fees/settle")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @Operation(summary = "Settle platform fees from staff wallets to admin wallet")
+    ResponseEntity<ResponseData> settlePlatformFees(
+            @RequestParam(required = false) Long staffUserId) {
+        SettlePlatformFeesResponse response = adminService.settlePlatformFees(staffUserId);
+        return ok(ResponseData.builder()
+                .code(null)
+                .message(response.getMessage())
+                .result(response)
+                .build());
     }
 }

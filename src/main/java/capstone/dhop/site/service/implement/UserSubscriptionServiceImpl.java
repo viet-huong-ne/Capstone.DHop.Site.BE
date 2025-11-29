@@ -236,4 +236,7 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .map(SubscriptionMapper::buildUserSubscription)
                 .collect(Collectors.toSet());
     }
+
+
+
 }

@@ -72,6 +72,7 @@ public class StatusConstant {
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
         public static final String COMPLAIN = of(Type.BOOKING, "COMPLAIN");
         public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
+        public static final String FINISH_WITH_COMPLAIN_REFUND = of(Type.BOOKING, "FINISH_WITH_COMPLAIN_REFUND");
     }
 
     public static class BookingFeedback {
