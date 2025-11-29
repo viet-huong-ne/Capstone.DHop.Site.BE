@@ -11,6 +11,7 @@ import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.ExtraServiceRepository;
 import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.ExtraServiceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ class ExtraServiceServiceImpl implements ExtraServiceService {
     private final ExtraServiceRepository extraServiceRepository;
     private final ModelMapper modelMapper;
     private final StatusHelperService statusHelperService;
+    private final AuthService authService;
 
     @Override
     public List<ExtraServiceResponse> getExtraServiceOfDancerOrChoreographer(Long userId) {
