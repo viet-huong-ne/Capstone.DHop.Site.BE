@@ -5,6 +5,10 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,11 +16,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
@@ -89,7 +88,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d LEFT JOIN d.user WHERE d.user.userUUID = :userUUID")
     Optional<Dancer> findByUserUUID(String userUUID);
 
-    @Query("""
+    @Query(
+            """
         SELECT d FROM Dancer d
         LEFT JOIN FETCH d.user u
         LEFT JOIN FETCH d.profiles p
@@ -104,7 +104,6 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
         LEFT JOIN FETCH perf.images
         WHERE d.id = :id""")
     Optional<Dancer> findByDancerId(@Param("id") Long id);
-
 
     @Modifying
     @Query(
@@ -194,10 +193,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     List<DancerProfile> fetchFullProfilesByUserIds(@Param("userIds") List<Long> userIds);
 
-    @Query("SELECT d FROM Dancer d " +
-            "LEFT JOIN FETCH d.danceTypes " +
-            "LEFT JOIN FETCH d.areas " +
-            "WHERE d.vectorLastSyncedAt IS NULL OR d.updatedAt > d.vectorLastSyncedAt")
+    @Query("SELECT d FROM Dancer d " + "LEFT JOIN FETCH d.danceTypes "
+            + "LEFT JOIN FETCH d.areas "
+            + "WHERE d.vectorLastSyncedAt IS NULL OR d.updatedAt > d.vectorLastSyncedAt")
     List<Dancer> findAllNotSyncedWithRelations();
-
 }
