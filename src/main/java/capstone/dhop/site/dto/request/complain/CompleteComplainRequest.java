@@ -3,12 +3,7 @@ package capstone.dhop.site.dto.request.complain;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
@@ -16,11 +11,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CompleteComplainRequest {
-
-    @NotNull(message = "Complain ID is required")
-    @Schema(example = "10", description = "ID of the complain to be completed")
-    private Long complainId;
-
     @Schema(example = "Đã hoàn tiền 100% cho người gửi khiếu nại", description = "Resolution note")
     private String resolutionNote;
 

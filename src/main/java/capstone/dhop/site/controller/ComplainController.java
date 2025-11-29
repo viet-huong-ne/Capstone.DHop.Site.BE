@@ -1,17 +1,21 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.PageResponse;
-import capstone.dhop.site.dto.request.complain.*;
+import capstone.dhop.site.dto.request.complain.ApproveComplainRequest;
+import capstone.dhop.site.dto.request.complain.CompleteComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
+import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.ComplainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -30,46 +34,29 @@ class ComplainController {
     @PutMapping("/{complainId}/approve")
     @Operation(summary = "Approve booking complain (for staff)")
     public ResponseEntity<ApproveComplainResponse> approveBookingComplain(
-            @PathVariable Long complainId, @RequestBody(required = false) ApproveComplainRequest request) {
-        if (request == null) {
-            request = ApproveComplainRequest.builder().complainId(complainId).build();
-        } else {
-            request = ApproveComplainRequest.builder()
-                    .complainId(complainId)
-                    .resolutionNote(request.getResolutionNote())
-                    .build();
-        }
-        return ResponseEntity.ok(complainService.approveBookingComplains(request));
+            @PathVariable Long complainId, @RequestBody ApproveComplainRequest request) {
+        return ResponseEntity.ok(complainService.approveBookingComplains(complainId, request));
     }
 
     @PutMapping("/{complainId}/deny")
     @Operation(summary = "Deny booking complain (for staff)")
     public ResponseEntity<DenyComplainResponse> denyBookingComplain(
-            @PathVariable Long complainId, @RequestBody(required = false) DenyComplainRequest request) {
-        if (request == null) {
-            request = DenyComplainRequest.builder().complainId(complainId).build();
-        } else {
-            request = DenyComplainRequest.builder()
-                    .complainId(complainId)
-                    .resolutionNote(request.getResolutionNote())
-                    .build();
-        }
-        return ResponseEntity.ok(complainService.denyBookingComplains(request));
+            @PathVariable Long complainId, @RequestBody DenyComplainRequest request) {
+        return ResponseEntity.ok(complainService.denyBookingComplains(complainId, request));
     }
 
-    @PutMapping("/complete")
+    @PutMapping("/{complainId}/complete")
     @Operation(summary = "Complete booking complain (for staff)")
     public ResponseEntity<CompleteComplainResponse> completeBookingComplain(
+            @PathVariable Long complainId,
             @Valid @RequestBody CompleteComplainRequest request) {
-        return ResponseEntity.ok(complainService.completeBookingComplains(request));
+        return ResponseEntity.ok(complainService.completeBookingComplains(complainId, request));
     }
 
     @PutMapping("/{complainId}/cancel")
     @Operation(summary = "Cancel complain for booking (for customer, dancer, choreographer)")
     public ResponseEntity<CancelComplainResponse> cancelBookingComplain(@PathVariable Long complainId) {
-        CancelComplainRequest request =
-                CancelComplainRequest.builder().complainId(complainId).build();
-        return ResponseEntity.ok(complainService.cancelBookingComplains(request));
+        return ResponseEntity.ok(complainService.cancelBookingComplains(complainId));
     }
 
     @GetMapping("/booking/{bookingId}")
