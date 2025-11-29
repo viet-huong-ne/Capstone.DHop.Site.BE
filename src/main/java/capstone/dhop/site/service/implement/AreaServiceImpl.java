@@ -61,8 +61,7 @@ class AreaServiceImpl implements AreaService {
 
         boolean hasRelations = !(area.getChoreographers().isEmpty()
                 && area.getDancers().isEmpty()
-                && area.getBookings().isEmpty()
-                && area.getUsers().isEmpty());
+                && area.getBookings().isEmpty());
 
         if (hasRelations) {
             throw new ApplicationException(ErrorConstant.AREA_IN_USE);

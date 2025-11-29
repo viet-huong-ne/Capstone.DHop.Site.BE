@@ -9,7 +9,7 @@ public interface AdminService {
 
     AdminDashBoardResponse getDashBoardMetrics();
 
-    void defaultAdmin();
+    String defaultAdmin();
 
     void defaultStaff();
 
@@ -19,12 +19,7 @@ public interface AdminService {
 
     void deleteUser(Long id);
 
-    /**
-     * Settle all platform fees from staff wallets to admin wallet
-     * @param staffUserId Optional staff user ID. If null, settles for all staff
-     * @return Settlement response with total amount settled
-     */
     SettlePlatformFeesResponse settlePlatformFees(Long staffUserId);
 
-    void initData();
+    void initData(String sqlFile);
 }

@@ -4,12 +4,13 @@ import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -20,18 +21,15 @@ import lombok.*;
 @Table(
         name = "users",
         indexes = {
-            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
-            @Index(name = "idx_user_email", columnList = "email"),
-            @Index(name = "idx_user_status", columnList = "status_id"),
-            @Index(name = "idx_user_area", columnList = "area_id")
+                @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+                @Index(name = "idx_user_email", columnList = "email"),
+                @Index(name = "idx_user_status", columnList = "status_id"),
+                @Index(name = "idx_user_area", columnList = "area_id")
         })
 public class User extends AbstractBaseModel {
 
     @Column(name = "user_uuid", nullable = false, unique = true, updatable = false, length = 36)
     private String userUUID;
-
-    @Column(name = "age")
-    private Integer age;
 
     @Column(name = "avatar", columnDefinition = "TEXT")
     private String avatar;
@@ -50,10 +48,6 @@ public class User extends AbstractBaseModel {
 
     @Column(name = "active")
     private boolean active;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "area_id")
-    private Area area;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
@@ -122,8 +116,8 @@ public class User extends AbstractBaseModel {
         return userSubscriptions.stream()
                 .filter(userSubscription -> userSubscription.getStatus() != null
                         && StatusEnum.USER_SUBSCRIPTION_ACTIVE
-                                .getName()
-                                .equals(userSubscription.getStatus().getStatusName()))
+                        .getName()
+                        .equals(userSubscription.getStatus().getStatusName()))
                 .map(UserSubscription::getSubscription)
                 .flatMap(subscription -> subscription.getPermissions().stream())
                 .map(SubscriptionPermission::getPermission)

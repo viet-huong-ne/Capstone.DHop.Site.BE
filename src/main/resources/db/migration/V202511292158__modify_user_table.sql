@@ -1,0 +1,4 @@
+ALTER TABLE users
+    DROP COLUMN IF EXISTS age;
+ALTER TABLE users
+    DROP COLUMN IF EXISTS area_id;
