@@ -12,7 +12,9 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.*;
+import capstone.dhop.site.service.interfaces.AdminService;
+import capstone.dhop.site.service.interfaces.PlatformFeeService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,13 +43,7 @@ class AdminServiceImpl implements AdminService {
     private final StatusHelperService statusHelperService;
     private final PaymentRepository paymentRepository;
     private final PasswordEncoder passwordEncoder;
-    private final SubscriptionService subscriptionService;
-    private final RoleService roleService;
-    private final DanceTypeRepository danceTypeRepository;
-    private final AreaRepository areaRepository;
     private final PlatformFeeService platformFeeService;
-    private final ChoreographyRepository choreographyRepository;
-    private final DancerRepository dancerRepository;
 
     @Value("${dhop.site.application.password}")
     private String DEFAULT_PASSWORD;
@@ -80,7 +76,7 @@ class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public void defaultAdmin() {
+    public String defaultAdmin() {
         if (userRepository.findByEmail(ADMIN_DEFAULT_EMAIL).isEmpty()) {
             Set<Permission> permissions = Set.of(
                     Permission.builder().name(CREATE_AREA).build(),
@@ -104,13 +100,18 @@ class AdminServiceImpl implements AdminService {
 
             userRepository.save(User.builder()
                     .email(ADMIN_DEFAULT_EMAIL)
+                    .name("ADMIN")
+                    .avatar("https://images7.memedroid.com/images/UPLOADED819/62716ec84b1d4.jpeg")
                     .password(passwordEncoder.encode(DEFAULT_PASSWORD))
+                    .phone("0987654321")
                     .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
                     .roles(Set.of(roleRepository.save(role)))
                     .active(true)
                     .build());
+            return ADMIN_DEFAULT_EMAIL;
         } else {
             log.info("Admin user already exists, skipping initialization.");
+            return null;
         }
     }
 
