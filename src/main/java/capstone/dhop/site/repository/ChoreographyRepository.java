@@ -5,10 +5,6 @@ import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,31 +12,36 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
     Optional<Choreography> findByUserId(Long id);
 
     @Query(
             """
-            SELECT DISTINCT c FROM Choreography c
-            LEFT JOIN FETCH c.user
-            LEFT JOIN FETCH c.areas
-            LEFT JOIN FETCH c.danceTypes
-            WHERE c.user.id IN :userIds
-            """)
+                    SELECT DISTINCT c FROM Choreography c
+                    LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH c.areas
+                    LEFT JOIN FETCH c.danceTypes
+                    WHERE c.user.id IN :userIds
+                    """)
     List<Choreography> findByUserIdsWithBasicInfo(@Param("userIds") List<Long> userIds);
 
     @Query(
             """
-            SELECT DISTINCT p FROM ChoreographerProfile p
-            LEFT JOIN FETCH p.choreography c
-            LEFT JOIN FETCH p.experiences e
-            LEFT JOIN FETCH p.videos
-            LEFT JOIN FETCH p.images
-            LEFT JOIN FETCH p.achievements
-            WHERE c.user.id IN :userIds
-            ORDER BY e.experienceIndex
-            """)
+                    SELECT DISTINCT p FROM ChoreographerProfile p
+                    LEFT JOIN FETCH p.choreography c
+                    LEFT JOIN FETCH p.experiences e
+                    LEFT JOIN FETCH p.videos
+                    LEFT JOIN FETCH p.images
+                    LEFT JOIN FETCH p.achievements
+                    WHERE c.user.id IN :userIds
+                    ORDER BY e.experienceIndex
+                    """)
     List<ChoreographerProfile> fetchFullProfilesByUserIds(@Param("userIds") List<Long> userIds);
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
@@ -48,38 +49,38 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
 
     @Query(
             """
-            SELECT ch FROM Choreography ch
-            LEFT JOIN FETCH ch.user u
-            LEFT JOIN FETCH ch.profiles p
-            LEFT JOIN FETCH p.experiences
-            LEFT JOIN FETCH p.videos
-            LEFT JOIN FETCH p.images
-            LEFT JOIN FETCH p.achievements
-            LEFT JOIN FETCH ch.areas
-            LEFT JOIN FETCH ch.danceTypes
-            LEFT JOIN FETCH ch.performances perf
-            LEFT JOIN FETCH perf.videos
-            LEFT JOIN FETCH perf.images
-            WHERE ch.id = :id
-            """)
+                    SELECT ch FROM Choreography ch
+                    LEFT JOIN FETCH ch.user u
+                    LEFT JOIN FETCH ch.profiles p
+                    LEFT JOIN FETCH p.experiences
+                    LEFT JOIN FETCH p.videos
+                    LEFT JOIN FETCH p.images
+                    LEFT JOIN FETCH p.achievements
+                    LEFT JOIN FETCH ch.areas
+                    LEFT JOIN FETCH ch.danceTypes
+                    LEFT JOIN FETCH ch.performances perf
+                    LEFT JOIN FETCH perf.videos
+                    LEFT JOIN FETCH perf.images
+                    WHERE ch.id = :id
+                    """)
     Optional<Choreography> findByChoreographerId(Long id);
 
     @Query(
             """
-            SELECT DISTINCT ch FROM Choreography ch
-            LEFT JOIN FETCH ch.user u
-            LEFT JOIN FETCH u.userSubscriptions us
-            LEFT JOIN FETCH us.subscription
-            LEFT JOIN FETCH u.wallet
-            LEFT JOIN FETCH ch.profiles p
-            LEFT JOIN FETCH p.experiences
-            LEFT JOIN FETCH p.videos
-            LEFT JOIN FETCH p.images
-            LEFT JOIN FETCH p.achievements
-            LEFT JOIN FETCH ch.areas
-            LEFT JOIN FETCH ch.danceTypes
-            WHERE u.id = :userId
-            """)
+                    SELECT DISTINCT ch FROM Choreography ch
+                    LEFT JOIN FETCH ch.user u
+                    LEFT JOIN FETCH u.userSubscriptions us
+                    LEFT JOIN FETCH us.subscription
+                    LEFT JOIN FETCH u.wallet
+                    LEFT JOIN FETCH ch.profiles p
+                    LEFT JOIN FETCH p.experiences
+                    LEFT JOIN FETCH p.videos
+                    LEFT JOIN FETCH p.images
+                    LEFT JOIN FETCH p.achievements
+                    LEFT JOIN FETCH ch.areas
+                    LEFT JOIN FETCH ch.danceTypes
+                    WHERE u.id = :userId
+                    """)
     Optional<Choreography> findByUserIdWithProfiles(@Param("userId") Long userId);
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u WHERE u.userUUID = :userUUID")
@@ -167,4 +168,10 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
             @Param("danceType") String danceType,
             @Param("location") String location,
             @Param("maxPrice") BigDecimal maxPrice);
+
+    @Query("SELECT c FROM Choreography c " +
+            "LEFT JOIN FETCH c.danceTypes " +
+            "LEFT JOIN FETCH c.areas " +
+            "WHERE c.vectorLastSyncedAt IS NULL OR c.updatedAt > c.vectorLastSyncedAt")
+    List<Choreography> findAllNotSyncedWithRelations();
 }

@@ -57,7 +57,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     """)
     List<Booking> findAllBookingsWithDetails();
 
-    @Query("SELECT b FROM Booking b WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
+    @Query("SELECT b FROM Booking b LEFT JOIN FETCH b.status LEFT JOIN FETCH b.trainingSessions WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
     List<Booking> findAllPendingBefore(Instant expiredTime);
 
     @Query("SELECT b FROM Booking b "

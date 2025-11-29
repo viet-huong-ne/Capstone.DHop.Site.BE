@@ -11,6 +11,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedList;
+import java.util.Queue;
+
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "Application Event Listener")
@@ -30,9 +33,17 @@ class ApplicationEventListener {
             if (event.getUserUUID() == null || event.getUserUUID().isBlank()) {
                 throw new IllegalArgumentException("userUUID cannot be empty");
             }
-            server.getRoomOperations(event.getUserUUID())
-                    .sendEvent(event.getEventType().toString(), event.getRequest());
-            log.info("Notification sent to user: {}", event.getUserUUID());
+
+            Queue<NotificationEvent> notificationQueue = new LinkedList<>();
+            notificationQueue.offer(event);
+
+            while (!notificationQueue.isEmpty()) {
+                NotificationEvent queuedEvent = notificationQueue.poll();
+                server.getRoomOperations(queuedEvent.getUserUUID())
+                        .sendEvent(queuedEvent.getEventType().toString(), queuedEvent.getRequest());
+                log.info("Notification sent to user: {}", queuedEvent.getUserUUID());
+            }
+
         } catch (Exception e) {
             log.error("Failed to send event notification: {}", e.getMessage());
         }

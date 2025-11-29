@@ -2,11 +2,13 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.auth.DancerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -40,6 +42,10 @@ public class Dancer extends AbstractBaseModel {
 
     @Column(name = "identification_document")
     private String identificationDocument;
+
+    @Builder.Default
+    @Column(name = "vector_last_synced_at")
+    private LocalDateTime vectorLastSyncedAt = null;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)

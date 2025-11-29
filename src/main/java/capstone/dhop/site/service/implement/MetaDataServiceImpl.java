@@ -4,10 +4,9 @@ import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.MetaDataService;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
@@ -15,35 +14,59 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Meta Data Service")
 class MetaDataServiceImpl implements MetaDataService {
 
     private final VectorStore vectorStore;
+    private final ChoreographyRepository choreographyRepository;
+    private final DancerRepository dancerRepository;
 
     @Override
-    @Transactional
     public void syncDancerToMetaData(Dancer dancer) {
         log.info("Syncing Dancer ID: {} to VectorStore", dancer.getId());
-
-        String content = generateMetaDataOfDancer(dancer);
-
-        Map<String, Object> metadata = Map.of("entityId", dancer.getId(), "entityType", "DANCER");
-
-        Document document = new Document(content, metadata);
-
-        vectorStore.add(List.of(document));
+        syncMetaData(generateMetaDataOfDancer(dancer), dancer.getId(), "DANCER");
+        dancer.setVectorLastSyncedAt(LocalDateTime.now());
+        dancerRepository.save(dancer);
     }
 
     @Override
     @Transactional
     public void syncChoreographerToMetaData(Choreography choreo) {
         log.info("Syncing Choreography ID: {} to VectorStore", choreo.getId());
+        syncMetaData(generateMetaDataOfChoreographer(choreo), choreo.getId(), "CHOREOGRAPHY");
+        choreo.setVectorLastSyncedAt(LocalDateTime.now());
+        choreographyRepository.save(choreo);
+    }
 
-        String content = generateMetaDataOfChoreographer(choreo);
+    @Override
+    public void syncAllDancerToMetaData() {
+        List<Dancer> dancers = dancerRepository.findAllNotSyncedWithRelations();
+        for (Dancer dancer : dancers) {
+            syncMetaData(generateMetaDataOfDancer(dancer), dancer.getId(), "DANCER");
+            dancer.setVectorLastSyncedAt(LocalDateTime.now());
+            dancerRepository.save(dancer);
+        }
+    }
 
-        Map<String, Object> metadata = Map.of("entityId", choreo.getId(), "entityType", "CHOREOGRAPHY");
+    @Override
+    public void syncAllChoreographerToMetaData() {
+        List<Choreography> choreos = choreographyRepository.findAllNotSyncedWithRelations();
+        for (Choreography choreo : choreos) {
+            syncMetaData(generateMetaDataOfChoreographer(choreo), choreo.getId(), "CHOREOGRAPHY");
+            choreo.setVectorLastSyncedAt(LocalDateTime.now());
+            choreographyRepository.save(choreo);
+        }
+    }
+
+    private void syncMetaData(String content, Long entityId, String entityType) {
+        Map<String, Object> metadata = Map.of("entityId", entityId, "entityType", entityType);
 
         Document document = new Document(content, metadata);
 
