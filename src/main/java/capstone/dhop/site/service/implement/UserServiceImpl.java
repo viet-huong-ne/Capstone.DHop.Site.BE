@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -18,6 +22,9 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,14 +34,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
 
 @Service
 @RequiredArgsConstructor
@@ -72,7 +71,8 @@ class UserServiceImpl implements UserService {
     @Transactional
     public CurrentUserInfoResponse getCurrentUserInfo() {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUserUUID(userUUID)
+        User user = userRepository
+                .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         CurrentUserInfoResponse response = UserMapper.buildCurrentUserInfoResponse(user);
@@ -95,10 +95,8 @@ class UserServiceImpl implements UserService {
     private CurrentUserInfoResponse buildChoreographerResponse(User user) {
         Optional<Choreography> optionalChoreography = choreographyRepository.findByUserIdWithProfiles(user.getId());
 
-        CurrentUserInfoResponse response = UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(
-                user,
-                optionalChoreography.isEmpty()
-        );
+        CurrentUserInfoResponse response =
+                UserMapper.buildCurrentUserInfoResponseWithChoreographerProfile(user, optionalChoreography.isEmpty());
 
         boolean performanceEmpty = optionalChoreography
                 .map(ch -> ch.getPerformances() == null || ch.getPerformances().isEmpty())
@@ -127,10 +125,8 @@ class UserServiceImpl implements UserService {
     private CurrentUserInfoResponse buildDancerResponse(User user) {
         Optional<Dancer> optionalDancer = dancerRepository.findDancerByUserId(user.getId());
 
-        CurrentUserInfoResponse response = UserMapper.buildCurrentUserInfoResponseWithDancerProfile(
-                user,
-                optionalDancer.isEmpty()
-        );
+        CurrentUserInfoResponse response =
+                UserMapper.buildCurrentUserInfoResponseWithDancerProfile(user, optionalDancer.isEmpty());
 
         boolean performanceEmpty = optionalDancer
                 .map(d -> d.getPerformances() == null || d.getPerformances().isEmpty())
@@ -140,16 +136,14 @@ class UserServiceImpl implements UserService {
         boolean profileEmpty = !validateProfileOfDancer(optionalDancer);
         response.setProfileEmpty(profileEmpty);
 
-        boolean profileCompleted = optionalDancer
-                .map(d -> !profileEmpty && !performanceEmpty)
-                .orElse(false);
+        boolean profileCompleted =
+                optionalDancer.map(d -> !profileEmpty && !performanceEmpty).orElse(false);
         response.setProfileCompleted(profileCompleted);
 
         optionalDancer.ifPresent(d -> {
             DancerDetailResponse detail = DancerMapper.buildDancerResponse(d);
-            detail.setProfiles(d.getProfiles().stream()
-                    .map(DancerProfileMapper::build)
-                    .toList());
+            detail.setProfiles(
+                    d.getProfiles().stream().map(DancerProfileMapper::build).toList());
             response.setDancer(detail);
         });
 

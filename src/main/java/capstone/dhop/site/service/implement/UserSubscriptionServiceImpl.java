@@ -13,11 +13,6 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.service.interfaces.*;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -25,6 +20,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -171,7 +170,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
     @Override
     public ResponseData testUse(long id) {
         User user = authService.getCurrentUser();
-        Subscription subscription = subscriptionService.getSubscription(id)
+        Subscription subscription = subscriptionService
+                .getSubscription(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
         UserSubscription userSubscription = UserSubscription.builder()
                 .user(user)
@@ -181,9 +181,6 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
                 .build();
         user.getUserSubscriptions().add(userSubscription);
-        return ResponseData.builder()
-                .code(200)
-                .message("oke")
-                .build();
+        return ResponseData.builder().code(200).message("oke").build();
     }
 }

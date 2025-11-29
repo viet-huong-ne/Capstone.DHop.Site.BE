@@ -237,5 +237,4 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         return updatedSessions;
     }
-
 }

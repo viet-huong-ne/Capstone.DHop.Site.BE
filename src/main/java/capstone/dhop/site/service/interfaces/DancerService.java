@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
+import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import java.util.List;
@@ -37,4 +38,7 @@ public interface DancerService {
 
     // Assign members to booking
     DancerSetStatusBookingResponse assignMembersToBooking(AssignMembersRequest request);
+
+    // Get dancer by ID
+    DancerDetailResponse getDancerById(Long dancerId);
 }

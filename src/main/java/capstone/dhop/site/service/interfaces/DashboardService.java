@@ -17,5 +17,7 @@ public interface DashboardService {
     List<ChartResponse> bookingsChart(LocalDate start, LocalDate end, String type);
 
     List<ChartResponse> revenueChart(LocalDate start, LocalDate end, String type);
-    ChoreographerDashboardResponse dashboardSummary(LocalDate start, LocalDate end, String bookingStatus, String sessionStatus, String teachingHourStatus);
+
+    ChoreographerDashboardResponse dashboardSummary(
+            LocalDate start, LocalDate end, String bookingStatus, String sessionStatus, String teachingHourStatus);
 }

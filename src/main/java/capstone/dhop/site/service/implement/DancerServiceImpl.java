@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
+import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
@@ -13,6 +14,7 @@ import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
@@ -716,5 +718,14 @@ class DancerServiceImpl implements DancerService {
                 .statusName(booking.getStatus().getDescription())
                 .message("Phân công member thành công")
                 .build();
+    }
+
+    @Override
+    public DancerDetailResponse getDancerById(Long dancerId) {
+        Dancer dancer = dancerRepository
+                .findDancerDetailById(dancerId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        return DancerMapper.buildDancerResponse(dancer);
     }
 }

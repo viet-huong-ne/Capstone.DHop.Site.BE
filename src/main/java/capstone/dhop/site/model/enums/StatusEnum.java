@@ -45,6 +45,8 @@ public enum StatusEnum {
     BOOKING_OUT_SLOT(Booking.TYPE, Booking.OUT_SLOT, "Đơn đặt hết chỗ"),
     BOOKING_COMPLAIN(Booking.TYPE, Booking.COMPLAIN, "Đơn trong trạng thái khiếu nại"),
     BOOKING_DISPUTED(Booking.TYPE, Booking.DISPUTED, "Đơn đặt có tranh chấp"),
+    BOOKING_FINISH_WITH_COMPLAIN_REFUND(
+            Booking.TYPE, Booking.FINISH_WITH_COMPLAIN_REFUND, "Đơn đặt đã kết thúc do khiếu nại và hoàn tiền"),
 
     // ================= BOOKING FEEDBACK =================
     BOOKING_FEEDBACK_VISIBLE(BookingFeedback.TYPE, BookingFeedback.VISIBLE, "Feedback hiển thị"),

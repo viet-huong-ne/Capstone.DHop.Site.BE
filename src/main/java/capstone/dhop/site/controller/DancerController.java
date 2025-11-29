@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
+import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.service.interfaces.DancerService;
@@ -150,6 +151,17 @@ class DancerController {
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Phân công member thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/{dancerId}")
+    @Operation(summary = "Lấy thông tin chi tiết dancer theo ID")
+    ResponseEntity<ResponseData> getDancerById(@PathVariable Long dancerId) {
+        DancerDetailResponse response = dancerService.getDancerById(dancerId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Thành công")
                 .result(response)
                 .build());
     }
