@@ -17,6 +17,7 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -188,7 +189,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         List<TrainingSession> sessions = trainingSessionRepository.findAllById(sessionIdList);
 
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
 
         for (TrainingSession session : sessions) {
             // Bỏ qua các session đã bị hủy - không cần update status
@@ -206,14 +207,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             // =============== AUTO STATUS LOGIC ===================
 
             // Quá thời gian start → SESSION_STARTED (chưa kết thúc)
-            if (now.isAfter(start) && now.isBefore(end)) {
+            if (now.isAfter(start.atZone(ZoneId.systemDefault()).toInstant()) && now.isBefore(end.atZone(ZoneId.systemDefault()).toInstant())) {
                 if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED)) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
                 }
             }
 
             // Quá thời gian end và cả 2 chưa checkin → SESSION_ABSENT
-            if (now.isAfter(end)) {
+            if (now.isAfter(end.atZone(ZoneId.systemDefault()).toInstant())) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
                 }
