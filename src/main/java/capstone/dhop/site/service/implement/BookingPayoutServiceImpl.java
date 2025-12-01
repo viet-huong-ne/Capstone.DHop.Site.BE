@@ -262,5 +262,3 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
         }
     }
 }
-
-

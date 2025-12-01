@@ -31,12 +31,12 @@ class PlatformWalletServiceImpl implements PlatformWalletService {
         PlatformWallet platformWallet = getPlatformWallet();
         int limit = recentLimit <= 0 ? 5 : recentLimit;
         Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<WalletTransaction> recentTransactionsPage = walletTransactionRepository
-                .findAllByPlatformWallet_IdOrderByCreatedAtDesc(platformWallet.getId(), pageable);
+        Page<WalletTransaction> recentTransactionsPage =
+                walletTransactionRepository.findAllByPlatformWallet_IdOrderByCreatedAtDesc(
+                        platformWallet.getId(), pageable);
 
-        List<PlatformWalletTransactionResponse> recentTransactions = recentTransactionsPage.stream()
-                .map(this::mapTransaction)
-                .collect(Collectors.toList());
+        List<PlatformWalletTransactionResponse> recentTransactions =
+                recentTransactionsPage.stream().map(this::mapTransaction).collect(Collectors.toList());
 
         return PlatformWalletSummaryResponse.builder()
                 .balance(platformWallet.getBalance())
@@ -53,8 +53,8 @@ class PlatformWalletServiceImpl implements PlatformWalletService {
         int size = Math.max(pageSize, 1);
         Pageable pageable = PageRequest.of(currentPage, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        Page<WalletTransaction> page = walletTransactionRepository
-                .findAllByPlatformWallet_IdOrderByCreatedAtDesc(platformWallet.getId(), pageable);
+        Page<WalletTransaction> page = walletTransactionRepository.findAllByPlatformWallet_IdOrderByCreatedAtDesc(
+                platformWallet.getId(), pageable);
 
         Page<PlatformWalletTransactionResponse> mappedPage = page.map(this::mapTransaction);
         return PageResponse.of(pageNo, size, mappedPage);
@@ -73,10 +73,14 @@ class PlatformWalletServiceImpl implements PlatformWalletService {
                 .amount(transaction.getAmount())
                 .description(transaction.getDescription())
                 .createdAt(transaction.getCreatedAt())
-                .status(transaction.getStatus() != null ? transaction.getStatus().getStatusName() : null)
-                .bookingId(transaction.getBooking() != null ? transaction.getBooking().getId() : null)
+                .status(
+                        transaction.getStatus() != null
+                                ? transaction.getStatus().getStatusName()
+                                : null)
+                .bookingId(
+                        transaction.getBooking() != null
+                                ? transaction.getBooking().getId()
+                                : null)
                 .build();
     }
 }
-
-

@@ -728,5 +728,4 @@ class DancerServiceImpl implements DancerService {
 
         return DancerMapper.buildDancerResponse(dancer);
     }
-
 }

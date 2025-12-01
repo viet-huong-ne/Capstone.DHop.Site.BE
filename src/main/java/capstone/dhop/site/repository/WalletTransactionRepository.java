@@ -47,6 +47,5 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
             @Param("walletId") Long walletId, @Param("type") WalletTransactionType type);
 
     @EntityGraph(attributePaths = {"status", "booking"})
-    Page<WalletTransaction> findAllByPlatformWallet_IdOrderByCreatedAtDesc(
-            Long platformWalletId, Pageable pageable);
+    Page<WalletTransaction> findAllByPlatformWallet_IdOrderByCreatedAtDesc(Long platformWalletId, Pageable pageable);
 }
