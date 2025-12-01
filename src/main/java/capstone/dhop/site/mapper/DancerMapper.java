@@ -19,9 +19,8 @@ public class DancerMapper {
         var areaResponses = dancer.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet());
 
         // Map dance types
-        var danceTypeResponses = dancer.getDanceTypes().stream()
-                .map(DanceTypeMapper::build)
-                .collect(Collectors.toSet());
+        var danceTypeResponses =
+                dancer.getDanceTypes().stream().map(DanceTypeMapper::build).collect(Collectors.toSet());
 
         // Map profiles (videos, images, achievements, experiences)
         List<DancerProfileResponse> profileResponses = dancer.getProfiles().stream()
