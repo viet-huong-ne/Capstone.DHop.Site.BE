@@ -927,18 +927,29 @@ class ComplainServiceImpl implements ComplainService {
             return null;
         }
         String statusName = status.getStatusName();
-        if (statusName == null) {
+        if (statusName == null || statusName.isBlank()) {
             return null;
         }
-        statusName = statusName.trim();
+        String normalized = statusName.trim().replaceAll("\\s+", "_").toUpperCase();
+
         String statusType = status.getStatusType();
-        if (statusType != null && !statusType.isBlank()) {
-            String suffix = " " + statusType.trim();
-            if (statusName.endsWith(suffix)) {
-                statusName = statusName.substring(0, statusName.length() - suffix.length());
-            }
+        if (statusType == null || statusType.isBlank()) {
+            return normalized;
         }
-        return statusName;
+
+        String typeUpper = statusType.trim().toUpperCase();
+        String prefix = typeUpper + "_";
+
+        // Loại bỏ mọi prefix bị lặp lại ở đầu chuỗi
+        while (normalized.startsWith(prefix)) {
+            normalized = normalized.substring(prefix.length());
+        }
+
+        if (normalized.isBlank()) {
+            return typeUpper;
+        }
+
+        return prefix + normalized;
     }
 
     private String getStatusLabel(Status status) {
