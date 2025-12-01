@@ -1,6 +1,7 @@
 package capstone.dhop.site.dto.response.subscription;
 
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,4 +19,7 @@ public class BoostedPerformerResponse {
     private Integer teamSize;
     private Double averageRating;
     private List<String> performanceImages;
+    private BigDecimal servicePrice;
+    private String description;
+    private Integer yearExperience;
 }
