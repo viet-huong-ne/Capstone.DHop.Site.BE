@@ -923,7 +923,22 @@ class ComplainServiceImpl implements ComplainService {
     }
 
     private String getStatusCode(Status status) {
-        return status != null ? status.getStatusName() : null;
+        if (status == null) {
+            return null;
+        }
+        String statusName = status.getStatusName();
+        if (statusName == null) {
+            return null;
+        }
+        statusName = statusName.trim();
+        String statusType = status.getStatusType();
+        if (statusType != null && !statusType.isBlank()) {
+            String suffix = " " + statusType.trim();
+            if (statusName.endsWith(suffix)) {
+                statusName = statusName.substring(0, statusName.length() - suffix.length());
+            }
+        }
+        return statusName;
     }
 
     private String getStatusLabel(Status status) {
