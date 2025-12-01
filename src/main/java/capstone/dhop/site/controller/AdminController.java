@@ -8,9 +8,12 @@ import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
 import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
+import capstone.dhop.site.dto.response.platform.PlatformWalletSummaryResponse;
+import capstone.dhop.site.dto.response.platform.PlatformWalletTransactionResponse;
 import capstone.dhop.site.service.interfaces.AdminService;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.PaginationService;
+import capstone.dhop.site.service.interfaces.PlatformWalletService;
 import capstone.dhop.site.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +37,7 @@ class AdminController {
     private final UserService userService;
     private final PaginationService paginationService;
     private final AdminService adminService;
+    private final PlatformWalletService platformWalletService;
 
     @GetMapping("/areas")
     @Operation(summary = "Get all areas")
@@ -123,6 +127,26 @@ class AdminController {
                 .message(response.getMessage())
                 .result(response)
                 .build());
+    }
+
+    @GetMapping("/platform-wallet")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
+    @Operation(summary = "Get platform wallet balance and recent transactions")
+    ResponseEntity<ResponseData> getPlatformWalletSummary(@RequestParam(defaultValue = "5") int recentLimit) {
+        PlatformWalletSummaryResponse summary = platformWalletService.getPlatformWalletSummary(recentLimit);
+        return ok(ResponseData.builder()
+                .code(null)
+                .message("Lấy thông tin ví nền tảng thành công")
+                .result(summary)
+                .build());
+    }
+
+    @GetMapping("/platform-wallet/transactions")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
+    @Operation(summary = "Get platform wallet transaction history")
+    ResponseEntity<PageResponse<List<PlatformWalletTransactionResponse>>> getPlatformWalletTransactions(
+            @RequestParam(defaultValue = "1") int pageNo, @RequestParam(defaultValue = "10") int pageSize) {
+        return ok(platformWalletService.getPlatformWalletTransactions(pageNo, pageSize));
     }
 
     @PostMapping("/sync/dancer")
