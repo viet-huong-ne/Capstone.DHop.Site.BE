@@ -114,7 +114,7 @@ public enum ErrorConstant {
     INVALID_TIME_RANGE(400, "Giờ bắt đầu phải trước giờ kết thúc", HttpStatus.BAD_REQUEST),
     INVALID_QR_CODE(400, "QR code không hợp lệ", HttpStatus.BAD_REQUEST),
     RATING_REQUIRED(400, "Rating là bắt buộc", HttpStatus.BAD_REQUEST),
-    BOOKING_STATUS_INVALID(400, "Trạng thái booking không hợp lệ cho thao tác này", HttpStatus.BAD_REQUEST),
+    BOOKING_STATUS_INVALID(400, "Trạng thái booking phải ở đang chờ xác nhận mới được huỷ booking nhanh", HttpStatus.BAD_REQUEST),
     CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT),
     NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
     NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
