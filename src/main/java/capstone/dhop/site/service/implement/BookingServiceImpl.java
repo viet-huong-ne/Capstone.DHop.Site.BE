@@ -382,29 +382,29 @@ class BookingServiceImpl implements BookingService {
         }
         booking.setCrewDanceGroups(bookingCrews);
 
-        // ====== Tính base price (trước platform fee) ======
-        BigDecimal basePrice = bookingTotal.add(serviceTotal);
+        // ====== Tính tổng tiền KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
+        BigDecimal totalPrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
 
-        // ====== Tính platform fee (20% của base price) ======
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
+        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
 
-        // ====== Tính final price (base price + platform fee) ======
-        BigDecimal finalPrice = platformFeeService.calculateFinalPrice(basePrice);
+        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
+        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
 
         // ====== Gán giá vào booking ======
-        booking.setBasePrice(basePrice);
-        booking.setPlatformFee(platformFee);
-        booking.setPrice(finalPrice);
+        booking.setPrice(totalPrice); // Tổng bill khách trả
+        booking.setBasePrice(providerAmount); // Tiền công net trả cho dancer
+        booking.setPlatformFee(platformFee); // Phí nền tảng
 
-        // ====== Kiểm tra số dư ví ======
-        if (user.getWallet().getBalance().compareTo(finalPrice) < 0) {
+        // ====== Kiểm tra số dư ví (so với tổng bill khách phải trả) ======
+        if (user.getWallet().getBalance().compareTo(totalPrice) < 0) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
 
-        // ====== Trừ tiền từ ví (final price bao gồm platform fee) ======
+        // ====== Trừ tiền từ ví (tổng bill khách phải trả, đã bao gồm phí nền tảng) ======
         booking.getCustomer()
                 .getWallet()
-                .setBalance(user.getWallet().getBalance().subtract(finalPrice));
+                .setBalance(user.getWallet().getBalance().subtract(totalPrice));
 
         // ====== Tạo WalletTransaction ======
         Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
@@ -412,8 +412,8 @@ class BookingServiceImpl implements BookingService {
                 .wallet(user.getWallet())
                 .booking(booking)
                 .type(WalletTransactionType.HOLDING)
-                .amount(finalPrice)
-                .description("Giữ tiền đơn hàng dancer (bao gồm platform fee)")
+                .amount(totalPrice)
+                .description("Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)")
                 .status(successStatus)
                 .build();
         booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
@@ -421,7 +421,7 @@ class BookingServiceImpl implements BookingService {
         // ====== Tạo BookingTransaction ======
         BookingTransaction bookingTransaction = BookingTransaction.builder()
                 .booking(booking)
-                .price(finalPrice)
+                .price(totalPrice)
                 .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer")
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
@@ -546,42 +546,42 @@ class BookingServiceImpl implements BookingService {
             booking.setBookingExtraServices(extraServices);
         }
 
-        // ====== Tính base price (trước platform fee) ======
-        BigDecimal basePrice = trainingTotal.add(serviceTotal);
+        // ====== TÍNH TỔNG TIỀN KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
+        BigDecimal totalPrice = trainingTotal.add(serviceTotal); // ví dụ: 6_000_000
 
-        // ====== Tính platform fee (20% của base price) ======
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
+        // ====== TÍNH PLATFORM FEE (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
 
-        // ====== Tính final price (base price + platform fee) ======
-        BigDecimal finalPrice = platformFeeService.calculateFinalPrice(basePrice);
+        // ====== TIỀN THỰC NHẬN CỦA CHOREOGRAPHER SAU KHI TRỪ PHÍ NỀN TẢNG (80%) ======
+        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
 
         // ====== Gán giá vào booking ======
-        booking.setBasePrice(basePrice);
-        booking.setPlatformFee(platformFee);
-        booking.setPrice(finalPrice);
+        booking.setPrice(totalPrice); // Tổng bill khách trả
+        booking.setBasePrice(providerAmount); // Tiền công net trả cho choreographer
+        booking.setPlatformFee(platformFee); // Phí nền tảng
 
-        // ====== Kiểm tra số dư ví ======
-        if (user.getWallet().getBalance().compareTo(finalPrice) < 0) {
+        // ====== Kiểm tra số dư ví (so với tổng bill khách phải trả) ======
+        if (user.getWallet().getBalance().compareTo(totalPrice) < 0) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
 
-        // ====== Trừ tiền từ ví (final price bao gồm platform fee) ======
+        // ====== Trừ tiền từ ví (tổng bill khách phải trả, đã bao gồm phí nền tảng) ======
         booking.getCustomer()
                 .getWallet()
-                .setBalance(user.getWallet().getBalance().subtract(finalPrice));
+                .setBalance(user.getWallet().getBalance().subtract(totalPrice));
         Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
         WalletTransaction holdTransaction = WalletTransaction.builder()
                 .wallet(user.getWallet())
                 .booking(booking)
                 .type(WalletTransactionType.HOLDING)
-                .amount(finalPrice)
-                .description("Giữ tiền đơn hàng choreography (bao gồm platform fee)")
+                .amount(totalPrice)
+                .description("Giữ tiền đơn hàng choreography (tổng bill đã bao gồm platform fee)")
                 .status(successStatus)
                 .build();
         booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
         BookingTransaction bookingTransaction = BookingTransaction.builder()
                 .booking(booking)
-                .price(trainingTotal)
+                .price(totalPrice)
                 .type("Đơn hàng đã thanh toán tiên đang chờ xác nhận của biên đạo")
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
