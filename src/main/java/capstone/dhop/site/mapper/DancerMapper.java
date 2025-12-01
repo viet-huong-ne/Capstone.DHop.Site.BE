@@ -1,13 +1,38 @@
 package capstone.dhop.site.mapper;
 
+import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
+import capstone.dhop.site.dto.response.dancer.DancerExperienceResponse;
+import capstone.dhop.site.dto.response.dancer.DancerProfileResponse;
+import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.model.DancerProfile;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
 public class DancerMapper {
     public static DancerDetailResponse buildDancerResponse(Dancer dancer) {
+        // Map areas
+        var areaResponses = dancer.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet());
+
+        // Map dance types
+        var danceTypeResponses = dancer.getDanceTypes().stream()
+                .map(DanceTypeMapper::build)
+                .collect(Collectors.toSet());
+
+        // Map profiles (videos, images, achievements, experiences)
+        List<DancerProfileResponse> profileResponses = dancer.getProfiles().stream()
+                .map(DancerMapper::toProfileResponse)
+                .toList();
+
+        // Map crews (thành viên nhóm nhảy gốc của dancer)
+        List<CrewDanceGroupResponse> crewResponses = dancer.getCrewDanceGroups().stream()
+                .map(DancerMapper::toCrewResponse)
+                .toList();
+
         return DancerDetailResponse.builder()
                 .dancerId(dancer.getId())
                 .about(dancer.getAbout())
@@ -17,10 +42,43 @@ public class DancerMapper {
                 .businessLicense(dancer.getBusinessLicense())
                 .price(dancer.getPrice())
                 .yearExperience(dancer.getYearExperience())
-                .area(dancer.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet()))
-                .danceType(dancer.getDanceTypes().stream()
-                        .map(DanceTypeMapper::build)
-                        .collect(Collectors.toSet()))
+                .area(areaResponses)
+                .danceType(danceTypeResponses)
+                .profiles(profileResponses)
+                .crews(crewResponses)
+                .build();
+    }
+
+    private static DancerProfileResponse toProfileResponse(DancerProfile profile) {
+        Set<String> videos = profile.getVideos();
+        Set<String> images = profile.getImages();
+        Set<String> achievements = profile.getAchievements();
+        List<DancerExperienceResponse> experiences = profile.getExperiences().stream()
+                .map(exp -> DancerExperienceResponse.builder()
+                        .id(exp.getId())
+                        .title(exp.getTitle())
+                        .subject(exp.getSubject())
+                        .years(exp.getYears())
+                        .build())
+                .toList();
+
+        return DancerProfileResponse.builder()
+                .profileId(profile.getId())
+                .videos(videos)
+                .images(images)
+                .achievements(achievements)
+                .experiences(experiences)
+                .build();
+    }
+
+    private static CrewDanceGroupResponse toCrewResponse(CrewDanceGroup crew) {
+        return CrewDanceGroupResponse.builder()
+                .crewId(crew.getId())
+                .dancerName(crew.getDancerName())
+                .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                .sex(crew.isSex())
+                .description(crew.getDescription())
+                .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
                 .build();
     }
 }

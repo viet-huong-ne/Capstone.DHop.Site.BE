@@ -105,6 +105,7 @@ dhop:
     payosCheckSum: ${PAYOS_CHECKSUM}
   security:
     publicEndpoints:
+      - "/dancers/{dancerId}"
       - "/auth/register"
       - "/auth/login"
       - "/areas"
