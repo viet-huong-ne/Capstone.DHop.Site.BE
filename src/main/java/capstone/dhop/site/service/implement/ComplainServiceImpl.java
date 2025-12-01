@@ -408,9 +408,9 @@ class ComplainServiceImpl implements ComplainService {
                     booking, providerWallet, providerAmount, provider, "Hoàn tiền cho nhóm nhảy/biên đạo từ khiếu nại");
         }
 
-        // 6.3. Hoàn tiền cho Customer (người khiếu nại)
+        // 6.3. Hoàn tiền cho Customer (khách đặt booking, KHÔNG phụ thuộc người tạo complain)
         if (customerAmount.compareTo(BigDecimal.ZERO) > 0) {
-            Wallet customerWallet = complain.getFromUser().getWallet();
+            Wallet customerWallet = booking.getCustomer() != null ? booking.getCustomer().getWallet() : null;
             if (customerWallet == null) {
                 throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
             }
