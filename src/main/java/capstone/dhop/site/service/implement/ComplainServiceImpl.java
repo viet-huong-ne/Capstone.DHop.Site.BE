@@ -11,6 +11,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.ComplainType;
+import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
@@ -56,6 +57,7 @@ class ComplainServiceImpl implements ComplainService {
     private final ComplainRepository complainRepository;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final PlatformWalletRepository platformWalletRepository;
     private final PlatformFeeService platformFeeService;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
@@ -384,20 +386,16 @@ class ComplainServiceImpl implements ComplainService {
         WalletTransaction providerTransaction = null;
         WalletTransaction customerTransaction = null;
 
-        // 6.1. Hoàn tiền cho Platform (nếu có) - vào wallet của staff đang xử lý complain
+        // 6.1. Hoàn tiền cho Platform (nếu có) - vào platform wallet (chung cho tất cả staff)
         if (platformAmount.compareTo(BigDecimal.ZERO) > 0) {
-            // Validate currentUser is staff
-            boolean isStaff = currentUser.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.STAFF);
-            if (!isStaff) {
-                throw new ApplicationException(ErrorConstant.STAFF_WALLET_NOT_FOUND);
+            // Sử dụng platform wallet (chung cho toàn bộ nền tảng)
+            // Tất cả staff khi xử lý complain đều dùng chung ví này
+            PlatformWallet platformWallet = platformFeeService.getPlatformWallet();
+            if (platformWallet == null) {
+                throw new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND);
             }
-            // Sử dụng wallet của staff đang xử lý complain này
-            Wallet staffWallet = currentUser.getWallet();
-            if (staffWallet == null) {
-                throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
-            }
-            platformTransaction = processRefundToWallet(
-                    booking, staffWallet, platformAmount, platform, "Hoàn tiền platform fee từ khiếu nại");
+            platformTransaction = processRefundToPlatformWallet(
+                    booking, platformWallet, platformAmount, platform, "Hoàn tiền platform fee từ khiếu nại");
         }
 
         // 6.2. Hoàn tiền cho Provider (nếu có)
@@ -861,6 +859,48 @@ class ComplainServiceImpl implements ComplainService {
     }
 
     /**
+     * Process refund to platform wallet
+     */
+    private WalletTransaction processRefundToPlatformWallet(
+            Booking booking,
+            PlatformWallet platformWallet,
+            BigDecimal refundAmount,
+            Integer refundPercentage,
+            String descriptionPrefix) {
+        if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+
+        if (platformWallet == null) {
+            throw new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND);
+        }
+
+        // Cộng tiền vào platform wallet
+        BigDecimal currentBalance = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
+        platformWallet.setBalance(currentBalance.add(refundAmount));
+        platformWalletRepository.save(platformWallet);
+
+        // Tạo wallet transaction
+        Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+        String description = String.format(
+                "%s - Booking #%d - %d%% (%s)",
+                descriptionPrefix, booking.getId(), refundPercentage != null ? refundPercentage : 0, refundAmount);
+
+        WalletTransaction refundTransaction = WalletTransaction.builder()
+                .platformWallet(platformWallet)
+                .booking(booking)
+                .type(WalletTransactionType.REFUND)
+                .amount(refundAmount)
+                .description(description)
+                .status(refundStatus)
+                .build();
+
+        refundTransaction = walletTransactionRepository.save(refundTransaction);
+
+        return refundTransaction;
+    }
+
+    /**
      * @deprecated Use processRefundToWallet instead
      */
     @Deprecated
@@ -921,7 +961,7 @@ class ComplainServiceImpl implements ComplainService {
 
     private String formatEnumLabel(String value) {
         if (value == null) {
-            return null;
+        return null;
         }
         String[] parts = value.toLowerCase().split("_");
         StringBuilder builder = new StringBuilder();

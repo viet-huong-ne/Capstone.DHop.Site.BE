@@ -6,7 +6,6 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
@@ -14,7 +13,6 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import jakarta.transaction.Transactional;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -76,26 +74,11 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
         }
 
+        // Nếu booking thành công (tất cả sessions đã hoàn thành) → đánh dấu booking COMPLETE
+        // Payment sẽ được xử lý khi customer xác nhận completion trong confirmBookingCompletion()
         if (checkBookingSussessed(session.getBooking())) {
-            session.getChoreography()
-                    .getUser()
-                    .getWallet()
-                    .setBalance(choreographer
-                            .getWallet()
-                            .getBalance()
-                            .add(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8))));
+            // Chuyển trạng thái booking thành COMPLETE
             session.getBooking().setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLETE));
-            Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
-            WalletTransaction refundTransaction = WalletTransaction.builder()
-                    .wallet(session.getChoreography().getUser().getWallet())
-                    .booking(session.getBooking())
-                    .type(WalletTransactionType.PAYMENT)
-                    .amount(session.getBooking().getPrice().multiply(BigDecimal.valueOf(0.8)))
-                    .description("Refund for booking completed")
-                    .status(successStatus)
-                    .build();
-
-            session.getChoreography().getUser().getWallet().getTransactions().add(refundTransaction);
         }
         trainingSessionRepository.save(session);
         return "Check in completed";
@@ -194,7 +177,6 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         // NOW theo giờ VN
         Instant now = Instant.now(); // vẫn là now UTC
-        ZonedDateTime nowVN = now.atZone(VN_ZONE);
 
         for (TrainingSession session : sessions) {
 

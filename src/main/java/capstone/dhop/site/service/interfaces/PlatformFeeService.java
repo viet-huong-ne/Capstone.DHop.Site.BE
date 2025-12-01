@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.model.PlatformWallet;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.Wallet;
 import java.math.BigDecimal;
@@ -35,6 +36,13 @@ public interface PlatformFeeService {
      * @return Admin wallet
      */
     Wallet getAdminWallet();
+
+    /**
+     * Get platform wallet (dedicated wallet for platform operations)
+     * This wallet is used for all platform fees and staff operations
+     * @return Platform wallet entity
+     */
+    PlatformWallet getPlatformWallet();
 
     /**
      * Transfer platform fee to staff wallet

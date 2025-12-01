@@ -94,6 +94,7 @@ public enum ErrorConstant {
     WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
     STAFF_WALLET_NOT_FOUND(404, "Không tìm thấy ví của staff", HttpStatus.NOT_FOUND),
     ADMIN_WALLET_NOT_FOUND(404, "Không tìm thấy ví của admin", HttpStatus.NOT_FOUND),
+    PLATFORM_WALLET_NOT_FOUND(404, "Không tìm thấy ví của nền tảng", HttpStatus.NOT_FOUND),
     WALLET_NOT_FOUND(404, "Không tìm thấy ví", HttpStatus.NOT_FOUND),
     INVALID_REFUND_DISTRIBUTION(400, "Tổng phần trăm hoàn tiền phải bằng 100%", HttpStatus.BAD_REQUEST),
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
