@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.PermissionEnum.*;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
@@ -15,6 +17,9 @@ import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AdminService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,12 +29,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.FileCopyUtils;
-
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.util.Set;
-
-import static capstone.dhop.site.model.enums.PermissionEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -128,7 +127,8 @@ class AdminServiceImpl implements AdminService {
                     .email(STAFF_DEFAULT_EMAIL)
                     .phone("0987654321")
                     .name("STAFF")
-                    .avatar("https://upload.wikimedia.org/wikipedia/it/f/f0/Screenshot_Videoclip_Never_Gonna_Give_You_Up.png")
+                    .avatar(
+                            "https://upload.wikimedia.org/wikipedia/it/f/f0/Screenshot_Videoclip_Never_Gonna_Give_You_Up.png")
                     .password(passwordEncoder.encode(DEFAULT_PASSWORD))
                     .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
                     .roles(Set.of(roleRepository.save(role)))

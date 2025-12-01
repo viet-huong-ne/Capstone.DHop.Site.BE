@@ -11,12 +11,12 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.ComplainType;
-import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.ComplainRepository;
+import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
@@ -410,7 +410,8 @@ class ComplainServiceImpl implements ComplainService {
 
         // 6.3. Hoàn tiền cho Customer (khách đặt booking, KHÔNG phụ thuộc người tạo complain)
         if (customerAmount.compareTo(BigDecimal.ZERO) > 0) {
-            Wallet customerWallet = booking.getCustomer() != null ? booking.getCustomer().getWallet() : null;
+            Wallet customerWallet =
+                    booking.getCustomer() != null ? booking.getCustomer().getWallet() : null;
             if (customerWallet == null) {
                 throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
             }
@@ -987,7 +988,7 @@ class ComplainServiceImpl implements ComplainService {
 
     private String formatEnumLabel(String value) {
         if (value == null) {
-        return null;
+            return null;
         }
         String[] parts = value.toLowerCase().split("_");
         StringBuilder builder = new StringBuilder();

@@ -23,4 +23,3 @@ public class PlatformWallet extends AbstractBaseModel {
         }
     }
 }
-

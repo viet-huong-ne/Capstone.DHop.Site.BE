@@ -8,5 +8,3 @@ public interface BookingPayoutService {
 
     void payChoreographerForBooking(Booking booking);
 }
-
-

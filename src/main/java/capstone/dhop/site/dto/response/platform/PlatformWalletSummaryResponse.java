@@ -13,8 +13,7 @@ import lombok.Setter;
 public class PlatformWalletSummaryResponse {
     private BigDecimal balance;
     private Instant updatedAt;
+
     @Builder.Default
     private List<PlatformWalletTransactionResponse> recentTransactions = List.of();
 }
-
-

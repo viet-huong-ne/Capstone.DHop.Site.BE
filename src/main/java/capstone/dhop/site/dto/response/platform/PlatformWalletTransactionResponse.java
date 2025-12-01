@@ -19,5 +19,3 @@ public class PlatformWalletTransactionResponse {
     private String status;
     private Long bookingId;
 }
-
-

@@ -11,5 +11,3 @@ public interface PlatformWalletService {
 
     PageResponse<List<PlatformWalletTransactionResponse>> getPlatformWalletTransactions(int pageNo, int pageSize);
 }
-
-
