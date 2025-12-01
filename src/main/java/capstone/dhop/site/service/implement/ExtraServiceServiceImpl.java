@@ -47,9 +47,7 @@ class ExtraServiceServiceImpl implements ExtraServiceService {
 
     @Override
     public List<ExtraServiceResponse> createExtraServices(CreateExtraServiceRequest request) {
-        User user = userRepository
-                .findUserById(request.getUserId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = authService.getCurrentUser();
 
         List<ExtraService> extraServices = new ArrayList<>();
 
@@ -58,12 +56,12 @@ class ExtraServiceServiceImpl implements ExtraServiceService {
             extraService.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
             if (user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.DANCER)) {
                 Dancer dancer = dancerRepository
-                        .findByUserId(request.getUserId())
+                        .findByUserId(user.getId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
                 extraService.setDancer(dancer);
             } else if (user.getRoles().stream().anyMatch(role -> role.getName() == RoleEnum.CHOREOGRAPHY)) {
                 Choreography choreography = choreographyRepository
-                        .findByUserId(request.getUserId())
+                        .findByUserId(user.getId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
                 extraService.setChoreography(choreography);
             }

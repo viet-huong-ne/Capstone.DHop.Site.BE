@@ -16,8 +16,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Recommendation Service")
 public class RecommendationServiceImpl implements RecommendationService {
-    private final DancerRepository dancerRepository;
-    private final ChoreographyRepository choreographyRepository;
     private final SemanticSearchService semanticSearchService;
 
     @Override

@@ -2,8 +2,7 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.response.choreographer.ChoreographyResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
-import capstone.dhop.site.dto.response.dashboard.ChartResponse;
-import capstone.dhop.site.dto.response.dashboard.ChoreographerDashboardResponse;
+import capstone.dhop.site.dto.response.dashboard.*;
 import capstone.dhop.site.dto.response.statistics.UserStatisticResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.mapper.UserMapper;
@@ -14,14 +13,20 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.DashboardService;
+
 import java.math.BigDecimal;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import capstone.dhop.site.service.interfaces.PlatformWalletService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.query.sqm.TemporalUnit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +41,12 @@ public class DashboardServiceImpl implements DashboardService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final TrainingSessionRepository trainingSessionRepository;
     private final WalletRepository walletRepository;
+    private final DancerRepository dancerRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final ChoreographyRepository choreographyRepository;
+    private final PlatformWalletRepository platformWalletRepository;
+    private final StatusHelperService statusHelperService;
+    private final PlatformWalletService platformWalletService;
 
     private boolean inRange(LocalDateTime value, LocalDateTime start, LocalDateTime end) {
         if (value == null) return false;
@@ -98,7 +108,7 @@ public class DashboardServiceImpl implements DashboardService {
                             })
                             .filter(t -> t.getBooking().getStatus() != null
                                     && "BOOKING_COMPLETE"
-                                            .equals(t.getBooking().getStatus().getStatusName()))
+                                    .equals(t.getBooking().getStatus().getStatusName()))
                             .toList();
 
             totalRevenue = tx.stream().map(WalletTransaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -292,7 +302,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .collect(Collectors.groupingBy(
                         BookingFeedback::getRating, // key: số sao (1–5)
                         Collectors.counting() // value: tổng feedback
-                        ));
+                ));
     }
 
     @Override
@@ -353,5 +363,83 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
 
         return response;
+    }
+
+    public DashboardStatisticsDTO getStatisticsAdmin() {
+        DashboardStatisticsDTO stats = new DashboardStatisticsDTO();
+
+        stats.setTotalUsers(userRepository.count());
+        stats.setTotalDancers(dancerRepository.count());
+        stats.setTotalBookings(bookingRepository.count());
+        stats.setActiveBookings(bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLETE.toString()));
+
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        Instant monthAgo = LocalDateTime.now().minusMonths(1).atZone(zone).toInstant();
+
+
+        stats.setNewUsersThisMonth(userRepository.countByCreatedAtAfter(monthAgo));
+        stats.setBookingsThisMonth(
+                bookingRepository.countByCreatedAtAfter(
+                        monthAgo
+                )
+        );
+
+        // 🟩 Tính revenue từ dòng tiền vào/ra của platform wallet
+        BigDecimal totalDeposit = walletTransactionRepository.sumByPlatformType(WalletTransactionType.PLATFORM_FEE);
+        BigDecimal totalWithdraw = walletTransactionRepository.sumByPlatformType(WalletTransactionType.PLATFORM_FEE);
+
+        BigDecimal revenue = totalDeposit.subtract(totalWithdraw);
+        stats.setTotalRevenue(revenue.doubleValue());
+
+        return stats;
+    }
+
+
+    public RevenueStatisticsDTO getRevenueStatistics(LocalDate startDate, LocalDate endDate) {
+
+        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+
+        Instant start = startDate.atStartOfDay(zone).toInstant();
+        Instant end = endDate.atTime(23, 59, 59).atZone(zone).toInstant();
+
+        // Lấy tất cả transaction là PLATFORM_FEE trong range thời gian
+        List<WalletTransaction> transactions =
+                walletTransactionRepository.findPlatformFeeBetween(start, end);
+
+        // Tính revenue theo từng ngày
+        Map<LocalDate, Double> dailyRevenue = transactions.stream()
+                .collect(Collectors.groupingBy(
+                        t -> t.getCreatedAt().atZone(zone).toLocalDate(),
+                        Collectors.summingDouble(t -> t.getAmount().doubleValue())
+                ));
+
+        // Tổng revenue
+        double totalRevenue = dailyRevenue.values().stream()
+                .mapToDouble(Double::doubleValue)
+                .sum();
+
+        RevenueStatisticsDTO stats = new RevenueStatisticsDTO();
+        stats.setDailyRevenue(dailyRevenue);
+        stats.setTotalRevenue(totalRevenue);
+
+        return stats;
+    }
+
+
+    public UserGrowthDTO getUserGrowth(int days) {
+        LocalDateTime startDate = LocalDateTime.now().minusDays(days);
+        List<User> users = userRepository.findByCreatedAtAfter(startDate.atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant());
+
+        Map<LocalDate, Long> dailyGrowth = users.stream()
+                .collect(Collectors.groupingBy(
+                        u -> u.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate(),
+                        Collectors.counting()
+                ));
+
+        UserGrowthDTO growth = new UserGrowthDTO();
+        growth.setDailyGrowth(dailyGrowth);
+        growth.setTotalNewUsers((long) users.size());
+
+        return growth;
     }
 }

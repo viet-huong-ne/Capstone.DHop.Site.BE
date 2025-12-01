@@ -2,6 +2,9 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -127,4 +130,12 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("name") String name,
             @Param("areas") List<Long> areas,
             Pageable pageable);
+    @Query("""
+            SELECT Count(u) FROM User u WHERE u.createdAt >= :monthAgo
+            """)
+    Long countByCreatedAtAfter(Instant monthAgo);
+    @Query("""
+                SELECT u FROM User u WHERE u.createdAt >= :monthAgo
+                """)
+    List<User> findByCreatedAtAfter(Instant monthAgo);
 }
