@@ -565,6 +565,12 @@ class ComplainServiceImpl implements ComplainService {
                                         : null)
                         .createdAt(c.getCreatedAt())
                         .updatedAt(c.getUpdatedAt())
+                        .platformRefundPercentage(c.getPlatformRefundPercentage())
+                        .platformRefundAmount(c.getPlatformRefundAmount())
+                        .providerRefundPercentage(c.getProviderRefundPercentage())
+                        .providerRefundAmount(c.getProviderRefundAmount())
+                        .customerRefundPercentage(c.getCustomerRefundPercentage())
+                        .customerRefundAmount(c.getCustomerRefundAmount())
                         .build())
                 .collect(Collectors.toList());
 
@@ -628,6 +634,12 @@ class ComplainServiceImpl implements ComplainService {
                                         : null)
                         .createdAt(c.getCreatedAt())
                         .updatedAt(c.getUpdatedAt())
+                        .platformRefundPercentage(c.getPlatformRefundPercentage())
+                        .platformRefundAmount(c.getPlatformRefundAmount())
+                        .providerRefundPercentage(c.getProviderRefundPercentage())
+                        .providerRefundAmount(c.getProviderRefundAmount())
+                        .customerRefundPercentage(c.getCustomerRefundPercentage())
+                        .customerRefundAmount(c.getCustomerRefundAmount())
                         .build())
                 .collect(Collectors.toList());
 
@@ -689,6 +701,12 @@ class ComplainServiceImpl implements ComplainService {
                                 ? complain.getWalletTransaction().getId()
                                 : null)
                 .paymentId(complain.getPayment() != null ? complain.getPayment().getId() : null)
+                .platformRefundPercentage(complain.getPlatformRefundPercentage())
+                .platformRefundAmount(complain.getPlatformRefundAmount())
+                .providerRefundPercentage(complain.getProviderRefundPercentage())
+                .providerRefundAmount(complain.getProviderRefundAmount())
+                .customerRefundPercentage(complain.getCustomerRefundPercentage())
+                .customerRefundAmount(complain.getCustomerRefundAmount())
                 .createdAt(complain.getCreatedAt())
                 .updatedAt(complain.getUpdatedAt())
                 .build();
