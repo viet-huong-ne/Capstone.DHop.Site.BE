@@ -42,26 +42,6 @@ class ExtraServiceController {
         return ResponseEntity.ok(responses);
     }
 
-    // 👇 Method riêng để dùng cho nhiều API trong controller này
-    private Long getCurrentUserId() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
-            // nếu token có chứa claim "userId"
-            Object userIdClaim = jwt.getClaim("userId");
-            if (userIdClaim != null) {
-                return Long.valueOf(userIdClaim.toString());
-            }
-
-            // fallback nếu chỉ có "sub"
-            String sub = jwt.getSubject();
-            if (sub != null) {
-                return Long.valueOf(sub);
-            }
-        }
-        return null;
-    }
-
     @DeleteMapping("/delete-multiple")
     public ResponseEntity<Void> deleteExtraServices(@RequestBody DeleteExtraServiceRequest request) {
         extraServiceService.deleteExtraServices(request);

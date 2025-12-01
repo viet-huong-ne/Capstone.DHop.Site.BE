@@ -2,6 +2,7 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -73,4 +74,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     WHERE b.choreography.id = :choreographyId
 """)
     List<Booking> findAllByChoreographyId(Long choreographyId);
+
+    @Query("""
+            SELECT COUNT(b) FROM Booking b WHERE b.status.statusName = :status 
+            """)
+    Long countByStatus(String status);
+    @Query("""
+            SELECT COUNT(b) FROM Booking b WHERE b.bookingDate >= :time 
+            """)
+    Long countByCreatedAtAfter(Instant time);
+
 }

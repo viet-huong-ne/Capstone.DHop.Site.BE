@@ -5,6 +5,5 @@ import lombok.Data;
 
 @Data
 public class CreateExtraServiceRequest {
-    private Long userId;
     private List<ExtraServiceRequest> extraServices;
 }
