@@ -36,4 +36,7 @@ public class DancerDetailResponse {
     private List<DancerProfileResponse> profiles;
 
     private Double averageRating;
+
+    // Danh sách crew (thành viên nhóm nhảy) thuộc dancer này
+    private List<CrewDanceGroupResponse> crews;
 }
