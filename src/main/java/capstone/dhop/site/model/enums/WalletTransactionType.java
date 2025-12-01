@@ -6,5 +6,6 @@ public enum WalletTransactionType {
     WITHDRAW,
     REFUND,
     HOLDING,
-    PayForBooking
+    PayForBooking,
+    PLATFORM_FEE
 }

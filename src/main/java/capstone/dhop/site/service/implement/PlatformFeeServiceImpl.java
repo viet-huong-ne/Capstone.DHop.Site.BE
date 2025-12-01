@@ -2,6 +2,7 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.PlatformWallet;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.Wallet;
@@ -9,6 +10,7 @@ import capstone.dhop.site.model.WalletTransaction;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
+import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.repository.WalletTransactionRepository;
@@ -34,6 +36,7 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
     private final UserRepository userRepository;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final PlatformWalletRepository platformWalletRepository;
     private final StatusHelperService statusHelperService;
 
     @Override
@@ -105,6 +108,13 @@ public class PlatformFeeServiceImpl implements PlatformFeeService {
         }
 
         return wallet;
+    }
+
+    @Override
+    public PlatformWallet getPlatformWallet() {
+        return platformWalletRepository
+                .findPlatformWallet()
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
     }
 
     @Override
