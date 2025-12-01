@@ -23,8 +23,16 @@ public class ListComplainsResponse {
     private String complainTypeName; // Tên complain type thân thiện
     private String complainTypeDescription; // Mô tả complain type
     private List<String> evidenceUrls; // Danh sách URL bằng chứng
-    private BigDecimal refundAmount; // Số tiền hoàn lại (nếu có)
-    private Integer refundPercentage; // Phần trăm hoàn tiền (nếu có)
+    private BigDecimal refundAmount; // Tổng số tiền hoàn (nếu có)
+    private Integer refundPercentage; // Tổng phần trăm hoàn (nếu có)
+
+    // Chi tiết phân bổ refund
+    private Integer platformRefundPercentage;
+    private BigDecimal platformRefundAmount;
+    private Integer providerRefundPercentage;
+    private BigDecimal providerRefundAmount;
+    private Integer customerRefundPercentage;
+    private BigDecimal customerRefundAmount;
     private String fromUserName; // Tên người tạo khiếu nại
     private String processByUserName; // Tên staff xử lý (nếu có)
     private Instant createdAt;

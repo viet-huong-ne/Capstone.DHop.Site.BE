@@ -34,4 +34,12 @@ public class GetComplainByBookingResponse {
     private Long paymentId; // ID payment liên quan (nếu có)
     private Instant createdAt;
     private Instant updatedAt;
+
+    // Chi tiết phân bổ refund
+    private Integer platformRefundPercentage;
+    private BigDecimal platformRefundAmount;
+    private Integer providerRefundPercentage;
+    private BigDecimal providerRefundAmount;
+    private Integer customerRefundPercentage;
+    private BigDecimal customerRefundAmount;
 }
