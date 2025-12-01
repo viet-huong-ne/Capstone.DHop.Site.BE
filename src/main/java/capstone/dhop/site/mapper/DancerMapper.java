@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerExperienceResponse;
 import capstone.dhop.site.dto.response.dancer.DancerProfileResponse;
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
@@ -19,9 +20,8 @@ public class DancerMapper {
         var areaResponses = dancer.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet());
 
         // Map dance types
-        var danceTypeResponses = dancer.getDanceTypes().stream()
-                .map(DanceTypeMapper::build)
-                .collect(Collectors.toSet());
+        var danceTypeResponses =
+                dancer.getDanceTypes().stream().map(DanceTypeMapper::build).collect(Collectors.toSet());
 
         // Map profiles (videos, images, achievements, experiences)
         List<DancerProfileResponse> profileResponses = dancer.getProfiles().stream()
@@ -31,6 +31,15 @@ public class DancerMapper {
         // Map crews (thành viên nhóm nhảy gốc của dancer)
         List<CrewDanceGroupResponse> crewResponses = dancer.getCrewDanceGroups().stream()
                 .map(DancerMapper::toCrewResponse)
+                .toList();
+
+        List<ExtraServiceResponse> extraServices = dancer.getExtraServices().stream()
+                .map(extra -> ExtraServiceResponse.builder()
+                        .id(extra.getId())
+                        .name(extra.getName())
+                        .description(extra.getDescription())
+                        .price(extra.getPrice())
+                        .build())
                 .toList();
 
         return DancerDetailResponse.builder()
@@ -45,6 +54,7 @@ public class DancerMapper {
                 .area(areaResponses)
                 .danceType(danceTypeResponses)
                 .profiles(profileResponses)
+                .extraServices(extraServices)
                 .crews(crewResponses)
                 .build();
     }
