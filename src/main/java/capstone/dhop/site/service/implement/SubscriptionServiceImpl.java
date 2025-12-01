@@ -356,12 +356,9 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
         List<String> performanceImages = collectPerformanceImages(dancer, choreography);
         Double averageRating = ratingMap.getOrDefault(user.getId(), 0.0);
-        BigDecimal servicePrice = dancer != null
-                ? dancer.getPrice()
-                : choreography != null ? choreography.getPrice() : null;
-        String description = dancer != null
-                ? dancer.getAbout()
-                : choreography != null ? choreography.getAbout() : null;
+        BigDecimal servicePrice =
+                dancer != null ? dancer.getPrice() : choreography != null ? choreography.getPrice() : null;
+        String description = dancer != null ? dancer.getAbout() : choreography != null ? choreography.getAbout() : null;
         Integer yearExperience = dancer != null
                 ? dancer.getYearExperience()
                 : choreography != null ? choreography.getYearExperience() : null;
