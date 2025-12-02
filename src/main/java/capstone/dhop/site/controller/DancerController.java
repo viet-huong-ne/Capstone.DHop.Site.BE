@@ -11,9 +11,11 @@ import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -117,9 +119,12 @@ class DancerController {
     }
 
     @GetMapping("/schedule")
-    @Operation(summary = "Lấy lịch diễn của dancer")
-    ResponseEntity<ResponseData> getDancerSchedule() {
-        List<DancerScheduleResponse> responses = dancerService.getDancerSchedule();
+    @Operation(summary = "Lấy lịch diễn của dancer trong khoảng thời gian")
+    ResponseEntity<ResponseData> getDancerSchedule(
+            @RequestParam Long dancerId,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startTime,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endTime) {
+        List<DancerScheduleResponse> responses = dancerService.getDancerSchedule(dancerId, startTime, endTime);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thành công")

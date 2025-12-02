@@ -13,7 +13,5 @@ public class BookingConfirmCompletionResponse {
     private Long bookingId;
     private String statusCode;
     private String statusName;
-    private Integer rating;
-    private String comment;
     private String message;
 }

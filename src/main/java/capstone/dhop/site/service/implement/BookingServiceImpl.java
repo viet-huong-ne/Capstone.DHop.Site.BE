@@ -40,6 +40,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "Booking Feedback Service")
 class BookingServiceImpl implements BookingService {
+    private static final Set<String> CREW_BLOCKING_STATUSES = Set.of(
+            StatusEnum.BOOKING_ACTIVATE.getName(),
+            StatusEnum.BOOKING_IN_PROGRESS.getName(),
+            StatusEnum.BOOKING_WORK_DONE.getName());
     private final DancerRepository dancerRepository;
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
@@ -175,6 +179,8 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
         }
 
+        List<Booking> blockingBookings = loadBlockingBookingsForDancer(dancer);
+
         // ====== Xử lý chọn thành viên cụ thể (nếu có) ======
         Set<CrewDanceGroup> selectedCrews = new LinkedHashSet<>();
         if (request.getCrewId() != null && !request.getCrewId().isEmpty()) {
@@ -184,9 +190,13 @@ class BookingServiceImpl implements BookingService {
             }
 
             // Validate và lấy các crew members được chọn
+            Set<Long> seenCrewIds = new HashSet<>();
             for (Long crewId : request.getCrewId()) {
                 if (crewId == null) {
                     throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
+                }
+                if (!seenCrewIds.add(crewId)) {
+                    throw new ApplicationException(ErrorConstant.DUPLICATE_CREW_MEMBER_SELECTION);
                 }
                 CrewDanceGroup crew = crewDanceGroupRepository
                         .findById(crewId)
@@ -204,120 +214,22 @@ class BookingServiceImpl implements BookingService {
 
                 selectedCrews.add(crew);
             }
+
+            validateCrewScheduleConflicts(selectedCrews, blockingBookings, startInstant, endInstant);
         } else {
             // Nếu không chọn cụ thể, ưu tiên member không có booking trùng lịch
-            List<CrewDanceGroup> allActiveCrews = dancer.getCrewDanceGroups().stream()
+            List<CrewDanceGroup> availableCrews = dancer.getCrewDanceGroups().stream()
                     .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
+                    .filter(crew -> !crewHasScheduleConflict(crew, blockingBookings, startInstant, endInstant))
                     .collect(java.util.stream.Collectors.toList());
 
-            // Phân loại: member rảnh vs member có booking trùng lịch
-            List<CrewDanceGroup> availableCrews = new ArrayList<>();
-            List<CrewDanceGroup> busyCrews = new ArrayList<>();
-
-            for (CrewDanceGroup crew : allActiveCrews) {
-                // Kiểm tra member có booking trùng lịch không
-                List<Booking> crewBookings = bookingRepository
-                        .findByUserId(dancer.getUser().getId())
-                        .stream()
-                        .filter(b ->
-                                b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
-                        .filter(b -> b.getCrewDanceGroups() != null
-                                && b.getCrewDanceGroups().stream()
-                                        .anyMatch(c -> (c.getOriginalCrew() != null
-                                                        && c.getOriginalCrew()
-                                                                .getId()
-                                                                .equals(crew.getId()))
-                                                || (c.getOriginalCrew() == null
-                                                        && c.getDancerName().equals(crew.getDancerName())
-                                                        && c.getDancer()
-                                                                .getId()
-                                                                .equals(crew.getDancer()
-                                                                        .getId()))))
-                        .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                                        .getName()
-                                        .equals(b.getStatus().getStatusName())
-                                || StatusEnum.BOOKING_IN_PROGRESS
-                                        .getName()
-                                        .equals(b.getStatus().getStatusName())
-                                || StatusEnum.BOOKING_WORK_DONE
-                                        .getName()
-                                        .equals(b.getStatus().getStatusName()))
-                        .toList();
-
-                boolean hasConflict = false;
-                for (Booking existingBooking : crewBookings) {
-                    if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
-                        boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime())
-                                && endInstant.isAfter(existingBooking.getStartTime()));
-                        if (timeOverlap) {
-                            hasConflict = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (hasConflict) {
-                    busyCrews.add(crew);
-                } else {
-                    availableCrews.add(crew);
-                }
+            if (availableCrews.size() < request.getNumberOfPeople()) {
+                throw new ApplicationException(ErrorConstant.INSUFFICIENT_AVAILABLE_CREW_MEMBERS);
             }
 
-            // Ưu tiên chọn member rảnh trước, nếu không đủ thì mới chọn member có booking
-            if (availableCrews.size() >= request.getNumberOfPeople()) {
-                selectedCrews = availableCrews.stream()
-                        .limit(request.getNumberOfPeople())
-                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
-            } else {
-                // Lấy tất cả member rảnh + member bận cho đủ số lượng
-                selectedCrews = new LinkedHashSet<>(availableCrews);
-                int remaining = request.getNumberOfPeople() - availableCrews.size();
-                busyCrews.stream().limit(remaining).forEach(selectedCrews::add);
-            }
-        }
-
-        // ====== Validation: Kiểm tra lịch trình không trùng cho Crew Members ======
-        // Dancer được phép có lịch diễn trùng ngày, nhưng Crew Members KHÔNG được trùng
-        // Kiểm tra từng crew member có lịch trùng không
-        for (CrewDanceGroup crew : selectedCrews) {
-            // Lấy tất cả bookings của crew member này (qua dancer)
-            List<Booking> crewBookings = bookingRepository
-                    .findByUserId(dancer.getUser().getId())
-                    .stream()
-                    .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
-                    .filter(b -> b.getCrewDanceGroups() != null
-                            && b.getCrewDanceGroups().stream()
-                                    .anyMatch(c -> (c.getOriginalCrew() != null
-                                                    && c.getOriginalCrew()
-                                                            .getId()
-                                                            .equals(crew.getId()))
-                                            || (c.getOriginalCrew() == null
-                                                    && c.getDancerName().equals(crew.getDancerName())
-                                                    && c.getDancer()
-                                                            .getId()
-                                                            .equals(crew.getDancer()
-                                                                    .getId()))))
-                    .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
-                            || StatusEnum.BOOKING_IN_PROGRESS
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
-                            || StatusEnum.BOOKING_WORK_DONE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName()))
-                    .toList();
-
-            // Kiểm tra trùng thời gian
-            for (Booking existingBooking : crewBookings) {
-                if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
-                    boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime())
-                            && endInstant.isAfter(existingBooking.getStartTime()));
-                    if (timeOverlap) {
-                        throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
-                    }
-                }
-            }
+            selectedCrews = availableCrews.stream()
+                    .limit(request.getNumberOfPeople())
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
         }
 
         Booking booking = Booking.builder()
@@ -862,42 +774,6 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
-        // Validate rating không được null (đã được validate ở DTO level)
-        if (request.getRating() == null) {
-            throw new ApplicationException(ErrorConstant.RATING_REQUIRED);
-        }
-
-        if (openAIService.containsInappropriateContent(request.getComment())) {
-            throw new ApplicationException(ErrorConstant.INAPPROPRIATE_CONTENT);
-        }
-        // Tạo hoặc cập nhật BookingFeedback
-        BookingFeedback feedback = booking.getBookingFeedbacks().stream()
-                .filter(bf -> bf.getFromUser().getId().equals(customer.getId()))
-                .findFirst()
-                .orElse(null);
-        if (feedback == null) {
-            // Tạo mới feedback
-            User dancerUser = booking.getDancer() != null ? booking.getDancer().getUser() : null;
-            if (dancerUser == null) {
-                throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
-            }
-
-            feedback = BookingFeedback.builder()
-                    .booking(booking)
-                    .fromUser(customer)
-                    .toUser(dancerUser)
-                    .rating(request.getRating())
-                    .comment(request.getComment())
-                    .status(statusHelperService.get(StatusEnum.BOOKING_FEEDBACK_VISIBLE))
-                    .build();
-
-            booking.getBookingFeedbacks().add(feedback);
-        } else {
-            // Cập nhật feedback hiện có
-            feedback.setRating(request.getRating());
-            feedback.setComment(request.getComment());
-        }
-
         // Chuyển trạng thái booking thành COMPLETE
         Status completeStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
         booking.setStatus(completeStatus);
@@ -911,7 +787,7 @@ class BookingServiceImpl implements BookingService {
             bookingPayoutService.payChoreographerForBooking(booking);
         }
 
-        // Lưu booking (cascade sẽ lưu feedback)
+        // Lưu booking
         bookingRepository.save(booking);
 
         String targetUserUUID = booking.getCustomer().getUserUUID();
@@ -925,11 +801,59 @@ class BookingServiceImpl implements BookingService {
                 .bookingId(booking.getId())
                 .statusCode(completeStatus.getStatusName())
                 .statusName(completeStatus.getDescription())
-                .rating(request.getRating())
-                .comment(request.getComment())
                 .message("Xác nhận hoàn thành booking thành công")
                 .build();
     }
 
 
+    private List<Booking> loadBlockingBookingsForDancer(Dancer dancer) {
+        return bookingRepository.findByUserId(dancer.getUser().getId()).stream()
+                .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
+                .filter(b -> CREW_BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
+                .toList();
+    }
+
+    private void validateCrewScheduleConflicts(
+            Collection<CrewDanceGroup> selectedCrews,
+            List<Booking> blockingBookings,
+            Instant startInstant,
+            Instant endInstant) {
+        for (CrewDanceGroup crew : selectedCrews) {
+            if (crewHasScheduleConflict(crew, blockingBookings, startInstant, endInstant)) {
+                throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
+            }
+        }
+    }
+
+    private boolean crewHasScheduleConflict(
+            CrewDanceGroup crew,
+            List<Booking> blockingBookings,
+            Instant startInstant,
+            Instant endInstant) {
+        for (Booking booking : blockingBookings) {
+            if (!isCrewAssignedToBooking(booking, crew)) {
+                continue;
+            }
+
+            Instant bookingStart = booking.getStartTime();
+            Instant bookingEnd = booking.getEndTime();
+            if (bookingStart != null && bookingEnd != null) {
+                boolean overlap = startInstant.isBefore(bookingEnd) && endInstant.isAfter(bookingStart);
+                if (overlap) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isCrewAssignedToBooking(Booking booking, CrewDanceGroup crew) {
+        return booking.getCrewDanceGroups() != null
+                && booking.getCrewDanceGroups().stream()
+                        .anyMatch(bookingCrew -> (bookingCrew.getOriginalCrew() != null
+                                        && bookingCrew.getOriginalCrew().getId().equals(crew.getId()))
+                                || (bookingCrew.getOriginalCrew() == null
+                                        && bookingCrew.getDancerName().equals(crew.getDancerName())
+                                        && bookingCrew.getDancer().getId().equals(crew.getDancer().getId())));
+    }
 }
