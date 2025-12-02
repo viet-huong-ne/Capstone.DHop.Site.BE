@@ -24,7 +24,6 @@ import capstone.dhop.site.service.interfaces.*;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
-import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -36,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -74,11 +74,11 @@ class BookingServiceImpl implements BookingService {
         Status status = statusRepository
                 .findByStatusName(statusName)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
-        
+
         // Kiểm tra booking limit khi chuyển từ PENDING sang ACTIVATE
-        if (StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName()) 
+        if (StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())
                 && StatusEnum.BOOKING_ACTIVATE.getName().equals(statusName)) {
-            
+
             // Xác định user (dancer hoặc choreographer)
             User providerUser = null;
             if (booking.getDancer() != null) {
@@ -86,7 +86,7 @@ class BookingServiceImpl implements BookingService {
             } else if (booking.getChoreography() != null) {
                 providerUser = booking.getChoreography().getUser();
             }
-            
+
             if (providerUser != null) {
                 // Kiểm tra booking limit
                 if (!bookingLimitService.canAcceptNewBooking(providerUser)) {
@@ -94,7 +94,7 @@ class BookingServiceImpl implements BookingService {
                 }
             }
         }
-        
+
         booking.setStatus(status);
         bookingRepository.save(booking);
         if (booking.getChoreography() != null) {

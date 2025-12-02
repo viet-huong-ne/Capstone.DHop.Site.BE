@@ -16,4 +16,3 @@ public class BookingLimitResponse {
     private String subscriptionName;
     private String message;
 }
-

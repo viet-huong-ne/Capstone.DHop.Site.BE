@@ -151,17 +151,20 @@ public class BookingResponse {
                 .crewDanceGroups(crewResponses)
                 .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
-                .customerAvatar(booking.getCustomer() != null && booking.getCustomer().getAvatar() != null
-                        ? booking.getCustomer().getAvatar()
-                        : null)
-                .dancerAvatar(booking.getDancer() != null
-                        && booking.getDancer().getUser() != null
-                        && booking.getDancer().getUser().getAvatar() != null
+                .customerAvatar(
+                        booking.getCustomer() != null && booking.getCustomer().getAvatar() != null
+                                ? booking.getCustomer().getAvatar()
+                                : null)
+                .dancerAvatar(
+                        booking.getDancer() != null
+                                        && booking.getDancer().getUser() != null
+                                        && booking.getDancer().getUser().getAvatar() != null
                                 ? booking.getDancer().getUser().getAvatar()
                                 : null)
-                .choreographerAvatar(booking.getChoreography() != null
-                        && booking.getChoreography().getUser() != null
-                        && booking.getChoreography().getUser().getAvatar() != null
+                .choreographerAvatar(
+                        booking.getChoreography() != null
+                                        && booking.getChoreography().getUser() != null
+                                        && booking.getChoreography().getUser().getAvatar() != null
                                 ? booking.getChoreography().getUser().getAvatar()
                                 : null)
                 .bookingFeedbacks(feedbackResponses)

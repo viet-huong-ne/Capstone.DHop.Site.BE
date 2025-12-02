@@ -109,9 +109,11 @@ public class DancerBookingResponse {
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .price(booking.getPrice())
                 .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
-                .dancer(booking.getDancer() != null && booking.getDancer().getUser() != null
-                        ? UserMapper.buildUserResponse(booking.getDancer().getUser())
-                        : null)
+                .dancer(
+                        booking.getDancer() != null && booking.getDancer().getUser() != null
+                                ? UserMapper.buildUserResponse(
+                                        booking.getDancer().getUser())
+                                : null)
                 .area(areaResponse)
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .bookingExtraServices(extraServices)

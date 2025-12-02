@@ -38,26 +38,26 @@ public class OpenAIServiceImpl implements OpenAIService {
     private static final String MODEL = "gpt-4.1";
 
     @Override
-    public RecommendationRequest  extractIntent(String message) {
+    public RecommendationRequest extractIntent(String message) {
 
         String prompt =
                 """
                 Bạn là bộ phân tích intent của nền tảng D-HOP.
-            
+
                 Nhiệm vụ:
                 - Phát hiện xem người dùng có nhu cầu thuê NHÓM NHẢY hoặc BIÊN ĐẠO.
                 - Chỉ cần người dùng đề cập đến GIÁ TIỀN (vd: 200k, 150k/giờ, 1 củ, 2 triệu, 300 ngàn)
                   → tự động coi như họ đang hỏi để *thuê dịch vụ*.
                 - Trong trường hợp người dùng chỉ nhập số tiền (vd: "200k") → isRecommendation = true.
-            
+
                 Quy tắc:
                 - Nếu trong tin nhắn có số tiền → isRecommendation = true.
                 - Nếu người dùng nhắc đến các từ khóa “thuê”, “nhóm nhảy”, “biên đạo”, “book”, “đặt”, “nhận lớp”, “dạy nhảy”
                   → isRecommendation = true.
                 - Nếu hoàn toàn không có từ khóa và không có giá → isRecommendation = false.
-            
+
                 Hãy phân tích và trả về JSON:
-            
+
                 {
                     "role": "nhóm nhảy" hoặc "biên đạo" (nếu không rõ thì để null),
                     "danceType": "loại nhảy nếu có, không có thì null",
@@ -65,18 +65,17 @@ public class OpenAIServiceImpl implements OpenAIService {
                     "maxPrice": số tiền dạng integer (vd: “200k” → 200000),
                     "isRecommendation": true hoặc false
                 }
-            
+
                 LUÔN luôn parse đơn vị tiền như:
                 - 200k → 200000
                 - 1 củ → 1000000
                 - 2tr, 2 triệu → 2000000
-            
+
                 Tin nhắn người dùng: "%s"
-            
+
                 Chỉ trả JSON.
                 """
                         .formatted(message);
-
 
         try {
             RestTemplate rest = new RestTemplate();

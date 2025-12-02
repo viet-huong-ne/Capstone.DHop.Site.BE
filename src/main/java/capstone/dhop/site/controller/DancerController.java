@@ -182,8 +182,7 @@ class DancerController {
     @GetMapping("/bookings/{bookingId}")
     @Operation(summary = "Lấy chi tiết booking của dancer theo bookingId")
     ResponseEntity<ResponseData> getBookingDancerByBookingId(@PathVariable Long bookingId) {
-        DancerBookingResponse response =
-                DancerBookingResponse.fromBooking(bookingService.getBookingById(bookingId));
+        DancerBookingResponse response = DancerBookingResponse.fromBooking(bookingService.getBookingById(bookingId));
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thành công")

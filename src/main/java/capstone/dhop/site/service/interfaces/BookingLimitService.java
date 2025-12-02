@@ -9,36 +9,31 @@ public interface BookingLimitService {
      * @return true nếu có thể nhận booking mới, false nếu đã đạt limit
      */
     boolean canAcceptNewBooking(User user);
-    
+
     /**
      * Lấy số lượng booking đang làm việc của user
      * @param user User cần kiểm tra
      * @return Số lượng booking đang làm việc
      */
     long getActiveBookingCount(User user);
-    
+
     /**
      * Lấy giới hạn booking từ subscription hiện tại của user
      * @param user User cần kiểm tra
      * @return Giới hạn booking (MAX_BOOKING permission value)
      */
     Integer getBookingLimit(User user);
-    
+
     /**
      * Lấy thông tin booking limit chi tiết
      * @param user User cần kiểm tra
      * @return BookingLimitInfo chứa current count, limit, và canAccept
      */
     BookingLimitInfo getBookingLimitInfo(User user);
-    
+
     /**
      * DTO chứa thông tin booking limit
      */
     record BookingLimitInfo(
-        long currentActiveBookings,
-        Integer bookingLimit,
-        boolean canAcceptNewBooking,
-        String subscriptionName
-    ) {}
+            long currentActiveBookings, Integer bookingLimit, boolean canAcceptNewBooking, String subscriptionName) {}
 }
-
