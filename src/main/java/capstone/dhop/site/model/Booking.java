@@ -46,6 +46,9 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "start_time")
     private Instant startTime;
 
+    @Column(name = "activated_at")
+    private Instant activatedAt; // Thời gian khi booking được set status ACTIVATE
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "area_id", nullable = false)
     private Area area;

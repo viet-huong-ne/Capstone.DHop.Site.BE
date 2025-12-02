@@ -133,4 +133,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             SELECT COUNT(b) FROM Booking b WHERE b.bookingDate >= :time
             """)
     Long countByCreatedAtAfter(Instant time);
+
+    @Query("""
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH cd.status
+            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+            AND b.activatedAt IS NOT NULL
+            AND b.activatedAt <= :expiredTime
+            """)
+    List<Booking> findAllActivatedBefore(Instant expiredTime);
 }
