@@ -14,8 +14,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query(
             """
-                            SELECT b FROM Booking b
-                            LEFT JOIN FETCH b.status
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
                     LEFT JOIN FETCH b.dancer d
                     LEFT JOIN FETCH d.user du
                     LEFT JOIN FETCH b.customer cu
@@ -23,7 +23,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.area
                     LEFT JOIN FETCH b.bookingExtraServices be
                     LEFT JOIN FETCH be.extraService
-                    LEFT JOIN FETCH b.crewDanceGroups
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
                     WHERE du.id = :userId
                     ORDER BY b.createdAt DESC
                     """)
