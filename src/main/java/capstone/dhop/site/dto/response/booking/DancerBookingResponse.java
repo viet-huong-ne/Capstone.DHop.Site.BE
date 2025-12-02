@@ -2,6 +2,7 @@ package capstone.dhop.site.dto.response.booking;
 
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.mapper.UserMapper;
@@ -50,6 +51,8 @@ public class DancerBookingResponse {
     private AreaResponse area;
 
     private UserResponse customer;
+
+    private DancerResponse dancer;
 
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
@@ -108,6 +111,7 @@ public class DancerBookingResponse {
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
+                .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .build();
     }
 }
