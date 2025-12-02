@@ -42,6 +42,12 @@ class BookingController {
         return ResponseEntity.ok(bookingService.getChoreographyBooking());
     }
 
+    @GetMapping("/{bookingId}")
+    @Operation(summary = "get booking theo bookingId")
+    public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
+        return ResponseEntity.ok(BookingResponse.convert(bookingService.getBookingById(bookingId)));
+    }
+
     @GetMapping("/dancers")
     @Operation(summary = "get all booking dancer dành cho khách hàng hiện tại")
     public ResponseEntity<List<DancerBookingResponse>> getDancerBookingsForCustomer() {
