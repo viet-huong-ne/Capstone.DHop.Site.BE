@@ -19,7 +19,9 @@ public class TrainingSessionRequest {
         @ErrorKey.Mapping(constraint = NotNull.class, error = DURATION_MIN_VALUE),
         @ErrorKey.Mapping(constraint = Min.class, error = DURATION_MIN_VALUE)
     })
+    @io.swagger.v3.oas.annotations.media.Schema(example = "120", description = "Thời lượng buổi tập (phút, tối thiểu 60 phút)")
     private Integer durationMinutes;
 
+    @io.swagger.v3.oas.annotations.media.Schema(example = "2025-12-15T09:00:00", description = "Thời gian bắt đầu buổi tập (định dạng: yyyy-MM-ddTHH:mm:ss)")
     private LocalDateTime scheduledTime;
 }

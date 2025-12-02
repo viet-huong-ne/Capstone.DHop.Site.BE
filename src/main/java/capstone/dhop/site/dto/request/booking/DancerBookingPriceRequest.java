@@ -32,6 +32,6 @@ public class DancerBookingPriceRequest {
     @JsonFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
-    @Schema(example = "Truyền các thông tin về gói dịch vụ thêm vào đây")
+    @Schema(example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]", description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 }
