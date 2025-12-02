@@ -166,21 +166,4 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .map(SubscriptionMapper::buildUserSubscription)
                 .collect(Collectors.toSet());
     }
-
-    @Override
-    public ResponseData testUse(long id) {
-        User user = authService.getCurrentUser();
-        Subscription subscription = subscriptionService
-                .getSubscription(id)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
-        UserSubscription userSubscription = UserSubscription.builder()
-                .user(user)
-                .subscription(subscription)
-                .fromDate(Instant.now())
-                .toDate(Instant.now().plus(subscription.getDuration(), ChronoUnit.MINUTES))
-                .status(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE))
-                .build();
-        user.getUserSubscriptions().add(userSubscription);
-        return ResponseData.builder().code(200).message("oke").build();
-    }
 }

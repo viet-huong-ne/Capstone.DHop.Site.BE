@@ -1,18 +1,28 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.dancer.*;
+import capstone.dhop.site.dto.request.dancer.AssignMembersRequest;
+import capstone.dhop.site.dto.request.dancer.CrewMemberCreateRequest;
+import capstone.dhop.site.dto.request.dancer.CrewMemberDeleteRequest;
+import capstone.dhop.site.dto.request.dancer.CrewMemberUpdateRequest;
+import capstone.dhop.site.dto.request.dancer.DancerCompleteWorkRequest;
+import capstone.dhop.site.dto.request.dancer.DancerSetStatusBookingRequest;
+import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 class DancerController {
 
     private final DancerService dancerService;
+    private final BookingService bookingService;
 
     @PatchMapping("/profile")
     @Operation(summary = "Update dancer profile")
@@ -117,9 +128,12 @@ class DancerController {
     }
 
     @GetMapping("/schedule")
-    @Operation(summary = "Lấy lịch diễn của dancer")
-    ResponseEntity<ResponseData> getDancerSchedule() {
-        List<DancerScheduleResponse> responses = dancerService.getDancerSchedule();
+    @Operation(summary = "Lấy lịch diễn của dancer trong khoảng thời gian")
+    ResponseEntity<ResponseData> getDancerSchedule(
+            @RequestParam Long dancerId,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startTime,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endTime) {
+        List<DancerScheduleResponse> responses = dancerService.getDancerSchedule(dancerId, startTime, endTime);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thành công")
@@ -142,16 +156,26 @@ class DancerController {
     @Operation(summary = "Phân công member cho booking (chỉ khi booking status = ACTIVATE)")
     ResponseEntity<ResponseData> assignMembersToBooking(
             @PathVariable Long bookingId, @RequestBody AssignMembersRequest request) {
-        // Set bookingId từ path variable
-        request = AssignMembersRequest.builder()
+        AssignMembersRequest requestWithBookingId = AssignMembersRequest.builder()
                 .bookingId(bookingId)
                 .crewIds(request.getCrewIds())
                 .build();
-        DancerSetStatusBookingResponse response = dancerService.assignMembersToBooking(request);
+        DancerSetStatusBookingResponse response = dancerService.assignMembersToBooking(requestWithBookingId);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Phân công member thành công")
                 .result(response)
+                .build());
+    }
+
+    @GetMapping("/bookings")
+    @Operation(summary = "Lấy tất cả booking của dancer hiện tại")
+    ResponseEntity<ResponseData> getAllBookingsOfDancer() {
+        List<DancerBookingResponse> responses = bookingService.getDancerBooking();
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Thành công")
+                .result(responses)
                 .build());
     }
 

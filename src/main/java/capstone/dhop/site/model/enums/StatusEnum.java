@@ -21,7 +21,7 @@ public enum StatusEnum {
     // ================= Dance Crew =================
     DANCE_CREW_ACTIVE(DancerCrew.TYPE, DancerCrew.CREW_ACTIVE, "Thành viên đang hoạt động "),
     DANCE_CREW_INACTIVE(DancerCrew.TYPE, DancerCrew.CREW_INACTIVE, "Thành viên không hoạt động"),
-    DANCE_CREW_WORK(DancerCrew.TYPE, DancerCrew.CREW_WORD, "Thành viên đang làm việc"),
+    DANCE_CREW_WORK(DancerCrew.TYPE, DancerCrew.CREW_WORK, "Thành viên đang làm việc"),
 
     // ================= CHOREOGRAPHER =================
     CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),

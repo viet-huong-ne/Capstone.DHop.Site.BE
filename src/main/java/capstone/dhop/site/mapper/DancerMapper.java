@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerExperienceResponse;
 import capstone.dhop.site.dto.response.dancer.DancerProfileResponse;
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
@@ -32,6 +33,15 @@ public class DancerMapper {
                 .map(DancerMapper::toCrewResponse)
                 .toList();
 
+        List<ExtraServiceResponse> extraServices = dancer.getExtraServices().stream()
+                .map(extra -> ExtraServiceResponse.builder()
+                        .id(extra.getId())
+                        .name(extra.getName())
+                        .description(extra.getDescription())
+                        .price(extra.getPrice())
+                        .build())
+                .toList();
+
         return DancerDetailResponse.builder()
                 .dancerId(dancer.getId())
                 .about(dancer.getAbout())
@@ -44,6 +54,7 @@ public class DancerMapper {
                 .area(areaResponses)
                 .danceType(danceTypeResponses)
                 .profiles(profileResponses)
+                .extraServices(extraServices)
                 .crews(crewResponses)
                 .build();
     }

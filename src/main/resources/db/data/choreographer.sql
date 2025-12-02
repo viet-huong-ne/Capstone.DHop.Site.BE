@@ -333,14 +333,16 @@ $$
             RETURN;
         END IF;
 
-        INSERT INTO user_subscription (from_date, to_date, status_id, subscription_id, user_id, created_at, updated_at)
+        INSERT INTO user_subscription (from_date, to_date, status_id, subscription_id, user_id, created_at, updated_at,
+                                       is_active)
         SELECT NOW(),
                NOW() + INTERVAL '30 days',
                active_status_id,
                base_subscription_id,
                u.id,
                NOW(),
-               NOW()
+               NOW(),
+               1
         FROM users u
                  JOIN users_roles ur ON u.id = ur.user_id
                  JOIN role r ON ur.role_id = r.id

@@ -26,6 +26,8 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -461,17 +463,37 @@ class DancerServiceImpl implements DancerService {
     }
 
     @Override
-    public List<DancerScheduleResponse> getDancerSchedule() {
-        // Lấy Dancer đang đăng nhập
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+    public List<DancerScheduleResponse> getDancerSchedule(Long dancerId, LocalDate startDate, LocalDate endDate) {
+        if (dancerId == null) {
+            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+        }
+        if (startDate == null || endDate == null) {
+            throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
+        }
+        if (endDate.isBefore(startDate)) {
+            throw new ApplicationException(ErrorConstant.START_BEFORE_END);
+        }
+
         Dancer dancer = dancerRepository
-                .findByUserUUID(userUUID)
+                .findById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // Lấy tất cả bookings của dancer này
-        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
-                .filter(booking -> booking.getDancer() != null
-                        && booking.getDancer().getId().equals(dancer.getId()))
+        ZoneId zone = ZoneId.systemDefault();
+        Instant rangeStart = startDate.atStartOfDay(zone).toInstant();
+        Instant rangeEnd =
+                endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
+
+        // Lấy tất cả bookings của dancer này trong khoảng thời gian (overlap với range)
+        List<Booking> bookings = bookingRepository.findActiveBookingsByDancerId(dancer.getId()).stream()
+                .filter(booking -> {
+                    Instant bookingStart = booking.getStartTime();
+                    Instant bookingEnd = booking.getEndTime();
+                    if (bookingStart == null || bookingEnd == null) {
+                        return false;
+                    }
+                    // Điều kiện overlap: khoảng thời gian booking giao với [rangeStart, rangeEnd]
+                    return bookingStart.isBefore(rangeEnd) && bookingEnd.isAfter(rangeStart);
+                })
                 .toList();
 
         // Convert sang DancerScheduleResponse
