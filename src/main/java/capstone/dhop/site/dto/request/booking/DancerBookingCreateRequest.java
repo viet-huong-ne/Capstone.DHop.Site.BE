@@ -24,10 +24,15 @@ public class DancerBookingCreateRequest {
     @Schema(example = "Sân khấu trung tâm thành phố Hồ Chí Minh", description = "Địa điểm cụ thể nơi show nhảy diễn ra")
     private String location;
 
-    @Schema(example = "Cần nhóm nhảy cho sự kiện khai trương cửa hàng thời trang, yêu cầu biểu diễn 2 tiếng", description = "Mô tả chi tiết về yêu cầu booking")
+    @Schema(
+            example = "Cần nhóm nhảy cho sự kiện khai trương cửa hàng thời trang, yêu cầu biểu diễn 2 tiếng",
+            description = "Mô tả chi tiết về yêu cầu booking")
     private String detail;
 
-    @Schema(example = "[42, 43, 44]", description = "Danh sách ID của các thành viên nhóm nhảy muốn chọn (optional - nếu không gửi, hệ thống sẽ tự động chọn)")
+    @Schema(
+            example = "[42, 43, 44]",
+            description =
+                    "Danh sách ID của các thành viên nhóm nhảy muốn chọn (optional - nếu không gửi, hệ thống sẽ tự động chọn)")
     private List<Long> crewId;
 
     @NotNull(message = "Số lượng thành viên không được để trống")
@@ -49,6 +54,8 @@ public class DancerBookingCreateRequest {
     @JsonFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
-    @Schema(example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]", description = "Danh sách các dịch vụ thêm (optional)")
+    @Schema(
+            example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
+            description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 }

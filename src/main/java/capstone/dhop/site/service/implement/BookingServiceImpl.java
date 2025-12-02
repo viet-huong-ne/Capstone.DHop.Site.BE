@@ -805,7 +805,6 @@ class BookingServiceImpl implements BookingService {
                 .build();
     }
 
-
     private List<Booking> loadBlockingBookingsForDancer(Dancer dancer) {
         return bookingRepository.findByUserId(dancer.getUser().getId()).stream()
                 .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
@@ -826,10 +825,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     private boolean crewHasScheduleConflict(
-            CrewDanceGroup crew,
-            List<Booking> blockingBookings,
-            Instant startInstant,
-            Instant endInstant) {
+            CrewDanceGroup crew, List<Booking> blockingBookings, Instant startInstant, Instant endInstant) {
         for (Booking booking : blockingBookings) {
             if (!isCrewAssignedToBooking(booking, crew)) {
                 continue;
@@ -854,6 +850,9 @@ class BookingServiceImpl implements BookingService {
                                         && bookingCrew.getOriginalCrew().getId().equals(crew.getId()))
                                 || (bookingCrew.getOriginalCrew() == null
                                         && bookingCrew.getDancerName().equals(crew.getDancerName())
-                                        && bookingCrew.getDancer().getId().equals(crew.getDancer().getId())));
+                                        && bookingCrew
+                                                .getDancer()
+                                                .getId()
+                                                .equals(crew.getDancer().getId())));
     }
 }

@@ -19,9 +19,13 @@ public class CrewMemberUpdateRequest {
     @Schema(example = "true", description = "Giới tính: true = Nam, false = Nữ")
     private Boolean sex;
 
-    @Schema(example = "Lead dancer với 5 năm kinh nghiệm, chuyên về hip-hop", description = "Mô tả chi tiết về thành viên")
+    @Schema(
+            example = "Lead dancer với 5 năm kinh nghiệm, chuyên về hip-hop",
+            description = "Mô tả chi tiết về thành viên")
     private String description;
 
-    @Schema(example = "DANCE_CREW_ACTIVE", description = "Status của thành viên (DANCE_CREW_ACTIVE, DANCE_CREW_INACTIVE, ...)")
+    @Schema(
+            example = "DANCE_CREW_ACTIVE",
+            description = "Status của thành viên (DANCE_CREW_ACTIVE, DANCE_CREW_INACTIVE, ...)")
     private String status;
 }

@@ -20,10 +20,14 @@ public class ChoreographyBookingRequest {
     @Schema(example = "37", description = "ID của khu vực (phường)")
     private Long areaId;
 
-    @Schema(example = "Phòng tập ABC, 123 Đường XYZ", description = "Địa điểm tập luyện (optional - nếu không gửi sẽ dùng địa chỉ mặc định)")
+    @Schema(
+            example = "Phòng tập ABC, 123 Đường XYZ",
+            description = "Địa điểm tập luyện (optional - nếu không gửi sẽ dùng địa chỉ mặc định)")
     private String location;
 
-    @Schema(example = "Cần học nhảy hip-hop cơ bản cho sự kiện sắp tới", description = "Mô tả chi tiết về yêu cầu booking")
+    @Schema(
+            example = "Cần học nhảy hip-hop cơ bản cho sự kiện sắp tới",
+            description = "Mô tả chi tiết về yêu cầu booking")
     private String detail;
 
     @ErrorKey({
@@ -31,9 +35,14 @@ public class ChoreographyBookingRequest {
         @ErrorKey.Mapping(constraint = NotEmpty.class, error = TRAINING_SESSION_NOT_NULL)
     })
     @NotEmpty
-    @Schema(example = "[{\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-17T09:00:00\"}]", description = "Danh sách các buổi tập (bắt buộc)")
+    @Schema(
+            example =
+                    "[{\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-17T09:00:00\"}]",
+            description = "Danh sách các buổi tập (bắt buộc)")
     private List<TrainingSessionRequest> trainingSessionRequests;
 
-    @Schema(example = "[{\"extraServiceId\": 1, \"quantity\": 1}]", description = "Danh sách các dịch vụ thêm (optional)")
+    @Schema(
+            example = "[{\"extraServiceId\": 1, \"quantity\": 1}]",
+            description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 }

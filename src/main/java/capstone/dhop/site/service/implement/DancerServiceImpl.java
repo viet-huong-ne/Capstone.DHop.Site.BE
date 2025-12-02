@@ -480,7 +480,8 @@ class DancerServiceImpl implements DancerService {
 
         ZoneId zone = ZoneId.systemDefault();
         Instant rangeStart = startDate.atStartOfDay(zone).toInstant();
-        Instant rangeEnd = endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
+        Instant rangeEnd =
+                endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
 
         // Lấy tất cả bookings của dancer này trong khoảng thời gian
         List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
