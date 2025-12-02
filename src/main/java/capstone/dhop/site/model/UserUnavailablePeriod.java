@@ -1,16 +1,16 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.*;
 import java.time.LocalDate;
+import lombok.*;
 
 @Entity
 @Table(
         name = "user_unavailable_period",
         indexes = {
-                @Index(name = "idx_user_unavailable_user_id", columnList = "user_id"),
-                @Index(name = "idx_user_unavailable_dates", columnList = "start_date, end_date"),
-                @Index(name = "idx_user_unavailable_status", columnList = "status")
+            @Index(name = "idx_user_unavailable_user_id", columnList = "user_id"),
+            @Index(name = "idx_user_unavailable_dates", columnList = "start_date, end_date"),
+            @Index(name = "idx_user_unavailable_status", columnList = "status")
         })
 @Getter
 @Setter
@@ -44,14 +44,13 @@ public class UserUnavailablePeriod extends AbstractBaseModel {
     private LocalDate reactivationAvailableDate; // Ngày có thể kích hoạt lại (14 ngày sau startDate cho LONG_TERM)
 
     public enum UnavailableType {
-        LONG_TERM,  // Vô hiệu hóa dài hạn
-        SHORT_TERM  // Vô hiệu hóa ngắn hạn (ngày cụ thể)
+        LONG_TERM, // Vô hiệu hóa dài hạn
+        SHORT_TERM // Vô hiệu hóa ngắn hạn (ngày cụ thể)
     }
 
     public enum UnavailableStatus {
-        ACTIVE,     // Đang active
-        CANCELLED,  // Đã hủy
-        COMPLETED   // Đã hoàn thành
+        ACTIVE, // Đang active
+        CANCELLED, // Đã hủy
+        COMPLETED // Đã hoàn thành
     }
 }
-

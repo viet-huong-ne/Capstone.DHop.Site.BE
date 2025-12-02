@@ -2,6 +2,7 @@ package capstone.dhop.site.dto.response.booking;
 
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.mapper.UserMapper;
@@ -12,11 +13,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
@@ -49,11 +46,13 @@ public class DancerBookingResponse {
 
     private String dancerName; // Tên nhóm nhảy
 
-    private UserResponse dancer; // Thông tin dancer (có avatar bên trong)
+    private UserResponse userResponse; // Thông tin dancer (có avatar bên trong)
 
     private AreaResponse area;
 
     private UserResponse customer;
+
+    private DancerResponse dancer;
 
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
@@ -111,13 +110,13 @@ public class DancerBookingResponse {
                 .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
                 .dancer(
                         booking.getDancer() != null && booking.getDancer().getUser() != null
-                                ? UserMapper.buildUserResponse(
-                                        booking.getDancer().getUser())
+                                ? DancerResponse.buildDancerResponse(booking.getDancer())
                                 : null)
                 .area(areaResponse)
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
+                .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 .build();
     }
 }

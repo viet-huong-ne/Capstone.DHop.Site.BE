@@ -1,10 +1,10 @@
 package capstone.dhop.site.dto.response.user;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import java.time.LocalDate;
 
 @Data
 @Builder
@@ -21,4 +21,3 @@ public class UnavailablePeriodResponse {
     private Boolean canReactivate; // Có thể kích hoạt lại không
     private String message;
 }
-

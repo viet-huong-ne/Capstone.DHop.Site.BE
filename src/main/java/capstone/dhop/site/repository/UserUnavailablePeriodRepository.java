@@ -3,11 +3,11 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.model.UserUnavailablePeriod;
 import capstone.dhop.site.model.UserUnavailablePeriod.UnavailableStatus;
 import capstone.dhop.site.model.UserUnavailablePeriod.UnavailableType;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.time.LocalDate;
-import java.util.List;
 
 public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnavailablePeriod, Long> {
 
@@ -15,7 +15,8 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
     boolean existsByUserIdAndTypeAndStatus(Long userId, UnavailableType type, UnavailableStatus status);
 
     // Kiểm tra có period overlap không
-    @Query("""
+    @Query(
+            """
         SELECT COUNT(p) > 0 FROM UserUnavailablePeriod p
         WHERE p.user.id = :userId
         AND p.status = :status
@@ -30,7 +31,8 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
             @Param("status") UnavailableStatus status);
 
     // Kiểm tra có period active cho ngày cụ thể
-    @Query("""
+    @Query(
+            """
         SELECT COUNT(p) > 0 FROM UserUnavailablePeriod p
         WHERE p.user.id = :userId
         AND p.status = 'ACTIVE'
@@ -40,7 +42,8 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
     boolean existsActivePeriodForDate(@Param("userId") Long userId, @Param("date") LocalDate date);
 
     // Kiểm tra có period active trong khoảng thời gian
-    @Query("""
+    @Query(
+            """
         SELECT COUNT(p) > 0 FROM UserUnavailablePeriod p
         WHERE p.user.id = :userId
         AND p.status = 'ACTIVE'
@@ -49,9 +52,7 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
         )
         """)
     boolean existsActivePeriodForDateRange(
-            @Param("userId") Long userId,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate);
+            @Param("userId") Long userId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
     // Lấy tất cả periods của user
     List<UserUnavailablePeriod> findByUserIdOrderByStartDateDesc(Long userId);
@@ -60,15 +61,18 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
     List<UserUnavailablePeriod> findByUserIdAndStatusOrderByStartDateDesc(Long userId, UnavailableStatus status);
 
     // Lấy periods bắt đầu vào ngày cụ thể
-    @Query("""
+    @Query(
+            """
         SELECT p FROM UserUnavailablePeriod p
         WHERE p.startDate = :date
         AND p.status = :status
         """)
-    List<UserUnavailablePeriod> findByStartDateAndStatus(@Param("date") LocalDate date, @Param("status") UnavailableStatus status);
+    List<UserUnavailablePeriod> findByStartDateAndStatus(
+            @Param("date") LocalDate date, @Param("status") UnavailableStatus status);
 
     // Lấy SHORT_TERM periods kết thúc vào ngày cụ thể
-    @Query("""
+    @Query(
+            """
         SELECT p FROM UserUnavailablePeriod p
         WHERE p.endDate = :date
         AND p.status = :status
@@ -79,4 +83,3 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
             @Param("status") UnavailableStatus status,
             @Param("type") UnavailableType type);
 }
-

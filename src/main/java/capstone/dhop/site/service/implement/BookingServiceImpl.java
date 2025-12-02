@@ -427,11 +427,13 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         // ====== Validate: Choreographer không unavailable vào các ngày session ======
-        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+        if (request.getTrainingSessionRequests() != null
+                && !request.getTrainingSessionRequests().isEmpty()) {
             for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
                 if (sessionReq.getScheduledTime() != null) {
                     LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
-                    if (userUnavailableService.isUserUnavailable(choreography.getUser().getId(), sessionDate)) {
+                    if (userUnavailableService.isUserUnavailable(
+                            choreography.getUser().getId(), sessionDate)) {
                         throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
                     }
                 }

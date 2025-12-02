@@ -14,4 +14,3 @@ public class ReactivateAccountRequest {
     @NotNull(message = "ID period không được để trống")
     private Long periodId;
 }
-
