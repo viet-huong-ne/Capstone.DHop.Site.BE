@@ -21,6 +21,8 @@ public interface BookingService {
 
     List<DancerBookingResponse> getDancerBooking();
 
+    List<DancerBookingResponse> getDancerBookingsForCustomer();
+
     DancerBookingCreateResponse createBookingForDancer(DancerBookingCreateRequest request);
 
     List<BookingResponse> getAllBooking(Long id);

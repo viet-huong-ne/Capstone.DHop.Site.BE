@@ -86,6 +86,24 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + "AND b.endTime IS NOT NULL")
     List<Booking> findActiveBookingsByDancerId(Long dancerId);
 
+    @Query(
+            """
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.user du
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
+                    ORDER BY b.createdAt DESC
+                    """)
+    List<Booking> findDancerBookingsByCustomerUserId(Long customerUserId);
+
     @Query("""
     SELECT b FROM Booking b
     WHERE b.choreography.id = :choreographyId
