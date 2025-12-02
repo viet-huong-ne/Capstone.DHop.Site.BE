@@ -156,6 +156,7 @@ class DancerServiceImpl implements DancerService {
         // 6. Cập nhật và Lưu
         booking.setStatus(activateStatus); // Thiết lập đối tượng Status ACTIVATE
         booking.setDancer(dancer);
+        booking.setActivatedAt(java.time.Instant.now()); // Lưu thời gian khi booking được activate
         bookingRepository.save(booking);
 
         // 6. Gửi notification cho customer
@@ -283,8 +284,16 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
         }
 
-        // 2. Validate thời gian - chỉ cho phép start work khi đã đến giờ
+        // 2. Validate: Không được quá 48 tiếng kể từ khi booking được activate
         java.time.Instant now = java.time.Instant.now();
+        if (booking.getActivatedAt() != null) {
+            long hoursSinceActivation = java.time.Duration.between(booking.getActivatedAt(), now).toHours();
+            if (hoursSinceActivation > 48) {
+                throw new ApplicationException(ErrorConstant.BOOKING_ACTIVATION_EXPIRED);
+            }
+        }
+
+        // 3. Validate thời gian - chỉ cho phép start work khi đã đến giờ
         if (booking.getStartTime() != null && now.isBefore(booking.getStartTime())) {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }

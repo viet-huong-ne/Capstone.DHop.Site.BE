@@ -141,7 +141,8 @@ public enum ErrorConstant {
     CANNOT_REACTIVATE_YET(
             400, "Chưa thể kích hoạt lại tài khoản. Phải đợi 14 ngày kể từ ngày vô hiệu hóa", HttpStatus.BAD_REQUEST),
     INVALID_STATUS(400, "Trạng thái không hợp lệ", HttpStatus.BAD_REQUEST),
-    USER_UNAVAILABLE_ON_DATE(400, "Người dùng không khả dụng vào ngày này", HttpStatus.BAD_REQUEST);
+    USER_UNAVAILABLE_ON_DATE(400, "Người dùng không khả dụng vào ngày này", HttpStatus.BAD_REQUEST),
+    BOOKING_ACTIVATION_EXPIRED(400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
