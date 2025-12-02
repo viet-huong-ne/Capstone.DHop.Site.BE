@@ -136,26 +136,23 @@ class BookingServiceImpl implements BookingService {
                 .findById(request.getAreaId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
-        // ====== Validation: Kiểm tra bookingDate không trong quá khứ ======
-        if (request.getBookingDate().isBefore(java.time.LocalDate.now())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
-        }
-
-        // ====== Validation: Kiểm tra startTime < endTime ======
-        if (request.getStartTime().isAfter(request.getEndTime())
-                || request.getStartTime().equals(request.getEndTime())) {
-            throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
-        }
-
-        // ====== Kết hợp bookingDate + startTime/endTime thành LocalDateTime ======
+        // ====== Validation: bookingDate + time không trong quá khứ, và khoảng thời gian hợp lệ ======
         java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
         java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
 
-        // Nếu endTime < startTime (ví dụ: 23:00 - 01:00), có thể là qua ngày hôm sau
-        // Nếu cần hỗ trợ trường hợp này, có thể thêm logic:
+        // Nếu endTime < startTime (ví dụ: 23:00 - 01:00), coi như qua ngày hôm sau
         if (request.getEndTime().isBefore(request.getStartTime())) {
-            // Kết thúc vào ngày hôm sau
             endDateTime = request.getBookingDate().plusDays(1).atTime(request.getEndTime());
+        }
+
+        // Không cho phép start trong quá khứ (so với thời điểm hiện tại)
+        if (startDateTime.isBefore(java.time.LocalDateTime.now())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+        }
+
+        // Sau khi xử lý qua ngày, đảm bảo start < end
+        if (!startDateTime.isBefore(endDateTime)) {
+            throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
         }
 
         // Convert LocalDateTime sang Instant (UTC)
@@ -200,7 +197,7 @@ class BookingServiceImpl implements BookingService {
                 }
                 CrewDanceGroup crew = crewDanceGroupRepository
                         .findById(crewId)
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
 
                 // Kiểm tra crew này thuộc về dancer này
                 if (!crew.getDancer().getId().equals(dancer.getId())) {
