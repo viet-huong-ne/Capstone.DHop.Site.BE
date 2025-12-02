@@ -48,6 +48,8 @@ public class DancerBookingResponse {
 
     private BigDecimal price;
 
+    private String dancerName; // Tên nhóm nhảy
+
     private AreaResponse area;
 
     private UserResponse customer;
@@ -107,6 +109,7 @@ public class DancerBookingResponse {
                 .endTime(booking.getEndTime())
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .price(booking.getPrice())
+                .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
                 .area(areaResponse)
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .bookingExtraServices(extraServices)

@@ -45,8 +45,6 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers("/socket.io/**")
                         .permitAll()
-                        .requestMatchers("/conversation/{conversationId}")
-                        .permitAll()
                         .requestMatchers(securityProperties.getPublicEndpoints())
                         .permitAll()
                         .requestMatchers("/users/{roleEnum}")

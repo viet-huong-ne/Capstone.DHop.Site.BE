@@ -123,7 +123,10 @@ public enum ErrorConstant {
     NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
     NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
     NAME_NOT_NULL(403, "Tên không được để trống", HttpStatus.FORBIDDEN),
-    INAPPROPRIATE_CONTENT(400, "Nội dung không phù hợp", HttpStatus.BAD_REQUEST);
+    INAPPROPRIATE_CONTENT(400, "Nội dung không phù hợp", HttpStatus.BAD_REQUEST),
+    MIN_WITHDRAW_AMOUNT(400, "Số tiền rút tối thiểu là 300.000", HttpStatus.BAD_REQUEST),
+    WITHDRAW_EXCEED_BALANCE(400, "Số tiền rút vượt quá số dư khả dụng", HttpStatus.BAD_REQUEST),
+    BANK_ACCOUNT_REQUIRED(400, "Vui lòng cung cấp số tài khoản ngân hàng", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;

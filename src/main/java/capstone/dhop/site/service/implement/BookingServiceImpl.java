@@ -23,7 +23,7 @@ import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.service.interfaces.*;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -122,6 +122,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBookingsForCustomer() {
         User user = authService.getCurrentUser();
         List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
