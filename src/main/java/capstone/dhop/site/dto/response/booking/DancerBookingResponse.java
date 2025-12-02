@@ -1,0 +1,113 @@
+package capstone.dhop.site.dto.response.booking;
+
+import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
+import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.mapper.UserMapper;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.BookingExtraService;
+import capstone.dhop.site.model.CrewDanceGroup;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class DancerBookingResponse {
+
+    private Long id;
+
+    private String address;
+
+    private Instant bookingDate;
+
+    private String bookingStatus;
+
+    private String statusCode;
+
+    private String statusName;
+
+    private String detail;
+
+    private Instant startTime;
+
+    private Instant endTime;
+
+    private Integer numberOfTeamMember;
+
+    private BigDecimal price;
+
+    private AreaResponse area;
+
+    private UserResponse customer;
+
+    @Builder.Default
+    private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
+
+    @Builder.Default
+    private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
+
+    public static DancerBookingResponse fromBooking(Booking booking) {
+        Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crewResponses.add(CrewDanceGroupResponse.builder()
+                        .crewId(crew.getId())
+                        .dancerName(crew.getDancerName())
+                        .dancerStatus(
+                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                        .sex(crew.isSex())
+                        .description(crew.getDescription())
+                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+                        .build());
+            }
+        }
+
+        Set<BookingExtraServiceResponse> extraServices = new LinkedHashSet<>();
+        if (booking.getBookingExtraServices() != null) {
+            for (BookingExtraService extra : booking.getBookingExtraServices()) {
+                extraServices.add(BookingExtraServiceResponse.builder()
+                        .name(extra.getExtraService().getName())
+                        .price(extra.getExtraService().getPrice())
+                        .quantity(extra.getQuantity())
+                        .build());
+            }
+        }
+
+        AreaResponse areaResponse = booking.getArea() != null
+                ? AreaResponse.builder()
+                        .id(booking.getArea().getId())
+                        .city(booking.getArea().getCity())
+                        .ward(booking.getArea().getWard())
+                        .build()
+                : null;
+
+        return DancerBookingResponse.builder()
+                .id(booking.getId())
+                .address(booking.getAddress())
+                .bookingDate(booking.getBookingDate())
+                .bookingStatus(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
+                .detail(booking.getDetail())
+                .startTime(booking.getStartTime())
+                .endTime(booking.getEndTime())
+                .numberOfTeamMember(booking.getNumberOfTeamMember())
+                .price(booking.getPrice())
+                .area(areaResponse)
+                .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
+                .bookingExtraServices(extraServices)
+                .crewDanceGroups(crewResponses)
+                .build();
+    }
+}
