@@ -32,10 +32,43 @@ public class Complain extends AbstractBaseModel {
     private ComplainType complainType;
 
     @Column(name = "refund_amount", precision = 15, scale = 2)
-    private BigDecimal refundAmount;
+    private BigDecimal refundAmount; // Deprecated: Use separate refund amounts instead
 
     @Column(name = "refund_percentage")
-    private Integer refundPercentage; // 100, 30, 20, etc.
+    private Integer refundPercentage; // Deprecated: Use separate refund percentages instead
+
+    // Platform refund fields
+    @Column(name = "platform_refund_percentage")
+    private Integer platformRefundPercentage;
+
+    @Column(name = "platform_refund_amount", precision = 15, scale = 2)
+    private BigDecimal platformRefundAmount;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "platform_refund_transaction_id")
+    private WalletTransaction platformRefundTransaction;
+
+    // Provider refund fields
+    @Column(name = "provider_refund_percentage")
+    private Integer providerRefundPercentage;
+
+    @Column(name = "provider_refund_amount", precision = 15, scale = 2)
+    private BigDecimal providerRefundAmount;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "provider_refund_transaction_id")
+    private WalletTransaction providerRefundTransaction;
+
+    // Customer refund fields
+    @Column(name = "customer_refund_percentage")
+    private Integer customerRefundPercentage;
+
+    @Column(name = "customer_refund_amount", precision = 15, scale = 2)
+    private BigDecimal customerRefundAmount;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_refund_transaction_id")
+    private WalletTransaction customerRefundTransaction;
 
     // --- CÁC FIELD QUAN HỆ CŨ ---
     @ManyToOne(fetch = FetchType.LAZY)

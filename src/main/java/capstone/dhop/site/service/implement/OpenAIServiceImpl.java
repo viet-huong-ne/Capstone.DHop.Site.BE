@@ -35,27 +35,48 @@ public class OpenAIServiceImpl implements OpenAIService {
     private String apiKey;
 
     private static final String OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-    private static final String MODEL = "gpt-4.1-mini";
+    private static final String MODEL = "gpt-4.1";
 
     @Override
-    public RecommendationRequest extractIntent(String message) {
+    public RecommendationRequest  extractIntent(String message) {
 
         String prompt =
                 """
-                        Phân tích xem người dùng có đang hỏi thuê nhóm nhảy hoặc biên đạo không.
-                        Nếu có, trả về JSON dạng:
-                        {
-                            "role": "dancer" hoặc "choreographer",
-                            "danceType": "loại nhảy",
-                            "location": "địa điểm",
-                            "maxPrice": "giá tối đa mỗi giờ",
-                            "isRecommendation": true
-                        }
-                        Nếu không, trả về {"isRecommendation": false}.
-                        Tin nhắn: %s
-                        Chỉ trả JSON.
-                        """
+                Bạn là bộ phân tích intent của nền tảng D-HOP.
+            
+                Nhiệm vụ:
+                - Phát hiện xem người dùng có nhu cầu thuê NHÓM NHẢY hoặc BIÊN ĐẠO.
+                - Chỉ cần người dùng đề cập đến GIÁ TIỀN (vd: 200k, 150k/giờ, 1 củ, 2 triệu, 300 ngàn)
+                  → tự động coi như họ đang hỏi để *thuê dịch vụ*.
+                - Trong trường hợp người dùng chỉ nhập số tiền (vd: "200k") → isRecommendation = true.
+            
+                Quy tắc:
+                - Nếu trong tin nhắn có số tiền → isRecommendation = true.
+                - Nếu người dùng nhắc đến các từ khóa “thuê”, “nhóm nhảy”, “biên đạo”, “book”, “đặt”, “nhận lớp”, “dạy nhảy”
+                  → isRecommendation = true.
+                - Nếu hoàn toàn không có từ khóa và không có giá → isRecommendation = false.
+            
+                Hãy phân tích và trả về JSON:
+            
+                {
+                    "role": "nhóm nhảy" hoặc "biên đạo" (nếu không rõ thì để null),
+                    "danceType": "loại nhảy nếu có, không có thì null",
+                    "location": "địa điểm nếu có, không có thì null",
+                    "maxPrice": số tiền dạng integer (vd: “200k” → 200000),
+                    "isRecommendation": true hoặc false
+                }
+            
+                LUÔN luôn parse đơn vị tiền như:
+                - 200k → 200000
+                - 1 củ → 1000000
+                - 2tr, 2 triệu → 2000000
+            
+                Tin nhắn người dùng: "%s"
+            
+                Chỉ trả JSON.
+                """
                         .formatted(message);
+
 
         try {
             RestTemplate rest = new RestTemplate();
@@ -125,7 +146,7 @@ public class OpenAIServiceImpl implements OpenAIService {
 
         } catch (Exception e) {
             log.error("OpenAI chat generation failed", e);
-            return "Xin lỗi, hệ thống đang gặp lỗi khi xử lý yêu cầu 😢";
+            return "Xin lỗi, hệ thống đang gặp lỗi khi xử lý yêu cầu";
         }
     }
 

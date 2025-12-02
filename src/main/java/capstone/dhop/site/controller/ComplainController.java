@@ -11,11 +11,10 @@ import capstone.dhop.site.service.interfaces.ComplainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -48,8 +47,7 @@ class ComplainController {
     @PutMapping("/{complainId}/complete")
     @Operation(summary = "Complete booking complain (for staff)")
     public ResponseEntity<CompleteComplainResponse> completeBookingComplain(
-            @PathVariable Long complainId,
-            @Valid @RequestBody CompleteComplainRequest request) {
+            @PathVariable Long complainId, @Valid @RequestBody CompleteComplainRequest request) {
         return ResponseEntity.ok(complainService.completeBookingComplains(complainId, request));
     }
 

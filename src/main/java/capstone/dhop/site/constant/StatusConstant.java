@@ -50,7 +50,7 @@ public class StatusConstant {
         public static final String TYPE = Type.DANCE;
         public static final String CREW_ACTIVE = of(TYPE, "CREW_ACTIVE");
         public static final String CREW_INACTIVE = of(TYPE, "CREW_INACTIVE");
-        public static final String CREW_WORD = of(TYPE, "CREW_WORD");
+        public static final String CREW_WORK = of(TYPE, "CREW_WORK");
     }
 
     public static class Choreographer {
@@ -80,6 +80,7 @@ public class StatusConstant {
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
         public static final String COMPLAIN = of(Type.BOOKING, "COMPLAIN");
         public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
+        public static final String FINISH_WITH_COMPLAIN_REFUND = of(Type.BOOKING, "FINISH_WITH_COMPLAIN_REFUND");
     }
 
     public static class BookingFeedback {

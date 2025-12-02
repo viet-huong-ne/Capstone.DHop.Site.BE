@@ -35,7 +35,13 @@ public class Booking extends AbstractBaseModel {
     private Integer numberOfTrainingSessions;
 
     @Column(name = "price", precision = 38, scale = 2)
-    private BigDecimal price;
+    private BigDecimal price; // Final price (basePrice + platformFee)
+
+    @Column(name = "base_price", precision = 38, scale = 2)
+    private BigDecimal basePrice; // Base price before platform fee
+
+    @Column(name = "platform_fee", precision = 38, scale = 2)
+    private BigDecimal platformFee; // Platform fee (20% of basePrice)
 
     @Column(name = "start_time")
     private Instant startTime;

@@ -20,6 +20,10 @@ import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import jakarta.transaction.Transactional;
+import java.text.ParseException;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -28,11 +32,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.text.ParseException;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -98,8 +97,8 @@ class AuthServiceImpl implements AuthService {
         if (existingUserOpt.isPresent()) {
             User existingUser = existingUserOpt.get();
 
-            if (existingUser.getStatus() != null &&
-                    existingUser.getStatus().getStatusName().equals(StatusEnum.USER_ACTIVE.getName())) {
+            if (existingUser.getStatus() != null
+                    && existingUser.getStatus().getStatusName().equals(StatusEnum.USER_ACTIVE.getName())) {
 
                 throw new ApplicationException(ErrorConstant.EMAIL_ALREADY_EXISTS);
             }
@@ -107,9 +106,7 @@ class AuthServiceImpl implements AuthService {
             sendOtpEmail(existingUser.getEmail(), existingUser.getName(), "Xác nhận tài khoản");
 
             return CommonMapper.successResponse(
-                    "Tài khoản đã được đăng ký nhưng chưa kích hoạt. OTP mới đã được gửi lại đến email của bạn",
-                    null
-            );
+                    "Tài khoản đã được đăng ký nhưng chưa kích hoạt. OTP mới đã được gửi lại đến email của bạn", null);
         }
 
         User user = createNewUserByRole(request);
@@ -117,9 +114,7 @@ class AuthServiceImpl implements AuthService {
         sendOtpEmail(user.getEmail(), user.getName(), "Xác nhận tài khoản");
 
         return CommonMapper.successResponse(
-                "Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn",
-                null
-        );
+                "Đăng ký thành công, vui lòng xác nhận OTP được gửi đến email của bạn", null);
     }
 
     private User createNewUserByRole(RegisterRequest request) {
@@ -149,14 +144,12 @@ class AuthServiceImpl implements AuthService {
             user.setActive(false);
             user = userRepository.save(user);
 
-            dancerRepository.save(
-                    Dancer.builder()
-                            .user(user)
-                            .status(dancerStatus)
-                            .identificationDocument("")
-                            .businessLicense("")
-                            .build()
-            );
+            dancerRepository.save(Dancer.builder()
+                    .user(user)
+                    .status(dancerStatus)
+                    .identificationDocument("")
+                    .businessLicense("")
+                    .build());
 
         } else if (request.getRole().equals(RoleEnum.CHOREOGRAPHY)) {
             Status choreographerStatus = statusHelperService.get(StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL);
@@ -166,17 +159,14 @@ class AuthServiceImpl implements AuthService {
             user.setActive(false);
             user = userRepository.save(user);
 
-            choreographyRepository.save(
-                    Choreography.builder()
-                            .user(user)
-                            .status(choreographerStatus)
-                            .identificationDocument("")
-                            .build()
-            );
+            choreographyRepository.save(Choreography.builder()
+                    .user(user)
+                    .status(choreographerStatus)
+                    .identificationDocument("")
+                    .build());
         }
         return user;
     }
-
 
     @Override
     @Transactional
@@ -343,6 +333,4 @@ class AuthServiceImpl implements AuthService {
 
         applicationEventPublisher.publishEvent(new MetaDataEvent(this, null, choreography));
     }
-
-
 }

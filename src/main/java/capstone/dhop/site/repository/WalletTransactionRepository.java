@@ -2,6 +2,9 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.WalletTransaction;
 import capstone.dhop.site.model.enums.WalletTransactionType;
+
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -45,4 +48,36 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
     """)
     List<WalletTransaction> findByWalletIdAndType(
             @Param("walletId") Long walletId, @Param("type") WalletTransactionType type);
+
+    @EntityGraph(attributePaths = {"status", "booking"})
+    Page<WalletTransaction> findAllByPlatformWallet_IdOrderByCreatedAtDesc(Long platformWalletId, Pageable pageable);
+    @Query("""
+    SELECT COALESCE(SUM(wt.amount), 0)
+    FROM WalletTransaction wt
+    WHERE wt.platformWallet IS NOT NULL
+      AND wt.type = :type
+""")
+    BigDecimal sumByPlatformType(@Param("type") WalletTransactionType type);
+    @Query("""
+    SELECT COALESCE(SUM(wt.amount), 0)
+    FROM WalletTransaction wt
+    WHERE wt.platformWallet IS NOT NULL
+      AND wt.type = :type
+      AND wt.createdAt >= :fromDate
+""")
+    BigDecimal sumPlatformByTypeAndDate(
+            @Param("type") WalletTransactionType type,
+            @Param("fromDate") Instant fromDate
+    );
+    @Query("""
+    SELECT wt
+    FROM WalletTransaction wt
+    WHERE wt.type = capstone.dhop.site.model.enums.WalletTransactionType.PLATFORM_FEE
+      AND wt.createdAt BETWEEN :start AND :end
+""")
+    List<WalletTransaction> findPlatformFeeBetween(
+            @Param("start") Instant start,
+            @Param("end") Instant end
+    );
+
 }

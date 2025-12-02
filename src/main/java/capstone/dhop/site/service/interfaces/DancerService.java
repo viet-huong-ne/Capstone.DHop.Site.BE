@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
+import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import java.util.List;
@@ -31,10 +32,14 @@ public interface DancerService {
     void deleteCrewMember(CrewMemberDeleteRequest request);
 
     // Schedule and Work Completion methods
-    List<DancerScheduleResponse> getDancerSchedule();
+    List<DancerScheduleResponse> getDancerSchedule(
+            Long dancerId, java.time.LocalDate startDate, java.time.LocalDate endDate);
 
     DancerCompleteWorkResponse completeWork(DancerCompleteWorkRequest request);
 
     // Assign members to booking
     DancerSetStatusBookingResponse assignMembersToBooking(AssignMembersRequest request);
+
+    // Get dancer by ID
+    DancerDetailResponse getDancerById(Long dancerId);
 }

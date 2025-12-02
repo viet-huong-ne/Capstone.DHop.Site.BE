@@ -2,6 +2,7 @@ package capstone.dhop.site.dto.response.dancer;
 
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
@@ -36,4 +37,10 @@ public class DancerDetailResponse {
     private List<DancerProfileResponse> profiles;
 
     private Double averageRating;
+
+    // Danh sách crew (thành viên nhóm nhảy) thuộc dancer này
+    private List<CrewDanceGroupResponse> crews;
+
+    // Danh sách dịch vụ bổ sung mà nhóm nhảy cung cấp
+    private List<ExtraServiceResponse> extraServices;
 }

@@ -10,18 +10,22 @@ import lombok.*;
 @Getter
 public class CrewMemberUpdateRequest {
 
-    @Schema(example = "Cần crewId")
+    @Schema(example = "42", description = "ID của crew member cần cập nhật")
     private Long crewId;
 
-    @Schema(example = "Cần crew name")
+    @Schema(example = "Nguyễn Văn A", description = "Tên của thành viên")
     private String dancerName;
 
-    @Schema(example = "Cần giới tính, 1 là Nam, 0 là Nữ")
+    @Schema(example = "true", description = "Giới tính: true = Nam, false = Nữ")
     private Boolean sex;
 
-    @Schema(example = "Cần chi tiết mô tả về thành viên")
+    @Schema(
+            example = "Lead dancer với 5 năm kinh nghiệm, chuyên về hip-hop",
+            description = "Mô tả chi tiết về thành viên")
     private String description;
 
-    @Schema(example = "Cần status của thành viên")
+    @Schema(
+            example = "DANCE_CREW_ACTIVE",
+            description = "Status của thành viên (DANCE_CREW_ACTIVE, DANCE_CREW_INACTIVE, ...)")
     private String status;
 }

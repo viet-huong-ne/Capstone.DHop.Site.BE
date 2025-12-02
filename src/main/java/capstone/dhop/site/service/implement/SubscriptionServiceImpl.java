@@ -1,6 +1,9 @@
 package capstone.dhop.site.service.implement;
 
-import capstone.dhop.site.constant.StatusConstant;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
+import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
+import static org.springframework.data.domain.Sort.Direction;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
@@ -19,6 +22,9 @@ import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -27,16 +33,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.*;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.*;
-import static capstone.dhop.site.mapper.SubscriptionMapper.buildSubscriptionPermission;
-import static org.springframework.data.domain.PageRequest.of;
-import static org.springframework.data.domain.Sort.Direction;
-import static org.springframework.data.domain.Sort.by;
 
 @Service
 @RequiredArgsConstructor
@@ -235,9 +231,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 vipNames, statusName, roleStr, vipPageable);
         List<UserSubscription> vipList = vipPage.getContent();
 
-        Set<Long> boostedUserIds = vipList.stream()
-                .map(us -> us.getUser().getId())
-                .collect(Collectors.toSet());
+        Set<Long> boostedUserIds =
+                vipList.stream().map(us -> us.getUser().getId()).collect(Collectors.toSet());
 
         List<UserSubscription> selectedSubs = new ArrayList<>(vipList);
 
@@ -247,8 +242,6 @@ class SubscriptionServiceImpl implements SubscriptionService {
             Pageable basePageable = PageRequest.of(0, baseFetchSize, Sort.by(Direction.DESC, "createdAt"));
             Page<UserSubscription> basePage = userSubscriptionRepository.findActiveSubscriptionsByNamesAndRole(
                     baseNames, statusName, roleStr, basePageable);
-
-
 
             List<UserSubscription> baseList = basePage.getContent().stream()
                     .filter(us -> !boostedUserIds.contains(us.getUser().getId()))
@@ -261,10 +254,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
             return List.of();
         }
 
-        List<Long> userIds = selectedSubs.stream()
-                .map(us -> us.getUser().getId())
-                .distinct()
-                .toList();
+        List<Long> userIds =
+                selectedSubs.stream().map(us -> us.getUser().getId()).distinct().toList();
 
         var ratingMap = fetchAverageRatings(userIds);
 
@@ -360,11 +351,17 @@ class SubscriptionServiceImpl implements SubscriptionService {
         String displayName = dancer != null
                 ? dancer.getDanceCrewName()
                 : choreography != null && choreography.getNickName() != null
-                ? choreography.getNickName()
-                : user.getName();
+                        ? choreography.getNickName()
+                        : user.getName();
 
         List<String> performanceImages = collectPerformanceImages(dancer, choreography);
         Double averageRating = ratingMap.getOrDefault(user.getId(), 0.0);
+        BigDecimal servicePrice =
+                dancer != null ? dancer.getPrice() : choreography != null ? choreography.getPrice() : null;
+        String description = dancer != null ? dancer.getAbout() : choreography != null ? choreography.getAbout() : null;
+        Integer yearExperience = dancer != null
+                ? dancer.getYearExperience()
+                : choreography != null ? choreography.getYearExperience() : null;
 
         return BoostedPerformerResponse.builder()
                 .userId(user.getId())
@@ -376,6 +373,9 @@ class SubscriptionServiceImpl implements SubscriptionService {
                 .teamSize(dancer != null ? dancer.getTeamSize() : null)
                 .averageRating(averageRating)
                 .performanceImages(performanceImages)
+                .servicePrice(servicePrice)
+                .description(description)
+                .yearExperience(yearExperience)
                 .build();
     }
 

@@ -21,7 +21,7 @@ public enum StatusEnum {
     // ================= Dance Crew =================
     DANCE_CREW_ACTIVE(DancerCrew.TYPE, DancerCrew.CREW_ACTIVE, "Thành viên đang hoạt động "),
     DANCE_CREW_INACTIVE(DancerCrew.TYPE, DancerCrew.CREW_INACTIVE, "Thành viên không hoạt động"),
-    DANCE_CREW_WORK(DancerCrew.TYPE, DancerCrew.CREW_WORD, "Thành viên đang làm việc"),
+    DANCE_CREW_WORK(DancerCrew.TYPE, DancerCrew.CREW_WORK, "Thành viên đang làm việc"),
 
     // ================= CHOREOGRAPHER =================
     CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),
@@ -45,6 +45,8 @@ public enum StatusEnum {
     BOOKING_OUT_SLOT(Booking.TYPE, Booking.OUT_SLOT, "Đơn đặt hết chỗ"),
     BOOKING_COMPLAIN(Booking.TYPE, Booking.COMPLAIN, "Đơn trong trạng thái khiếu nại"),
     BOOKING_DISPUTED(Booking.TYPE, Booking.DISPUTED, "Đơn đặt có tranh chấp"),
+    BOOKING_FINISH_WITH_COMPLAIN_REFUND(
+            Booking.TYPE, Booking.FINISH_WITH_COMPLAIN_REFUND, "Đơn đặt đã kết thúc do khiếu nại và hoàn tiền"),
 
     // ================= BOOKING FEEDBACK =================
     BOOKING_FEEDBACK_VISIBLE(BookingFeedback.TYPE, BookingFeedback.VISIBLE, "Feedback hiển thị"),

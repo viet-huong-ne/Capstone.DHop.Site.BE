@@ -366,15 +366,12 @@ $$;
 DO
 $$
     DECLARE
-        base_subscription_id        BIGINT;
-        active_status_id            BIGINT := (SELECT id
-                                               FROM status
-                                               WHERE status_name = 'SUBSCRIPTION_ACTIVE');
-        user_subscription_status_id BIGINT := (SELECT id
-                                               FROM status
-                                               WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');
-        subscription_count          INT;
-        user_sub_count              INT;
+        base_subscription_id BIGINT;
+        active_status_id     BIGINT := (SELECT id
+                                        FROM status
+                                        WHERE status_name = 'SUBSCRIPTION_ACTIVE');
+        subscription_count   INT;
+        user_sub_count       INT;
 
     BEGIN
         SELECT COUNT(*) INTO subscription_count FROM subscription WHERE name = 'SUBSCRIPTION_BASE';
@@ -417,12 +414,12 @@ $$
                                        is_active)
         SELECT NOW(),
                NOW() + INTERVAL '30 days',
-               user_subscription_status_id,
+               active_status_id,
                base_subscription_id,
                u.id,
                NOW(),
                NOW(),
-               true
+               1
         FROM users u
                  JOIN users_roles ur ON u.id = ur.user_id
                  JOIN role r ON ur.role_id = r.id

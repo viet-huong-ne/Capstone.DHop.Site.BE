@@ -3,16 +3,14 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.UserSubscription;
-import capstone.dhop.site.model.enums.RoleEnum;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Set;
 
 public interface UserSubscriptionRepository extends JpaRepository<UserSubscription, Long> {
     @Query(
@@ -63,7 +61,9 @@ public interface UserSubscriptionRepository extends JpaRepository<UserSubscripti
     List<UserSubscription> findBySubscriptionNameAndStatus(
             @Param("subscriptionName") String subscriptionName, @Param("statusName") String statusName);
 
-    @Query(value = """
+    @Query(
+            value =
+                    """
     SELECT DISTINCT us
     FROM UserSubscription us
     JOIN FETCH us.subscription sub
@@ -85,5 +85,4 @@ public interface UserSubscriptionRepository extends JpaRepository<UserSubscripti
             @Param("statusName") String statusName,
             @Param("role") String role,
             Pageable pageable);
-
 }

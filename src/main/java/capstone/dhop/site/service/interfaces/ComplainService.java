@@ -7,7 +7,6 @@ import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
 import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.model.enums.RoleEnum;
-
 import java.util.List;
 
 public interface ComplainService {
@@ -20,7 +19,7 @@ public interface ComplainService {
 
     ApproveComplainResponse approveBookingComplains(long complainId, ApproveComplainRequest request);
 
-    CompleteComplainResponse completeBookingComplains(long complainId, CompleteComplainRequest request);
+    CompleteComplainResponse completeBookingComplains(Long complainId, CompleteComplainRequest request);
 
     PageResponse<List<ListComplainsResponse>> getAllBookingComplaintsFromUsers(
             Integer pageNo, Integer pageSize, String statusName, Long bookingId, String fromUserName);

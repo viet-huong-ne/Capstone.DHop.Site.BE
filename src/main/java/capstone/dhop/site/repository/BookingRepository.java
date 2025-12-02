@@ -2,6 +2,7 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,24 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(
             "SELECT b FROM Booking b WHERE b.choreography.user.id = :userId OR b.customer.id = :userId ORDER BY b.createdAt DESC")
     List<Booking> findByUserId(Long userId);
+
+    @Query(
+            """
+                            SELECT b FROM Booking b
+                            LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.user du
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    WHERE du.id = :userId
+                    ORDER BY b.createdAt DESC
+                    """)
+    List<Booking> findByDancerUserId(Long userId);
 
     @Query(
             """
@@ -38,26 +57,30 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query(
             """
-                            SELECT b FROM Booking b
-                            LEFT JOIN FETCH b.status
-                            LEFT JOIN FETCH b.choreography c
-                            LEFT JOIN FETCH c.status
-                            LEFT JOIN FETCH c.user
-                            LEFT JOIN FETCH b.crewDanceGroups
-                            LEFT JOIN FETCH b.area
-                            LEFT JOIN FETCH b.bookingExtraServices be
-                            LEFT JOIN FETCH be.extraService
-                            LEFT JOIN FETCH b.trainingSessions ts
-                            LEFT JOIN FETCH b.customer cu
-                            LEFT JOIN FETCH cu.roles
-                            LEFT JOIN FETCH ts.status
-                            LEFT JOIN FETCH b.bookingComplain
-                            LEFT JOIN FETCH b.bookingFeedbacks bf
-                            LEFT JOIN FETCH bf.status
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.choreography c
+                    LEFT JOIN FETCH c.status
+                    LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.trainingSessions ts
+                    LEFT JOIN FETCH ts.status
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH b.bookingComplain
+                    LEFT JOIN FETCH b.bookingFeedbacks bf
+                    LEFT JOIN FETCH bf.toUser
+                    LEFT JOIN FETCH bf.fromUser
+                    LEFT JOIN FETCH bf.status
                     """)
     List<Booking> findAllBookingsWithDetails();
 
-    @Query("SELECT b FROM Booking b LEFT JOIN FETCH b.status LEFT JOIN FETCH b.trainingSessions WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
+    @Query(
+            "SELECT b FROM Booking b LEFT JOIN FETCH b.status LEFT JOIN FETCH b.trainingSessions WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
     List<Booking> findAllPendingBefore(Instant expiredTime);
 
     @Query("SELECT b FROM Booking b "
@@ -67,9 +90,37 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + "AND b.endTime IS NOT NULL")
     List<Booking> findActiveBookingsByDancerId(Long dancerId);
 
+    @Query(
+            """
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.user du
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
+                    ORDER BY b.createdAt DESC
+                    """)
+    List<Booking> findDancerBookingsByCustomerUserId(Long customerUserId);
+
     @Query("""
     SELECT b FROM Booking b
     WHERE b.choreography.id = :choreographyId
 """)
     List<Booking> findAllByChoreographyId(Long choreographyId);
+
+    @Query("""
+            SELECT COUNT(b) FROM Booking b WHERE b.status.statusName = :status 
+            """)
+    Long countByStatus(String status);
+    @Query("""
+            SELECT COUNT(b) FROM Booking b WHERE b.bookingDate >= :time 
+            """)
+    Long countByCreatedAtAfter(Instant time);
+
 }

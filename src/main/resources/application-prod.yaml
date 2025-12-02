@@ -43,6 +43,8 @@ spring:
     enabled: true
     out-of-order: true
     locations: classpath:db/migration
+    validate-on-migrate: false
+    repair-on-migrate: true
 
   # MongoDB Configuration
   data:
@@ -103,6 +105,7 @@ dhop:
     payosCheckSum: ${PAYOS_CHECKSUM}
   security:
     publicEndpoints:
+      - "/dancers/{dancerId}"
       - "/auth/register"
       - "/auth/login"
       - "/areas"
