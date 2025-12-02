@@ -53,6 +53,11 @@ public class BookingResponse {
     private String statusCode;
     private String statusName;
 
+    // Avatar fields for easy access
+    private String customerAvatar; // Avatar của khách hàng
+    private String dancerAvatar; // Avatar của nhóm nhảy
+    private String choreographerAvatar; // Avatar của biên đạo
+
     @Builder.Default
     private Set<BookingFeedbackResponse> bookingFeedbacks = new LinkedHashSet<>();
 
@@ -146,6 +151,19 @@ public class BookingResponse {
                 .crewDanceGroups(crewResponses)
                 .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
+                .customerAvatar(booking.getCustomer() != null && booking.getCustomer().getAvatar() != null
+                        ? booking.getCustomer().getAvatar()
+                        : null)
+                .dancerAvatar(booking.getDancer() != null
+                        && booking.getDancer().getUser() != null
+                        && booking.getDancer().getUser().getAvatar() != null
+                                ? booking.getDancer().getUser().getAvatar()
+                                : null)
+                .choreographerAvatar(booking.getChoreography() != null
+                        && booking.getChoreography().getUser() != null
+                        && booking.getChoreography().getUser().getAvatar() != null
+                                ? booking.getChoreography().getUser().getAvatar()
+                                : null)
                 .bookingFeedbacks(feedbackResponses)
                 .build();
     }

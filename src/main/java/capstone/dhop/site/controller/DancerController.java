@@ -174,7 +174,7 @@ class DancerController {
         List<DancerBookingResponse> responses = bookingService.getDancerBooking();
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
-                .message("Thành công")
+                .message("Thành công lấy tất cả các đơn của nhóm nhảy hiện tại")
                 .result(responses)
                 .build());
     }

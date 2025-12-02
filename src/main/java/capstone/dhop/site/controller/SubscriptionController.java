@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
 import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
+import capstone.dhop.site.dto.response.subscription.BookingLimitResponse;
 import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
@@ -15,6 +16,8 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.service.interfaces.AuthService;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
 import capstone.dhop.site.service.interfaces.UserSubscriptionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,6 +39,8 @@ import org.springframework.web.bind.annotation.*;
 class SubscriptionController {
     private final SubscriptionService subscriptionService;
     private final UserSubscriptionService userSubscriptionService;
+    private final BookingLimitService bookingLimitService;
+    private final AuthService authService;
 
     @GetMapping
     @Operation(summary = "Lấy toàn bộ subscription")
@@ -130,5 +135,30 @@ class SubscriptionController {
             @RequestParam(required = false) RoleEnum role,
             @RequestParam(defaultValue = "8") @Min(1) @Max(50) int limit) {
         return ok(subscriptionService.getBoostHighlightPerformers(role, limit));
+    }
+
+    @GetMapping("/booking-limit")
+    @Operation(summary = "Kiểm tra booking limit của user hiện tại dựa trên subscription")
+    @PreAuthorize("hasAnyRole('ROLE_DANCER', 'ROLE_CHOREOGRAPHER')")
+    public ResponseEntity<ResponseData> getBookingLimit() {
+        var user = authService.getCurrentUser();
+        var limitInfo = bookingLimitService.getBookingLimitInfo(user);
+        
+        BookingLimitResponse response = BookingLimitResponse.builder()
+                .currentActiveBookings(limitInfo.currentActiveBookings())
+                .bookingLimit(limitInfo.bookingLimit())
+                .canAcceptNewBooking(limitInfo.canAcceptNewBooking())
+                .subscriptionName(limitInfo.subscriptionName())
+                .message(limitInfo.canAcceptNewBooking() 
+                        ? "Bạn có thể nhận booking mới" 
+                        : String.format("Bạn đã đạt giới hạn %d booking. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới.", 
+                                limitInfo.bookingLimit() != null ? limitInfo.bookingLimit() : 0))
+                .build();
+        
+        return ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
     }
 }

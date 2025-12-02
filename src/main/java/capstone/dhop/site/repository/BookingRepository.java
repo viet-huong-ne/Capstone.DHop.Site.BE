@@ -50,6 +50,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH ts.status
                     LEFT JOIN FETCH b.customer cu
                     LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH cu.wallet
                     LEFT JOIN FETCH b.bookingComplain
                     LEFT JOIN FETCH b.bookingFeedbacks bf
                     LEFT JOIN FETCH bf.toUser
@@ -78,6 +79,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH ts.status
                     LEFT JOIN FETCH b.customer cu
                     LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH cu.wallet
                     LEFT JOIN FETCH b.bookingComplain
                     LEFT JOIN FETCH b.bookingFeedbacks bf
                     LEFT JOIN FETCH bf.toUser
