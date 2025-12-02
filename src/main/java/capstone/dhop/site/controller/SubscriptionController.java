@@ -7,8 +7,8 @@ import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.subscription.SubscriptionPermissionRequest;
 import capstone.dhop.site.dto.request.subscription.SubscriptionRequest;
-import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
 import capstone.dhop.site.dto.response.subscription.BookingLimitResponse;
+import capstone.dhop.site.dto.response.subscription.BoostedPerformerResponse;
 import capstone.dhop.site.dto.response.subscription.StaffUserSubscriptionResponse;
 import capstone.dhop.site.dto.response.subscription.SubscriptionResponse;
 import capstone.dhop.site.dto.response.user.UserSubscriptionResponse;
@@ -143,18 +143,20 @@ class SubscriptionController {
     public ResponseEntity<ResponseData> getBookingLimit() {
         var user = authService.getCurrentUser();
         var limitInfo = bookingLimitService.getBookingLimitInfo(user);
-        
+
         BookingLimitResponse response = BookingLimitResponse.builder()
                 .currentActiveBookings(limitInfo.currentActiveBookings())
                 .bookingLimit(limitInfo.bookingLimit())
                 .canAcceptNewBooking(limitInfo.canAcceptNewBooking())
                 .subscriptionName(limitInfo.subscriptionName())
-                .message(limitInfo.canAcceptNewBooking() 
-                        ? "Bạn có thể nhận booking mới" 
-                        : String.format("Bạn đã đạt giới hạn %d booking. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới.", 
-                                limitInfo.bookingLimit() != null ? limitInfo.bookingLimit() : 0))
+                .message(
+                        limitInfo.canAcceptNewBooking()
+                                ? "Bạn có thể nhận booking mới"
+                                : String.format(
+                                        "Bạn đã đạt giới hạn %d booking. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới.",
+                                        limitInfo.bookingLimit() != null ? limitInfo.bookingLimit() : 0))
                 .build();
-        
+
         return ok(ResponseData.builder()
                 .code(200)
                 .message("Thành công")

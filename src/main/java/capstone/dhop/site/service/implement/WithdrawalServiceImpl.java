@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.mapper.NotificationMapper.withdrawalNotification;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_COMPLETED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_FAILED;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
@@ -16,20 +20,14 @@ import capstone.dhop.site.repository.WithdrawalRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WithdrawalService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-
-import static capstone.dhop.site.mapper.NotificationMapper.withdrawalNotification;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_COMPLETED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_FAILED;
 
 @Service
 @RequiredArgsConstructor

@@ -3,8 +3,6 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.response.chat_box.RecommendationRequest;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.RecommendationService;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
 import java.util.List;

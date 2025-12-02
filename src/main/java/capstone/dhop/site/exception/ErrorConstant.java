@@ -118,7 +118,8 @@ public enum ErrorConstant {
     INVALID_TIME_RANGE(400, "Giờ bắt đầu phải trước giờ kết thúc", HttpStatus.BAD_REQUEST),
     INVALID_QR_CODE(400, "QR code không hợp lệ", HttpStatus.BAD_REQUEST),
     RATING_REQUIRED(400, "Rating là bắt buộc", HttpStatus.BAD_REQUEST),
-    BOOKING_STATUS_INVALID(400, "Trạng thái booking phải ở đang chờ xác nhận mới được huỷ booking nhanh", HttpStatus.BAD_REQUEST),
+    BOOKING_STATUS_INVALID(
+            400, "Trạng thái booking phải ở đang chờ xác nhận mới được huỷ booking nhanh", HttpStatus.BAD_REQUEST),
     CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT),
     NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
     NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
@@ -127,7 +128,10 @@ public enum ErrorConstant {
     MIN_WITHDRAW_AMOUNT(400, "Số tiền rút tối thiểu là 300.000", HttpStatus.BAD_REQUEST),
     WITHDRAW_EXCEED_BALANCE(400, "Số tiền rút vượt quá số dư khả dụng", HttpStatus.BAD_REQUEST),
     BANK_ACCOUNT_REQUIRED(400, "Vui lòng cung cấp số tài khoản ngân hàng", HttpStatus.BAD_REQUEST),
-    BOOKING_LIMIT_EXCEEDED(400, "Bạn đã đạt giới hạn số lượng booking cho phép. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới", HttpStatus.BAD_REQUEST);
+    BOOKING_LIMIT_EXCEEDED(
+            400,
+            "Bạn đã đạt giới hạn số lượng booking cho phép. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới",
+            HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
