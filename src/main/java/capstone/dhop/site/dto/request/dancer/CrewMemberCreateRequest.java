@@ -12,12 +12,12 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class CrewMemberCreateRequest {
 
-    @Schema(example = "Cần crew name")
+    @Schema(example = "Nguyễn Văn A", description = "Tên của thành viên")
     private String dancerName;
 
-    @Schema(example = "Cần giới tính, 1 là Nam, 0 là Nữ")
+    @Schema(example = "true", description = "Giới tính: true = Nam, false = Nữ")
     private boolean sex;
 
-    @Schema(example = "Cần chi tiết mô tả về thành viên")
+    @Schema(example = "Lead dancer với 5 năm kinh nghiệm, chuyên về hip-hop", description = "Mô tả chi tiết về thành viên")
     private String description;
 }

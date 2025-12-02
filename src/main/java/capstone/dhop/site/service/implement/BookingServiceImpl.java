@@ -184,12 +184,12 @@ class BookingServiceImpl implements BookingService {
             }
 
             // Validate và lấy các crew members được chọn
-            for (CrewDanceGroup crewRequest : request.getCrewId()) {
-                if (crewRequest.getId() == null) {
+            for (Long crewId : request.getCrewId()) {
+                if (crewId == null) {
                     throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
                 }
                 CrewDanceGroup crew = crewDanceGroupRepository
-                        .findById(crewRequest.getId())
+                        .findById(crewId)
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
                 // Kiểm tra crew này thuộc về dancer này
@@ -930,4 +930,6 @@ class BookingServiceImpl implements BookingService {
                 .message("Xác nhận hoàn thành booking thành công")
                 .build();
     }
+
+
 }

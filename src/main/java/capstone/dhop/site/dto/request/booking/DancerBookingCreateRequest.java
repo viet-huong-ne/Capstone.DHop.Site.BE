@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.request.booking;
 
-import capstone.dhop.site.model.CrewDanceGroup;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -14,26 +13,29 @@ import lombok.Getter;
 @Builder
 public class DancerBookingCreateRequest {
 
-    @Schema(example = "Truyền id dancer")
+    @NotNull(message = "Dancer ID không được để trống")
+    @Schema(example = "16", description = "ID của dancer/nhóm nhảy")
     private Long dancerId;
 
-    @Schema(example = "Truyền id phường vào")
+    @NotNull(message = "Area ID không được để trống")
+    @Schema(example = "37", description = "ID của khu vực (phường)")
     private Long areaId;
 
-    @Schema(example = "Địa điểm để mà show nhảy diễn ra")
+    @Schema(example = "Sân khấu trung tâm thành phố Hồ Chí Minh", description = "Địa điểm cụ thể nơi show nhảy diễn ra")
     private String location;
 
-    @Schema(example = "Điền thông tin thêm của khách hàng vào đây")
+    @Schema(example = "Cần nhóm nhảy cho sự kiện khai trương cửa hàng thời trang, yêu cầu biểu diễn 2 tiếng", description = "Mô tả chi tiết về yêu cầu booking")
     private String detail;
 
-    @Schema(example = "Truyền id của thành viên nhóm nhảy từ cái list vào")
-    private List<CrewDanceGroup> crewId;
+    @Schema(example = "[42, 43, 44]", description = "Danh sách ID của các thành viên nhóm nhảy muốn chọn (optional - nếu không gửi, hệ thống sẽ tự động chọn)")
+    private List<Long> crewId;
 
-    @Schema(example = "Truyền số người cần thuê của nhóm nhảy vào")
+    @NotNull(message = "Số lượng thành viên không được để trống")
+    @Schema(example = "3", description = "Số lượng thành viên cần thuê (phải > 0)")
     private Integer numberOfPeople;
 
     @NotNull(message = "Ngày diễn không được để trống")
-    @Schema(description = "Ngày diễn (định dạng: yyyy-MM-dd)", example = "2025-11-20")
+    @Schema(description = "Ngày diễn (định dạng: yyyy-MM-dd)", example = "2025-12-15")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate bookingDate;
 
@@ -47,6 +49,6 @@ public class DancerBookingCreateRequest {
     @JsonFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
-    @Schema(example = "Truyền các thông tin về gói dịch vụ thêm vào đây")
+    @Schema(example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]", description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 }
