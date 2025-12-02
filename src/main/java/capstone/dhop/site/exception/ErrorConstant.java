@@ -131,7 +131,16 @@ public enum ErrorConstant {
     BOOKING_LIMIT_EXCEEDED(
             400,
             "Bạn đã đạt giới hạn số lượng booking cho phép. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới",
-            HttpStatus.BAD_REQUEST);
+            HttpStatus.BAD_REQUEST),
+    ALREADY_DEACTIVATED(400, "Tài khoản đã được vô hiệu hóa", HttpStatus.BAD_REQUEST),
+    INVALID_DATE(400, "Ngày không hợp lệ", HttpStatus.BAD_REQUEST),
+    CONFLICTING_BOOKINGS(400, "Có booking trùng với ngày đã chọn", HttpStatus.BAD_REQUEST),
+    CONFLICTING_SESSIONS(400, "Có buổi tập trùng với ngày đã chọn", HttpStatus.BAD_REQUEST),
+    OVERLAPPING_UNAVAILABLE_PERIOD(400, "Kỳ vô hiệu hóa bị trùng lặp", HttpStatus.BAD_REQUEST),
+    UNAVAILABLE_PERIOD_NOT_FOUND(404, "Không tìm thấy kỳ vô hiệu hóa", HttpStatus.NOT_FOUND),
+    CANNOT_REACTIVATE_YET(400, "Chưa thể kích hoạt lại tài khoản. Phải đợi 14 ngày kể từ ngày vô hiệu hóa", HttpStatus.BAD_REQUEST),
+    INVALID_STATUS(400, "Trạng thái không hợp lệ", HttpStatus.BAD_REQUEST),
+    USER_UNAVAILABLE_ON_DATE(400, "Người dùng không khả dụng vào ngày này", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
