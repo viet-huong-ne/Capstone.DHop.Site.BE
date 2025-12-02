@@ -15,8 +15,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query(
             """
-                            SELECT b FROM Booking b
-                            LEFT JOIN FETCH b.status
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
                     LEFT JOIN FETCH b.dancer d
                     LEFT JOIN FETCH d.user du
                     LEFT JOIN FETCH b.customer cu
@@ -24,7 +24,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.area
                     LEFT JOIN FETCH b.bookingExtraServices be
                     LEFT JOIN FETCH be.extraService
-                    LEFT JOIN FETCH b.crewDanceGroups
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
                     WHERE du.id = :userId
                     ORDER BY b.createdAt DESC
                     """)
@@ -85,6 +86,24 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             + "AND b.startTime IS NOT NULL "
             + "AND b.endTime IS NOT NULL")
     List<Booking> findActiveBookingsByDancerId(Long dancerId);
+
+    @Query(
+            """
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.user du
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
+                    ORDER BY b.createdAt DESC
+                    """)
+    List<Booking> findDancerBookingsByCustomerUserId(Long customerUserId);
 
     @Query("""
     SELECT b FROM Booking b
