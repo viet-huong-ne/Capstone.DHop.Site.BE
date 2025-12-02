@@ -50,6 +50,8 @@ public class DancerBookingResponse {
 
     private String dancerName; // Tên nhóm nhảy
 
+    private String dancerAvatar; // Avatar của nhóm nhảy
+
     private AreaResponse area;
 
     private UserResponse customer;
@@ -110,6 +112,10 @@ public class DancerBookingResponse {
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .price(booking.getPrice())
                 .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
+                .dancerAvatar(booking.getDancer() != null
+                        && booking.getDancer().getUser() != null
+                                ? booking.getDancer().getUser().getAvatar()
+                                : null)
                 .area(areaResponse)
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .bookingExtraServices(extraServices)
