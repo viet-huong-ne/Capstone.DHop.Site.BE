@@ -2,6 +2,7 @@ package capstone.dhop.site.dto.response.dashboard;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.*;
 
 @Data
@@ -34,6 +35,9 @@ public class DancerDashboardResponse {
     // Performance metrics
     private PerformanceMetrics performanceMetrics;
 
+    // Dance crews frequency (tần suất các dance crews được làm việc)
+    private DanceCrewsFrequency danceCrewsFrequency;
+
     // Period info
     private PeriodInfo period;
 
@@ -47,7 +51,7 @@ public class DancerDashboardResponse {
     public static class ComparisonMetrics {
         private PreviousPeriod previousPeriod;
         private Changes changes;
-        
+
         @Data
         @Builder
         @AllArgsConstructor
@@ -59,7 +63,7 @@ public class DancerDashboardResponse {
             private BigDecimal totalRevenue;
             private Long totalCustomers;
         }
-        
+
         @Data
         @Builder
         @AllArgsConstructor
@@ -68,7 +72,7 @@ public class DancerDashboardResponse {
             private ChangeMetric bookingChange;
             private ChangeMetric revenueChange;
             private ChangeMetric customerChange;
-            
+
             @Data
             @Builder
             @AllArgsConstructor
@@ -80,7 +84,7 @@ public class DancerDashboardResponse {
             }
         }
     }
-    
+
     @Data
     @Builder
     @AllArgsConstructor
@@ -92,7 +96,7 @@ public class DancerDashboardResponse {
         private BigDecimal availableBalance;
         private BigDecimal withdrawnAmount;
     }
-    
+
     @Data
     @Builder
     @AllArgsConstructor
@@ -102,7 +106,7 @@ public class DancerDashboardResponse {
         private Long returningCustomers;
         private Double retentionRate;
     }
-    
+
     @Data
     @Builder
     @AllArgsConstructor
@@ -116,7 +120,7 @@ public class DancerDashboardResponse {
         private Long totalPerformances;
         private Double performanceCompletionRate;
     }
-    
+
     @Data
     @Builder
     @AllArgsConstructor
@@ -126,7 +130,30 @@ public class DancerDashboardResponse {
         private LocalDate endDate;
         private String label;
     }
-    
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class DanceCrewsFrequency {
+        private List<DanceCrewFrequencyItem> topCrews; // Top dance crews được làm việc nhiều nhất
+        private Long totalCrewsUsed; // Tổng số dance crews đã được sử dụng
+        private Long totalCrewAssignments; // Tổng số lần assign crew vào booking
+
+        @Data
+        @Builder
+        @AllArgsConstructor
+        @NoArgsConstructor
+        public static class DanceCrewFrequencyItem {
+            private Long dancerId;
+            private String dancerName;
+            private String danceCrewName;
+            private Long bookingCount; // Số lần được assign vào booking
+            private Long completedBookings; // Số booking đã hoàn thành
+            private Double completionRate; // Tỷ lệ hoàn thành
+        }
+    }
+
     @Data
     @Builder
     @AllArgsConstructor
@@ -137,4 +164,3 @@ public class DancerDashboardResponse {
         private String availableBalance;
     }
 }
-

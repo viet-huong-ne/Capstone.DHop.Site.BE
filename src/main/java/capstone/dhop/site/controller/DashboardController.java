@@ -159,18 +159,21 @@ public class DashboardController {
     @GetMapping("/dancer")
     @Operation(
             summary = "Lấy thống kê tổng quan cho nhóm nhảy",
-            description = "Trả về các metrics: bookings, customers, revenue, performances và các breakdown chi tiết"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Thành công",
-                    content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = DancerDashboardResponse.class),
-                            examples = @ExampleObject(
-                                    name = "Example Response",
-                                    value = """
+            description = "Trả về các metrics: bookings, customers, revenue, performances và các breakdown chi tiết")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DancerDashboardResponse.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                             {
                                               "totalBookings": 120,
                                               "totalCustomers": 35,
@@ -239,22 +242,103 @@ public class DashboardController {
                                                 "availableBalance": "40,000,000 VND"
                                               }
                                             }
-                                            """
-                            )
-                    )
-            )
-    })
+                                            """)))
+            })
     @PreAuthorize("hasRole('ROLE_DANCER')")
     ResponseEntity<DancerDashboardResponse> getDancerDashboard(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01") 
-            @RequestParam(required = false) LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29") 
-            @RequestParam(required = false) LocalDate endDate,
-            @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE") 
-            @RequestParam(required = false) String bookingStatus) {
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+                    @RequestParam(required = false)
+                    LocalDate startDate,
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+                    @RequestParam(required = false)
+                    LocalDate endDate,
+            @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE")
+                    @RequestParam(required = false)
+                    String bookingStatus) {
 
-        return ResponseEntity.ok(dashboardService.dashboardSummaryDancer(
-                startDate, endDate, bookingStatus));
+        return ResponseEntity.ok(dashboardService.dashboardSummaryDancer(startDate, endDate, bookingStatus));
+    }
+
+    @GetMapping("/dancer/feedback/count")
+    @Operation(
+            summary = "Lấy thống kê feedback theo rating cho nhóm nhảy",
+            description = "Trả về số lượng feedback theo từng mức rating (1-5 sao) và các metrics liên quan")
+    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = FeedbackByRatingResponse.class)))
+            })
+    public ResponseEntity<FeedbackByRatingResponse> countFeedbackDancer(
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+                    @RequestParam(required = false)
+                    LocalDate startDate,
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+                    @RequestParam(required = false)
+                    LocalDate endDate) {
+        return ResponseEntity.ok(dashboardService.feedbackByRatingDancer(startDate, endDate));
+    }
+
+    @GetMapping("/dancer/revenue-chart")
+    @Operation(
+            summary = "Lấy biểu đồ doanh thu theo thời gian cho nhóm nhảy",
+            description = "Trả về danh sách doanh thu theo từng ngày hoặc tháng")
+    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChartResponse.class)))
+            })
+    public ResponseEntity<List<ChartResponse>> revenueChartDancer(
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+                    @RequestParam(required = false)
+                    LocalDate startDate,
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+                    @RequestParam(required = false)
+                    LocalDate endDate,
+            @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
+                    @RequestParam(required = false)
+                    String type) {
+        return ResponseEntity.ok(dashboardService.revenueChartDancer(startDate, endDate, type));
+    }
+
+    @GetMapping("/dancer/booking-chart")
+    @Operation(
+            summary = "Lấy biểu đồ số lượng booking theo thời gian cho nhóm nhảy",
+            description = "Trả về danh sách số lượng booking theo từng ngày hoặc tháng")
+    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChartResponse.class)))
+            })
+    public ResponseEntity<List<ChartResponse>> bookingChartDancer(
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+                    @RequestParam(required = false)
+                    LocalDate startDate,
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+                    @RequestParam(required = false)
+                    LocalDate endDate,
+            @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
+                    @RequestParam(required = false)
+                    String type) {
+
+        return ResponseEntity.ok(dashboardService.bookingsChartDancer(startDate, endDate, type));
     }
 
     //    @GetMapping("/choreographer/teaching-hours")
@@ -620,5 +704,71 @@ public class DashboardController {
                     @RequestParam(defaultValue = "30")
                     int days) {
         return ResponseEntity.ok(dashboardService.getUserGrowth(days));
+    }
+
+    @GetMapping("/statistics/by-week")
+    @Operation(
+            summary = "Lấy thống kê theo tuần",
+            description = "Trả về thống kê theo tuần. weekOffset: 0 = tuần này, -1 = tuần trước, 1 = tuần sau")
+    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class)))
+            })
+    public ResponseEntity<DashboardStatisticsDTO> getStatisticsByWeek(
+            @Parameter(description = "Offset tuần: 0 = tuần này, -1 = tuần trước, 1 = tuần sau", example = "0")
+                    @RequestParam(defaultValue = "0")
+                    int weekOffset) {
+        return ResponseEntity.ok(dashboardService.getStatisticsByWeek(weekOffset));
+    }
+
+    @GetMapping("/statistics/by-month")
+    @Operation(
+            summary = "Lấy thống kê theo tháng",
+            description = "Trả về thống kê theo tháng. monthOffset: 0 = tháng này, -1 = tháng trước, 1 = tháng sau")
+    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class)))
+            })
+    public ResponseEntity<DashboardStatisticsDTO> getStatisticsByMonth(
+            @Parameter(description = "Offset tháng: 0 = tháng này, -1 = tháng trước, 1 = tháng sau", example = "0")
+                    @RequestParam(defaultValue = "0")
+                    int monthOffset) {
+        return ResponseEntity.ok(dashboardService.getStatisticsByMonth(monthOffset));
+    }
+
+    @GetMapping("/statistics/by-year")
+    @Operation(
+            summary = "Lấy thống kê theo năm",
+            description = "Trả về thống kê theo năm. yearOffset: 0 = năm nay, -1 = năm trước, 1 = năm sau")
+    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @ApiResponses(
+            value = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class)))
+            })
+    public ResponseEntity<DashboardStatisticsDTO> getStatisticsByYear(
+            @Parameter(description = "Offset năm: 0 = năm nay, -1 = năm trước, 1 = năm sau", example = "0")
+                    @RequestParam(defaultValue = "0")
+                    int yearOffset) {
+        return ResponseEntity.ok(dashboardService.getStatisticsByYear(yearOffset));
     }
 }
