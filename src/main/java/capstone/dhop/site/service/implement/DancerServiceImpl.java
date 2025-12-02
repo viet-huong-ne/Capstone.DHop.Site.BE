@@ -480,17 +480,19 @@ class DancerServiceImpl implements DancerService {
 
         ZoneId zone = ZoneId.systemDefault();
         Instant rangeStart = startDate.atStartOfDay(zone).toInstant();
-        Instant rangeEnd = endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
+        Instant rangeEnd =
+                endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
 
-        // Lấy tất cả bookings của dancer này trong khoảng thời gian
-        List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
-                .filter(booking -> booking.getDancer() != null
-                        && booking.getDancer().getId().equals(dancer.getId()))
+        // Lấy tất cả bookings của dancer này trong khoảng thời gian (overlap với range)
+        List<Booking> bookings = bookingRepository.findActiveBookingsByDancerId(dancer.getId()).stream()
                 .filter(booking -> {
                     Instant bookingStart = booking.getStartTime();
-                    return bookingStart != null
-                            && !bookingStart.isBefore(rangeStart)
-                            && !bookingStart.isAfter(rangeEnd);
+                    Instant bookingEnd = booking.getEndTime();
+                    if (bookingStart == null || bookingEnd == null) {
+                        return false;
+                    }
+                    // Điều kiện overlap: khoảng thời gian booking giao với [rangeStart, rangeEnd]
+                    return bookingStart.isBefore(rangeEnd) && bookingEnd.isAfter(rangeStart);
                 })
                 .toList();
 

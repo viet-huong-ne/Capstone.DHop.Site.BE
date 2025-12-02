@@ -18,6 +18,8 @@ public class CrewMemberCreateRequest {
     @Schema(example = "true", description = "Giới tính: true = Nam, false = Nữ")
     private boolean sex;
 
-    @Schema(example = "Lead dancer với 5 năm kinh nghiệm, chuyên về hip-hop", description = "Mô tả chi tiết về thành viên")
+    @Schema(
+            example = "Lead dancer với 5 năm kinh nghiệm, chuyên về hip-hop",
+            description = "Mô tả chi tiết về thành viên")
     private String description;
 }
