@@ -108,6 +108,10 @@ public enum ErrorConstant {
     DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT),
     CREW_MEMBER_NOT_NULL(400, "Thành viên không được để trống", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST),
+    INSUFFICIENT_AVAILABLE_CREW_MEMBERS(
+            400, "Không đủ thành viên rảnh trùng khớp với thời gian bạn chọn", HttpStatus.BAD_REQUEST),
+    DUPLICATE_CREW_MEMBER_SELECTION(
+            400, "Không thể chọn trùng một thành viên nhiều lần trong cùng một booking", HttpStatus.BAD_REQUEST),
     CREW_MEMBER_NOT_FOUND(404, "Không tìm thấy thành viên", HttpStatus.NOT_FOUND),
     CREW_MEMBER_IN_USE(409, "Thành viên đang được sử dụng", HttpStatus.CONFLICT),
     BOOKING_DATE_IN_PAST(400, "Ngày đặt không được trong quá khứ", HttpStatus.BAD_REQUEST),

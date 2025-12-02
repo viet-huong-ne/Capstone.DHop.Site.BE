@@ -32,7 +32,8 @@ public interface DancerService {
     void deleteCrewMember(CrewMemberDeleteRequest request);
 
     // Schedule and Work Completion methods
-    List<DancerScheduleResponse> getDancerSchedule();
+    List<DancerScheduleResponse> getDancerSchedule(
+            Long dancerId, java.time.LocalDate startDate, java.time.LocalDate endDate);
 
     DancerCompleteWorkResponse completeWork(DancerCompleteWorkRequest request);
 

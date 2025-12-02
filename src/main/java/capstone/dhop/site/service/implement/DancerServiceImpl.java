@@ -26,6 +26,8 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -461,17 +463,35 @@ class DancerServiceImpl implements DancerService {
     }
 
     @Override
-    public List<DancerScheduleResponse> getDancerSchedule() {
-        // Lấy Dancer đang đăng nhập
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+    public List<DancerScheduleResponse> getDancerSchedule(Long dancerId, LocalDate startDate, LocalDate endDate) {
+        if (dancerId == null) {
+            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+        }
+        if (startDate == null || endDate == null) {
+            throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
+        }
+        if (endDate.isBefore(startDate)) {
+            throw new ApplicationException(ErrorConstant.START_BEFORE_END);
+        }
+
         Dancer dancer = dancerRepository
-                .findByUserUUID(userUUID)
+                .findById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // Lấy tất cả bookings của dancer này
+        ZoneId zone = ZoneId.systemDefault();
+        Instant rangeStart = startDate.atStartOfDay(zone).toInstant();
+        Instant rangeEnd = endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
+
+        // Lấy tất cả bookings của dancer này trong khoảng thời gian
         List<Booking> bookings = bookingRepository.findByUserId(dancer.getUser().getId()).stream()
                 .filter(booking -> booking.getDancer() != null
                         && booking.getDancer().getId().equals(dancer.getId()))
+                .filter(booking -> {
+                    Instant bookingStart = booking.getStartTime();
+                    return bookingStart != null
+                            && !bookingStart.isBefore(rangeStart)
+                            && !bookingStart.isAfter(rangeEnd);
+                })
                 .toList();
 
         // Convert sang DancerScheduleResponse

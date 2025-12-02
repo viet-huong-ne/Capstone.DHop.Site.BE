@@ -62,12 +62,28 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         Booking booking = bookingRepository
                 .findBookingById(model.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        User toUser = userRepository
-                .findById(booking.getChoreography().getUser().getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        
+        // Xác định toUser dựa trên loại booking (dancer hoặc choreographer)
+        User toUser = null;
+        if (booking.getDancer() != null) {
+            // Dancer booking
+            toUser = booking.getDancer().getUser();
+        } else if (booking.getChoreography() != null) {
+            // Choreographer booking
+            toUser = booking.getChoreography().getUser();
+        } else {
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+        }
+        
+        if (toUser == null) {
+            throw new ApplicationException(ErrorConstant.USER_NOT_FOUND);
+        }
+        
+        // Kiểm tra quyền: chỉ customer của booking mới được tạo feedback
         if (!fromUser.getUserUUID().equals(booking.getCustomer().getUserUUID())) {
             throw new ApplicationException(ErrorConstant.NO_RIGHT_COMMENT);
         }
+        
         bookingFeedback.setFromUser(fromUser);
         bookingFeedback.setToUser(toUser);
         bookingFeedback.setBooking(booking);
