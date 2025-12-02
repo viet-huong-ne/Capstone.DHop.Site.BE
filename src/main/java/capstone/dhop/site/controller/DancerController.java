@@ -142,7 +142,7 @@ class DancerController {
     }
 
     @PostMapping("/complete-work")
-    @Operation(summary = "Dancer hoàn thành công việc (quét QR code)")
+    @Operation(summary = "Dancer hoàn thành công việc")
     ResponseEntity<ResponseData> completeWork(@RequestBody DancerCompleteWorkRequest request) {
         DancerCompleteWorkResponse response = dancerService.completeWork(request);
         return ResponseEntity.ok(ResponseData.builder()
