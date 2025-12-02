@@ -598,7 +598,7 @@ class BookingServiceImpl implements BookingService {
     @Override
     public Booking getBookingById(Long bookingId) {
         return bookingRepository
-                .findById(bookingId)
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
     }
 

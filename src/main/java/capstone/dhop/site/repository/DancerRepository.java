@@ -49,7 +49,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     LEFT JOIN FETCH p.achievements
                     LEFT JOIN FETCH d.areas
                     LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.crewDanceGroups
+                    LEFT JOIN FETCH d.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
                     WHERE d.id = :id
                     """)
     Optional<Dancer> findDancerDetailById(@NotNull Long id);
@@ -66,7 +67,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     LEFT JOIN FETCH d.profiles
                     LEFT JOIN FETCH d.areas
                     LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.crewDanceGroups
+                    LEFT JOIN FETCH d.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
                     WHERE d.user = :user
                     """)
     Optional<Dancer> findByUser(User user);
@@ -176,6 +178,10 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     LEFT JOIN FETCH d.user
                     LEFT JOIN FETCH d.areas
                     LEFT JOIN FETCH d.danceTypes
+                    LEFT JOIN FETCH d.status
+                    LEFT JOIN FETCH d.extraServices
+                    LEFT JOIN FETCH d.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
                     WHERE d.user.id IN :userIds
                     """)
     List<Dancer> findByUserIdsWithBasicInfo(@Param("userIds") List<Long> userIds);
