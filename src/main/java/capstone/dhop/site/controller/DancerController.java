@@ -179,6 +179,18 @@ class DancerController {
                 .build());
     }
 
+    @GetMapping("/bookings/{bookingId}")
+    @Operation(summary = "Lấy chi tiết booking của dancer theo bookingId")
+    ResponseEntity<ResponseData> getBookingDancerByBookingId(@PathVariable Long bookingId) {
+        DancerBookingResponse response =
+                DancerBookingResponse.fromBooking(bookingService.getBookingById(bookingId));
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
     @GetMapping("/{dancerId}")
     @Operation(summary = "Lấy thông tin chi tiết dancer theo ID")
     ResponseEntity<ResponseData> getDancerById(@PathVariable Long dancerId) {
