@@ -24,6 +24,7 @@ import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -55,6 +56,7 @@ class DancerServiceImpl implements DancerService {
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final BookingLimitService bookingLimitService;
+    private final UserUnavailableService userUnavailableService;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -138,6 +140,16 @@ class DancerServiceImpl implements DancerService {
         User dancerUser = dancer.getUser();
         if (!bookingLimitService.canAcceptNewBooking(dancerUser)) {
             throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+        }
+
+        // 6. Validate: Dancer không unavailable vào ngày booking
+        if (booking.getBookingDate() != null) {
+            LocalDate bookingDate = booking.getBookingDate()
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate();
+            if (userUnavailableService.isUserUnavailable(dancerUser.getId(), bookingDate)) {
+                throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
+            }
         }
 
         Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);

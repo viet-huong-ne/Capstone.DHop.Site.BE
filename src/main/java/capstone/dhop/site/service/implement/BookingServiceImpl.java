@@ -24,9 +24,11 @@ import capstone.dhop.site.service.interfaces.*;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
+import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -64,6 +66,7 @@ class BookingServiceImpl implements BookingService {
     private final PlatformFeeService platformFeeService;
     private final BookingPayoutService bookingPayoutService;
     private final BookingLimitService bookingLimitService;
+    private final UserUnavailableService userUnavailableService;
 
     @Override
     @Transactional
@@ -196,6 +199,12 @@ class BookingServiceImpl implements BookingService {
                 startDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
         Instant endInstant =
                 endDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
+
+        // ====== Validate: Dancer không unavailable vào ngày booking ======
+        LocalDate bookingDate = request.getBookingDate();
+        if (userUnavailableService.isUserUnavailable(dancer.getUser().getId(), bookingDate)) {
+            throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
+        }
 
         // ====== Kiểm tra số lượng thành viên có đủ không ======
         if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
@@ -416,6 +425,18 @@ class BookingServiceImpl implements BookingService {
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        // ====== Validate: Choreographer không unavailable vào các ngày session ======
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+            for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
+                if (sessionReq.getScheduledTime() != null) {
+                    LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
+                    if (userUnavailableService.isUserUnavailable(choreography.getUser().getId(), sessionDate)) {
+                        throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
+                    }
+                }
+            }
+        }
 
         Area area = areaRepository
                 .findById(request.getAreaId())
