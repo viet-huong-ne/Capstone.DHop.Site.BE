@@ -20,6 +20,7 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.service.interfaces.QrCodeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
@@ -53,6 +54,7 @@ class DancerServiceImpl implements DancerService {
     private final ApplicationEventPublisher applicationEventPublisher;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final BookingLimitService bookingLimitService;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -132,9 +134,15 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
         }
 
+        // 5. Kiểm tra booking limit trước khi accept
+        User dancerUser = dancer.getUser();
+        if (!bookingLimitService.canAcceptNewBooking(dancerUser)) {
+            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+        }
+
         Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
 
-        // 5. Cập nhật và Lưu
+        // 6. Cập nhật và Lưu
         booking.setStatus(activateStatus); // Thiết lập đối tượng Status ACTIVATE
         booking.setDancer(dancer);
         bookingRepository.save(booking);

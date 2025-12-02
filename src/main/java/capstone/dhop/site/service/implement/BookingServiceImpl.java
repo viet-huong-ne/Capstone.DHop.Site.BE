@@ -21,6 +21,7 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.service.interfaces.*;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,8 +63,10 @@ class BookingServiceImpl implements BookingService {
     private final PlatformWalletRepository platformWalletRepository;
     private final PlatformFeeService platformFeeService;
     private final BookingPayoutService bookingPayoutService;
+    private final BookingLimitService bookingLimitService;
 
     @Override
+    @Transactional
     public BookingResponse updateStatus(Long bookingId, String statusName) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
@@ -71,6 +74,27 @@ class BookingServiceImpl implements BookingService {
         Status status = statusRepository
                 .findByStatusName(statusName)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+        
+        // Kiểm tra booking limit khi chuyển từ PENDING sang ACTIVATE
+        if (StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName()) 
+                && StatusEnum.BOOKING_ACTIVATE.getName().equals(statusName)) {
+            
+            // Xác định user (dancer hoặc choreographer)
+            User providerUser = null;
+            if (booking.getDancer() != null) {
+                providerUser = booking.getDancer().getUser();
+            } else if (booking.getChoreography() != null) {
+                providerUser = booking.getChoreography().getUser();
+            }
+            
+            if (providerUser != null) {
+                // Kiểm tra booking limit
+                if (!bookingLimitService.canAcceptNewBooking(providerUser)) {
+                    throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+                }
+            }
+        }
+        
         booking.setStatus(status);
         bookingRepository.save(booking);
         if (booking.getChoreography() != null) {
@@ -111,6 +135,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBooking() {
         User user = authService.getCurrentUser();
         List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
@@ -363,6 +388,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BookingResponse> getAllBooking(Long bookingId) {
         List<Booking> bookings = bookingRepository.findAllBookingsWithDetails();
         if (bookingId != null) {
@@ -597,6 +623,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Booking getBookingById(Long bookingId) {
         return bookingRepository
                 .findBookingById(bookingId)
@@ -734,6 +761,7 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BookingQrCodeResponse generateQrCodeForWorkCompletion(Long bookingId) {
         // Lấy user hiện tại
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();

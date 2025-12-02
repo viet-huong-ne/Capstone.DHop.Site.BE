@@ -33,6 +33,8 @@ public class DancerResponse {
 
     private Integer yearExperience;
 
+    private String avatar; // Avatar của dancer
+
     public DancerResponse(
             Long id,
             String about,
@@ -66,6 +68,7 @@ public class DancerResponse {
                 .yearExperience(response.getYearExperience())
                 .userUUID(response.getUser().getUserUUID())
                 .status(response.getStatus().getStatusName())
+                .avatar(response.getUser() != null ? response.getUser().getAvatar() : null)
                 .build();
     }
 }

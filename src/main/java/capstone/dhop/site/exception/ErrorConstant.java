@@ -126,7 +126,8 @@ public enum ErrorConstant {
     INAPPROPRIATE_CONTENT(400, "Nội dung không phù hợp", HttpStatus.BAD_REQUEST),
     MIN_WITHDRAW_AMOUNT(400, "Số tiền rút tối thiểu là 300.000", HttpStatus.BAD_REQUEST),
     WITHDRAW_EXCEED_BALANCE(400, "Số tiền rút vượt quá số dư khả dụng", HttpStatus.BAD_REQUEST),
-    BANK_ACCOUNT_REQUIRED(400, "Vui lòng cung cấp số tài khoản ngân hàng", HttpStatus.BAD_REQUEST);
+    BANK_ACCOUNT_REQUIRED(400, "Vui lòng cung cấp số tài khoản ngân hàng", HttpStatus.BAD_REQUEST),
+    BOOKING_LIMIT_EXCEEDED(400, "Bạn đã đạt giới hạn số lượng booking cho phép. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
