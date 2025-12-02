@@ -19,6 +19,9 @@ public interface DashboardService {
     ChoreographerDashboardResponse dashboardSummary(
             LocalDate start, LocalDate end, String bookingStatus, String sessionStatus, String teachingHourStatus);
 
+    DancerDashboardResponse dashboardSummaryDancer(
+            LocalDate start, LocalDate end, String bookingStatus);
+
     DashboardStatisticsDTO getStatisticsAdmin();
 
     RevenueStatisticsDTO getRevenueStatistics(LocalDate startDate, LocalDate endDate);

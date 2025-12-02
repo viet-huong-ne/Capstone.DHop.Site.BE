@@ -156,6 +156,107 @@ public class DashboardController {
                 startDate, endDate, bookingStatus, sessionStatus, teachingHourStatus));
     }
 
+    @GetMapping("/dancer")
+    @Operation(
+            summary = "Lấy thống kê tổng quan cho nhóm nhảy",
+            description = "Trả về các metrics: bookings, customers, revenue, performances và các breakdown chi tiết"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Thành công",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = DancerDashboardResponse.class),
+                            examples = @ExampleObject(
+                                    name = "Example Response",
+                                    value = """
+                                            {
+                                              "totalBookings": 120,
+                                              "totalCustomers": 35,
+                                              "totalRevenue": 40000000,
+                                              "totalPerformances": 100,
+                                              "pendingBookings": 8,
+                                              "activeBookings": 12,
+                                              "completedBookings": 100,
+                                              "cancelledBookings": 0,
+                                              "rejectedBookings": 0,
+                                              "comparison": {
+                                                "previousPeriod": {
+                                                  "startDate": "2024-01-01",
+                                                  "endDate": "2024-01-31",
+                                                  "totalBookings": 100,
+                                                  "totalRevenue": 35000000,
+                                                  "totalCustomers": 30
+                                                },
+                                                "changes": {
+                                                  "bookingChange": {
+                                                    "value": 20,
+                                                    "percent": 20.0,
+                                                    "trend": "up"
+                                                  },
+                                                  "revenueChange": {
+                                                    "value": 5000000,
+                                                    "percent": 14.29,
+                                                    "trend": "up"
+                                                  },
+                                                  "customerChange": {
+                                                    "value": 5,
+                                                    "percent": 16.67,
+                                                    "trend": "up"
+                                                  }
+                                                }
+                                              },
+                                              "revenueMetrics": {
+                                                "totalRevenue": 40000000,
+                                                "averagePerBooking": 400000.0,
+                                                "pendingRevenue": 0,
+                                                "availableBalance": 40000000,
+                                                "withdrawnAmount": 0
+                                              },
+                                              "customerMetrics": {
+                                                "newCustomers": 10,
+                                                "returningCustomers": 25,
+                                                "retentionRate": 83.33
+                                              },
+                                              "performanceMetrics": {
+                                                "averageRating": 4.6,
+                                                "totalFeedbacks": 75,
+                                                "responseTime": 0.0,
+                                                "acceptanceRate": 93.33,
+                                                "cancellationRate": 0.0,
+                                                "totalPerformances": 100,
+                                                "performanceCompletionRate": 83.33
+                                              },
+                                              "period": {
+                                                "startDate": "2024-02-01",
+                                                "endDate": "2024-02-29",
+                                                "label": "01/02/2024 - 29/02/2024"
+                                              },
+                                              "formatted": {
+                                                "totalRevenue": "40,000,000 VND",
+                                                "averagePerBooking": "400,000 VND",
+                                                "availableBalance": "40,000,000 VND"
+                                              }
+                                            }
+                                            """
+                            )
+                    )
+            )
+    })
+    @PreAuthorize("hasRole('ROLE_DANCER')")
+    ResponseEntity<DancerDashboardResponse> getDancerDashboard(
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01") 
+            @RequestParam(required = false) LocalDate startDate,
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29") 
+            @RequestParam(required = false) LocalDate endDate,
+            @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE") 
+            @RequestParam(required = false) String bookingStatus) {
+
+        return ResponseEntity.ok(dashboardService.dashboardSummaryDancer(
+                startDate, endDate, bookingStatus));
+    }
+
     //    @GetMapping("/choreographer/teaching-hours")
     //    @Operation(summary = "get tổng số thời gian tập")
     //    public ResponseEntity<Long> getTotalTeachingHours(

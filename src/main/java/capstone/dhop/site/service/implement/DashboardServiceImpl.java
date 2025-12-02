@@ -435,6 +435,282 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public DancerDashboardResponse dashboardSummaryDancer(
+            LocalDate start, LocalDate end, String bookingStatus) {
+
+        User user = authService.getCurrentUser();
+        if (user.getDancer() == null) {
+            throw new capstone.dhop.site.exception.ApplicationException(
+                    capstone.dhop.site.exception.ErrorConstant.DANCER_NOT_FOUND);
+        }
+        
+        Wallet wallet = user.getWallet();
+
+        // Set default date range if not provided (current month)
+        final LocalDate finalStart = start != null ? start : LocalDate.now().withDayOfMonth(1);
+        final LocalDate finalEnd = end != null ? end : LocalDate.now();
+
+        LocalDateTime from = finalStart.atStartOfDay();
+        LocalDateTime to = finalEnd.atTime(23, 59, 59);
+        ZoneId zoneId = ZoneId.systemDefault();
+
+        // === 1. BOOKINGS ===
+        List<Booking> allBookings = bookingRepository.findByDancerUserId(user.getId());
+        List<Booking> bookings = allBookings.stream()
+                .filter(b -> {
+                    if (b.getCreatedAt() == null) return false;
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), zoneId);
+                    return inRange(createdAt, from, to);
+                })
+                .filter(b -> {
+                    if (bookingStatus == null) return true;
+                    return b.getStatus() != null && b.getStatus().getStatusName().equals(bookingStatus);
+                })
+                .toList();
+
+        Long totalBookings = (long) bookings.size();
+
+        // Booking breakdown by status
+        Long pendingBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null && 
+                        StatusEnum.BOOKING_PENDING.getName().equals(b.getStatus().getStatusName()))
+                .count();
+        Long activeBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null && 
+                        (StatusEnum.BOOKING_ACTIVATE.getName().equals(b.getStatus().getStatusName()) ||
+                         StatusEnum.BOOKING_IN_PROGRESS.getName().equals(b.getStatus().getStatusName())))
+                .count();
+        Long completedBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null && 
+                        StatusEnum.BOOKING_COMPLETE.getName().equals(b.getStatus().getStatusName()))
+                .count();
+        Long cancelledBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null && 
+                        StatusEnum.BOOKING_CANCELLED.getName().equals(b.getStatus().getStatusName()))
+                .count();
+        Long rejectedBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null && 
+                        StatusEnum.BOOKING_CANCELLED.getName().equals(b.getStatus().getStatusName()))
+                .count();
+
+        // === 2. CUSTOMERS ===
+        Long totalCustomers = bookings.stream()
+                .filter(b -> b.getCustomer() != null)
+                .map(b -> b.getCustomer().getId())
+                .distinct()
+                .count();
+        
+        // Customer metrics
+        long daysBetween = ChronoUnit.DAYS.between(finalStart, finalEnd);
+        LocalDateTime prevFrom = from.minusDays(daysBetween + 1);
+        LocalDateTime prevTo = from.minusSeconds(1);
+        
+        List<Booking> previousPeriodBookings = allBookings.stream()
+                .filter(b -> {
+                    if (b.getCreatedAt() == null) return false;
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), zoneId);
+                    return inRange(createdAt, prevFrom, prevTo);
+                })
+                .toList();
+        
+        Long previousCustomers = previousPeriodBookings.stream()
+                .filter(b -> b.getCustomer() != null)
+                .map(b -> b.getCustomer().getId())
+                .distinct()
+                .count();
+        
+        Long newCustomers = bookings.stream()
+                .filter(b -> b.getCustomer() != null)
+                .filter(b -> !previousPeriodBookings.stream()
+                        .anyMatch(pb -> pb.getCustomer() != null && 
+                                pb.getCustomer().getId().equals(b.getCustomer().getId())))
+                .map(b -> b.getCustomer().getId())
+                .distinct()
+                .count();
+        
+        Long returningCustomers = totalCustomers - newCustomers;
+        Double retentionRate = previousCustomers > 0 ? 
+                (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0;
+
+        // === 3. REVENUE ===
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        BigDecimal pendingRevenue = BigDecimal.ZERO;
+        BigDecimal availableBalance = wallet != null ? wallet.getBalance() : BigDecimal.ZERO;
+
+        if (wallet != null) {
+            List<WalletTransaction> tx =
+                    walletTransactionRepository
+                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT)
+                            .stream()
+                            .filter(t -> {
+                                if (t.getCreatedAt() == null) return false;
+                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), zoneId);
+                                return inRange(time, from, to);
+                            })
+                            .filter(t -> t.getBooking() != null && t.getBooking().getStatus() != null
+                                    && StatusEnum.BOOKING_COMPLETE.getName()
+                                            .equals(t.getBooking().getStatus().getStatusName()))
+                            .toList();
+
+            totalRevenue = tx.stream()
+                    .map(WalletTransaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            
+            // Pending revenue (bookings completed but not yet paid)
+            pendingRevenue = bookings.stream()
+                    .filter(b -> b.getStatus() != null && 
+                            StatusEnum.BOOKING_COMPLETE.getName().equals(b.getStatus().getStatusName()))
+                    .filter(b -> b.getPrice() != null)
+                    .map(Booking::getPrice)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .subtract(totalRevenue);
+            if (pendingRevenue.compareTo(BigDecimal.ZERO) < 0) {
+                pendingRevenue = BigDecimal.ZERO;
+            }
+        }
+        
+        BigDecimal averagePerBooking = totalBookings > 0 ? 
+                totalRevenue.divide(BigDecimal.valueOf(totalBookings), 2, RoundingMode.HALF_UP) : 
+                BigDecimal.ZERO;
+
+        // === 4. PERFORMANCES ===
+        Long totalPerformances = completedBookings; // Số booking đã hoàn thành = số buổi biểu diễn
+
+        // === 5. Performance Metrics ===
+        List<BookingFeedback> feedbacks = bookingFeedbackRepository.findFeedbackOfChoreographer(user.getId())
+                .stream()
+                .filter(f -> {
+                    if (f.getCreatedAt() == null) return false;
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), zoneId);
+                    return inRange(createdAt, from, to);
+                })
+                .toList();
+        
+        Double averageRating = feedbacks.stream()
+                .filter(f -> f.getRating() != null)
+                .mapToDouble(BookingFeedback::getRating)
+                .average()
+                .orElse(0.0);
+        
+        Long totalFeedbacks = (long) feedbacks.size();
+        
+        // Calculate acceptance rate (bookings accepted / total bookings)
+        Long acceptedBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null && 
+                        !StatusEnum.BOOKING_PENDING.getName().equals(b.getStatus().getStatusName()) &&
+                        !StatusEnum.BOOKING_CANCELLED.getName().equals(b.getStatus().getStatusName()))
+                .count();
+        Double acceptanceRate = totalBookings > 0 ? 
+                (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        
+        Double cancellationRate = totalBookings > 0 ? 
+                (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        
+        Double performanceCompletionRate = totalBookings > 0 ? 
+                (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+
+        // === 6. Comparison with Previous Period ===
+        Long previousBookings = (long) previousPeriodBookings.size();
+        BigDecimal previousRevenue = BigDecimal.ZERO;
+        if (wallet != null) {
+            final LocalDateTime finalPrevFrom = prevFrom;
+            final LocalDateTime finalPrevTo = prevTo;
+            List<WalletTransaction> prevTx = walletTransactionRepository
+                    .findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT)
+                    .stream()
+                    .filter(t -> {
+                        if (t.getCreatedAt() == null) return false;
+                        LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), zoneId);
+                        return inRange(time, finalPrevFrom, finalPrevTo);
+                    })
+                    .filter(t -> t.getBooking() != null && t.getBooking().getStatus() != null
+                            && StatusEnum.BOOKING_COMPLETE.getName()
+                                    .equals(t.getBooking().getStatus().getStatusName()))
+                    .toList();
+            previousRevenue = prevTx.stream()
+                    .map(WalletTransaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+        
+        Double bookingChangePercent = DashboardHelper.calculatePercentChange(totalBookings, previousBookings);
+        Double revenueChangePercent = DashboardHelper.calculatePercentChange(totalRevenue, previousRevenue);
+        Double customerChangePercent = DashboardHelper.calculatePercentChange(totalCustomers, previousCustomers);
+
+        // Build response
+        return DancerDashboardResponse.builder()
+                .totalBookings(totalBookings)
+                .totalCustomers(totalCustomers)
+                .totalRevenue(totalRevenue)
+                .totalPerformances(totalPerformances)
+                .pendingBookings(pendingBookings)
+                .activeBookings(activeBookings)
+                .completedBookings(completedBookings)
+                .cancelledBookings(cancelledBookings)
+                .rejectedBookings(rejectedBookings)
+                .comparison(DancerDashboardResponse.ComparisonMetrics.builder()
+                        .previousPeriod(DancerDashboardResponse.ComparisonMetrics.PreviousPeriod.builder()
+                                .startDate(finalStart.minusDays(daysBetween + 1))
+                                .endDate(finalStart.minusDays(1))
+                                .totalBookings(previousBookings)
+                                .totalRevenue(previousRevenue)
+                                .totalCustomers(previousCustomers)
+                                .build())
+                        .changes(DancerDashboardResponse.ComparisonMetrics.Changes.builder()
+                                .bookingChange(DancerDashboardResponse.ComparisonMetrics.Changes.ChangeMetric.builder()
+                                        .value(totalBookings - previousBookings)
+                                        .percent(bookingChangePercent)
+                                        .trend(DashboardHelper.determineTrend(bookingChangePercent))
+                                        .build())
+                                .revenueChange(DancerDashboardResponse.ComparisonMetrics.Changes.ChangeMetric.builder()
+                                        .value(totalRevenue.subtract(previousRevenue))
+                                        .percent(revenueChangePercent)
+                                        .trend(DashboardHelper.determineTrend(revenueChangePercent))
+                                        .build())
+                                .customerChange(DancerDashboardResponse.ComparisonMetrics.Changes.ChangeMetric.builder()
+                                        .value(totalCustomers - previousCustomers)
+                                        .percent(customerChangePercent)
+                                        .trend(DashboardHelper.determineTrend(customerChangePercent))
+                                        .build())
+                                .build())
+                        .build())
+                .revenueMetrics(DancerDashboardResponse.RevenueMetrics.builder()
+                        .totalRevenue(totalRevenue)
+                        .averagePerBooking(averagePerBooking)
+                        .pendingRevenue(pendingRevenue)
+                        .availableBalance(availableBalance)
+                        .withdrawnAmount(BigDecimal.ZERO) // TODO: Calculate from withdrawal history
+                        .build())
+                .customerMetrics(DancerDashboardResponse.CustomerMetrics.builder()
+                        .newCustomers(newCustomers)
+                        .returningCustomers(returningCustomers)
+                        .retentionRate(retentionRate)
+                        .build())
+                .performanceMetrics(DancerDashboardResponse.PerformanceMetrics.builder()
+                        .averageRating(averageRating)
+                        .totalFeedbacks(totalFeedbacks)
+                        .responseTime(0.0) // TODO: Calculate from booking acceptance time
+                        .acceptanceRate(acceptanceRate)
+                        .cancellationRate(cancellationRate)
+                        .totalPerformances(totalPerformances)
+                        .performanceCompletionRate(performanceCompletionRate)
+                        .build())
+                .period(DancerDashboardResponse.PeriodInfo.builder()
+                        .startDate(finalStart)
+                        .endDate(finalEnd)
+                        .label(finalStart.equals(finalEnd) ? finalStart.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) :
+                                finalStart.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " - " +
+                                finalEnd.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                        .build())
+                .formatted(DancerDashboardResponse.FormattedValues.builder()
+                        .totalRevenue(DashboardHelper.formatVND(totalRevenue))
+                        .averagePerBooking(DashboardHelper.formatVND(averagePerBooking))
+                        .availableBalance(DashboardHelper.formatVND(availableBalance))
+                        .build())
+                .build();
+    }
+
+    @Override
     public List<ChartResponse> revenueChart(LocalDate start, LocalDate end, String type) {
         User user = authService.getCurrentUser();
         Wallet wallet = user.getWallet();
