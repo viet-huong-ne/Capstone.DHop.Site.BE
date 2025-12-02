@@ -111,13 +111,12 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    public List<BookingResponse> getDancerBooking() {
+    public List<DancerBookingResponse> getDancerBooking() {
         User user = authService.getCurrentUser();
-        List<BookingResponse> responses = new ArrayList<>();
-        List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
+        List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            BookingResponse response = BookingResponse.convert(booking);
-            responses.add(response);
+            responses.add(DancerBookingResponse.fromBooking(booking));
         }
         return responses;
     }
