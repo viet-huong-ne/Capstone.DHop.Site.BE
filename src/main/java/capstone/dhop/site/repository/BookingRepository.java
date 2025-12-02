@@ -33,25 +33,29 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query(
             """
-                            SELECT b FROM Booking b
-                            LEFT JOIN FETCH b.status
-                            LEFT JOIN FETCH b.choreography c
-                            LEFT JOIN FETCH c.status
-                            LEFT JOIN FETCH c.user
-                            LEFT JOIN FETCH b.crewDanceGroups
-                            LEFT JOIN FETCH b.area
-                            LEFT JOIN FETCH b.bookingExtraServices be
-                            LEFT JOIN FETCH be.extraService
-                            LEFT JOIN FETCH b.trainingSessions ts
-                            LEFT JOIN FETCH b.customer cu
-                            LEFT JOIN FETCH cu.roles
-                            LEFT JOIN FETCH ts.status
-                            LEFT JOIN FETCH b.bookingComplain
-                            LEFT JOIN FETCH b.bookingFeedbacks bf
-                            LEFT JOIN FETCH bf.toUser
-                            LEFT JOIN FETCH bf.fromUser
-                            LEFT JOIN FETCH bf.status
-                            WHERE b.id = :bookingId
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.choreography c
+                    LEFT JOIN FETCH c.status
+                    LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.status
+                    LEFT JOIN FETCH d.user
+                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    LEFT JOIN FETCH b.area
+                    LEFT JOIN FETCH b.bookingExtraServices be
+                    LEFT JOIN FETCH be.extraService
+                    LEFT JOIN FETCH b.trainingSessions ts
+                    LEFT JOIN FETCH ts.status
+                    LEFT JOIN FETCH b.customer cu
+                    LEFT JOIN FETCH cu.roles
+                    LEFT JOIN FETCH b.bookingComplain
+                    LEFT JOIN FETCH b.bookingFeedbacks bf
+                    LEFT JOIN FETCH bf.toUser
+                    LEFT JOIN FETCH bf.fromUser
+                    LEFT JOIN FETCH bf.status
+                    WHERE b.id = :bookingId
                     """)
     Optional<Booking> findBookingById(Long bookingId);
 
@@ -62,6 +66,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.choreography c
                     LEFT JOIN FETCH c.status
                     LEFT JOIN FETCH c.user
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.status
+                    LEFT JOIN FETCH d.user
                     LEFT JOIN FETCH b.crewDanceGroups cd
                     LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.area
