@@ -13,15 +13,14 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.UserUnavailableService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -42,9 +41,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // Validate: Không có period LONG_TERM ACTIVE nào
         if (periodRepository.existsByUserIdAndTypeAndStatus(
-                user.getId(),
-                UnavailableType.LONG_TERM,
-                UnavailableStatus.ACTIVE)) {
+                user.getId(), UnavailableType.LONG_TERM, UnavailableStatus.ACTIVE)) {
             throw new ApplicationException(ErrorConstant.ALREADY_DEACTIVATED);
         }
 
@@ -96,19 +93,13 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         validateNoConflictingBookings(user.getId(), request.getUnavailableDates());
 
         // Tạo period cho mỗi ngày (hoặc 1 period với startDate và endDate)
-        LocalDate startDate = request.getUnavailableDates().stream()
-                .min(LocalDate::compareTo)
-                .orElseThrow();
-        LocalDate endDate = request.getUnavailableDates().stream()
-                .max(LocalDate::compareTo)
-                .orElseThrow();
+        LocalDate startDate =
+                request.getUnavailableDates().stream().min(LocalDate::compareTo).orElseThrow();
+        LocalDate endDate =
+                request.getUnavailableDates().stream().max(LocalDate::compareTo).orElseThrow();
 
         // Kiểm tra xem có period nào overlap không
-        if (periodRepository.existsOverlappingPeriod(
-                user.getId(),
-                startDate,
-                endDate,
-                UnavailableStatus.ACTIVE)) {
+        if (periodRepository.existsOverlappingPeriod(user.getId(), startDate, endDate, UnavailableStatus.ACTIVE)) {
             throw new ApplicationException(ErrorConstant.OVERLAPPING_UNAVAILABLE_PERIOD);
         }
 
@@ -130,7 +121,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
     @Override
     @Transactional(readOnly = true)
     public void validateNoConflictingBookings(Long userId, List<LocalDate> dates) {
-        User user = userRepository.findById(userId)
+        User user = userRepository
+                .findById(userId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         ZoneId zoneId = ZoneId.systemDefault();
@@ -139,17 +131,19 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         if (user.getChoreography() != null) {
             for (LocalDate date : dates) {
                 // Kiểm tra TrainingSessions
-                List<TrainingSession> sessions = trainingSessionRepository
-                        .getAllByChoreographerId(user.getChoreography().getId())
-                        .stream()
-                        .filter(s -> {
-                            if (s.getScheduledTime() == null) return false;
-                            LocalDate sessionDate = s.getScheduledTime().toLocalDate();
-                            return sessionDate.equals(date) &&
-                                    !StatusEnum.SESSION_CANCELLED.getName()
-                                            .equals(s.getStatus().getStatusName());
-                        })
-                        .toList();
+                List<TrainingSession> sessions =
+                        trainingSessionRepository
+                                .getAllByChoreographerId(user.getChoreography().getId())
+                                .stream()
+                                .filter(s -> {
+                                    if (s.getScheduledTime() == null) return false;
+                                    LocalDate sessionDate = s.getScheduledTime().toLocalDate();
+                                    return sessionDate.equals(date)
+                                            && !StatusEnum.SESSION_CANCELLED
+                                                    .getName()
+                                                    .equals(s.getStatus().getStatusName());
+                                })
+                                .toList();
 
                 if (!sessions.isEmpty()) {
                     throw new ApplicationException(ErrorConstant.CONFLICTING_SESSIONS);
@@ -161,30 +155,27 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         if (user.getDancer() != null) {
             for (LocalDate date : dates) {
                 // Kiểm tra Bookings
-                List<Booking> bookings = bookingRepository.findByDancerUserId(userId)
-                        .stream()
+                List<Booking> bookings = bookingRepository.findByDancerUserId(userId).stream()
                         .filter(b -> {
                             if (b.getBookingDate() == null) return false;
-                            LocalDate bookingDate = b.getBookingDate()
-                                    .atZone(zoneId)
-                                    .toLocalDate();
+                            LocalDate bookingDate =
+                                    b.getBookingDate().atZone(zoneId).toLocalDate();
 
                             // Kiểm tra bookingDate hoặc startTime/endTime overlap với date
                             boolean dateMatches = bookingDate.equals(date);
                             boolean timeOverlaps = false;
 
                             if (b.getStartTime() != null && b.getEndTime() != null) {
-                                LocalDate startDate = b.getStartTime()
-                                        .atZone(zoneId)
-                                        .toLocalDate();
-                                LocalDate endDate = b.getEndTime()
-                                        .atZone(zoneId)
-                                        .toLocalDate();
+                                LocalDate startDate =
+                                        b.getStartTime().atZone(zoneId).toLocalDate();
+                                LocalDate endDate =
+                                        b.getEndTime().atZone(zoneId).toLocalDate();
                                 timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);
                             }
 
-                            return (dateMatches || timeOverlaps) &&
-                                    !StatusEnum.BOOKING_CANCELLED.getName()
+                            return (dateMatches || timeOverlaps)
+                                    && !StatusEnum.BOOKING_CANCELLED
+                                            .getName()
                                             .equals(b.getStatus().getStatusName());
                         })
                         .toList();
@@ -201,7 +192,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
     public UnavailablePeriodResponse reactivateAccount(ReactivateAccountRequest request) {
         User user = authService.getCurrentUser();
 
-        UserUnavailablePeriod period = periodRepository.findById(request.getPeriodId())
+        UserUnavailablePeriod period = periodRepository
+                .findById(request.getPeriodId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_NOT_FOUND));
 
         // Validate: Phải là period của user hiện tại
@@ -241,7 +233,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
     public UnavailablePeriodResponse cancelUnavailablePeriod(Long periodId) {
         User user = authService.getCurrentUser();
 
-        UserUnavailablePeriod period = periodRepository.findById(periodId)
+        UserUnavailablePeriod period = periodRepository
+                .findById(periodId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_NOT_FOUND));
 
         // Validate: Phải là period của user hiện tại
@@ -259,7 +252,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         period = periodRepository.save(period);
 
         // Nếu là LONG_TERM và đang active, set user.active = true
-        if (period.getType() == UnavailableType.LONG_TERM && period.getStartDate().equals(LocalDate.now())) {
+        if (period.getType() == UnavailableType.LONG_TERM
+                && period.getStartDate().equals(LocalDate.now())) {
             user.setActive(true);
             userRepository.save(user);
         }
@@ -272,9 +266,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
     public List<UnavailablePeriodResponse> getMyUnavailablePeriods() {
         User user = authService.getCurrentUser();
         List<UserUnavailablePeriod> periods = periodRepository.findByUserIdOrderByStartDateDesc(user.getId());
-        return periods.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        return periods.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
@@ -295,8 +287,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         if (period.getType() == UnavailableType.LONG_TERM) {
             if (period.getReactivationAvailableDate() != null) {
-                canReactivate = LocalDate.now().isAfter(period.getReactivationAvailableDate()) ||
-                        LocalDate.now().equals(period.getReactivationAvailableDate());
+                canReactivate = LocalDate.now().isAfter(period.getReactivationAvailableDate())
+                        || LocalDate.now().equals(period.getReactivationAvailableDate());
                 if (!canReactivate) {
                     message = "Có thể kích hoạt lại sau ngày " + period.getReactivationAvailableDate();
                 } else {
@@ -324,4 +316,3 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                 .build();
     }
 }
-

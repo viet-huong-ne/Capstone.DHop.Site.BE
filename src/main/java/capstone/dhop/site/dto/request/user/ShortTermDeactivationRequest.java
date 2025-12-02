@@ -3,12 +3,12 @@ package capstone.dhop.site.dto.request.user;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import java.time.LocalDate;
-import java.util.List;
 
 @Data
 @Builder
@@ -21,4 +21,3 @@ public class ShortTermDeactivationRequest {
 
     private String reason;
 }
-

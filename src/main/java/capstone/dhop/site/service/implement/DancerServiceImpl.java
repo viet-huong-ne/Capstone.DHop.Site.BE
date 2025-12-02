@@ -144,9 +144,8 @@ class DancerServiceImpl implements DancerService {
 
         // 6. Validate: Dancer không unavailable vào ngày booking
         if (booking.getBookingDate() != null) {
-            LocalDate bookingDate = booking.getBookingDate()
-                    .atZone(ZoneId.systemDefault())
-                    .toLocalDate();
+            LocalDate bookingDate =
+                    booking.getBookingDate().atZone(ZoneId.systemDefault()).toLocalDate();
             if (userUnavailableService.isUserUnavailable(dancerUser.getId(), bookingDate)) {
                 throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
             }

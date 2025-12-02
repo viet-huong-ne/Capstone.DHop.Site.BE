@@ -13,11 +13,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
@@ -50,7 +46,7 @@ public class DancerBookingResponse {
 
     private String dancerName; // Tên nhóm nhảy
 
-    private UserResponse dancer; // Thông tin dancer (có avatar bên trong)
+    private UserResponse userResponse; // Thông tin dancer (có avatar bên trong)
 
     private AreaResponse area;
 
@@ -114,8 +110,7 @@ public class DancerBookingResponse {
                 .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
                 .dancer(
                         booking.getDancer() != null && booking.getDancer().getUser() != null
-                                ? UserMapper.buildUserResponse(
-                                        booking.getDancer().getUser())
+                                ? DancerResponse.buildDancerResponse(booking.getDancer())
                                 : null)
                 .area(areaResponse)
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
