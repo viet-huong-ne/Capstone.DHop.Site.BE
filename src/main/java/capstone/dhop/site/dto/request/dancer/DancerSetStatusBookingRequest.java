@@ -10,7 +10,4 @@ public class DancerSetStatusBookingRequest {
 
     @Schema(example = "123", description = "ID của booking")
     private Long bookingId;
-
-    @Schema(example = "16", description = "ID của dancer")
-    private Long dancerId;
 }
