@@ -765,6 +765,12 @@ class DancerServiceImpl implements DancerService {
                 .findDancerDetailById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        return DancerMapper.buildDancerResponse(dancer);
+        DancerDetailResponse response = DancerMapper.buildDancerResponse(dancer);
+
+        // Check booking limit
+        boolean canAccept = bookingLimitService.canAcceptNewBooking(dancer.getUser());
+        response.setCanAcceptNewBooking(canAccept);
+
+        return response;
     }
 }

@@ -52,4 +52,6 @@ public class ChoreographerDetailResponse {
     private Double averageRating;
 
     private List<ExtraServiceResponse> extraServices;
+
+    private Boolean canAcceptNewBooking; // Có thể nhận booking mới không (dựa trên booking limit)
 }

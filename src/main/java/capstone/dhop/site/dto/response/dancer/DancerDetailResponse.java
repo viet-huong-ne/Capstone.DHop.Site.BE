@@ -43,4 +43,6 @@ public class DancerDetailResponse {
 
     // Danh sách dịch vụ bổ sung mà nhóm nhảy cung cấp
     private List<ExtraServiceResponse> extraServices;
+
+    private Boolean canAcceptNewBooking; // Có thể nhận booking mới không (dựa trên booking limit)
 }
