@@ -604,12 +604,6 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
-        // Xác thực QR code
-        boolean isValidQr = qrCodeService.validateBookingQr(request.getQrCodeData(), request.getBookingId());
-        if (!isValidQr) {
-            throw new ApplicationException(ErrorConstant.INVALID_QR_CODE);
-        }
-
         // Chuyển trạng thái booking thành BOOKING_WORK_DONE
         Status workDoneStatus = statusHelperService.get(StatusEnum.BOOKING_WORK_DONE);
         booking.setStatus(workDoneStatus);
