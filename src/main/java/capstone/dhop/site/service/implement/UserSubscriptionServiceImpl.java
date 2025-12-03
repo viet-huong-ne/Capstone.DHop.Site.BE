@@ -10,8 +10,10 @@ import capstone.dhop.site.mapper.SubscriptionMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
+import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.repository.WalletRepository;
+import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -37,6 +39,8 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
     private final AuthService authService;
     private final PaymentService paymentService;
     private final WalletRepository walletRepository;
+    private final PlatformWalletRepository platformWalletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
 
     @Override
     @Transactional
@@ -89,6 +93,29 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
         wallet.getTransactions().add(transaction);
         walletRepository.save(wallet);
+
+        // Chuyển tiền subscription vào platform wallet
+        PlatformWallet platformWallet = platformWalletRepository
+                .findPlatformWallet()
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
+
+        BigDecimal currentPlatformBalance =
+                platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
+        platformWallet.setBalance(currentPlatformBalance.add(price));
+        platformWalletRepository.save(platformWallet);
+
+        // Tạo WalletTransaction PLATFORM_FEE cho platform wallet
+        WalletTransaction platformTransaction = WalletTransaction.builder()
+                .platformWallet(platformWallet)
+                .type(WalletTransactionType.PLATFORM_FEE)
+                .amount(price)
+                .description("Thanh toán gói subscription: " + subscription.getName())
+                .status(statusHelperService.get(StatusEnum.TRANSACTION_PAID))
+                .build();
+
+        walletTransactionRepository.save(platformTransaction);
+
+        log.info("Subscription payment {} transferred to platform wallet for subscription: {}", price, subscription.getName());
 
         // 4. Tạo và Active gói mới NGAY LẬP TỨC (Bỏ qua bước Pending)
         UserSubscription userSubscription = UserSubscription.builder()
