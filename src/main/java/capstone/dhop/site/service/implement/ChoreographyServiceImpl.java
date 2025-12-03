@@ -17,6 +17,7 @@ import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.TrainingSessionMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.repository.*;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import java.time.*;
 import java.util.List;
@@ -42,6 +43,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
     private final ApplicationEventPublisher applicationEventPublisher;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final ModelMapper modelMapper;
+    private final BookingLimitService bookingLimitService;
 
     @Override
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(
@@ -82,6 +84,11 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .map(es -> modelMapper.map(es, ExtraServiceResponse.class))
                 .collect(Collectors.toList());
         choreographerDetailResponse.setExtraServices(extraServices);
+
+        // Check booking limit
+        boolean canAccept = bookingLimitService.canAcceptNewBooking(choreography.getUser());
+        choreographerDetailResponse.setCanAcceptNewBooking(canAccept);
+
         return choreographerDetailResponse;
     }
 

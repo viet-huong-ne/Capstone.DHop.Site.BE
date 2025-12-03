@@ -21,6 +21,7 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.*;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.UserService;
 import java.util.*;
 import java.util.function.Function;
@@ -46,6 +47,7 @@ class UserServiceImpl implements UserService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final UserSubscriptionRepository userSubscriptionRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final BookingLimitService bookingLimitService;
 
     private static final String USER_SUBSCRIPTION_ACTIVE_NAME = USER_SUBSCRIPTION_ACTIVE.getName();
     private static final List<String> VIP_PERMISSIONS = List.of(VIP_PUSH_DURATION);
@@ -222,12 +224,17 @@ class UserServiceImpl implements UserService {
                         UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, dancer == null);
                         userResponse.setAverageRating(rounded);
 
+                        // Check booking limit
+                        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
+                        userResponse.setCanAcceptNewBooking(canAccept);
+
                         if (dancer != null) {
                             DancerDetailResponse detailResponse = DancerMapper.buildDancerResponse(dancer);
                             detailResponse.setProfiles(dancer.getProfiles().stream()
                                     .map(DancerProfileMapper::build)
                                     .toList());
                             detailResponse.setAverageRating(rounded);
+                            detailResponse.setCanAcceptNewBooking(canAccept);
                             userResponse.setDancer(detailResponse);
                         }
                         return userResponse;
@@ -238,6 +245,10 @@ class UserServiceImpl implements UserService {
                                 UserMapper.buildUserResponseWithChoreographerProfile(user, choreography == null);
                         userResponse.setAverageRating(rounded);
 
+                        // Check booking limit
+                        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
+                        userResponse.setCanAcceptNewBooking(canAccept);
+
                         if (choreography != null) {
                             ChoreographerDetailResponse detail =
                                     ChoreographerMapper.buildChoreographerDetailResponse(choreography);
@@ -245,6 +256,7 @@ class UserServiceImpl implements UserService {
                                     .map(ChoreographerProfileMapper::build)
                                     .toList());
                             detail.setAverageRating(rounded);
+                            detail.setCanAcceptNewBooking(canAccept);
                             userResponse.setChoreography(detail);
                         }
                         return userResponse;

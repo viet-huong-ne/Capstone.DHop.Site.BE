@@ -29,4 +29,5 @@ public class UserResponse implements Serializable {
     private ChoreographerDetailResponse choreography;
     private DancerDetailResponse dancer;
     private Double averageRating;
+    private Boolean canAcceptNewBooking; // Có thể nhận booking mới không (dựa trên booking limit)
 }
