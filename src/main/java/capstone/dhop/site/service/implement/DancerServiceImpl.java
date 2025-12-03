@@ -293,11 +293,6 @@ class DancerServiceImpl implements DancerService {
             }
         }
 
-        // 3. Validate thời gian - chỉ cho phép start work khi đã đến giờ
-        if (booking.getStartTime() != null && now.isBefore(booking.getStartTime())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
-
         Status inProgress = statusHelperService.get(StatusEnum.BOOKING_IN_PROGRESS);
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
