@@ -123,11 +123,11 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             platformWallet.setBalance(currentPlatformBalance.add(platformFee));
             platformWalletRepository.save(platformWallet);
 
-            // Tạo WalletTransaction DEPOSIT cho platform wallet
+            // Tạo WalletTransaction PLATFORM_FEE cho platform wallet
             WalletTransaction platformTransaction = WalletTransaction.builder()
                     .platformWallet(platformWallet)
                     .booking(booking)
-                    .type(WalletTransactionType.DEPOSIT)
+                    .type(WalletTransactionType.PLATFORM_FEE)
                     .amount(platformFee)
                     .description("Platform fee từ booking #" + booking.getId() + " (dancer)")
                     .status(paymentSuccessStatus)
@@ -234,11 +234,11 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             platformWallet.setBalance(currentPlatformBalance.add(platformFee));
             platformWalletRepository.save(platformWallet);
 
-            // Tạo WalletTransaction DEPOSIT cho platform wallet
+            // Tạo WalletTransaction PLATFORM_FEE cho platform wallet
             WalletTransaction platformTransaction = WalletTransaction.builder()
                     .platformWallet(platformWallet)
                     .booking(booking)
-                    .type(WalletTransactionType.DEPOSIT)
+                    .type(WalletTransactionType.PLATFORM_FEE)
                     .amount(platformFee)
                     .description("Platform fee từ booking #" + booking.getId() + " (choreographer)")
                     .status(paymentSuccessStatus)
