@@ -6,8 +6,10 @@ import capstone.dhop.site.dto.request.notification.notification.NotificationResp
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.NotificationMapper;
+import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.Notification;
+import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.nosql.NotificationRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.NotificationService;
@@ -28,6 +30,7 @@ class NotificationServiceImpl implements NotificationService {
 
     private final AuthService authService;
     private final NotificationRepository notificationRepository;
+    private final BookingRepository bookingRepository;
 
     @Override
     public NotificationResponse createNotification(NotificationRequest request) {
@@ -92,9 +95,23 @@ class NotificationServiceImpl implements NotificationService {
 
         Page<Notification> notifications =
                 notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
-        return notifications.map(NotificationMapper::response);
+        Page<NotificationResponse> responses = notifications.map(NotificationMapper::response);
+        for (NotificationResponse response : responses) {
+        if (response.getBookingId() != null)
+        {
+            try {
+                Long id = Long.valueOf(response.getBookingId());
+                Booking booking = bookingRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+                if(booking.getChoreography() != null) response.setNotificationType("BOOKING_CHOREOGRAPHY"); else response.setNotificationType("BOOKING_DANCER");
+            }
+            catch (Exception e)
+            {
+                log.warn("Cannot load booking type for bookingId={}", response.getBookingId());
+            }
+        }
+        }
+        return responses;
     }
-
     @Override
     public void markNotificationAsRead(String notificationId) {
         User currentUser = authService.getCurrentUser();

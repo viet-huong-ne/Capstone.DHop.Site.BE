@@ -4,9 +4,11 @@ import capstone.dhop.site.model.enums.NotificationType;
 import java.time.Instant;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 @Builder
+@Setter
 public class NotificationResponse {
     // Common fields - luôn có
     private String id;
