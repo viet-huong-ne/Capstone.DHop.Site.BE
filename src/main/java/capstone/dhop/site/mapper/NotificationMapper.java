@@ -35,8 +35,8 @@ public class NotificationMapper {
         if (category == NotificationCategory.CHAT) {
             // Extract conversationId từ link: "/conversations/{id}"
             String link = notification.getLink();
-            if (link != null && link.contains("/conversations/")) {
-                String conversationId = link.substring(link.lastIndexOf("/conversations/") + 15);
+            if (link != null && link.contains("conversation=")) {
+                String conversationId = link.substring(link.indexOf("conversation=") + "conversation=".length());
                 builder.conversationId(conversationId);
             }
         }
