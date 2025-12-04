@@ -21,7 +21,7 @@ class ApplicationJwtConverter implements Converter<Jwt, Collection<GrantedAuthor
     public Collection<GrantedAuthority> convert(Jwt jwt) {
         Set<GrantedAuthority> authorities = new HashSet<>();
 
-        // 1. Lấy roles từ claim "scope" (format: "ROLE_ADMIN ROLE_USER")
+        // 1. Lấy roles từ claim "scope" (format: "ADMIN USER")
         String scope = jwt.getClaimAsString("scope");
         if (scope != null && !scope.isEmpty()) {
             authorities.addAll(

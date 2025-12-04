@@ -50,7 +50,7 @@ class SubscriptionController {
 
     @PostMapping
     @Operation(summary = "Tạo subscription")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<SubscriptionResponse> addSubscription(
             @Valid @RequestBody SubscriptionRequest subscriptionRequest) {
         return ok(subscriptionService.createSubscription(subscriptionRequest));
@@ -58,7 +58,7 @@ class SubscriptionController {
 
     @PatchMapping("/{id}")
     @Operation(summary = "Cập nhật subscription")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<SubscriptionResponse> updateSubscription(
             @PathVariable Long id, @Valid @RequestBody SubscriptionRequest request) {
         return ok(subscriptionService.updateSubscription(id, request));
@@ -66,7 +66,7 @@ class SubscriptionController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa subscription theo ID")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<Void> deleteSubscription(@PathVariable Long id) {
         subscriptionService.deleteSubscription(id);
         return noContent().build();
@@ -83,7 +83,7 @@ class SubscriptionController {
 
     @PatchMapping("/{id}/permissions")
     @Operation(summary = "Thêm quyền cho subscription")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<SubscriptionResponse> addPermissions(
             @PathVariable Long id, @RequestBody Set<SubscriptionPermissionRequest> permissions) {
         return ok(subscriptionService.addPermissionToExistSubscription(id, permissions));
@@ -91,7 +91,7 @@ class SubscriptionController {
 
     @DeleteMapping("/{id}/permissions/{permission}")
     @Operation(summary = "Xóa quyền của subscription")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<SubscriptionResponse> removePermission(
             @PathVariable Long id, @PathVariable String permission) {
         return ok(subscriptionService.removePermissionToExistsSubscription(id, permission));
@@ -109,7 +109,7 @@ class SubscriptionController {
 
     @GetMapping("/staff/vip")
     @Operation(summary = "Staff - danh sách user mua gói VIP (dancer/choreographer)")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     ResponseEntity<PageResponse<List<StaffUserSubscriptionResponse>>> getVipSubscribers(
             @RequestParam(defaultValue = "1", required = false) int pageNo,
             @RequestParam(defaultValue = "20", required = false) int pageSize,
@@ -120,7 +120,7 @@ class SubscriptionController {
 
     @GetMapping("/staff/boost")
     @Operation(summary = "Staff - danh sách user mua gói đẩy tin")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     ResponseEntity<PageResponse<List<StaffUserSubscriptionResponse>>> getBoostSubscribers(
             @RequestParam(defaultValue = "1", required = false) int pageNo,
             @RequestParam(defaultValue = "20", required = false) int pageSize,
@@ -139,7 +139,7 @@ class SubscriptionController {
 
     @GetMapping("/booking-limit")
     @Operation(summary = "Kiểm tra booking limit của user hiện tại dựa trên subscription")
-    @PreAuthorize("hasAnyRole('ROLE_DANCER', 'ROLE_CHOREOGRAPHER')")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHER')")
     public ResponseEntity<ResponseData> getBookingLimit() {
         var user = authService.getCurrentUser();
         var limitInfo = bookingLimitService.getBookingLimitInfo(user);

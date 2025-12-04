@@ -23,7 +23,7 @@ class WithdrawalController {
     private final WithdrawalService withdrawalService;
 
     @PostMapping
-    @PreAuthorize("hasRole('ROLE_DANCER') || hasRole('ROLE_CHOREOGRAPHY')")
+    @PreAuthorize("hasRole('DANCER') || hasRole('CHOREOGRAPHY')")
     @Operation(summary = "Submit withdrawal request, only work for DANCER AND CHOREOGRAPHER")
     ResponseEntity<ResponseData> submitWithdrawalRequest(@Valid @RequestBody WithdrawalRequest request) {
         return ResponseEntity.ok(withdrawalService.submitWithdrawalRequest(request));

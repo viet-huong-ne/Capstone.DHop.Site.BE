@@ -244,7 +244,7 @@ public class DashboardController {
                                             }
                                             """)))
             })
-    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @PreAuthorize("hasRole('DANCER')")
     ResponseEntity<DancerDashboardResponse> getDancerDashboard(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
                     @RequestParam(required = false)
@@ -263,7 +263,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê feedback theo rating cho nhóm nhảy",
             description = "Trả về số lượng feedback theo từng mức rating (1-5 sao) và các metrics liên quan")
-    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -288,7 +288,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy biểu đồ doanh thu theo thời gian cho nhóm nhảy",
             description = "Trả về danh sách doanh thu theo từng ngày hoặc tháng")
-    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -316,7 +316,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy biểu đồ số lượng booking theo thời gian cho nhóm nhảy",
             description = "Trả về danh sách số lượng booking theo từng ngày hoặc tháng")
-    @PreAuthorize("hasRole('ROLE_DANCER')")
+    @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -558,7 +558,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê tổng quan cho Admin",
             description = "Trả về các metrics tổng quan của hệ thống: users, bookings, revenue, growth rates")
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -608,7 +608,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê doanh thu chi tiết",
             description = "Trả về thống kê doanh thu theo từng ngày trong khoảng thời gian")
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -663,7 +663,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê tăng trưởng người dùng",
             description = "Trả về số lượng user mới theo từng ngày trong N ngày gần nhất")
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -710,7 +710,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê theo tuần",
             description = "Trả về thống kê theo tuần. weekOffset: 0 = tuần này, -1 = tuần trước, 1 = tuần sau")
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -732,7 +732,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê theo tháng",
             description = "Trả về thống kê theo tháng. monthOffset: 0 = tháng này, -1 = tháng trước, 1 = tháng sau")
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -754,7 +754,7 @@ public class DashboardController {
     @Operation(
             summary = "Lấy thống kê theo năm",
             description = "Trả về thống kê theo năm. yearOffset: 0 = năm nay, -1 = năm trước, 1 = năm sau")
-    @PreAuthorize("hasRole('ROLE_ADMIN') or hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
                 @ApiResponse(
