@@ -40,27 +40,27 @@ class AdminController {
 
     @GetMapping("/areas")
     @Operation(summary = "Get all areas")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<List<AreaResponse>> getAllAreas() {
         return ok(areaService.getAreas());
     }
 
     @GetMapping("/areas/{areaId}")
     @Operation(summary = "Get area by id")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<AreaResponse> getAreaById(@PathVariable Long areaId) {
         return ok(areaService.getAreaById(areaId));
     }
 
     @PostMapping("/areas")
     @Operation(summary = "Create a new area")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<AreaResponse> createArea(@RequestBody AreaRequest request) {
         return ok(areaService.createArea(request));
     }
 
     @PutMapping("/areas/{areaId}")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update an existing area")
     ResponseEntity<Void> updateArea(@PathVariable Long areaId, @RequestBody AreaRequest request) {
         areaService.updateArea(areaId, request);
@@ -69,28 +69,28 @@ class AdminController {
 
     @PutMapping("/areas/{areaId}/disable")
     @Operation(summary = "Disable an area")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<Void> disableArea(@PathVariable Long areaId) {
         areaService.disableArea(areaId);
         return ok().build();
     }
 
     @GetMapping("/areas/cities")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get all cities (areas with city type)")
     ResponseEntity<List<AreaResponse>> getAllCities() {
         return ok(areaService.getAllAreaCity());
     }
 
     @PostMapping("/users/create")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create a staff account")
     ResponseEntity<ResponseData> createStaffAccount(@RequestBody CreateStaffRequest request) {
         return ok(adminService.createStaff(request));
     }
 
     @GetMapping("/users")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get paginated list of users")
     ResponseEntity<PageResponse<List<UserDetailResponse>>> getAllUsers(
             @RequestParam(defaultValue = "1") int pageNo,
@@ -101,7 +101,7 @@ class AdminController {
     }
 
     @PatchMapping("/users/{userId}/ban")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<Void> banUser(@PathVariable Long userId) {
         adminService.banUser(userId);
         return noContent().build();
@@ -114,14 +114,14 @@ class AdminController {
     }
 
     @GetMapping("/dashboard/metrics")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get admin dashboard metrics")
     ResponseEntity<AdminDashBoardResponse> getDashboardMetrics() {
         return ok(adminService.getDashBoardMetrics());
     }
 
     @PostMapping("/platform-fees/settle")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Settle platform fees from staff wallets to admin wallet")
     ResponseEntity<ResponseData> settlePlatformFees(@RequestParam(required = false) Long staffUserId) {
         SettlePlatformFeesResponse response = adminService.settlePlatformFees(staffUserId);
@@ -133,7 +133,7 @@ class AdminController {
     }
 
     @GetMapping("/platform-wallet")
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @Operation(summary = "Get platform wallet balance and recent transactions")
     ResponseEntity<ResponseData> getPlatformWalletSummary(@RequestParam(defaultValue = "5") int recentLimit) {
         PlatformWalletSummaryResponse summary = platformWalletService.getPlatformWalletSummary(recentLimit);
@@ -145,7 +145,7 @@ class AdminController {
     }
 
     @GetMapping("/platform-wallet/transactions")
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @Operation(summary = "Get platform wallet transaction history")
     ResponseEntity<PageResponse<List<PlatformWalletTransactionResponse>>> getPlatformWalletTransactions(
             @RequestParam(defaultValue = "1") int pageNo, @RequestParam(defaultValue = "10") int pageSize) {

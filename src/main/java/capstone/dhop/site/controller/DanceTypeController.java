@@ -34,14 +34,14 @@ class DanceTypeController {
     }
 
     @PostMapping("/dance-types")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     @Operation(summary = "Create new dance type")
     ResponseEntity<DanceTypeResponse> createDanceType(@RequestBody DanceTypeRequest request) {
         return ok(danceTypeService.createDanceType(request));
     }
 
     @PutMapping("/dance-types/{id}")
-    @PreAuthorize("hasRole('ROLE_STAFF')")
+    @PreAuthorize("hasRole('STAFF')")
     @Operation(summary = "Update existing dance type")
     ResponseEntity<DanceTypeResponse> updateDanceType(@PathVariable long id, @RequestBody DanceTypeRequest request) {
         return ok(danceTypeService.updateDanceType(id, request));

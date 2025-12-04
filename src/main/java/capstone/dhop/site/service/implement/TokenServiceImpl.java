@@ -192,7 +192,7 @@ class TokenServiceImpl implements TokenService {
     private String buildRole(User user) {
         StringJoiner joiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRoles())) {
-            user.getRoles().forEach(role -> joiner.add("ROLE_" + role.getName()));
+            user.getRoles().forEach(role -> joiner.add(role.getName()));
         }
         return joiner.toString();
     }
