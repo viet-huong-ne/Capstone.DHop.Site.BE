@@ -23,11 +23,10 @@ import org.springframework.web.bind.annotation.*;
 class ComplainController {
     private final ComplainService complainService;
 
-    @PostMapping("/booking")
-    @Operation(summary = "Create complain for booking (for customer, dancer, choreographer)")
-    public ResponseEntity<CreateComplainResponse> createBookingComplain(
-            @Valid @RequestBody CreateComplainRequest request) {
-        return ResponseEntity.status(201).body(complainService.createBookingComplains(request));
+    @PostMapping
+    @Operation(summary = "Create complain (for booking, subscription, or general system issues)")
+    public ResponseEntity<CreateComplainResponse> createComplain(@Valid @RequestBody CreateComplainRequest request) {
+        return ResponseEntity.status(201).body(complainService.createComplains(request));
     }
 
     @PutMapping("/{complainId}/approve")
@@ -52,8 +51,8 @@ class ComplainController {
     }
 
     @PutMapping("/{complainId}/cancel")
-    @Operation(summary = "Cancel complain for booking (for customer, dancer, choreographer)")
-    public ResponseEntity<CancelComplainResponse> cancelBookingComplain(@PathVariable Long complainId) {
+    @Operation(summary = "Cancel complain (for customer, dancer, choreographer)")
+    public ResponseEntity<CancelComplainResponse> cancelComplain(@PathVariable Long complainId) {
         return ResponseEntity.ok(complainService.cancelBookingComplains(complainId));
     }
 
