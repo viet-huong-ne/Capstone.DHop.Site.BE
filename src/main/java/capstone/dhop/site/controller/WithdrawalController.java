@@ -8,11 +8,12 @@ import capstone.dhop.site.service.interfaces.WithdrawalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -46,5 +47,11 @@ class WithdrawalController {
     ResponseEntity<WithdrawalResponse> denyWithdrawal(
             @PathVariable Long id, @RequestBody @Valid WithdrawalNoteRequest request) {
         return ResponseEntity.ok(withdrawalService.denyWithdrawal(id, request));
+    }
+
+    @GetMapping("/list")
+    @Operation(summary = "Get current user withdrawal list")
+    ResponseEntity<List<WithdrawalResponse>> getCurrentWithdrawals() {
+        return ResponseEntity.ok(withdrawalService.getCurrentUserWithdrawal());
     }
 }

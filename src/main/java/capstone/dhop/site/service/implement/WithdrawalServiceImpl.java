@@ -1,9 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.mapper.NotificationMapper.withdrawalNotification;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_COMPLETED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_FAILED;
-
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
@@ -20,14 +16,19 @@ import capstone.dhop.site.repository.WithdrawalRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.WithdrawalService;
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static capstone.dhop.site.mapper.NotificationMapper.withdrawalNotification;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_COMPLETED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.WITHDRAW_FAILED;
 
 @Service
 @RequiredArgsConstructor
@@ -89,7 +90,7 @@ class WithdrawalServiceImpl implements WithdrawalService {
         Status transactionStatus = statusHelperService.get(StatusEnum.TRANSACTION_PAID);
 
         Withdrawal withdrawal = withdrawalRepository
-                .findById(id)
+                .findWithdrawalById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.WITHDRAWAL_NOT_FOUND));
 
         User user = withdrawal.getUser();
@@ -129,7 +130,7 @@ class WithdrawalServiceImpl implements WithdrawalService {
         Status status = statusHelperService.get(StatusEnum.WITHDRAW_FAIL);
 
         Withdrawal withdrawal = withdrawalRepository
-                .findById(id)
+                .findWithdrawalById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.WITHDRAWAL_NOT_FOUND));
         withdrawal.setProcessedAt(Instant.now());
         withdrawal.setProcessedBy(processUser);
@@ -143,5 +144,14 @@ class WithdrawalServiceImpl implements WithdrawalService {
                 this, targetUser, WITHDRAW_FAILED, withdrawalNotification(ApprovalAction.reject, targetUser)));
 
         return WithdrawalMapper.build(withdrawal);
+    }
+
+    @Override
+    public List<WithdrawalResponse> getCurrentUserWithdrawal() {
+        User user = authService.getCurrentUser();
+        List<Withdrawal> withdrawals = withdrawalRepository.findAllByUser(user.getId());
+        return withdrawals.stream()
+                .map(WithdrawalMapper::build)
+                .toList();
     }
 }
