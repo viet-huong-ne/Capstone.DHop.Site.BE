@@ -4,6 +4,8 @@ import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.*;
+import capstone.dhop.site.dto.request.complain.CreateBookingComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateGeneralComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
@@ -75,52 +77,121 @@ class ComplainServiceImpl implements ComplainService {
 
     @Override
     @Transactional
-    public CreateComplainResponse createComplains(CreateComplainRequest request) {
+    public CreateComplainResponse createBookingComplains(CreateBookingComplainRequest request) {
         // Lấy User hiện tại
         User currentUser = authService.getCurrentUser();
 
-        // Xác định loại complain: booking, subscription, hoặc general
-        Booking booking = null;
+        // BOOKING COMPLAIN
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Kiểm tra trạng thái booking có thể khiếu nại không
+        String bookingStatusName = booking.getStatus().getStatusName();
+        if (StatusEnum.BOOKING_INACTIVATE.getName().equals(bookingStatusName)
+                || StatusEnum.BOOKING_PENDING.getName().equals(bookingStatusName)
+                || StatusEnum.BOOKING_CANCELLED.getName().equals(bookingStatusName)) {
+            throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
+        }
+
+        // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
+        boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
+                || (booking.getDancer() != null
+                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                || (booking.getChoreography() != null
+                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+
+        if (!hasPermission) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Validate booking complain limits
+        validateBookingComplainLimits(booking, currentUser);
+
+        // Kiểm tra thời gian hủy nếu là complain về hủy booking
+        if (isCancellationComplain(request.getComplainType())) {
+            validateCancellationTime(booking, request.getComplainType());
+        }
+
+        // Lấy previous status của booking để lưu lại
+        Status previousStatus = booking.getStatus();
+
+        // Tạo status mới cho complain
+        Status newComplainStatus = statusHelperService.get(StatusEnum.COMPLAIN_NEW);
+
+        // Chuyển đổi evidenceUrls thành JSON string
+        String evidenceUrlJson = null;
+        if (request.getEvidenceUrls() != null && !request.getEvidenceUrls().isEmpty()) {
+            try {
+                evidenceUrlJson = objectMapper.writeValueAsString(request.getEvidenceUrls());
+            } catch (JsonProcessingException e) {
+                log.error("Error converting evidenceUrls to JSON", e);
+            }
+        }
+
+        // Lưu complain vào database
+        Complain complain = Complain.builder()
+                .content(request.getContent())
+                .complainType(request.getComplainType())
+                .evidenceUrl(evidenceUrlJson)
+                .booking(booking)
+                .fromUser(currentUser)
+                .previousStatus(previousStatus)
+                .status(newComplainStatus)
+                .build();
+
+        complain = complainRepository.save(complain);
+
+        // Cập nhật trạng thái booking thành COMPLAIN
+        Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
+        booking.setStatus(complainBookingStatus);
+        bookingRepository.save(booking);
+
+        // Gửi notification cho provider (dancer/choreographer) - người bị khiếu nại
+        String providerUUID = null;
+        if (booking.getDancer() != null) {
+            providerUUID = booking.getDancer().getUser().getUserUUID();
+        } else if (booking.getChoreography() != null) {
+            providerUUID = booking.getChoreography().getUser().getUserUUID();
+        }
+
+        if (providerUUID != null) {
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    providerUUID,
+                    COMPLAIN_CREATED,
+                    NotificationMapper.complainCreatedForProvider(
+                            complain.getId(), booking.getId(), providerUUID)));
+        }
+
+        log.info(
+                "Complain created successfully for booking ID: {} by user: {}",
+                booking.getId(),
+                currentUser.getUserUUID());
+
+        // Build response
+        return CreateComplainResponse.builder()
+                .id(complain.getId())
+                .bookingId(booking.getId())
+                .content(complain.getContent())
+                .statusCode(getStatusCode(complain.getStatus()))
+                .complainType(complain.getComplainType())
+                .statusName(getStatusLabel(complain.getStatus()))
+                .fromUserName(currentUser.getName())
+                .createdAt(complain.getCreatedAt())
+                .message("Khiếu nại đã được tạo thành công")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public CreateComplainResponse createGeneralComplains(CreateGeneralComplainRequest request) {
+        // Lấy User hiện tại
+        User currentUser = authService.getCurrentUser();
+
         UserSubscription userSubscription = null;
-        Status previousStatus = null;
 
-        if (request.getBookingId() != null) {
-            // BOOKING COMPLAIN
-            booking = bookingRepository
-                    .findBookingById(request.getBookingId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
-            // Kiểm tra trạng thái booking có thể khiếu nại không
-            String bookingStatusName = booking.getStatus().getStatusName();
-            if (StatusEnum.BOOKING_INACTIVATE.getName().equals(bookingStatusName)
-                    || StatusEnum.BOOKING_PENDING.getName().equals(bookingStatusName)
-                    || StatusEnum.BOOKING_CANCELLED.getName().equals(bookingStatusName)) {
-                throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
-            }
-
-            // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
-            boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
-                    || (booking.getDancer() != null
-                            && booking.getDancer().getUser().getId().equals(currentUser.getId()))
-                    || (booking.getChoreography() != null
-                            && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
-
-            if (!hasPermission) {
-                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-            }
-
-            // Validate booking complain limits
-            validateBookingComplainLimits(booking, currentUser);
-
-            // Kiểm tra thời gian hủy nếu là complain về hủy booking
-            if (isCancellationComplain(request.getComplainType())) {
-                validateCancellationTime(booking, request.getComplainType());
-            }
-
-            // Lấy previous status của booking để lưu lại
-            previousStatus = booking.getStatus();
-
-        } else if (request.getUserSubscriptionId() != null) {
+        if (request.getUserSubscriptionId() != null) {
             // SUBSCRIPTION COMPLAIN
             userSubscription = userSubscriptionRepository
                     .findById(request.getUserSubscriptionId())
@@ -128,7 +199,6 @@ class ComplainServiceImpl implements ComplainService {
 
             // Validate subscription complain limits
             validateSubscriptionComplainLimits(userSubscription, currentUser);
-
         } else {
             // GENERAL COMPLAIN (không gắn với booking hay subscription)
             validateGeneralComplainLimits(currentUser);
@@ -152,43 +222,14 @@ class ComplainServiceImpl implements ComplainService {
                 .content(request.getContent())
                 .complainType(request.getComplainType())
                 .evidenceUrl(evidenceUrlJson)
-                .booking(booking)
                 .userSubscription(userSubscription)
                 .fromUser(currentUser)
-                .previousStatus(previousStatus)
                 .status(newComplainStatus)
                 .build();
 
         complain = complainRepository.save(complain);
 
-        // Nếu là booking complain, cập nhật trạng thái booking thành COMPLAIN
-        if (booking != null) {
-            Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
-            booking.setStatus(complainBookingStatus);
-            bookingRepository.save(booking);
-
-            // Gửi notification cho provider (dancer/choreographer) - người bị khiếu nại
-            String providerUUID = null;
-            if (booking.getDancer() != null) {
-                providerUUID = booking.getDancer().getUser().getUserUUID();
-            } else if (booking.getChoreography() != null) {
-                providerUUID = booking.getChoreography().getUser().getUserUUID();
-            }
-
-            if (providerUUID != null) {
-                applicationEventPublisher.publishEvent(new NotificationEvent(
-                        this,
-                        providerUUID,
-                        COMPLAIN_CREATED,
-                        NotificationMapper.complainCreatedForProvider(
-                                complain.getId(), booking.getId(), providerUUID)));
-            }
-
-            log.info(
-                    "Complain created successfully for booking ID: {} by user: {}",
-                    booking.getId(),
-                    currentUser.getUserUUID());
-        } else if (userSubscription != null) {
+        if (userSubscription != null) {
             log.info(
                     "Complain created successfully for subscription ID: {} by user: {}",
                     userSubscription.getId(),
@@ -208,9 +249,6 @@ class ComplainServiceImpl implements ComplainService {
                 .createdAt(complain.getCreatedAt())
                 .message("Khiếu nại đã được tạo thành công");
 
-        if (booking != null) {
-            responseBuilder.bookingId(booking.getId());
-        }
         if (userSubscription != null) {
             responseBuilder.userSubscriptionId(userSubscription.getId());
         }
