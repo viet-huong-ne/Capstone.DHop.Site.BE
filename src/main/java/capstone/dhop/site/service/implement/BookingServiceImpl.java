@@ -123,6 +123,7 @@ class BookingServiceImpl implements BookingService {
     @Transactional
     public List<BookingResponse> getChoreographyBooking() {
         User user = authService.getCurrentUser();
+        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<BookingResponse> responses = new ArrayList<>();
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
         List<Long> sessionIds = bookings.stream()
@@ -132,6 +133,8 @@ class BookingServiceImpl implements BookingService {
         trainingSessionService.updateStatusTrainingSession(sessionIds);
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
             responses.add(response);
         }
         return responses;
@@ -141,10 +144,14 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBooking() {
         User user = authService.getCurrentUser();
+        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            responses.add(DancerBookingResponse.fromBooking(booking));
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            resp.setCanAcceptNewBooking(canAccept);
+            resp.setCanAcceptBooking(canAccept);
+            responses.add(resp);
         }
         return responses;
     }
@@ -156,7 +163,14 @@ class BookingServiceImpl implements BookingService {
         List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            responses.add(DancerBookingResponse.fromBooking(booking));
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            boolean canAccept = false;
+            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                canAccept = bookingLimitService.canAcceptNewBooking(booking.getDancer().getUser());
+            }
+            resp.setCanAcceptNewBooking(canAccept);
+            resp.setCanAcceptBooking(canAccept);
+            responses.add(resp);
         }
         return responses;
     }
@@ -170,6 +184,11 @@ class BookingServiceImpl implements BookingService {
         Dancer dancer = dancerRepository
                 .findDancerDetailById(request.getDancerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // Kiểm tra giới hạn booking ngay khi tạo
+        if (dancer.getUser() != null && !bookingLimitService.canAcceptNewBooking(dancer.getUser())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+        }
 
         Area area = areaRepository
                 .findById(request.getAreaId())
@@ -425,6 +444,11 @@ class BookingServiceImpl implements BookingService {
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        // Kiểm tra giới hạn booking ngay khi tạo
+        if (choreography.getUser() != null && !bookingLimitService.canAcceptNewBooking(choreography.getUser())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+        }
 
         // ====== Validate: Choreographer không unavailable vào các ngày session ======
         if (request.getTrainingSessionRequests() != null

@@ -18,6 +18,10 @@ public class DancerDetailResponse {
 
     private String uuid;
 
+    private String avatar;
+
+    private String email;
+
     private String about;
 
     private String danceGroupName;

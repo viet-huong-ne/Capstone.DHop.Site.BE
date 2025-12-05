@@ -60,6 +60,11 @@ public class DancerBookingResponse {
     @Builder.Default
     private Set<CrewDanceGroupResponse> crewDanceGroups = new LinkedHashSet<>();
 
+    private Boolean canAcceptNewBooking;
+
+    // Alias to expose booking acceptance flag for FE
+    private Boolean canAcceptBooking;
+
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         if (booking.getCrewDanceGroups() != null) {

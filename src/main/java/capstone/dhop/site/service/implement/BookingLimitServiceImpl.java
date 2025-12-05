@@ -25,6 +25,7 @@ public class BookingLimitServiceImpl implements BookingLimitService {
 
     // Các trạng thái booking được coi là "đang làm việc"
     private static final Set<String> ACTIVE_BOOKING_STATUSES = Set.of(
+            StatusEnum.BOOKING_PENDING.getName(),
             StatusEnum.BOOKING_ACTIVATE.getName(),
             StatusEnum.BOOKING_IN_PROGRESS.getName(),
             StatusEnum.BOOKING_WORK_DONE.getName());
