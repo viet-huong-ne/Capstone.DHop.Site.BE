@@ -25,7 +25,7 @@ class NotificationController {
     @PostMapping
     @Operation(summary = "Send notification to specific users with UserUUID")
     ResponseEntity<NotificationResponse> createNotifications(@RequestBody NotificationRequest request) {
-        return ResponseEntity.ok(notificationService.createNotification(request));
+        return ResponseEntity.status(201).body(notificationService.createNotification(request));
     }
 
     @GetMapping

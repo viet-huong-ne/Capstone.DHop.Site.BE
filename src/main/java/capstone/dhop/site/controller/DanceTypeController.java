@@ -37,7 +37,7 @@ class DanceTypeController {
     @PreAuthorize("hasRole('STAFF')")
     @Operation(summary = "Create new dance type")
     ResponseEntity<DanceTypeResponse> createDanceType(@RequestBody DanceTypeRequest request) {
-        return ok(danceTypeService.createDanceType(request));
+        return ResponseEntity.status(201).body(danceTypeService.createDanceType(request));
     }
 
     @PutMapping("/dance-types/{id}")

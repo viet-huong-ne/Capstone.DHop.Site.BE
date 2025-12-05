@@ -1463,7 +1463,8 @@ public class DashboardServiceImpl implements DashboardService {
                         .map(WalletTransaction::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Tính tổng platform fee đến hiện tại nhưng chỉ tính các transaction gắn với booking để tính average per booking
+        // Tính tổng platform fee đến hiện tại nhưng chỉ tính các transaction gắn với booking để tính average per
+        // booking
         Instant startAll = Instant.EPOCH;
         Instant endAll = now.atZone(zone).toInstant();
         BigDecimal totalBookingRevenue = walletTransactionRepository.findPlatformFeeBetween(startAll, endAll).stream()
@@ -1812,7 +1813,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .orElseThrow(() -> new capstone.dhop.site.exception.ApplicationException(
                         capstone.dhop.site.exception.ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
         BigDecimal totalRevenue = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
-        
+
         // Tính revenue theo period từ transaction để tính growth rate
         BigDecimal periodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
                 .map(WalletTransaction::getAmount)

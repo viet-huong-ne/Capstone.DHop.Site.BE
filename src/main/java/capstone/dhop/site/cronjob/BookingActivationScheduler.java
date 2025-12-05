@@ -45,7 +45,10 @@ public class BookingActivationScheduler {
 
         for (Booking booking : expiredBookings) {
             try {
-                log.info("Auto-cancelling booking {} (activated at: {}, expired)", booking.getId(), booking.getActivatedAt());
+                log.info(
+                        "Auto-cancelling booking {} (activated at: {}, expired)",
+                        booking.getId(),
+                        booking.getActivatedAt());
 
                 // 1. Cập nhật trạng thái booking thành CANCELLED
                 Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
@@ -77,7 +80,8 @@ public class BookingActivationScheduler {
                             .booking(booking)
                             .type(WalletTransactionType.REFUND)
                             .amount(refundAmount)
-                            .description("Trả lại tiền sau khi tự động hủy đơn #" + booking.getId() + " (quá 48 tiếng chưa bắt đầu làm việc)")
+                            .description("Trả lại tiền sau khi tự động hủy đơn #" + booking.getId()
+                                    + " (quá 48 tiếng chưa bắt đầu làm việc)")
                             .status(refundedStatus)
                             .build();
 
@@ -117,4 +121,3 @@ public class BookingActivationScheduler {
         }
     }
 }
-

@@ -640,7 +640,8 @@ class ComplainServiceImpl implements ComplainService {
                             .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
                             .refundAmount(c.getRefundAmount())
                             .refundPercentage(c.getRefundPercentage())
-                            .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
+                            .fromUserName(
+                                    c.getFromUser() != null ? c.getFromUser().getName() : null)
                             .processByUserName(
                                     c.getProcessByUser() != null
                                             ? c.getProcessByUser().getName()
@@ -688,6 +689,12 @@ class ComplainServiceImpl implements ComplainService {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
         }
 
+        // Kiểm tra xem người dùng hiện tại có thể hủy complain này không
+        // Chỉ cho phép hủy khi: complain ở trạng thái NEW và người dùng là người tạo complain
+        boolean canCancel = StatusEnum.COMPLAIN_NEW.getName().equals(getStatusCode(complain.getStatus()))
+                && complain.getFromUser() != null
+                && complain.getFromUser().getId().equals(currentUser.getId());
+
         return GetComplainByBookingResponse.builder()
                 .id(complain.getId())
                 .bookingId(booking.getId())
@@ -703,6 +710,7 @@ class ComplainServiceImpl implements ComplainService {
                         complain.getCancelByUser() != null
                                 ? complain.getCancelByUser().getName()
                                 : null)
+                .isComplainCancel(canCancel)
                 .processByUserName(
                         complain.getProcessByUser() != null
                                 ? complain.getProcessByUser().getName()

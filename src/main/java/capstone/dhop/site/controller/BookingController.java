@@ -78,7 +78,7 @@ class BookingController {
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {
         BookingResponse bookingResponse = bookingService.createChoreographyBooking(request);
-        return ResponseEntity.ok(bookingResponse);
+        return ResponseEntity.status(201).body(bookingResponse);
     }
 
     @PostMapping("/dancers")
@@ -87,7 +87,7 @@ class BookingController {
     public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
             @Valid @RequestBody DancerBookingCreateRequest request) {
         DancerBookingCreateResponse response = bookingService.createBookingForDancer(request);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(201).body(response);
     }
 
     @PatchMapping("/cancel")

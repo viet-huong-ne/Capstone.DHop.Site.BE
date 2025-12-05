@@ -27,7 +27,7 @@ class ComplainController {
     @Operation(summary = "Create complain for booking (for customer, dancer, choreographer)")
     public ResponseEntity<CreateComplainResponse> createBookingComplain(
             @Valid @RequestBody CreateComplainRequest request) {
-        return ResponseEntity.ok(complainService.createBookingComplains(request));
+        return ResponseEntity.status(201).body(complainService.createBookingComplains(request));
     }
 
     @PutMapping("/{complainId}/approve")

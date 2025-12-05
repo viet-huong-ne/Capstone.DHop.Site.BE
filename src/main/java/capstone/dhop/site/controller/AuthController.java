@@ -40,7 +40,7 @@ class AuthController {
     @PostMapping("/register")
     @Operation(summary = "Đăng ký")
     ResponseEntity<ResponseData> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.ok(authService.register(request));
+        return ResponseEntity.status(201).body(authService.register(request));
     }
 
     @PostMapping("/verify-otp")
