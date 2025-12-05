@@ -96,13 +96,14 @@ class NotificationServiceImpl implements NotificationService {
         Page<Notification> notifications =
                 notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
         Page<NotificationResponse> responses = notifications.map(NotificationMapper::response);
+
         for (NotificationResponse response : responses) {
-        if (response.getBookingId() != null)
+        if (response.getBookingId() != null && response.getNotificationType().equals("BOOKING"))
         {
             try {
                 Long id = Long.valueOf(response.getBookingId());
                 Booking booking = bookingRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-                if(booking.getChoreography() != null) response.setNotificationType("BOOKING_CHOREOGRAPHY"); else response.setNotificationType("BOOKING_DANCER");
+                if(booking.getChoreography() != null) response.setNotificationType("BOOKING_CHOREOGRAPHER"); else response.setNotificationType("BOOKING_DANCER");
             }
             catch (Exception e)
             {
