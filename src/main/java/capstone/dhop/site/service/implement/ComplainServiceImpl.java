@@ -894,9 +894,9 @@ class ComplainServiceImpl implements ComplainService {
             throw new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND);
         }
 
-        // Cộng tiền vào platform wallet
+        // Hoàn trả: trừ tiền ra khỏi platform wallet
         BigDecimal currentBalance = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
-        platformWallet.setBalance(currentBalance.add(refundAmount));
+        platformWallet.setBalance(currentBalance.subtract(refundAmount));
         platformWalletRepository.save(platformWallet);
 
         // Tạo wallet transaction

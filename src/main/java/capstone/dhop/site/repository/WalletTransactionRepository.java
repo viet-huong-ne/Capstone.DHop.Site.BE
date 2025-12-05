@@ -74,7 +74,8 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
             """
     SELECT wt
     FROM WalletTransaction wt
-    WHERE wt.type = capstone.dhop.site.model.enums.WalletTransactionType.PLATFORM_FEE
+    WHERE wt.platformWallet IS NOT NULL
+      AND wt.type = capstone.dhop.site.model.enums.WalletTransactionType.PLATFORM_FEE
       AND wt.createdAt BETWEEN :start AND :end
 """)
     List<WalletTransaction> findPlatformFeeBetween(@Param("start") Instant start, @Param("end") Instant end);
