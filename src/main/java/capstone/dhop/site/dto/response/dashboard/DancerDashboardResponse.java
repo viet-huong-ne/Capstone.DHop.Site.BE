@@ -22,6 +22,7 @@ public class DancerDashboardResponse {
     private Long completedBookings;
     private Long cancelledBookings;
     private Long rejectedBookings;
+    private Long complainBookings; // Số booking đang có khiếu nại
 
     // Comparison metrics (so với kỳ trước)
     private ComparisonMetrics comparison;
