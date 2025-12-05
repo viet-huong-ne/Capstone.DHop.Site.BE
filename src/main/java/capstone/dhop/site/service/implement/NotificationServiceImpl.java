@@ -96,23 +96,23 @@ class NotificationServiceImpl implements NotificationService {
         Page<Notification> notifications =
                 notificationRepository.findAllByUserUUID(currentUser.getUserUUID(), pageable);
         Page<NotificationResponse> responses = notifications.map(NotificationMapper::response);
+
         for (NotificationResponse response : responses) {
-            if (response.getBookingId() != null) {
-                try {
-                    Long id = Long.valueOf(response.getBookingId());
-                    Booking booking = bookingRepository
-                            .findById(id)
-                            .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-                    if (booking.getChoreography() != null) response.setNotificationType("BOOKING_CHOREOGRAPHY");
-                    else response.setNotificationType("BOOKING_DANCER");
-                } catch (Exception e) {
-                    log.warn("Cannot load booking type for bookingId={}", response.getBookingId());
-                }
+        if (response.getBookingId() != null && response.getNotificationType().equals("BOOKING"))
+        {
+            try {
+                Long id = Long.valueOf(response.getBookingId());
+                Booking booking = bookingRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+                if(booking.getChoreography() != null) response.setNotificationType("BOOKING_CHOREOGRAPHER"); else response.setNotificationType("BOOKING_DANCER");
             }
+            catch (Exception e)
+            {
+                log.warn("Cannot load booking type for bookingId={}", response.getBookingId());
+            }
+        }
         }
         return responses;
     }
-
     @Override
     public void markNotificationAsRead(String notificationId) {
         User currentUser = authService.getCurrentUser();
