@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface ComplainService {
 
-    CreateComplainResponse createBookingComplains(CreateComplainRequest request);
+    CreateComplainResponse createComplains(CreateComplainRequest request);
 
     CancelComplainResponse cancelBookingComplains(long complainId);
 
