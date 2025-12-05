@@ -16,6 +16,8 @@ import lombok.Setter;
 public class DancerDetailResponse {
     private Long dancerId;
 
+    private String uuid;
+
     private String about;
 
     private String danceGroupName;
