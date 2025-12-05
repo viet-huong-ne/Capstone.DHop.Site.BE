@@ -199,6 +199,12 @@ class ComplainServiceImpl implements ComplainService {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
         }
 
+        // Kiểm tra trạng thái: chỉ cho phép hủy khi complain ở trạng thái NEW
+        String currentStatus = complain.getStatus().getStatusName();
+        if (!StatusEnum.COMPLAIN_NEW.getName().equals(currentStatus)) {
+            throw new ApplicationException(ErrorConstant.COMPLAIN_CANNOT_BE_CANCELLED);
+        }
+
         // Revert booking status back to previous
         booking.setStatus(complain.getPreviousStatus());
         bookingRepository.save(booking);
@@ -615,32 +621,41 @@ class ComplainServiceImpl implements ComplainService {
                 .collect(Collectors.toList());
 
         List<ListComplainsResponse> responses = filtered.stream()
-                .map(c -> ListComplainsResponse.builder()
-                        .id(c.getId())
-                        .bookingId(c.getBooking().getId())
-                        .content(c.getContent())
-                        .statusCode(getStatusCode(c.getStatus()))
-                        .statusName(getStatusLabel(c.getStatus()))
-                        .complainTypeCode(getComplainTypeCode(c.getComplainType()))
-                        .complainTypeName(getComplainTypeLabel(c.getComplainType()))
-                        .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
-                        .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
-                        .refundAmount(c.getRefundAmount())
-                        .refundPercentage(c.getRefundPercentage())
-                        .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
-                        .processByUserName(
-                                c.getProcessByUser() != null
-                                        ? c.getProcessByUser().getName()
-                                        : null)
-                        .createdAt(c.getCreatedAt())
-                        .updatedAt(c.getUpdatedAt())
-                        .platformRefundPercentage(c.getPlatformRefundPercentage())
-                        .platformRefundAmount(c.getPlatformRefundAmount())
-                        .providerRefundPercentage(c.getProviderRefundPercentage())
-                        .providerRefundAmount(c.getProviderRefundAmount())
-                        .customerRefundPercentage(c.getCustomerRefundPercentage())
-                        .customerRefundAmount(c.getCustomerRefundAmount())
-                        .build())
+                .map(c -> {
+                    // Kiểm tra xem người dùng hiện tại có thể hủy complain này không
+                    // Chỉ cho phép hủy khi: complain ở trạng thái NEW và người dùng là người tạo complain
+                    boolean canCancel = StatusEnum.COMPLAIN_NEW.getName().equals(getStatusCode(c.getStatus()))
+                            && c.getFromUser() != null
+                            && c.getFromUser().getId().equals(currentUser.getId());
+
+                    return ListComplainsResponse.builder()
+                            .id(c.getId())
+                            .bookingId(c.getBooking().getId())
+                            .content(c.getContent())
+                            .statusCode(getStatusCode(c.getStatus()))
+                            .statusName(getStatusLabel(c.getStatus()))
+                            .complainTypeCode(getComplainTypeCode(c.getComplainType()))
+                            .complainTypeName(getComplainTypeLabel(c.getComplainType()))
+                            .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
+                            .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
+                            .refundAmount(c.getRefundAmount())
+                            .refundPercentage(c.getRefundPercentage())
+                            .fromUserName(c.getFromUser() != null ? c.getFromUser().getName() : null)
+                            .processByUserName(
+                                    c.getProcessByUser() != null
+                                            ? c.getProcessByUser().getName()
+                                            : null)
+                            .isComplainCancel(canCancel)
+                            .createdAt(c.getCreatedAt())
+                            .updatedAt(c.getUpdatedAt())
+                            .platformRefundPercentage(c.getPlatformRefundPercentage())
+                            .platformRefundAmount(c.getPlatformRefundAmount())
+                            .providerRefundPercentage(c.getProviderRefundPercentage())
+                            .providerRefundAmount(c.getProviderRefundAmount())
+                            .customerRefundPercentage(c.getCustomerRefundPercentage())
+                            .customerRefundAmount(c.getCustomerRefundAmount())
+                            .build();
+                })
                 .collect(Collectors.toList());
 
         // Create a custom PageResponse since we filtered the results

@@ -35,6 +35,7 @@ public class ListComplainsResponse {
     private BigDecimal customerRefundAmount;
     private String fromUserName; // Tên người tạo khiếu nại
     private String processByUserName; // Tên staff xử lý (nếu có)
+    private Boolean isComplainCancel; // true nếu người dùng hiện tại có thể hủy complain này
     private Instant createdAt;
     private Instant updatedAt;
 }

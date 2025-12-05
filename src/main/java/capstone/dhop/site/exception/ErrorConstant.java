@@ -85,6 +85,7 @@ public enum ErrorConstant {
             400, "Số dư hiện tại không đủ để rút, tối thiểu phải còn 300.000 VND", HttpStatus.BAD_REQUEST),
     AREA_NOT_FOUND(404, "Không tìm thấy khu vực", HttpStatus.NOT_FOUND),
     COMPLAIN_NOT_FOUND(404, "Không tìm thấy khiếu nại", HttpStatus.NOT_FOUND),
+    COMPLAIN_CANNOT_BE_CANCELLED(400, "Chỉ có thể hủy khiếu nại khi đang ở trạng thái mới tạo", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_BALLANCE(400, "Số dư không đủ để đặt đơn", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_UNAVAILABLE(400, "Buổi tập đã có người đặt", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_NOT_NULL(400, "Buổi tập không được để trống", HttpStatus.BAD_REQUEST),
