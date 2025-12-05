@@ -45,6 +45,8 @@ public class DancerMapper {
         return DancerDetailResponse.builder()
                 .dancerId(dancer.getId())
                 .uuid(dancer.getUser() != null ? dancer.getUser().getUserUUID() : null)
+                .avatar(dancer.getUser() != null ? dancer.getUser().getAvatar() : null)
+                .email(dancer.getUser() != null ? dancer.getUser().getEmail() : null)
                 .about(dancer.getAbout())
                 .danceGroupName(dancer.getDanceCrewName())
                 .teamSize(dancer.getTeamSize())
