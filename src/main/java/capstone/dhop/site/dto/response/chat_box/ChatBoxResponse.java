@@ -1,13 +1,18 @@
 package capstone.dhop.site.dto.response.chat_box;
 
-import java.util.List;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-@Data
+import java.util.List;
+
+@Getter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ChatBoxResponse {
-    private String reply;
-    private boolean recommendation;
-    private List<?> items;
+    private String type;
+    private String message;
+    private List<?> data;
 }

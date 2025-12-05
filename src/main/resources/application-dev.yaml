@@ -3,6 +3,9 @@ spring:
     name: DHop.Site.BE
   ai:
     openai:
+      chat:
+        options:
+          model: gpt-3.5-turbo
       moderation:
         options:
           model: omni-moderation-latest
