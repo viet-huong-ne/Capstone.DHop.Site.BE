@@ -444,7 +444,7 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     @Transactional(readOnly = true)
     public DancerDashboardResponse dashboardSummaryDancer(LocalDate start, LocalDate end, String bookingStatus) {
-
+        // Method for dancer dashboard
         User user = authService.getCurrentUser();
         if (user.getDancer() == null) {
             throw new capstone.dhop.site.exception.ApplicationException(
