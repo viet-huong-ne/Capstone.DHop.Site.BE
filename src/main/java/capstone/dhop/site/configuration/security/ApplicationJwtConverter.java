@@ -22,10 +22,13 @@ class ApplicationJwtConverter implements Converter<Jwt, Collection<GrantedAuthor
         Set<GrantedAuthority> authorities = new HashSet<>();
 
         // 1. Lấy roles từ claim "scope" (format: "ADMIN USER")
+        // Thêm prefix "ROLE_" để tương thích với Spring Security's hasRole()
         String scope = jwt.getClaimAsString("scope");
         if (scope != null && !scope.isEmpty()) {
             authorities.addAll(
-                    Stream.of(scope.split(" ")).map(SimpleGrantedAuthority::new).collect(Collectors.toSet()));
+                    Stream.of(scope.split(" "))
+                            .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                            .collect(Collectors.toSet()));
         }
 
         // 2. Lấy permissions từ claim "permissions" (format: ["READ_USER", "WRITE_POST"])
