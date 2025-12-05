@@ -144,7 +144,7 @@ public class BookingResponse {
                 .customer(UserMapper.buildUserResponse(booking.getCustomer()))
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())
                 .area(new AreaResponse(
-                        booking.getId(),
+                        booking.getArea().getId(),
                         booking.getArea().getCity(),
                         booking.getArea().getWard()))
                 .choreography(
