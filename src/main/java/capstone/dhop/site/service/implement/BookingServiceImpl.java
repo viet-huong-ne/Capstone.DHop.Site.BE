@@ -84,7 +84,8 @@ class BookingServiceImpl implements BookingService {
         Long providerUserId = null;
         if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
             providerUserId = booking.getDancer().getUser().getId();
-        } else if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
+        } else if (booking.getChoreography() != null
+                && booking.getChoreography().getUser() != null) {
             providerUserId = booking.getChoreography().getUser().getId();
         }
         if (providerUserId != null && !providerUserId.equals(currentUser.getId())) {
@@ -179,7 +180,8 @@ class BookingServiceImpl implements BookingService {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
             boolean canAccept = false;
             if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
-                canAccept = bookingLimitService.canAcceptNewBooking(booking.getDancer().getUser());
+                canAccept = bookingLimitService.canAcceptNewBooking(
+                        booking.getDancer().getUser());
             }
             resp.setCanAcceptNewBooking(canAccept);
             resp.setCanAcceptBooking(canAccept);

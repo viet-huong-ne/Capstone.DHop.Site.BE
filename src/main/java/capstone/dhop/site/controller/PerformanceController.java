@@ -22,7 +22,7 @@ class PerformanceController {
     @PostMapping
     @Operation(summary = "Submit performance for staff approve")
     ResponseEntity<ResponseData> submitPerformance(@RequestBody PerformanceRequest performanceRequest) {
-        return ResponseEntity.ok(performanceService.submitPerformance(performanceRequest));
+        return ResponseEntity.status(201).body(performanceService.submitPerformance(performanceRequest));
     }
 
     @GetMapping("/choreographers/{choreographyId}")

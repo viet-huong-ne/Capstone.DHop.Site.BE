@@ -56,7 +56,7 @@ class AdminController {
     @Operation(summary = "Create a new area")
     @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<AreaResponse> createArea(@RequestBody AreaRequest request) {
-        return ok(areaService.createArea(request));
+        return ResponseEntity.status(201).body(areaService.createArea(request));
     }
 
     @PutMapping("/areas/{areaId}")
@@ -86,7 +86,7 @@ class AdminController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create a staff account")
     ResponseEntity<ResponseData> createStaffAccount(@RequestBody CreateStaffRequest request) {
-        return ok(adminService.createStaff(request));
+        return ResponseEntity.status(201).body(adminService.createStaff(request));
     }
 
     @GetMapping("/users")

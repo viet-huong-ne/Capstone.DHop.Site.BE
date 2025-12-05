@@ -80,10 +80,11 @@ class DancerController {
     @Operation(summary = "Tạo crew member mới")
     ResponseEntity<ResponseData> createCrewMember(@RequestBody CrewMemberCreateRequest request) {
         dancerService.createCrewMember(request);
-        return ResponseEntity.ok(ResponseData.builder()
-                .code(null)
-                .message("Tạo thành viên thành công")
-                .build());
+        return ResponseEntity.status(201)
+                .body(ResponseData.builder()
+                        .code(null)
+                        .message("Tạo thành viên thành công")
+                        .build());
     }
 
     @GetMapping("/crew-members")

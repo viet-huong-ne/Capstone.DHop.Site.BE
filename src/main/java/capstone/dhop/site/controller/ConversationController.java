@@ -26,7 +26,7 @@ class ConversationController {
     @PostMapping("/create")
     @Operation(summary = "Create conversation between user with userUUID")
     ResponseEntity<ConversationResponse> createConversation(@RequestBody @Valid ConversationRequest request) {
-        return ok(conversationService.create(request));
+        return ResponseEntity.status(201).body(conversationService.create(request));
     }
 
     @GetMapping("/{conversationId}")

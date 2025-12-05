@@ -135,7 +135,9 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị tự động hủy")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng mã số " + bookingId + " đã bị tự động hủy vì nhóm nhảy chưa bắt đầu làm việc trong 48 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
+                .message(
+                        "Đơn đặt hàng mã số " + bookingId
+                                + " đã bị tự động hủy vì nhóm nhảy chưa bắt đầu làm việc trong 48 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
@@ -147,7 +149,8 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị tự động hủy")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng mã số " + bookingId + " đã bị tự động hủy vì bạn chưa bắt đầu làm việc trong 48 tiếng kể từ khi chấp nhận đơn.")
+                .message("Đơn đặt hàng mã số " + bookingId
+                        + " đã bị tự động hủy vì bạn chưa bắt đầu làm việc trong 48 tiếng kể từ khi chấp nhận đơn.")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
