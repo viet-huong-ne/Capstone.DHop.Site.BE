@@ -3,7 +3,8 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ApproveComplainRequest;
 import capstone.dhop.site.dto.request.complain.CompleteComplainRequest;
-import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateBookingComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateGeneralComplainRequest;
 import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -23,10 +24,18 @@ import org.springframework.web.bind.annotation.*;
 class ComplainController {
     private final ComplainService complainService;
 
+    @PostMapping("/booking")
+    @Operation(summary = "Create complain for booking (for customer, dancer, choreographer)")
+    public ResponseEntity<CreateComplainResponse> createBookingComplain(
+            @Valid @RequestBody CreateBookingComplainRequest request) {
+        return ResponseEntity.status(201).body(complainService.createBookingComplains(request));
+    }
+
     @PostMapping
-    @Operation(summary = "Create complain (for booking, subscription, or general system issues)")
-    public ResponseEntity<CreateComplainResponse> createComplain(@Valid @RequestBody CreateComplainRequest request) {
-        return ResponseEntity.status(201).body(complainService.createComplains(request));
+    @Operation(summary = "Create complain for subscription or general system issues")
+    public ResponseEntity<CreateComplainResponse> createGeneralComplain(
+            @Valid @RequestBody CreateGeneralComplainRequest request) {
+        return ResponseEntity.status(201).body(complainService.createGeneralComplains(request));
     }
 
     @PutMapping("/{complainId}/approve")
