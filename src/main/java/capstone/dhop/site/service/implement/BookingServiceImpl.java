@@ -44,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j(topic = "Booking Feedback Service")
 class BookingServiceImpl implements BookingService {
     private static final Set<String> CREW_BLOCKING_STATUSES = Set.of(
+            StatusEnum.BOOKING_PENDING.getName(),
             StatusEnum.BOOKING_ACTIVATE.getName(),
             StatusEnum.BOOKING_IN_PROGRESS.getName(),
             StatusEnum.BOOKING_WORK_DONE.getName());
@@ -77,6 +78,18 @@ class BookingServiceImpl implements BookingService {
         Status status = statusRepository
                 .findByStatusName(statusName)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+        // Chỉ cho phép provider (dancer/choreographer) của booking đổi trạng thái
+        User currentUser = authService.getCurrentUser();
+        Long providerUserId = null;
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            providerUserId = booking.getDancer().getUser().getId();
+        } else if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
+            providerUserId = booking.getChoreography().getUser().getId();
+        }
+        if (providerUserId != null && !providerUserId.equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
 
         // Kiểm tra booking limit khi chuyển từ PENDING sang ACTIVATE
         if (StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())
@@ -577,7 +590,7 @@ class BookingServiceImpl implements BookingService {
         BookingTransaction bookingTransaction = BookingTransaction.builder()
                 .booking(booking)
                 .price(totalPrice)
-                .type("Đơn hàng đã thanh toán tiên đang chờ xác nhận của biên đạo")
+                .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của biên đạo")
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
