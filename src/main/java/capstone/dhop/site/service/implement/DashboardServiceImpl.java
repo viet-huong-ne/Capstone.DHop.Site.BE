@@ -1428,10 +1428,14 @@ public class DashboardServiceImpl implements DashboardService {
         Long bookingsLastMonth = bookingRepository.countByCreatedAtAfter(twoMonthsAgo)
                 - bookingRepository.countByCreatedAtAfter(monthAgo);
 
-        // Tính revenue từ PLATFORM_FEE (phí nền tảng thu được)
-        BigDecimal totalRevenue = walletTransactionRepository.sumByPlatformType(WalletTransactionType.PLATFORM_FEE);
+        // Lấy total revenue trực tiếp từ platform wallet balance (chính xác và đơn giản hơn)
+        PlatformWallet platformWallet = platformWalletRepository
+                .findPlatformWallet()
+                .orElseThrow(() -> new capstone.dhop.site.exception.ApplicationException(
+                        capstone.dhop.site.exception.ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
+        BigDecimal totalRevenue = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
 
-        // Tính revenue tháng này và tháng trước để tính growth
+        // Tính revenue tháng này và tháng trước để tính growth (vẫn dùng transaction để phân tích theo thời gian)
         Instant startThisMonth = now.withDayOfMonth(1)
                 .withHour(0)
                 .withMinute(0)
@@ -1794,7 +1798,14 @@ public class DashboardServiceImpl implements DashboardService {
         Long prevBookings = (long) prevPeriodBookings.size();
 
         // Revenue
-        BigDecimal totalRevenue = walletTransactionRepository.sumByPlatformType(WalletTransactionType.PLATFORM_FEE);
+        // Lấy total revenue trực tiếp từ platform wallet balance (chính xác và đơn giản hơn)
+        PlatformWallet platformWallet = platformWalletRepository
+                .findPlatformWallet()
+                .orElseThrow(() -> new capstone.dhop.site.exception.ApplicationException(
+                        capstone.dhop.site.exception.ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
+        BigDecimal totalRevenue = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
+        
+        // Tính revenue theo period từ transaction để tính growth rate
         BigDecimal periodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
