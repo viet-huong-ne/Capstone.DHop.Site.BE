@@ -98,6 +98,7 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
         LEFT JOIN FETCH p.experiences
         LEFT JOIN FETCH p.videos
         LEFT JOIN FETCH p.images
+        LEFT JOIN FETCH d.status
         LEFT JOIN FETCH p.achievements
         LEFT JOIN FETCH d.areas
         LEFT JOIN FETCH d.danceTypes
