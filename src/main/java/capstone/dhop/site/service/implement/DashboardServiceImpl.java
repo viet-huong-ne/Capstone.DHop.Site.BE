@@ -122,6 +122,12 @@ public class DashboardServiceImpl implements DashboardService {
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
+        Long complainBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && StatusEnum.BOOKING_COMPLAIN
+                                .getName()
+                                .equals(b.getStatus().getStatusName()))
+                .count();
         Long rejectedBookings = bookings.stream()
                 .filter(b -> b.getStatus() != null
                         && StatusEnum.BOOKING_CANCELLED
@@ -341,6 +347,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .completedBookings(completedBookings)
                 .cancelledBookings(cancelledBookings)
                 .rejectedBookings(rejectedBookings)
+                .complainBookings(complainBookings)
                 .comparison(ChoreographerDashboardResponse.ComparisonMetrics.builder()
                         .previousPeriod(ChoreographerDashboardResponse.ComparisonMetrics.PreviousPeriod.builder()
                                 .startDate(finalStart.minusDays(ChronoUnit.DAYS.between(finalStart, finalEnd) + 1))
@@ -496,6 +503,12 @@ public class DashboardServiceImpl implements DashboardService {
         Long cancelledBookings = bookings.stream()
                 .filter(b -> b.getStatus() != null
                         && StatusEnum.BOOKING_CANCELLED
+                                .getName()
+                                .equals(b.getStatus().getStatusName()))
+                .count();
+        Long complainBookings = bookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && StatusEnum.BOOKING_COMPLAIN
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
@@ -721,6 +734,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .completedBookings(completedBookings)
                 .cancelledBookings(cancelledBookings)
                 .rejectedBookings(rejectedBookings)
+                .complainBookings(complainBookings)
                 .comparison(DancerDashboardResponse.ComparisonMetrics.builder()
                         .previousPeriod(DancerDashboardResponse.ComparisonMetrics.PreviousPeriod.builder()
                                 .startDate(finalStart.minusDays(daysBetween + 1))
@@ -1428,13 +1442,6 @@ public class DashboardServiceImpl implements DashboardService {
         Long bookingsLastMonth = bookingRepository.countByCreatedAtAfter(twoMonthsAgo)
                 - bookingRepository.countByCreatedAtAfter(monthAgo);
 
-        // Lấy total revenue trực tiếp từ platform wallet balance (chính xác và đơn giản hơn)
-        PlatformWallet platformWallet = platformWalletRepository
-                .findPlatformWallet()
-                .orElseThrow(() -> new capstone.dhop.site.exception.ApplicationException(
-                        capstone.dhop.site.exception.ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
-        BigDecimal totalRevenue = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
-
         // Tính revenue tháng này và tháng trước để tính growth (vẫn dùng transaction để phân tích theo thời gian)
         Instant startThisMonth = now.withDayOfMonth(1)
                 .withHour(0)
@@ -1463,10 +1470,14 @@ public class DashboardServiceImpl implements DashboardService {
                         .map(WalletTransaction::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Tính tổng platform fee đến hiện tại nhưng chỉ tính các transaction gắn với booking để tính average per
-        // booking
+        // Tính tổng platform fee đến hiện tại từ tất cả transactions (không chỉ booking) để hiển thị total revenue
         Instant startAll = Instant.EPOCH;
         Instant endAll = now.atZone(zone).toInstant();
+        BigDecimal totalRevenue = walletTransactionRepository.findPlatformFeeBetween(startAll, endAll).stream()
+                .map(WalletTransaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Tính tổng platform fee từ booking để tính average per booking
         BigDecimal totalBookingRevenue = walletTransactionRepository.findPlatformFeeBetween(startAll, endAll).stream()
                 .filter(tx -> tx.getBooking() != null)
                 .map(WalletTransaction::getAmount)
@@ -1498,6 +1509,7 @@ public class DashboardServiceImpl implements DashboardService {
         Long activeBookingCount = bookingRepository.countByStatus(StatusEnum.BOOKING_ACTIVATE.toString())
                 + bookingRepository.countByStatus(StatusEnum.BOOKING_IN_PROGRESS.toString());
         Long cancelledBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_CANCELLED.toString());
+        Long complainBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLAIN.toString());
 
         // activeBookings = các booking đang active (không phải completed)
         Long activeBookings = activeBookingCount;
@@ -1525,6 +1537,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .active(activeBookingCount)
                         .completed(completedBookings)
                         .cancelled(cancelledBookings)
+                        .complain(complainBookings)
                         .build())
                 .build();
     }
@@ -1806,15 +1819,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .toList();
         Long prevBookings = (long) prevPeriodBookings.size();
 
-        // Revenue
-        // Lấy total revenue trực tiếp từ platform wallet balance (chính xác và đơn giản hơn)
-        PlatformWallet platformWallet = platformWalletRepository
-                .findPlatformWallet()
-                .orElseThrow(() -> new capstone.dhop.site.exception.ApplicationException(
-                        capstone.dhop.site.exception.ErrorConstant.PLATFORM_WALLET_NOT_FOUND));
-        BigDecimal totalRevenue = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
-
-        // Tính revenue theo period từ transaction để tính growth rate
+        // Revenue - Tính revenue theo period từ transaction để tính growth rate
         BigDecimal periodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -1852,6 +1857,7 @@ public class DashboardServiceImpl implements DashboardService {
         Long activeBookingCount = bookingRepository.countByStatus(StatusEnum.BOOKING_ACTIVATE.toString())
                 + bookingRepository.countByStatus(StatusEnum.BOOKING_IN_PROGRESS.toString());
         Long cancelledBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_CANCELLED.toString());
+        Long complainBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLAIN.toString());
 
         return DashboardStatisticsDTO.builder()
                 .totalUsers(totalUsers)
@@ -1861,7 +1867,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .activeBookings(activeBookingCount)
                 .newUsersThisMonth(newUsers) // Reuse field name
                 .bookingsThisMonth(bookings) // Reuse field name
-                .totalRevenue(totalRevenue.doubleValue())
+                .totalRevenue(periodRevenue.doubleValue()) // Sửa: dùng periodRevenue thay vì totalRevenue (balance)
                 .activeUsers(activeUsers)
                 .inactiveUsers(inactiveUsers)
                 .userGrowthPercent(userGrowthPercent)
@@ -1876,6 +1882,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .active(activeBookingCount)
                         .completed(completedBookings)
                         .cancelled(cancelledBookings)
+                        .complain(complainBookings)
                         .build())
                 .build();
     }
