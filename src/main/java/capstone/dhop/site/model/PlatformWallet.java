@@ -13,6 +13,9 @@ import lombok.*;
 @Table(name = "platform_wallet")
 public class PlatformWallet extends AbstractBaseModel {
 
+    @Version
+    private Long version;
+
     @Column(name = "balance", precision = 15, scale = 2, nullable = false)
     private BigDecimal balance;
 

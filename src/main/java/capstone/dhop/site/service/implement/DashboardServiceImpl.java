@@ -1463,6 +1463,14 @@ public class DashboardServiceImpl implements DashboardService {
                         .map(WalletTransaction::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // Tính tổng platform fee đến hiện tại nhưng chỉ tính các transaction gắn với booking để tính average per booking
+        Instant startAll = Instant.EPOCH;
+        Instant endAll = now.atZone(zone).toInstant();
+        BigDecimal totalBookingRevenue = walletTransactionRepository.findPlatformFeeBetween(startAll, endAll).stream()
+                .filter(tx -> tx.getBooking() != null)
+                .map(WalletTransaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         // Tính active/inactive users - tối ưu bằng cách đếm trực tiếp
         // Sử dụng query thay vì load tất cả
         Long activeUsers =
@@ -1481,7 +1489,7 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Tính average revenue per booking
         BigDecimal averageRevenuePerBooking = completedBookings > 0
-                ? totalRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
+                ? totalBookingRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
         // Booking status breakdown
@@ -1813,6 +1821,12 @@ public class DashboardServiceImpl implements DashboardService {
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // Chỉ tính doanh thu từ booking để tính average per booking trong period
+        BigDecimal bookingPeriodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
+                .filter(tx -> tx.getBooking() != null)
+                .map(WalletTransaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         // Active users
         Long activeUsers =
                 userRepository.findAll().stream().filter(User::isActive).count();
@@ -1829,7 +1843,7 @@ public class DashboardServiceImpl implements DashboardService {
                 totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
 
         BigDecimal averageRevenuePerBooking = completedBookings > 0
-                ? totalRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
+                ? bookingPeriodRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
         // Booking status breakdown
@@ -1846,7 +1860,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .activeBookings(activeBookingCount)
                 .newUsersThisMonth(newUsers) // Reuse field name
                 .bookingsThisMonth(bookings) // Reuse field name
-                .totalRevenue(periodRevenue.doubleValue())
+                .totalRevenue(totalRevenue.doubleValue())
                 .activeUsers(activeUsers)
                 .inactiveUsers(inactiveUsers)
                 .userGrowthPercent(userGrowthPercent)
