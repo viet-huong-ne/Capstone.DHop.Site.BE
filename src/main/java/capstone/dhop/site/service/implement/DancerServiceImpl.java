@@ -362,7 +362,8 @@ class DancerServiceImpl implements DancerService {
                 .dancerName(savedCrewMember.getDancerName())
                 .sex(savedCrewMember.isSex())
                 .description(savedCrewMember.getDescription())
-                .dancerStatus(savedCrewMember.getStatus().getStatusName())
+                .dancerStatus(savedCrewMember.getStatus() != null ? savedCrewMember.getStatus().getDescription() : null)
+                .statusEnumName(savedCrewMember.getStatus() != null ? savedCrewMember.getStatus().getStatusName() : null)
                 .dancerId(savedCrewMember.getDancer().getId())
                 .build();
     }
@@ -381,7 +382,8 @@ class DancerServiceImpl implements DancerService {
                 .map(crew -> CrewDanceGroupResponse.builder()
                         .crewId(crew.getId())
                         .dancerName(crew.getDancerName())
-                        .dancerStatus(crew.getStatus().getStatusName())
+                        .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                        .statusEnumName(crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
                         .sex(crew.isSex())
                         .description(crew.getDescription())
                         .dancerId(crew.getDancer().getId())
@@ -408,7 +410,8 @@ class DancerServiceImpl implements DancerService {
         return CrewDanceGroupResponse.builder()
                 .crewId(crewMember.getId())
                 .dancerName(crewMember.getDancerName())
-                .dancerStatus(crewMember.getStatus().getStatusName())
+                .dancerStatus(crewMember.getStatus() != null ? crewMember.getStatus().getDescription() : null)
+                .statusEnumName(crewMember.getStatus() != null ? crewMember.getStatus().getStatusName() : null)
                 .sex(crewMember.isSex())
                 .description(crewMember.getDescription())
                 .dancerId(crewMember.getDancer().getId())
@@ -449,7 +452,8 @@ class DancerServiceImpl implements DancerService {
         return CrewDanceGroupResponse.builder()
                 .crewId(updatedCrewMember.getId())
                 .dancerName(updatedCrewMember.getDancerName())
-                .dancerStatus(updatedCrewMember.getStatus().getStatusName())
+                .dancerStatus(updatedCrewMember.getStatus() != null ? updatedCrewMember.getStatus().getDescription() : null)
+                .statusEnumName(updatedCrewMember.getStatus() != null ? updatedCrewMember.getStatus().getStatusName() : null)
                 .sex(updatedCrewMember.isSex())
                 .description(updatedCrewMember.getDescription())
                 .dancerId(updatedCrewMember.getDancer().getId())
@@ -533,6 +537,7 @@ class DancerServiceImpl implements DancerService {
                                             crew.getStatus() != null
                                                     ? crew.getStatus().getDescription()
                                                     : null)
+                                    .statusEnumName(crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
                                     .sex(crew.isSex())
                                     .description(crew.getDescription())
                                     .dancerId(
