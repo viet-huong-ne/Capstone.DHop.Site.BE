@@ -114,7 +114,7 @@ class AdminController {
     }
 
     @GetMapping("/dashboard/metrics")
-    @PreAuthorize("hasRole('ADMIN') || hasRole('STAFF')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get admin dashboard metrics")
     ResponseEntity<AdminDashBoardResponse> getDashboardMetrics() {
         return ok(adminService.getDashBoardMetrics());

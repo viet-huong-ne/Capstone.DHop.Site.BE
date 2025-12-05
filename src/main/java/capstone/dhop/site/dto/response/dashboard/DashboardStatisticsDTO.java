@@ -45,6 +45,6 @@ public class DashboardStatisticsDTO {
         private Long active;
         private Long completed;
         private Long cancelled;
-        private Long complain; // Số booking đang có khiếu nại
+        private Long complain;
     }
 }
