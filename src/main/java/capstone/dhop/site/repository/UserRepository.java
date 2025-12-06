@@ -2,13 +2,14 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -28,13 +29,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @EntityGraph(
             attributePaths = {
-                "wallet",
-                "roles",
-                "roles.permissions",
-                "userSubscriptions",
-                "userSubscriptions.status",
-                "userSubscriptions.subscription",
-                "userSubscriptions.subscription.permissions"
+                    "wallet",
+                    "roles",
+                    "roles.permissions",
+                    "userSubscriptions",
+                    "userSubscriptions.status",
+                    "userSubscriptions.subscription",
+                    "userSubscriptions.subscription.permissions"
             })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
@@ -65,14 +66,14 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @Query(
             """
-            SELECT u FROM User u
-            LEFT JOIN FETCH u.roles
-            LEFT JOIN FETCH u.status
-            LEFT JOIN FETCH u.wallet w
-            LEFT JOIN FETCH u.dancer d
-            LEFT JOIN FETCH u.choreography c
-            WHERE u.id IN :userIds
-            """)
+                    SELECT u FROM User u
+                    LEFT JOIN FETCH u.roles
+                    LEFT JOIN FETCH u.status
+                    LEFT JOIN FETCH u.wallet w
+                    LEFT JOIN FETCH u.dancer d
+                    LEFT JOIN FETCH u.choreography c
+                    WHERE u.id IN :userIds
+                    """)
     List<User> findBasicUsersByIds(@Param("userIds") List<Long> userIds);
 
     @Query(
@@ -90,8 +91,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
     long countByRoles(RoleEnum roleEnum);
 
-    @Query(
-            """
+    @Query("""
             SELECT u.id
             FROM User u
             JOIN u.roles r
@@ -100,7 +100,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             LEFT JOIN sub.permissions sp
             LEFT JOIN u.dancer d
             LEFT JOIN d.areas da
+            LEFT JOIN d.status ds
             LEFT JOIN u.choreography c
+            LEFT JOIN c.status cs
             LEFT JOIN c.areas ca
             LEFT JOIN u.wallet
             WHERE r.name = :roleEnum
@@ -108,16 +110,21 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                 AND (
                     :areas IS NULL OR (
                         (:roleEnum = 'DANCER' AND da.id IN :areas)
-                        OR
+                            OR
                         (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
+                        )
                     )
+                AND (
+                    (:roleEnum = 'DANCER' AND ds.statusName = :dancerStatus)
+                        OR
+                    (:roleEnum = 'CHOREOGRAPHY' AND cs.statusName = :choreographerStatus)
                 )
                 AND u.active = true
-            GROUP BY u.id
-            ORDER BY
-                MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
-                            WHEN sp.permission IN :basePermissions THEN 1 ELSE 0 END) DESC,
-                MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN us.createdAt ELSE NULL END) DESC NULLS LAST
+                GROUP BY u.id
+                ORDER BY
+                        MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
+                                    WHEN sp.permission IN :basePermissions THEN 1 ELSE 0 END) DESC,
+                        MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN us.createdAt ELSE NULL END) DESC NULLS LAST
             """)
     Page<Long> findUserIdsByRoleWithPriority(
             @Param("roleEnum") RoleEnum roleEnum,
@@ -125,6 +132,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("vipPermissions") List<String> vipPermissions,
             @Param("basePermissions") List<String> basePermissions,
             @Param("allBoostPermissions") List<String> allBoostPermissions,
+            @Param("choreographerStatus") String choreographerStatus,
+            @Param("dancerStatus") String dancerStatus,
             @Param("name") String name,
             @Param("areas") List<Long> areas,
             Pageable pageable);
@@ -135,7 +144,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Long countByCreatedAtAfter(Instant monthAgo);
 
     @Query("""
-                SELECT u FROM User u WHERE u.createdAt >= :monthAgo
-                """)
+            SELECT u FROM User u WHERE u.createdAt >= :monthAgo
+            """)
     List<User> findByCreatedAtAfter(Instant monthAgo);
 }

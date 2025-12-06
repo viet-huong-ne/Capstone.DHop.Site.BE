@@ -1,30 +1,21 @@
 package capstone.dhop.site.controller;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.dancer.AssignMembersRequest;
-import capstone.dhop.site.dto.request.dancer.CrewMemberCreateRequest;
-import capstone.dhop.site.dto.request.dancer.CrewMemberDeleteRequest;
-import capstone.dhop.site.dto.request.dancer.CrewMemberUpdateRequest;
-import capstone.dhop.site.dto.request.dancer.DancerCompleteWorkRequest;
-import capstone.dhop.site.dto.request.dancer.DancerSetStatusBookingRequest;
-import capstone.dhop.site.dto.request.dancer.DancerUpdateRequest;
+import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
-import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
-import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
-import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
-import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
-import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.dto.response.dancer.*;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.time.LocalDate;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -200,5 +191,10 @@ class DancerController {
                 .message("Thành công")
                 .result(response)
                 .build());
+    }
+
+    @PostMapping("/resubmit")
+    ResponseEntity<ResponseData> resubmitApplication() {
+        return ResponseEntity.ok(dancerService.resubmitDancerApplication());
     }
 }

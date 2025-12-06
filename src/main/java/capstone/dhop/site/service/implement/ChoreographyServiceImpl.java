@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
@@ -17,11 +18,10 @@ import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.TrainingSessionMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.repository.*;
+import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
-import java.time.*;
-import java.util.List;
-import java.util.stream.Collectors;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -30,6 +30,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.model.enums.StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL;
 
 @Service
 @Transactional
@@ -44,6 +50,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final ModelMapper modelMapper;
     private final BookingLimitService bookingLimitService;
+    private final AuthService authService;
+    private final StatusHelperService statusHelperService;
 
     @Override
     public List<TrainingSessionResponse> getChoreographyBookingSchedule(
@@ -178,6 +186,20 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .totalElements(feedbacks.getTotalElements())
                 .avgRating(roundedRating)
                 .items(feedbackResponses)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public ResponseData resubmitChoreographerApplication() {
+        User user = authService.getCurrentUser();
+        Choreography choreography = user.getChoreography();
+        choreography.setStatus(statusHelperService.get(CHOREOGRAPHER_PENDING_APPROVAL));
+        choreographyRepository.save(choreography);
+        return ResponseData.builder()
+                .code(null)
+                .message("Nộp lại đơn thành công")
+                .result(null)
                 .build();
     }
 }
