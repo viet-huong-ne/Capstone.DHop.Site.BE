@@ -949,7 +949,7 @@ class ComplainServiceImpl implements ComplainService {
                 bookingId, userId, completedStatuses);
 
         if (completedComplainCount >= 2) {
-            throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
+            throw new ApplicationException(ErrorConstant.COMPLAIN_LIMIT_EXCEEDED);
         }
 
         // 3. Kiểm tra có complain đang pending không (nếu booking không ở trạng thái COMPLAIN)
