@@ -3,7 +3,8 @@ package capstone.dhop.site.controller;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ApproveComplainRequest;
 import capstone.dhop.site.dto.request.complain.CompleteComplainRequest;
-import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateBookingComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateGeneralComplainRequest;
 import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -26,8 +27,15 @@ class ComplainController {
     @PostMapping("/booking")
     @Operation(summary = "Create complain for booking (for customer, dancer, choreographer)")
     public ResponseEntity<CreateComplainResponse> createBookingComplain(
-            @Valid @RequestBody CreateComplainRequest request) {
-        return ResponseEntity.ok(complainService.createBookingComplains(request));
+            @Valid @RequestBody CreateBookingComplainRequest request) {
+        return ResponseEntity.status(201).body(complainService.createBookingComplains(request));
+    }
+
+    @PostMapping
+    @Operation(summary = "Create complain for subscription or general system issues")
+    public ResponseEntity<CreateComplainResponse> createGeneralComplain(
+            @Valid @RequestBody CreateGeneralComplainRequest request) {
+        return ResponseEntity.status(201).body(complainService.createGeneralComplains(request));
     }
 
     @PutMapping("/{complainId}/approve")
@@ -52,8 +60,8 @@ class ComplainController {
     }
 
     @PutMapping("/{complainId}/cancel")
-    @Operation(summary = "Cancel complain for booking (for customer, dancer, choreographer)")
-    public ResponseEntity<CancelComplainResponse> cancelBookingComplain(@PathVariable Long complainId) {
+    @Operation(summary = "Cancel complain (for customer, dancer, choreographer)")
+    public ResponseEntity<CancelComplainResponse> cancelComplain(@PathVariable Long complainId) {
         return ResponseEntity.ok(complainService.cancelBookingComplains(complainId));
     }
 

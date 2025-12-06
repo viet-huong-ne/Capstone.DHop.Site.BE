@@ -125,16 +125,17 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findAllByChoreographyId(Long choreographyId);
 
     @Query("""
-            SELECT COUNT(b) FROM Booking b WHERE b.status.statusName = :status 
+            SELECT COUNT(b) FROM Booking b WHERE b.status.statusName = :status
             """)
     Long countByStatus(String status);
 
     @Query("""
-            SELECT COUNT(b) FROM Booking b WHERE b.bookingDate >= :time 
+            SELECT COUNT(b) FROM Booking b WHERE b.bookingDate >= :time
             """)
     Long countByCreatedAtAfter(Instant time);
 
-    @Query("""
+    @Query(
+            """
             SELECT b FROM Booking b
             LEFT JOIN FETCH b.status
             LEFT JOIN FETCH b.dancer d

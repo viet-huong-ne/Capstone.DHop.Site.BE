@@ -17,7 +17,9 @@ public class Application {
     @PostConstruct
     void started() {
         DateTimeUtils.setDefaultJvmTimeZone();
-        log.info("Default JVM timezone set to {}", java.util.TimeZone.getDefault().getID());
+        log.info(
+                "Default JVM timezone set to {}",
+                java.util.TimeZone.getDefault().getID());
     }
 
     public static void main(String[] args) {

@@ -15,7 +15,8 @@ import lombok.Getter;
 public class ListComplainsResponse {
 
     private Long id;
-    private Long bookingId;
+    private Long bookingId; // Nullable - only for booking complains
+    private Long userSubscriptionId; // Nullable - only for subscription complains
     private String content; // Lý do khiếu nại từ người dùng
     private String statusCode; // Mã trạng thái kỹ thuật
     private String statusName; // Tên hiển thị thân thiện
@@ -35,6 +36,7 @@ public class ListComplainsResponse {
     private BigDecimal customerRefundAmount;
     private String fromUserName; // Tên người tạo khiếu nại
     private String processByUserName; // Tên staff xử lý (nếu có)
+    private Boolean isComplainCancel; // true nếu người dùng hiện tại có thể hủy complain này
     private Instant createdAt;
     private Instant updatedAt;
 }

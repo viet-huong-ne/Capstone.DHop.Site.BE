@@ -78,6 +78,7 @@ public enum ErrorConstant {
     BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thấy đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
     CAN_NOT_COMPLAIN(400, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),
+    COMPLAIN_LIMIT_EXCEEDED(400, "Bạn đã khiếu nại 2 lần cho booking này. Không thể khiếu nại thêm", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_REQUEST_MIN_VALUE(400, "Số tiền rút tối thiểu là {value}", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_FOUND(400, "Không tìm thấy yêu cầu rút tiền", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_NOT_NULL(400, "Ghi chú rút tiền không được để trống", HttpStatus.BAD_REQUEST),
@@ -85,6 +86,7 @@ public enum ErrorConstant {
             400, "Số dư hiện tại không đủ để rút, tối thiểu phải còn 300.000 VND", HttpStatus.BAD_REQUEST),
     AREA_NOT_FOUND(404, "Không tìm thấy khu vực", HttpStatus.NOT_FOUND),
     COMPLAIN_NOT_FOUND(404, "Không tìm thấy khiếu nại", HttpStatus.NOT_FOUND),
+    COMPLAIN_CANNOT_BE_CANCELLED(400, "Chỉ có thể hủy khiếu nại khi đang ở trạng thái mới tạo", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_BALLANCE(400, "Số dư không đủ để đặt đơn", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_UNAVAILABLE(400, "Buổi tập đã có người đặt", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_NOT_NULL(400, "Buổi tập không được để trống", HttpStatus.BAD_REQUEST),
@@ -118,8 +120,7 @@ public enum ErrorConstant {
     INVALID_TIME_RANGE(400, "Giờ bắt đầu phải trước giờ kết thúc", HttpStatus.BAD_REQUEST),
     INVALID_QR_CODE(400, "QR code không hợp lệ", HttpStatus.BAD_REQUEST),
     RATING_REQUIRED(400, "Rating là bắt buộc", HttpStatus.BAD_REQUEST),
-    BOOKING_STATUS_INVALID(
-            400, "Trạng thái của đơn đang không hợp lệ", HttpStatus.BAD_REQUEST),
+    BOOKING_STATUS_INVALID(400, "Trạng thái của đơn đang không hợp lệ", HttpStatus.BAD_REQUEST),
     CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT),
     NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
     NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
@@ -142,9 +143,10 @@ public enum ErrorConstant {
             400, "Chưa thể kích hoạt lại tài khoản. Phải đợi 14 ngày kể từ ngày vô hiệu hóa", HttpStatus.BAD_REQUEST),
     INVALID_STATUS(400, "Trạng thái không hợp lệ", HttpStatus.BAD_REQUEST),
     USER_UNAVAILABLE_ON_DATE(400, "Người dùng không khả dụng vào ngày này", HttpStatus.BAD_REQUEST),
-    BOOKING_ACTIVATION_EXPIRED(400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
     EXTRA_SERVICE_LOCATION(400, "Bạn đã chọn gói tập tại phòng của biên đạo, không cần nhập địa chỉ.", HttpStatus.BAD_REQUEST),
     LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST);
+    BOOKING_ACTIVATION_EXPIRED(
+            400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST);
     private final int code;
     private final String message;
     private final HttpStatus status;

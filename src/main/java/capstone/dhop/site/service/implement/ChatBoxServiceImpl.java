@@ -4,10 +4,11 @@ import capstone.dhop.site.dto.response.chat_box.ChatBoxResponse;
 import capstone.dhop.site.service.interfaces.ChatBoxService;
 import capstone.dhop.site.service.interfaces.OpenAIService;
 import capstone.dhop.site.service.interfaces.RecommendationService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -29,29 +30,21 @@ public class ChatBoxServiceImpl implements ChatBoxService {
             // Compose prompt with user message and recommendation context
             String prompt =
                     """
-					Người dùng hỏi: %s
-					
-					Ngữ cảnh gợi ý (dựa trên cơ sở dữ liệu hiện có):
-					%s
-					
-					Hãy trả lời ngắn gọn, thân thiện, nêu bật 3-5 lựa chọn phù hợp nhất và hướng dẫn người dùng cách đặt lịch.
-					"""
+                            Người dùng hỏi: %s
+                            
+                            Ngữ cảnh gợi ý (dựa trên cơ sở dữ liệu hiện có):
+                            %s
+                            
+                            Hãy trả lời ngắn gọn, thân thiện, nêu bật 3-5 lựa chọn phù hợp nhất và hướng dẫn người dùng cách đặt lịch.
+                            """
                             .formatted(message, context);
 
             String reply = openAIService.generateChatResponse(prompt);
-            return ChatBoxResponse.builder()
-                    .reply(reply)
-                    .recommendation(true)
-                    .items(items)
-                    .build();
+            return null;
         }
 
         // Step 3: normal chat response
         String reply = openAIService.generateChatResponse(message);
-        return ChatBoxResponse.builder()
-                .reply(reply)
-                .recommendation(false)
-                .items(List.of())
-                .build();
+        return null;
     }
 }

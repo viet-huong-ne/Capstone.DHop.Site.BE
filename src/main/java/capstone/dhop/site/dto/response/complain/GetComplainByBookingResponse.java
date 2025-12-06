@@ -26,6 +26,7 @@ public class GetComplainByBookingResponse {
     private String fromUserName; // Tên người tạo khiếu nại
     private String cancelByUserName; // Tên người hủy khiếu nại (nếu có)
     private String processByUserName; // Tên staff xử lý (nếu có)
+    private Boolean isComplainCancel; // true nếu người dùng hiện tại có thể hủy complain này
     private String resolutionNote; // Ghi chú xử lý của staff (nếu có)
     private String evidenceUrl; // Danh sách URL bằng chứng (JSON array)
     private Integer refundPercentage; // Phần trăm hoàn tiền (nếu có)

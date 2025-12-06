@@ -65,7 +65,8 @@ public class DancerBookingCreateResponse {
                         .dancerName(crew.getDancerName())
                         .dancerStatus(
                                 crew.getStatus() != null ? crew.getStatus().getDescription() : null)
-                        .statusEnumName(crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+                        .statusEnumName(
+                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
                         .sex(crew.isSex())
                         .description(crew.getDescription())
                         .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)

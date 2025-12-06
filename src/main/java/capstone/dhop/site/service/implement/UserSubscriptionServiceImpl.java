@@ -115,7 +115,10 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
         walletTransactionRepository.save(platformTransaction);
 
-        log.info("Subscription payment {} transferred to platform wallet for subscription: {}", price, subscription.getName());
+        log.info(
+                "Subscription payment {} transferred to platform wallet for subscription: {}",
+                price,
+                subscription.getName());
 
         // 4. Tạo và Active gói mới NGAY LẬP TỨC (Bỏ qua bước Pending)
         UserSubscription userSubscription = UserSubscription.builder()

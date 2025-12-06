@@ -21,7 +21,7 @@ class ChatMessageController {
     @PostMapping("/send")
     @Operation(summary = "Send message")
     ResponseEntity<ChatMessageResponse> sendMessage(@RequestBody ChatMessageRequest request) {
-        return ResponseEntity.ok(chatService.sendMessage(request));
+        return ResponseEntity.status(201).body(chatService.sendMessage(request));
     }
 
     @GetMapping

@@ -29,7 +29,7 @@ class ExtraServiceController {
     public ResponseEntity<List<ExtraServiceResponse>> createExtraServices(
             @RequestBody CreateExtraServiceRequest request) {
         List<ExtraServiceResponse> responses = extraServiceService.createExtraServices(request);
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.status(201).body(responses);
     }
 
     @PutMapping("/update-multiple")

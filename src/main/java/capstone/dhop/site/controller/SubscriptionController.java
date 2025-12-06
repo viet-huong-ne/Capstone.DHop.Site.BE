@@ -53,7 +53,7 @@ class SubscriptionController {
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<SubscriptionResponse> addSubscription(
             @Valid @RequestBody SubscriptionRequest subscriptionRequest) {
-        return ok(subscriptionService.createSubscription(subscriptionRequest));
+        return ResponseEntity.status(201).body(subscriptionService.createSubscription(subscriptionRequest));
     }
 
     @PatchMapping("/{id}")
