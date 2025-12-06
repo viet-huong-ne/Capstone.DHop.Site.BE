@@ -78,6 +78,7 @@ public enum ErrorConstant {
     BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thấy đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
     CAN_NOT_COMPLAIN(400, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),
+    COMPLAIN_LIMIT_EXCEEDED(400, "Bạn đã khiếu nại 2 lần cho booking này. Không thể khiếu nại thêm", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_REQUEST_MIN_VALUE(400, "Số tiền rút tối thiểu là {value}", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_FOUND(400, "Không tìm thấy yêu cầu rút tiền", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_NOT_NULL(400, "Ghi chú rút tiền không được để trống", HttpStatus.BAD_REQUEST),
