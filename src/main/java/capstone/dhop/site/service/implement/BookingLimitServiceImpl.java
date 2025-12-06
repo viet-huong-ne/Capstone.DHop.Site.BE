@@ -41,7 +41,9 @@ public class BookingLimitServiceImpl implements BookingLimitService {
             return false;
         }
 
-        return activeCount < limit;
+        // Cho phép <= limit booking (ví dụ: limit = 4 thì cho phép 0, 1, 2, 3, 4 booking)
+        // Chỉ báo lỗi khi > limit (ví dụ: khi có 5 booking trở lên)
+        return activeCount <= limit;
     }
 
     @Override

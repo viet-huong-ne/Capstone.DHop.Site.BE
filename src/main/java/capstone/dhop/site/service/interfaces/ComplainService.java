@@ -3,7 +3,8 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.request.complain.ApproveComplainRequest;
 import capstone.dhop.site.dto.request.complain.CompleteComplainRequest;
-import capstone.dhop.site.dto.request.complain.CreateComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateBookingComplainRequest;
+import capstone.dhop.site.dto.request.complain.CreateGeneralComplainRequest;
 import capstone.dhop.site.dto.request.complain.DenyComplainRequest;
 import capstone.dhop.site.dto.response.complain.*;
 import capstone.dhop.site.model.enums.RoleEnum;
@@ -11,7 +12,9 @@ import java.util.List;
 
 public interface ComplainService {
 
-    CreateComplainResponse createBookingComplains(CreateComplainRequest request);
+    CreateComplainResponse createBookingComplains(CreateBookingComplainRequest request);
+
+    CreateComplainResponse createGeneralComplains(CreateGeneralComplainRequest request);
 
     CancelComplainResponse cancelBookingComplains(long complainId);
 

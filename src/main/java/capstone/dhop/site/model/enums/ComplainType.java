@@ -31,7 +31,23 @@ public enum ComplainType {
 
     // --- NHÓM 4: Dùng cho cả hai ---
     QUALITY_UNPROFESSIONAL_ATTITUDE(
-            "Thái độ không chuyên nghiệp", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY);
+            "Thái độ không chuyên nghiệp", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+
+    // --- NHÓM 5: SUBSCRIPTION COMPLAIN ---
+    SUBSCRIPTION_NOT_ACTIVATED(
+            "Gói đăng ký không được kích hoạt", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SUBSCRIPTION_EXPIRED_EARLY(
+            "Gói đăng ký hết hạn sớm hơn dự kiến", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SUBSCRIPTION_FEATURE_NOT_WORKING(
+            "Tính năng gói đăng ký không hoạt động", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SUBSCRIPTION_PAYMENT_ISSUE("Vấn đề thanh toán gói đăng ký", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SUBSCRIPTION_OTHER("Khiếu nại khác về gói đăng ký", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+
+    // --- NHÓM 6: GENERAL SYSTEM COMPLAIN ---
+    SYSTEM_ERROR("Lỗi hệ thống", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SYSTEM_PAYMENT_ERROR("Lỗi thanh toán hệ thống", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SYSTEM_ACCOUNT_ISSUE("Vấn đề về tài khoản", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY),
+    SYSTEM_OTHER("Khiếu nại khác về hệ thống", RoleEnum.USER, RoleEnum.DANCER, RoleEnum.CHOREOGRAPHY);
 
     private final String description;
     private final Set<RoleEnum> supportedRoles;

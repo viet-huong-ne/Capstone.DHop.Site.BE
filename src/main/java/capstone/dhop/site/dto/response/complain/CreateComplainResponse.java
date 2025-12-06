@@ -14,7 +14,8 @@ import lombok.Getter;
 public class CreateComplainResponse {
 
     private Long id;
-    private Long bookingId;
+    private Long bookingId; // Nullable - only for booking complains
+    private Long userSubscriptionId; // Nullable - only for subscription complains
     private String content; // Lý do khiếu nại từ người dùng
     private String statusCode; // Mã trạng thái kỹ thuật
     private ComplainType complainType;

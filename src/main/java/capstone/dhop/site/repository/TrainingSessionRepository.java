@@ -2,6 +2,7 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.TrainingSession;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -46,4 +47,16 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
     WHERE b.choreography.id = :choreographerId
 """)
     List<TrainingSession> getAllByChoreographerId(@Param("choreographerId") Long choreographyId);
+
+    @Query("""
+    SELECT ts
+    FROM TrainingSession ts
+    JOIN ts.booking b
+    WHERE b.choreography.user.id = :choreographerId
+      AND DATE(ts.scheduledTime) = :date
+""")
+    List<TrainingSession> findByChoreographerIdAndDate(
+            @Param("choreographerId") Long choreographerId,
+            @Param("date") LocalDate date);
+
 }

@@ -11,9 +11,13 @@ import lombok.Getter;
 @Builder
 public class CreateComplainRequest {
 
-    @NotNull(message = "Booking ID is required")
-    @Schema(example = "1", description = "ID of the booking to complain about")
+    @Schema(example = "1", description = "ID of the booking to complain about (required for booking complains)")
     private Long bookingId;
+
+    @Schema(
+            example = "1",
+            description = "ID of the user subscription to complain about (required for subscription complains)")
+    private Long userSubscriptionId;
 
     @NotNull(message = "Content is required")
     @Schema(example = "Nhóm nhảy không xuất hiện tại địa điểm đã hẹn", description = "Content of the complaint")

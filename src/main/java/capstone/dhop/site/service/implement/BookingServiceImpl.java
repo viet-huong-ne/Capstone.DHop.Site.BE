@@ -27,6 +27,7 @@ import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -68,6 +69,7 @@ class BookingServiceImpl implements BookingService {
     private final BookingPayoutService bookingPayoutService;
     private final BookingLimitService bookingLimitService;
     private final UserUnavailableService userUnavailableService;
+    private final TrainingSessionRepository trainingSessionRepository;
 
     @Override
     @Transactional
@@ -476,6 +478,36 @@ class BookingServiceImpl implements BookingService {
                         throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
                     }
                 }
+                LocalDateTime newStart = sessionReq.getScheduledTime();
+                LocalDateTime newEnd = newStart.plusMinutes(sessionReq.getDurationMinutes());
+                LocalDate date = newStart.toLocalDate();
+
+                // Lấy buổi trong DB của biên đạo theo ngày
+                List<TrainingSession> existingSessions =
+                        trainingSessionRepository.findByChoreographerIdAndDate(
+                                request.getChoreographerId(), date);
+
+                for (TrainingSession exist : existingSessions) {
+
+                    // Bỏ qua những buổi nằm trong chính booking đang tạo
+                    // (tránh edge-case mapper)
+                    if (exist.getBooking().getId() == null) continue;
+
+                    LocalDateTime existStart = exist.getScheduledTime();
+                    LocalDateTime existEnd = existStart.plusMinutes(exist.getDurationMinutes());
+
+                    // Điều kiện overlap hoặc cách < 30 phút
+                    boolean overlap = newStart.isBefore(existEnd.plusMinutes(30)) &&
+                            newEnd.isAfter(existStart.minusMinutes(30));
+
+                    if (overlap) {
+                        throw new ApplicationException(
+                                ErrorConstant.TRAINING_SESSION_UNAVAILABLE
+                        );
+                    }
+                }
+
+
             }
         }
 
@@ -698,6 +730,7 @@ class BookingServiceImpl implements BookingService {
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
         BigDecimal trainingTotal = BigDecimal.ZERO;
         if (request.getTrainingSessionRequests() != null
                 && !request.getTrainingSessionRequests().isEmpty()) {
@@ -728,11 +761,15 @@ class BookingServiceImpl implements BookingService {
         if (request.getBookingExtraServiceRequests() != null
                 && !request.getBookingExtraServiceRequests().isEmpty()) {
             Set<ExtraServiceResponse> extraServices = new LinkedHashSet<>();
+            boolean hasStudioPackage = false;
+
             for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
                 ExtraService extra = extraServiceRepository
                         .findById(req.getExtraServiceId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-
+                if (extra.getName().toLowerCase().contains("phòng tập")) {
+                    hasStudioPackage = true;
+                }
                 BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
                 ExtraServiceResponse service = ExtraServiceResponse.builder()
@@ -744,6 +781,17 @@ class BookingServiceImpl implements BookingService {
                 extraServices.add(service);
             }
             totalPriceResponse.setExtraServices(extraServices);
+            if (hasStudioPackage) {
+                // Nếu người dùng chọn gói tập tại phòng → không được nhập location
+                if (request.getLocation() != null && !request.getLocation().isBlank()) {
+                    throw new ApplicationException(ErrorConstant.EXTRA_SERVICE_LOCATION);
+                }
+            } else {
+                // Nếu không chọn gói tập tại phòng → location bắt buộc
+                if (request.getLocation() == null || request.getLocation().isBlank()) {
+                    throw new ApplicationException(ErrorConstant.LOCATION_IS_NOT_NULL);
+                }
+            }
         }
         trainingTotal = trainingTotal.add(serviceTotal);
         totalPriceResponse.setTotalPrice(trainingTotal);
@@ -794,7 +842,6 @@ class BookingServiceImpl implements BookingService {
                 ExtraService extra = extraServiceRepository
                         .findById(req.getExtraServiceId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-
                 BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
 
