@@ -36,13 +36,13 @@ class WithdrawalController {
         return ResponseEntity.ok(withdrawalService.getAllPendingWithdrawals());
     }
 
-    @PostMapping("/approve/{id}")
+    @PatchMapping("/approve/{id}")
     @Operation(summary = "Approve withdrawal")
     ResponseEntity<WithdrawalResponse> approveWithdrawal(@PathVariable Long id) {
         return ResponseEntity.ok(withdrawalService.approveWithdrawal(id));
     }
 
-    @PostMapping("/deny/{id}")
+    @PatchMapping("/deny/{id}")
     @Operation(summary = "deny withdrawal")
     ResponseEntity<WithdrawalResponse> denyWithdrawal(
             @PathVariable Long id, @RequestBody @Valid WithdrawalNoteRequest request) {
