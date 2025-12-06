@@ -37,12 +37,14 @@ class WithdrawalController {
     }
 
     @PostMapping("/approve/{id}")
+    @PreAuthorize("hasRole('STAFF')")
     @Operation(summary = "Approve withdrawal")
     ResponseEntity<WithdrawalResponse> approveWithdrawal(@PathVariable Long id) {
         return ResponseEntity.ok(withdrawalService.approveWithdrawal(id));
     }
 
     @PostMapping("/deny/{id}")
+    @PreAuthorize("hasRole('STAFF')")
     @Operation(summary = "deny withdrawal")
     ResponseEntity<WithdrawalResponse> denyWithdrawal(
             @PathVariable Long id, @RequestBody @Valid WithdrawalNoteRequest request) {
