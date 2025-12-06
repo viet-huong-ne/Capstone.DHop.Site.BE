@@ -55,4 +55,12 @@ public interface BookingFeedbackRepository extends JpaRepository<BookingFeedback
 
     """)
     List<BookingFeedback> findFeedbackOfChoreographer(@Param("userId") Long userId);
+    @Override
+    @Query("""
+        SELECT f FROM BookingFeedback f
+        LEFT JOIN FETCH f.toUser tu
+        LEFT JOIN FETCH f.status
+        LEFT JOIN FETCH f.fromUser
+    """)
+    List<BookingFeedback> findAll();
 }
