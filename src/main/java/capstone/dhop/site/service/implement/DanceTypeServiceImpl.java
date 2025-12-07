@@ -6,15 +6,20 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.DanceTypeMapper;
 import capstone.dhop.site.model.DanceType;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_INACTIVE;
 
 @Service
 @Transactional
@@ -23,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 class DanceTypeServiceImpl implements DanceTypeService {
 
     private final DanceTypeRepository danceTypeRepository;
+    private final StatusHelperService statusHelperService;
 
     @Override
     public void importDanceType(List<DanceType> danceTypes) {
@@ -82,5 +88,12 @@ class DanceTypeServiceImpl implements DanceTypeService {
                 .map(type -> DanceTypeMapper.update(type, request))
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
         return DanceTypeMapper.build(danceType);
+    }
+
+    @Override
+    public void deleteDanceType(long id) {
+        DanceType danceType = danceTypeRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+        danceType.setStatus(statusHelperService.get(DANCE_TYPE_INACTIVE));
+        danceTypeRepository.save(danceType);
     }
 }
