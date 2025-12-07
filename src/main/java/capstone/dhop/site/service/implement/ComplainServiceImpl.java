@@ -284,7 +284,7 @@ class ComplainServiceImpl implements ComplainService {
 
         // Set complain status to cancelled
         complain.setCancelByUser(currentUser);
-        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
+        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_CANCELLED));
         complainRepository.save(complain);
 
         log.info("Complain cancelled for complain ID: {} by user: {}", complain.getId(), currentUser.getUserUUID());
@@ -762,7 +762,8 @@ class ComplainServiceImpl implements ComplainService {
                 .map(c -> {
                     // Kiểm tra xem người dùng hiện tại có thể hủy complain này không
                     // Chỉ cho phép hủy khi: complain ở trạng thái NEW và người dùng là người tạo complain
-                    boolean canCancel = StatusEnum.COMPLAIN_NEW.getName().equals(getStatusCode(c.getStatus()))
+                    boolean canCancel = c.getStatus() != null
+                            && StatusEnum.COMPLAIN_NEW.getName().equals(c.getStatus().getStatusName())
                             && c.getFromUser() != null
                             && c.getFromUser().getId().equals(currentUser.getId());
 
@@ -841,7 +842,8 @@ class ComplainServiceImpl implements ComplainService {
 
         // Kiểm tra xem người dùng hiện tại có thể hủy complain này không
         // Chỉ cho phép hủy khi: complain ở trạng thái NEW và người dùng là người tạo complain
-        boolean canCancel = StatusEnum.COMPLAIN_NEW.getName().equals(getStatusCode(complain.getStatus()))
+        boolean canCancel = complain.getStatus() != null
+                && StatusEnum.COMPLAIN_NEW.getName().equals(complain.getStatus().getStatusName())
                 && complain.getFromUser() != null
                 && complain.getFromUser().getId().equals(currentUser.getId());
 
