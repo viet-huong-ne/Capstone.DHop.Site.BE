@@ -12,6 +12,8 @@ public class DanceTypeMapper {
                 .id(danceType.getId())
                 .type(danceType.getType())
                 .description(danceType.getDescription())
+                .status(danceType.getStatus().getStatusName())
+                .statusDescription(danceType.getStatus().getDescription())
                 .build();
     }
 
