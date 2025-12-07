@@ -43,8 +43,8 @@ public class Dancer extends AbstractBaseModel {
     private String identificationDocument;
 
     @Builder.Default
-    @Column(name = "vector_last_synced_at")
-    private LocalDateTime vectorLastSyncedAt = null;
+    @Column(name = "vector_synced")
+    private Boolean vectorSynced = false;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "status_id", nullable = false)
