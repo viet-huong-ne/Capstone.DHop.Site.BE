@@ -116,7 +116,7 @@ class DancerServiceImpl implements DancerService {
         // 2. Kiểm tra trạng thái hiện tại phải là PENDING
         if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
             // Ném lỗi nếu trạng thái KHÔNG phải PENDING (đã được xử lý hoặc không hợp lệ)
-            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
@@ -182,7 +182,7 @@ class DancerServiceImpl implements DancerService {
         // 2. Kiểm tra trạng thái hiện tại phải là PENDING
         if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
             // Ném lỗi nếu trạng thái KHÔNG phải PENDING (đã được xử lý hoặc không hợp lệ)
-            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
         // 3. Lấy Dancer đang đăng nhập (người thực hiện thao tác)
@@ -275,7 +275,7 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         if (!StatusEnum.BOOKING_ACTIVATE.getName().equals(booking.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
         // 2. Validate: Không được quá 48 tiếng kể từ khi booking được activate
