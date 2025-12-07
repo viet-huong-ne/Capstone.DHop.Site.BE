@@ -11,6 +11,7 @@ import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingScheduleResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -52,6 +53,12 @@ class BookingController {
     @Operation(summary = "get all booking dancer dành cho khách hàng hiện tại")
     public ResponseEntity<List<DancerBookingResponse>> getDancerBookingsForCustomer() {
         return ResponseEntity.ok(bookingService.getDancerBookingsForCustomer());
+    }
+
+    @GetMapping("/dancers/schedules")
+    @Operation(summary = "Lấy tất cả lịch của các booking nhóm nhảy mà khách hàng đã đặt")
+    public ResponseEntity<List<DancerBookingScheduleResponse>> getDancerBookingSchedules() {
+        return ResponseEntity.ok(bookingService.getDancerBookingSchedulesForCustomer());
     }
 
     @GetMapping()

@@ -133,6 +133,10 @@ public enum ErrorConstant {
             400,
             "Bạn đã đạt giới hạn số lượng booking cho phép. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới",
             HttpStatus.BAD_REQUEST),
+    PROVIDER_BOOKING_LIMIT_EXCEEDED(
+            400,
+            "Nhóm nhảy/biên đạo này đã đạt giới hạn số lượng booking. Vui lòng thử lại sau hoặc chọn nhóm nhảy/biên đạo khác",
+            HttpStatus.BAD_REQUEST),
     ALREADY_DEACTIVATED(400, "Tài khoản đã được vô hiệu hóa", HttpStatus.BAD_REQUEST),
     INVALID_DATE(400, "Ngày không hợp lệ", HttpStatus.BAD_REQUEST),
     CONFLICTING_BOOKINGS(400, "Có booking trùng với ngày đã chọn", HttpStatus.BAD_REQUEST),
@@ -147,7 +151,8 @@ public enum ErrorConstant {
     LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST),
     BOOKING_ACTIVATION_EXPIRED(
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
-    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND);
+    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
+    DANCE_TYPE_IN_USE(400, "Thể loại nhảy đang được sử dụng", HttpStatus.BAD_REQUEST),;
 
     private final int code;
     private final String message;
