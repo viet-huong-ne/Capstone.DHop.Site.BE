@@ -5,10 +5,6 @@ import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,12 +12,17 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query("""
-            SELECT ch FROM Choreography ch 
-            LEFT JOIN FETCH ch.user
-            WHERE ch.user.id = :id
-""")
+                        SELECT ch FROM Choreography ch
+                        LEFT JOIN FETCH ch.user
+                        WHERE ch.user.id = :id
+            """)
     Optional<Choreography> findByUserId(Long id);
 
     @Query(
@@ -157,23 +158,12 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                         WHERE c.id = :id
                     """)
     Optional<Choreography> findDetailById(Long id);
-
-    @Query(
-            """
-                        SELECT DISTINCT c FROM Choreography c
-                        JOIN c.danceTypes dt
-                        JOIN c.areas a
-                        WHERE (:danceType IS NULL OR LOWER(dt.type) LIKE LOWER(CONCAT('%', :danceType, '%')))
-                          AND (:location IS NULL OR LOWER(a.city) LIKE LOWER(CONCAT('%', :location, '%')))
-                          AND (:maxPrice IS NULL OR c.price <= :maxPrice)
-                    """)
-    List<Choreography> searchByCriteria(
-            @Param("danceType") String danceType,
-            @Param("location") String location,
-            @Param("maxPrice") BigDecimal maxPrice);
-
-    @Query("SELECT c FROM Choreography c " + "LEFT JOIN FETCH c.danceTypes "
-            + "LEFT JOIN FETCH c.areas "
-            + "WHERE c.vectorLastSyncedAt IS NULL OR c.updatedAt > c.vectorLastSyncedAt")
-    List<Choreography> findAllNotSyncedWithRelations();
+    
+    @Query("""
+            SELECT c FROM Choreography c
+            LEFT JOIN FETCH c.danceTypes
+            LEFT JOIN FETCH c.areas
+            WHERE c.vectorSynced IS NULL or c.vectorSynced = FALSE
+            """)
+    List<Choreography> findAllChoreographerNotSynced();
 }

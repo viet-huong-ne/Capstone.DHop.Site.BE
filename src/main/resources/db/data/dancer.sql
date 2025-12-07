@@ -101,7 +101,8 @@ $$
                 ON CONFLICT (user_id, role_id) DO NOTHING;
 
                 INSERT INTO dancer (user_id, status_id, dance_crew_name, price, team_size, year_experience, about,
-                                    bank_account, identification_document, business_license, created_at, updated_at)
+                                    bank_account, identification_document, business_license, created_at, updated_at,
+                                    vector_synced)
                 VALUES (new_user_id, dancer_status_id,
                         dancer_names[i],
                         5000000 + (i * 500000),
@@ -110,7 +111,7 @@ $$
                         'Professional dancer crew - available for events & battles',
                         '97042200' || LPAD(i::text, 10, '0'),
                         'https://picsum.photos/seed/id_' || i || '/800/600',
-                        'https://picsum.photos/seed/license_' || i || '/800/600', NOW(), NOW())
+                        'https://picsum.photos/seed/license_' || i || '/800/600', NOW(), NOW(), null)
                 RETURNING id INTO new_dancer_id;
 
                 INSERT INTO dancers_work_area_list (dancer_id, area_id)
@@ -419,7 +420,7 @@ $$
                u.id,
                NOW(),
                NOW(),
-               1
+               TRUE
         FROM users u
                  JOIN users_roles ur ON u.id = ur.user_id
                  JOIN role r ON ur.role_id = r.id
