@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.booking;
 
-import java.time.Instant;
 import lombok.*;
 
 @Getter
@@ -21,5 +20,5 @@ public class BookingFeedbackResponse {
 
     private String toUser;
 
-    private Instant createdAt;
+    private String createdAt;
 }

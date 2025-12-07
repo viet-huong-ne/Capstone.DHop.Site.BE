@@ -125,7 +125,7 @@ $$
 
                 -- Create choreography
                 INSERT INTO choreography (nick_name, about, price, year_experience, status_id, user_id, bank_account,
-                                          identification_document, business_license, vector_last_synced_at, created_at,
+                                          identification_document, business_license, vector_synced, created_at,
                                           updated_at)
                 VALUES (choreographer_names[i],
                         'Professional choreographer specializing in creative dance routines and performances',
@@ -342,7 +342,7 @@ $$
                u.id,
                NOW(),
                NOW(),
-               1
+               TRUE
         FROM users u
                  JOIN users_roles ur ON u.id = ur.user_id
                  JOIN role r ON ur.role_id = r.id

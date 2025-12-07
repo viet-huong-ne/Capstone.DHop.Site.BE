@@ -2,8 +2,8 @@ package capstone.dhop.site.dto.response.training;
 
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.model.TrainingSession;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import lombok.*;
 
 @Getter
@@ -13,9 +13,9 @@ import lombok.*;
 @AllArgsConstructor
 public class TrainingSessionResponse {
     private Long id;
-    private LocalDateTime scheduledTime;
+    private String scheduledTime;
     private Integer durationMinutes;
-    private LocalDateTime endTime;
+    private String endTime;
     private BigDecimal totalPrice;
     private Integer sessionNo;
     private String statusCode;
@@ -26,9 +26,9 @@ public class TrainingSessionResponse {
     public TrainingSessionResponse convertToTrainingSession(TrainingSession training) {
         return TrainingSessionResponse.builder()
                 .id(training.getId())
-                .scheduledTime(training.getScheduledTime())
+                .scheduledTime(DateTimeUtils.format(training.getScheduledTime()))
                 .durationMinutes(training.getDurationMinutes())
-                .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
+                .endTime(DateTimeUtils.format(training.getScheduledTime().plusMinutes(training.getDurationMinutes())))
                 .sessionNo(training.getSessionNo())
                 .statusCode(training.getStatus().getStatusName())
                 .statusName(training.getStatus().getDescription())

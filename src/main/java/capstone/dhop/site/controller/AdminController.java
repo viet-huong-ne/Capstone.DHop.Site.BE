@@ -1,8 +1,5 @@
 package capstone.dhop.site.controller;
 
-import static org.springframework.http.ResponseEntity.noContent;
-import static org.springframework.http.ResponseEntity.ok;
-
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.area.AreaRequest;
@@ -13,18 +10,18 @@ import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.platform.PlatformWalletSummaryResponse;
 import capstone.dhop.site.dto.response.platform.PlatformWalletTransactionResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
-import capstone.dhop.site.service.interfaces.AdminService;
-import capstone.dhop.site.service.interfaces.AreaService;
-import capstone.dhop.site.service.interfaces.PaginationService;
-import capstone.dhop.site.service.interfaces.PlatformWalletService;
-import capstone.dhop.site.service.interfaces.UserService;
+import capstone.dhop.site.service.interfaces.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+import static org.springframework.http.ResponseEntity.noContent;
+import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequestMapping("/admin")
@@ -37,6 +34,7 @@ class AdminController {
     private final PaginationService paginationService;
     private final AdminService adminService;
     private final PlatformWalletService platformWalletService;
+    private final MetaDataService metaDataService;
 
     @GetMapping("/areas")
     @Operation(summary = "Get all areas")
@@ -153,14 +151,20 @@ class AdminController {
     }
 
     @PostMapping("/sync/dancer")
-    ResponseEntity<Void> syncData() {
-        adminService.initData("db/data/dancer.sql");
-        return noContent().build();
+    @Operation(summary = "Sync all dancer to meta data pgvector")
+    ResponseEntity<ResponseData> syncDancerMetaData() {
+        metaDataService.syncAllDancerToMetaData();
+        return ok(ResponseData.builder()
+                .message("Thành công")
+                .build());
     }
 
     @PostMapping("/sync/choreographer")
-    ResponseEntity<Void> syncChoreographerData() {
-        adminService.initData("db/data/choreographer.sql");
-        return noContent().build();
+    @Operation(summary = "sync all choreographer to meta data pgvector")
+    ResponseEntity<ResponseData> syncChoreographerMetaData() {
+        metaDataService.syncAllChoreographerToMetaData();
+        return ok(ResponseData.builder()
+                .message("Thành công")
+                .build());
     }
 }

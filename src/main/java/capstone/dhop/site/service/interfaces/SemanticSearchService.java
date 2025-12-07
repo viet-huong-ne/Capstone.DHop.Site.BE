@@ -1,16 +1,14 @@
 package capstone.dhop.site.service.interfaces;
 
-import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
-import capstone.dhop.site.dto.response.dancer.DancerResponse;
+import capstone.dhop.site.dto.response.chat_box.ChoreographerChatResponse;
+import capstone.dhop.site.dto.response.chat_box.DanceChatResponse;
 
 import java.util.List;
 
 public interface SemanticSearchService {
 
-    List<?> retrieveDancerOrChoreographer(String query);
+    List<ChoreographerChatResponse> retrieveChoreographer(String question);
 
-    List<ChoreographerResponse> retrieveChoreographer(String question);
-
-    List<DancerResponse> retrieveDancer(String query);
+    List<DanceChatResponse> retrieveDancer(String query);
 
 }

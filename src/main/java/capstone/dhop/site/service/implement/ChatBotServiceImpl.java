@@ -1,8 +1,6 @@
 package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.response.chat_box.ChatBoxResponse;
-import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
-import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.service.interfaces.ChatBotService;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @Slf4j(topic = "Chat Bot Service")
@@ -35,22 +34,27 @@ class ChatBotServiceImpl implements ChatBotService {
             Ý định:
             """;
 
+    private static final String SYSTEM_INSTRUCTION = """
+            Bạn là AI Chatbot thân thiện và chuyên nghiệp của D-HOP,
+            một nền tảng đặt lịch nhóm nhảy và biên đạo.
+            Hãy trả lời ngắn gọn, tự nhiên, dễ hiểu và tập trung vào tư vấn.
+            {query}
+            """;
+
     @Override
     public ChatBoxResponse chatAndSearch(String userQuery) {
         // Bước 1: Sử dụng OpenAI để xác định ý định
         String intent = determineIntent(userQuery);
         log.info("Detected intent for query '{}': {}", userQuery, intent);
 
-        // Bước 2: Gọi semantic search dựa trên ý định
         if ("CHOREOGRAPHER".equals(intent)) {
-            List<ChoreographerResponse> results = semanticSearchService.retrieveChoreographer(userQuery);
+            List<?> results = semanticSearchService.retrieveChoreographer(userQuery);
             return new ChatBoxResponse("choreographer", null, results);
         } else if ("DANCER".equals(intent)) {
-            List<DancerResponse> results = semanticSearchService.retrieveDancer(userQuery);
+            List<?> results = semanticSearchService.retrieveDancer(userQuery);
             return new ChatBoxResponse("dancer", null, results);
         } else {
-            // Nếu không rõ ý định, trả lời chung qua OpenAI
-            PromptTemplate promptTemplate = new PromptTemplate("Trả lời truy vấn này một cách hữu ích: {query}");
+            PromptTemplate promptTemplate = new PromptTemplate(SYSTEM_INSTRUCTION);
             Prompt prompt = promptTemplate.create(Map.of("query", userQuery));
             String message = chatClient.prompt(prompt).call().content();
             return new ChatBoxResponse("general", message, null);
@@ -59,6 +63,6 @@ class ChatBotServiceImpl implements ChatBotService {
 
     private String determineIntent(String query) {
         Prompt prompt = new Prompt(INTENT_PROMPT_TEMPLATE.replace("{query}", query));
-        return chatClient.prompt(prompt).call().content().trim().toUpperCase();
+        return Objects.requireNonNull(chatClient.prompt(prompt).call().content()).trim().toUpperCase();
     }
 }

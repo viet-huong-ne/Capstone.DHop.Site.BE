@@ -25,6 +25,7 @@ import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.UserUnavailableService;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -193,6 +194,14 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<DancerBookingScheduleResponse> getDancerBookingSchedulesForCustomer() {
+        User user = authService.getCurrentUser();
+        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
+        return DancerBookingScheduleResponse.fromBookings(bookings);
+    }
+
+    @Override
     @Transactional
     public DancerBookingCreateResponse createBookingForDancer(DancerBookingCreateRequest request) {
         User user = authService.getCurrentUser();
@@ -203,8 +212,9 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         // Kiểm tra giới hạn booking ngay khi tạo
+        // Sử dụng PROVIDER_BOOKING_LIMIT_EXCEEDED vì đây là khách hàng đặt booking cho dancer
         if (dancer.getUser() != null && !bookingLimitService.canAcceptNewBooking(dancer.getUser())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+            throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
         }
 
         Area area = areaRepository
@@ -463,8 +473,9 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         // Kiểm tra giới hạn booking ngay khi tạo
+        // Sử dụng PROVIDER_BOOKING_LIMIT_EXCEEDED vì đây là khách hàng đặt booking cho choreographer
         if (choreography.getUser() != null && !bookingLimitService.canAcceptNewBooking(choreography.getUser())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+            throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
         }
 
         // ====== Validate: Choreographer không unavailable vào các ngày session ======
@@ -691,9 +702,9 @@ class BookingServiceImpl implements BookingService {
             for (TrainingSession session : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .id(session.getId())
-                        .scheduledTime(session.getScheduledTime())
+                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
                         .durationMinutes(session.getDurationMinutes())
-                        .endTime(session.getScheduledTime().plusMinutes(session.getDurationMinutes()))
+                        .endTime(DateTimeUtils.format(session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
                         .sessionNo(session.getSessionNo())
                         .statusCode(session.getStatus().getStatusName())
                         .statusName(session.getStatus().getDescription())
@@ -748,10 +759,10 @@ class BookingServiceImpl implements BookingService {
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
                 TrainingSessionResponse session = TrainingSessionResponse.builder()
-                        .scheduledTime(req.getScheduledTime())
+                        .scheduledTime(DateTimeUtils.format(req.getScheduledTime()))
                         .durationMinutes(req.getDurationMinutes())
                         .totalPrice(choreography.getPrice().multiply(durationHours))
-                        .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes()))
+                        .endTime(DateTimeUtils.format(req.getScheduledTime().plusMinutes(req.getDurationMinutes())))
                         .build();
                 sessions.add(session);
             }
