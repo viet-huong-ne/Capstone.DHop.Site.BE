@@ -212,8 +212,9 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         // Kiểm tra giới hạn booking ngay khi tạo
+        // Sử dụng PROVIDER_BOOKING_LIMIT_EXCEEDED vì đây là khách hàng đặt booking cho dancer
         if (dancer.getUser() != null && !bookingLimitService.canAcceptNewBooking(dancer.getUser())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+            throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
         }
 
         Area area = areaRepository
@@ -472,8 +473,9 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         // Kiểm tra giới hạn booking ngay khi tạo
+        // Sử dụng PROVIDER_BOOKING_LIMIT_EXCEEDED vì đây là khách hàng đặt booking cho choreographer
         if (choreography.getUser() != null && !bookingLimitService.canAcceptNewBooking(choreography.getUser())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+            throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
         }
 
         // ====== Validate: Choreographer không unavailable vào các ngày session ======
