@@ -194,6 +194,14 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<DancerBookingScheduleResponse> getDancerBookingSchedulesForCustomer() {
+        User user = authService.getCurrentUser();
+        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
+        return DancerBookingScheduleResponse.fromBookings(bookings);
+    }
+
+    @Override
     @Transactional
     public DancerBookingCreateResponse createBookingForDancer(DancerBookingCreateRequest request) {
         User user = authService.getCurrentUser();
