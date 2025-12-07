@@ -155,25 +155,23 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         if (user.getDancer() != null) {
             for (LocalDate date : dates) {
                 // Kiểm tra Bookings
+                // Sử dụng startTime/endTime thay vì bookingDate vì bookingDate là ngày đặt đơn, không phải ngày diễn ra booking
                 List<Booking> bookings = bookingRepository.findByDancerUserId(userId).stream()
                         .filter(b -> {
-                            if (b.getBookingDate() == null) return false;
-                            LocalDate bookingDate =
-                                    b.getBookingDate().atZone(zoneId).toLocalDate();
-
-                            // Kiểm tra bookingDate hoặc startTime/endTime overlap với date
-                            boolean dateMatches = bookingDate.equals(date);
-                            boolean timeOverlaps = false;
-
-                            if (b.getStartTime() != null && b.getEndTime() != null) {
-                                LocalDate startDate =
-                                        b.getStartTime().atZone(zoneId).toLocalDate();
-                                LocalDate endDate =
-                                        b.getEndTime().atZone(zoneId).toLocalDate();
-                                timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);
+                            // Chỉ check dựa trên startTime/endTime (ngày diễn ra booking)
+                            if (b.getStartTime() == null || b.getEndTime() == null) {
+                                return false;
                             }
 
-                            return (dateMatches || timeOverlaps)
+                            LocalDate startDate =
+                                    b.getStartTime().atZone(zoneId).toLocalDate();
+                            LocalDate endDate =
+                                    b.getEndTime().atZone(zoneId).toLocalDate();
+                            
+                            // Kiểm tra date có nằm trong khoảng startDate và endDate không
+                            boolean timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);
+
+                            return timeOverlaps
                                     && !StatusEnum.BOOKING_CANCELLED
                                             .getName()
                                             .equals(b.getStatus().getStatusName());

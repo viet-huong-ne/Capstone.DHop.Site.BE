@@ -329,7 +329,7 @@ class BookingServiceImpl implements BookingService {
                 .address(request.getLocation())
                 .detail(request.getDetail())
                 .area(area)
-                .bookingDate(startInstant) // Sử dụng startInstant làm bookingDate (ngày đặt)
+                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
                 .customer(user)
                 .dancer(dancer)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
