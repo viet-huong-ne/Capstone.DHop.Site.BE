@@ -1,9 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
-
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -20,12 +16,12 @@ import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import capstone.dhop.site.repository.*;
+import capstone.dhop.site.repository.BookingFeedbackRepository;
+import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.DancerRepository;
+import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -36,6 +32,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "User Service")
@@ -45,7 +49,6 @@ class UserServiceImpl implements UserService {
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
-    private final UserSubscriptionRepository userSubscriptionRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final BookingLimitService bookingLimitService;
 
@@ -170,6 +173,8 @@ class UserServiceImpl implements UserService {
                 VIP_PERMISSIONS,
                 BASE_PERMISSIONS,
                 ALL_BOOST_PERMISSIONS,
+                "CHOREOGRAPHER_ACTIVE",
+                "DANCER_ACTIVE",
                 nameFilter,
                 filterAreas,
                 pageable);

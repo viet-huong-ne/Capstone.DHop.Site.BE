@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
@@ -19,4 +20,6 @@ public interface ChoreographyService {
     void choreographerUpdateInformation(ChoreographerUpdateRequest request);
 
     ChoreographerFeedbackPageResponse getChoreographerById(Long choreographerId, Pageable pageable);
+
+    ResponseData resubmitChoreographerApplication();
 }

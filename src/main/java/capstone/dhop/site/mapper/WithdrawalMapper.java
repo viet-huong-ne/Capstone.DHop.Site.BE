@@ -2,6 +2,7 @@ package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.withdrawal.WithdrawalResponse;
 import capstone.dhop.site.model.Withdrawal;
+import capstone.dhop.site.util.DateTimeUtils;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -20,7 +21,7 @@ public class WithdrawalMapper {
                         request.getProcessedBy() == null
                                 ? ""
                                 : request.getProcessedBy().getName())
-                .processedAt(request.getProcessedAt() == null ? null : request.getProcessedAt())
+                .processedAt(DateTimeUtils.format(request.getProcessedAt()))
                 .bankAccount(request.getBankAccount())
                 .build();
     }

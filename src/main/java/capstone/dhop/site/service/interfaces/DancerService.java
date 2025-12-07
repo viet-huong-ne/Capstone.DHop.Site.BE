@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
@@ -42,4 +43,6 @@ public interface DancerService {
 
     // Get dancer by ID
     DancerDetailResponse getDancerById(Long dancerId);
+
+    ResponseData resubmitDancerApplication();
 }
