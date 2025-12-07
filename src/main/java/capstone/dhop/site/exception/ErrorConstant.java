@@ -144,7 +144,7 @@ public enum ErrorConstant {
     INVALID_STATUS(400, "Trạng thái không hợp lệ", HttpStatus.BAD_REQUEST),
     USER_UNAVAILABLE_ON_DATE(400, "Người dùng không khả dụng vào ngày này", HttpStatus.BAD_REQUEST),
     EXTRA_SERVICE_LOCATION(400, "Bạn đã chọn gói tập tại phòng của biên đạo, không cần nhập địa chỉ.", HttpStatus.BAD_REQUEST),
-    LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST);
+    LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST),
     BOOKING_ACTIVATION_EXPIRED(
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST);
     private final int code;
