@@ -133,6 +133,10 @@ public enum ErrorConstant {
             400,
             "Bạn đã đạt giới hạn số lượng booking cho phép. Vui lòng hoàn thành các booking hiện tại trước khi nhận booking mới",
             HttpStatus.BAD_REQUEST),
+    PROVIDER_BOOKING_LIMIT_EXCEEDED(
+            400,
+            "Nhóm nhảy/biên đạo này đã đạt giới hạn số lượng booking. Vui lòng thử lại sau hoặc chọn nhóm nhảy/biên đạo khác",
+            HttpStatus.BAD_REQUEST),
     ALREADY_DEACTIVATED(400, "Tài khoản đã được vô hiệu hóa", HttpStatus.BAD_REQUEST),
     INVALID_DATE(400, "Ngày không hợp lệ", HttpStatus.BAD_REQUEST),
     CONFLICTING_BOOKINGS(400, "Có booking trùng với ngày đã chọn", HttpStatus.BAD_REQUEST),

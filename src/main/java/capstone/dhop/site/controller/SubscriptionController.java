@@ -139,7 +139,7 @@ class SubscriptionController {
 
     @GetMapping("/booking-limit")
     @Operation(summary = "Kiểm tra booking limit của user hiện tại dựa trên subscription")
-    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHER')")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHY')")
     public ResponseEntity<ResponseData> getBookingLimit() {
         var user = authService.getCurrentUser();
         var limitInfo = bookingLimitService.getBookingLimitInfo(user);

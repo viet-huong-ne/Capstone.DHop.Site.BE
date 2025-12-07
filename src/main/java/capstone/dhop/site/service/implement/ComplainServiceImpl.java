@@ -81,39 +81,39 @@ class ComplainServiceImpl implements ComplainService {
         // Lấy User hiện tại
         User currentUser = authService.getCurrentUser();
 
-        // BOOKING COMPLAIN
+            // BOOKING COMPLAIN
         Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+                    .findBookingById(request.getBookingId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        // Kiểm tra trạng thái booking có thể khiếu nại không
-        String bookingStatusName = booking.getStatus().getStatusName();
-        if (StatusEnum.BOOKING_INACTIVATE.getName().equals(bookingStatusName)
-                || StatusEnum.BOOKING_PENDING.getName().equals(bookingStatusName)
-                || StatusEnum.BOOKING_CANCELLED.getName().equals(bookingStatusName)) {
-            throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
-        }
+            // Kiểm tra trạng thái booking có thể khiếu nại không
+            String bookingStatusName = booking.getStatus().getStatusName();
+            if (StatusEnum.BOOKING_INACTIVATE.getName().equals(bookingStatusName)
+                    || StatusEnum.BOOKING_PENDING.getName().equals(bookingStatusName)
+                    || StatusEnum.BOOKING_CANCELLED.getName().equals(bookingStatusName)) {
+                throw new ApplicationException(ErrorConstant.CAN_NOT_COMPLAIN);
+            }
 
-        // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
-        boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
-                || (booking.getDancer() != null
-                        && booking.getDancer().getUser().getId().equals(currentUser.getId()))
-                || (booking.getChoreography() != null
-                        && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
+            // Kiểm tra quyền: chỉ customer, dancer, hoặc choreographer liên quan đến booking mới được tạo complain
+            boolean hasPermission = booking.getCustomer().getId().equals(currentUser.getId())
+                    || (booking.getDancer() != null
+                            && booking.getDancer().getUser().getId().equals(currentUser.getId()))
+                    || (booking.getChoreography() != null
+                            && booking.getChoreography().getUser().getId().equals(currentUser.getId()));
 
-        if (!hasPermission) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-        }
+            if (!hasPermission) {
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
 
-        // Validate booking complain limits
-        validateBookingComplainLimits(booking, currentUser);
+            // Validate booking complain limits
+            validateBookingComplainLimits(booking, currentUser);
 
-        // Kiểm tra thời gian hủy nếu là complain về hủy booking
-        if (isCancellationComplain(request.getComplainType())) {
-            validateCancellationTime(booking, request.getComplainType());
-        }
+            // Kiểm tra thời gian hủy nếu là complain về hủy booking
+            if (isCancellationComplain(request.getComplainType())) {
+                validateCancellationTime(booking, request.getComplainType());
+            }
 
-        // Lấy previous status của booking để lưu lại
+            // Lấy previous status của booking để lưu lại
         Status previousStatus = booking.getStatus();
 
         // Tạo status mới cho complain
@@ -143,31 +143,31 @@ class ComplainServiceImpl implements ComplainService {
         complain = complainRepository.save(complain);
 
         // Cập nhật trạng thái booking thành COMPLAIN
-        Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
-        booking.setStatus(complainBookingStatus);
-        bookingRepository.save(booking);
+            Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
+            booking.setStatus(complainBookingStatus);
+            bookingRepository.save(booking);
 
-        // Gửi notification cho provider (dancer/choreographer) - người bị khiếu nại
-        String providerUUID = null;
-        if (booking.getDancer() != null) {
-            providerUUID = booking.getDancer().getUser().getUserUUID();
-        } else if (booking.getChoreography() != null) {
-            providerUUID = booking.getChoreography().getUser().getUserUUID();
-        }
+            // Gửi notification cho provider (dancer/choreographer) - người bị khiếu nại
+            String providerUUID = null;
+            if (booking.getDancer() != null) {
+                providerUUID = booking.getDancer().getUser().getUserUUID();
+            } else if (booking.getChoreography() != null) {
+                providerUUID = booking.getChoreography().getUser().getUserUUID();
+            }
 
-        if (providerUUID != null) {
-            applicationEventPublisher.publishEvent(new NotificationEvent(
-                    this,
-                    providerUUID,
-                    COMPLAIN_CREATED,
+            if (providerUUID != null) {
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        providerUUID,
+                        COMPLAIN_CREATED,
                     NotificationMapper.complainCreatedForProvider(
                             complain.getId(), booking.getId(), providerUUID)));
-        }
+            }
 
-        log.info(
-                "Complain created successfully for booking ID: {} by user: {}",
-                booking.getId(),
-                currentUser.getUserUUID());
+            log.info(
+                    "Complain created successfully for booking ID: {} by user: {}",
+                    booking.getId(),
+                    currentUser.getUserUUID());
 
         // Build response
         return CreateComplainResponse.builder()
@@ -284,7 +284,7 @@ class ComplainServiceImpl implements ComplainService {
 
         // Set complain status to cancelled
         complain.setCancelByUser(currentUser);
-        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_DENY));
+        complain.setStatus(statusHelperService.get(StatusEnum.COMPLAIN_CANCELLED));
         complainRepository.save(complain);
 
         log.info("Complain cancelled for complain ID: {} by user: {}", complain.getId(), currentUser.getUserUUID());
@@ -323,8 +323,8 @@ class ComplainServiceImpl implements ComplainService {
 
         // Restore booking to previous status (chỉ cho booking complain)
         if (booking != null && complain.getPreviousStatus() != null) {
-            booking.setStatus(complain.getPreviousStatus());
-            bookingRepository.save(booking);
+        booking.setStatus(complain.getPreviousStatus());
+        bookingRepository.save(booking);
         }
 
         // Set complain status to DENY
@@ -335,17 +335,17 @@ class ComplainServiceImpl implements ComplainService {
 
         // Gửi notification cho người tạo complain
         if (complain.getFromUser() != null) {
-            String fromUserUUID = complain.getFromUser().getUserUUID();
+        String fromUserUUID = complain.getFromUser().getUserUUID();
             Long relatedId = booking != null
                     ? booking.getId()
                     : (complain.getUserSubscription() != null
                             ? complain.getUserSubscription().getId()
                             : null);
             if (relatedId != null) {
-                applicationEventPublisher.publishEvent(new NotificationEvent(
-                        this,
-                        fromUserUUID,
-                        COMPLAIN_DENIED,
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                fromUserUUID,
+                COMPLAIN_DENIED,
                         NotificationMapper.complainDeniedForUser(complain.getId(), relatedId, fromUserUUID)));
             }
         }
@@ -387,9 +387,9 @@ class ComplainServiceImpl implements ComplainService {
 
         // Ensure booking is in COMPLAIN state (chỉ cho booking complain)
         if (booking != null) {
-            Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
-            booking.setStatus(complainBookingStatus);
-            bookingRepository.save(booking);
+        Status complainBookingStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLAIN);
+        booking.setStatus(complainBookingStatus);
+        bookingRepository.save(booking);
         }
 
         // Set complain status to REVIEW_PROGRESS
@@ -403,17 +403,17 @@ class ComplainServiceImpl implements ComplainService {
 
         // Gửi notification cho người tạo complain
         if (complain.getFromUser() != null) {
-            String fromUserUUID = complain.getFromUser().getUserUUID();
+        String fromUserUUID = complain.getFromUser().getUserUUID();
             Long relatedId = booking != null
                     ? booking.getId()
                     : (complain.getUserSubscription() != null
                             ? complain.getUserSubscription().getId()
                             : null);
             if (relatedId != null) {
-                applicationEventPublisher.publishEvent(new NotificationEvent(
-                        this,
-                        fromUserUUID,
-                        COMPLAIN_APPROVED,
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                fromUserUUID,
+                COMPLAIN_APPROVED,
                         NotificationMapper.complainApprovedForUser(complain.getId(), relatedId, fromUserUUID)));
             }
         }
@@ -554,8 +554,8 @@ class ComplainServiceImpl implements ComplainService {
         } else {
             // Nếu không có refund → Restore về previous status
             if (complain.getPreviousStatus() != null) {
-                newBookingStatus = complain.getPreviousStatus();
-                bookingStatusDescription = "Booking đã được khôi phục về trạng thái trước khiếu nại";
+            newBookingStatus = complain.getPreviousStatus();
+            bookingStatusDescription = "Booking đã được khôi phục về trạng thái trước khiếu nại";
             } else {
                 // Nếu không có previousStatus, giữ nguyên trạng thái hiện tại
                 newBookingStatus = booking.getStatus();
@@ -576,12 +576,12 @@ class ComplainServiceImpl implements ComplainService {
 
         // 11. Gửi notifications
         if (complain.getFromUser() != null) {
-            String fromUserUUID = complain.getFromUser().getUserUUID();
-            applicationEventPublisher.publishEvent(new NotificationEvent(
-                    this,
-                    fromUserUUID,
-                    COMPLAIN_COMPLETED,
-                    NotificationMapper.complainCompletedForUser(complain.getId(), booking.getId(), fromUserUUID)));
+        String fromUserUUID = complain.getFromUser().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                fromUserUUID,
+                COMPLAIN_COMPLETED,
+                NotificationMapper.complainCompletedForUser(complain.getId(), booking.getId(), fromUserUUID)));
         }
 
         log.info(
@@ -675,27 +675,27 @@ class ComplainServiceImpl implements ComplainService {
                     }
 
                     return builder.statusCode(getStatusCode(c.getStatus()))
-                            .statusName(getStatusLabel(c.getStatus()))
-                            .complainTypeCode(getComplainTypeCode(c.getComplainType()))
-                            .complainTypeName(getComplainTypeLabel(c.getComplainType()))
-                            .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
-                            .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
-                            .refundAmount(c.getRefundAmount())
-                            .refundPercentage(c.getRefundPercentage())
+                        .statusName(getStatusLabel(c.getStatus()))
+                        .complainTypeCode(getComplainTypeCode(c.getComplainType()))
+                        .complainTypeName(getComplainTypeLabel(c.getComplainType()))
+                        .complainTypeDescription(getComplainTypeDescription(c.getComplainType()))
+                        .evidenceUrls(parseEvidenceUrls(c.getEvidenceUrl()))
+                        .refundAmount(c.getRefundAmount())
+                        .refundPercentage(c.getRefundPercentage())
                             .fromUserName(
                                     c.getFromUser() != null ? c.getFromUser().getName() : null)
-                            .processByUserName(
-                                    c.getProcessByUser() != null
-                                            ? c.getProcessByUser().getName()
-                                            : null)
-                            .createdAt(c.getCreatedAt())
-                            .updatedAt(c.getUpdatedAt())
-                            .platformRefundPercentage(c.getPlatformRefundPercentage())
-                            .platformRefundAmount(c.getPlatformRefundAmount())
-                            .providerRefundPercentage(c.getProviderRefundPercentage())
-                            .providerRefundAmount(c.getProviderRefundAmount())
-                            .customerRefundPercentage(c.getCustomerRefundPercentage())
-                            .customerRefundAmount(c.getCustomerRefundAmount())
+                        .processByUserName(
+                                c.getProcessByUser() != null
+                                        ? c.getProcessByUser().getName()
+                                        : null)
+                        .createdAt(c.getCreatedAt())
+                        .updatedAt(c.getUpdatedAt())
+                        .platformRefundPercentage(c.getPlatformRefundPercentage())
+                        .platformRefundAmount(c.getPlatformRefundAmount())
+                        .providerRefundPercentage(c.getProviderRefundPercentage())
+                        .providerRefundAmount(c.getProviderRefundAmount())
+                        .customerRefundPercentage(c.getCustomerRefundPercentage())
+                        .customerRefundAmount(c.getCustomerRefundAmount())
                             .build();
                 })
                 .collect(Collectors.toList());
@@ -736,17 +736,17 @@ class ComplainServiceImpl implements ComplainService {
                     // Booking-related complain
                     if (c.getBooking() != null) {
                         return c.getBooking().getCustomer().getId().equals(currentUser.getId())
-                                || (c.getBooking().getDancer() != null
+                        || (c.getBooking().getDancer() != null
                                         && c.getBooking()
                                                 .getDancer()
                                                 .getUser()
                                                 .getId()
                                                 .equals(currentUser.getId()))
-                                || (c.getBooking().getChoreography() != null
-                                        && c.getBooking()
-                                                .getChoreography()
-                                                .getUser()
-                                                .getId()
+                        || (c.getBooking().getChoreography() != null
+                                && c.getBooking()
+                                        .getChoreography()
+                                        .getUser()
+                                        .getId()
                                                 .equals(currentUser.getId()));
                     }
                     // Subscription-related complain
@@ -762,7 +762,8 @@ class ComplainServiceImpl implements ComplainService {
                 .map(c -> {
                     // Kiểm tra xem người dùng hiện tại có thể hủy complain này không
                     // Chỉ cho phép hủy khi: complain ở trạng thái NEW và người dùng là người tạo complain
-                    boolean canCancel = StatusEnum.COMPLAIN_NEW.getName().equals(getStatusCode(c.getStatus()))
+                    boolean canCancel = c.getStatus() != null
+                            && StatusEnum.COMPLAIN_NEW.getName().equals(c.getStatus().getStatusName())
                             && c.getFromUser() != null
                             && c.getFromUser().getId().equals(currentUser.getId());
 
@@ -841,7 +842,8 @@ class ComplainServiceImpl implements ComplainService {
 
         // Kiểm tra xem người dùng hiện tại có thể hủy complain này không
         // Chỉ cho phép hủy khi: complain ở trạng thái NEW và người dùng là người tạo complain
-        boolean canCancel = StatusEnum.COMPLAIN_NEW.getName().equals(getStatusCode(complain.getStatus()))
+        boolean canCancel = complain.getStatus() != null
+                && StatusEnum.COMPLAIN_NEW.getName().equals(complain.getStatus().getStatusName())
                 && complain.getFromUser() != null
                 && complain.getFromUser().getId().equals(currentUser.getId());
 
