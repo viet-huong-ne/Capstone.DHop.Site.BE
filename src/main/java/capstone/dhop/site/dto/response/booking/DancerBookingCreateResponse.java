@@ -10,8 +10,8 @@ import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.*;
@@ -27,13 +27,13 @@ public class DancerBookingCreateResponse {
 
     private String address;
 
-    private Instant bookingDate;
+    private String bookingDate;
 
     private String detail;
 
-    private Instant startTime;
+    private String startTime;
 
-    private Instant endTime;
+    private String endTime;
 
     private Integer numberOfTeamMember;
 
@@ -92,10 +92,10 @@ public class DancerBookingCreateResponse {
         return DancerBookingCreateResponse.builder()
                 .id(booking.getId())
                 .address(booking.getAddress())
-                .bookingDate(booking.getBookingDate())
+                .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                 .detail(booking.getDetail())
-                .startTime(booking.getStartTime())
-                .endTime(booking.getEndTime())
+                .startTime(DateTimeUtils.format(booking.getStartTime()))
+                .endTime(DateTimeUtils.format(booking.getEndTime()))
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .crewDanceGroups(crewResponses)
                 .bookingExtraServices(extraServicesResponse)

@@ -10,12 +10,19 @@ import capstone.dhop.site.service.interfaces.ChoreographyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
-import java.time.LocalDate;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.springframework.data.domain.PageRequest.of;
 
 @RestController
 @RequiredArgsConstructor
@@ -48,33 +55,33 @@ class ChoreographyController {
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) String sortBy) {
-        org.springframework.data.domain.Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
         ChoreographerFeedbackPageResponse response =
                 choreographyService.getChoreographerById(choreographerId, pageable);
         return ResponseEntity.ok(response);
     }
 
-    private org.springframework.data.domain.Pageable createPageable(int pageNo, int pageSize, String sortBy) {
+    private Pageable createPageable(int pageNo, int pageSize, String sortBy) {
         int pageIndex = Math.max(0, pageNo - 1);
-        org.springframework.data.domain.Sort sort = org.springframework.data.domain.Sort.unsorted();
+        Sort sort = Sort.unsorted();
 
         if (sortBy != null && !sortBy.isEmpty()) {
-            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("^([a-zA-Z0-9_.]+)(,)?(ASC|DESC)?$");
-            java.util.regex.Matcher matcher = pattern.matcher(sortBy);
+            Pattern pattern = Pattern.compile("^([a-zA-Z0-9_.]+)(,)?(ASC|DESC)?$");
+            Matcher matcher = pattern.matcher(sortBy);
 
             if (matcher.find()) {
                 String direction = matcher.group(3);
                 if ("ASC".equalsIgnoreCase(direction)) {
-                    sort = org.springframework.data.domain.Sort.by(
-                            org.springframework.data.domain.Sort.Direction.ASC, matcher.group(1));
+                    sort = Sort.by(
+                            Sort.Direction.ASC, matcher.group(1));
                 } else if ("DESC".equalsIgnoreCase(direction)) {
-                    sort = org.springframework.data.domain.Sort.by(
-                            org.springframework.data.domain.Sort.Direction.DESC, matcher.group(1));
+                    sort = Sort.by(
+                            Sort.Direction.DESC, matcher.group(1));
                 }
             }
         }
 
-        return org.springframework.data.domain.PageRequest.of(pageIndex, pageSize, sort);
+        return of(pageIndex, pageSize, sort);
     }
 
     @PatchMapping("/profile")
@@ -90,5 +97,10 @@ class ChoreographyController {
         choreographyService.choreographerUpdateInformation(request);
         return ResponseEntity.ok(
                 ResponseData.builder().code(null).message("Thành công").build());
+    }
+
+    @PostMapping("/resubmit")
+    ResponseEntity<ResponseData> resubmitApplication() {
+        return ResponseEntity.ok(choreographyService.resubmitChoreographerApplication());
     }
 }

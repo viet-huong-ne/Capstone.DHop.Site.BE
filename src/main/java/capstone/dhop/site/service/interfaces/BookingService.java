@@ -10,6 +10,7 @@ import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingScheduleResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.model.Booking;
 import java.util.List;
@@ -40,4 +41,6 @@ public interface BookingService {
     BookingQrCodeResponse generateQrCodeForWorkCompletion(Long bookingId);
 
     BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request);
+
+    List<DancerBookingScheduleResponse> getDancerBookingSchedulesForCustomer();
 }

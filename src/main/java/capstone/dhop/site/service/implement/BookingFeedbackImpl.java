@@ -37,18 +37,32 @@ class BookingFeedbackImpl implements BookingFeedbackService {
 
     @Override
     public List<BookingFeedbackResponse> getAllBookingFeedback(Long bookingId) {
-        Booking booking = bookingRepository
-                .findBookingById(bookingId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        List<BookingFeedback> feedbacks;
+
+        if (bookingId != null) {
+            Booking booking = bookingRepository.findBookingById(bookingId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+            feedbacks = booking.getBookingFeedbacks().stream().toList();
+        }
+        else {
+            feedbacks = bookingFeedbackRepository.findAll();
+        }
+
         ArrayList<BookingFeedbackResponse> responses = new ArrayList<>();
-        for (BookingFeedback bookingFeedback : booking.getBookingFeedbacks()) {
-            boolean inappropriateContent = openAIService.containsInappropriateContent(bookingFeedback.getComment());
+
+        for (BookingFeedback bookingFeedback : feedbacks) {
+            boolean inappropriateContent =
+                    openAIService.containsInappropriateContent(bookingFeedback.getComment());
+
             if (!inappropriateContent) {
                 BookingFeedbackResponse bookingFeedbackResponse =
                         modelMapper.map(bookingFeedback, BookingFeedbackResponse.class);
+
                 responses.add(bookingFeedbackResponse);
             }
         }
+
         return responses;
     }
 
@@ -118,7 +132,7 @@ class BookingFeedbackImpl implements BookingFeedbackService {
     public void deleteFeedback(Long id) {
         BookingFeedback bookingFeedback = bookingFeedbackRepository
                 .findByIdWithDetails(id)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_FEEDBACK_NOT_FOUND));
         bookingFeedbackRepository.delete(bookingFeedback);
     }
 }

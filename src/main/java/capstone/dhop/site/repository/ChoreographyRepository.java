@@ -17,7 +17,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
-    @Query("SELECT ch FROM Choreography ch WHERE ch.user.id = :id")
+    @Query("""
+            SELECT ch FROM Choreography ch 
+            LEFT JOIN FETCH ch.user
+            WHERE ch.user.id = :id
+""")
     Optional<Choreography> findByUserId(Long id);
 
     @Query(

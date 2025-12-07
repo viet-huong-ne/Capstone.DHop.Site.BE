@@ -2,6 +2,8 @@ package capstone.dhop.site.dto.response.withdrawal;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZonedDateTime;
+
 import lombok.Builder;
 import lombok.Getter;
 
@@ -25,7 +27,7 @@ public class WithdrawalResponse {
 
     private String processedBy;
 
-    private Instant processedAt;
+    private String processedAt;
 
     private String note;
 
