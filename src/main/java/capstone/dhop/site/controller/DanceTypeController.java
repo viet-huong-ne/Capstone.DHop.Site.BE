@@ -47,7 +47,7 @@ class DanceTypeController {
     ResponseEntity<DanceTypeResponse> updateDanceType(@PathVariable long id, @RequestBody DanceTypeRequest request) {
         return ok(danceTypeService.updateDanceType(id, request));
     }
-    @DeleteMapping()
+    @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('STAFF')|| hasRole('ADMIN')")
     @Operation(summary = "Deactivate dance type")
     ResponseEntity<ResponseData> deactivateDanceType(@PathVariable Long id) {
