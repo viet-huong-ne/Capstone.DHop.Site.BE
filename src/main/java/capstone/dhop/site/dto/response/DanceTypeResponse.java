@@ -9,4 +9,6 @@ public class DanceTypeResponse {
     private long id;
     private String type;
     private String description;
+    private String status;
+    private String statusDescription;
 }
