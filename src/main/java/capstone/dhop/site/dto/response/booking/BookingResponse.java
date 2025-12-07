@@ -9,8 +9,8 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.*;
@@ -26,13 +26,13 @@ public class BookingResponse {
 
     private String address;
 
-    private Instant bookingDate;
+    private String bookingDate;
 
     private String bookingStatus;
 
     private String detail;
 
-    private Instant endTime;
+    private String endTime;
 
     private Integer numberOfTeamMember;
 
@@ -40,7 +40,7 @@ public class BookingResponse {
 
     private BigDecimal price;
 
-    private Instant startTime;
+    private String startTime;
 
     private AreaResponse area;
 
@@ -113,6 +113,7 @@ public class BookingResponse {
                         .fromUser(feedback.getFromUser().getName())
                         .toUser(feedback.getToUser().getName())
                         .status(feedback.getStatus().getStatusName())
+                        .createdAt(DateTimeUtils.format(feedback.getCreatedAt()))
                         .build());
             }
         }
@@ -122,9 +123,9 @@ public class BookingResponse {
             for (TrainingSession training : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .id(training.getId())
-                        .scheduledTime(training.getScheduledTime())
+                        .scheduledTime(DateTimeUtils.format(training.getScheduledTime()))
                         .durationMinutes(training.getDurationMinutes())
-                        .endTime(training.getScheduledTime().plusMinutes(training.getDurationMinutes()))
+                        .endTime(DateTimeUtils.format(training.getScheduledTime().plusMinutes(training.getDurationMinutes())))
                         .sessionNo(training.getSessionNo())
                         .statusCode(training.getStatus().getStatusName())
                         .statusName(training.getStatus().getDescription())
@@ -135,12 +136,12 @@ public class BookingResponse {
         return BookingResponse.builder()
                 .id(booking.getId())
                 .address(booking.getAddress())
-                .bookingDate(booking.getBookingDate())
+                .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                 .bookingStatus(booking.getStatus().getStatusName())
                 .price(booking.getPrice())
                 .detail(booking.getDetail())
-                .startTime(booking.getStartTime())
-                .endTime(booking.getEndTime())
+                .startTime(DateTimeUtils.format(booking.getStartTime()))
+                .endTime(DateTimeUtils.format(booking.getEndTime()))
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .customer(UserMapper.buildUserResponse(booking.getCustomer()))
                 .numberOfTrainingSessions(booking.getNumberOfTrainingSessions())

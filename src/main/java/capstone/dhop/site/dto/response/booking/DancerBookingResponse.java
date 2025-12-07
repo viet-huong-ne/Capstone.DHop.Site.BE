@@ -9,8 +9,8 @@ import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.*;
@@ -26,7 +26,7 @@ public class DancerBookingResponse {
 
     private String address;
 
-    private Instant bookingDate;
+    private String bookingDate;
 
     private String bookingStatus;
 
@@ -36,9 +36,9 @@ public class DancerBookingResponse {
 
     private String detail;
 
-    private Instant startTime;
+    private String startTime;
 
-    private Instant endTime;
+    private String endTime;
 
     private Integer numberOfTeamMember;
 
@@ -105,13 +105,13 @@ public class DancerBookingResponse {
         return DancerBookingResponse.builder()
                 .id(booking.getId())
                 .address(booking.getAddress())
-                .bookingDate(booking.getBookingDate())
+                .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                 .bookingStatus(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
                 .detail(booking.getDetail())
-                .startTime(booking.getStartTime())
-                .endTime(booking.getEndTime())
+                .startTime(DateTimeUtils.format(booking.getStartTime()))
+                .endTime(DateTimeUtils.format(booking.getEndTime()))
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .price(booking.getPrice())
                 .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)

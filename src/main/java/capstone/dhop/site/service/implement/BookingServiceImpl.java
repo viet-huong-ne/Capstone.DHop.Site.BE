@@ -25,6 +25,7 @@ import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.UserUnavailableService;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -691,9 +692,9 @@ class BookingServiceImpl implements BookingService {
             for (TrainingSession session : booking.getTrainingSessions()) {
                 trainingSessionResponses.add(TrainingSessionResponse.builder()
                         .id(session.getId())
-                        .scheduledTime(session.getScheduledTime())
+                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
                         .durationMinutes(session.getDurationMinutes())
-                        .endTime(session.getScheduledTime().plusMinutes(session.getDurationMinutes()))
+                        .endTime(DateTimeUtils.format(session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
                         .sessionNo(session.getSessionNo())
                         .statusCode(session.getStatus().getStatusName())
                         .statusName(session.getStatus().getDescription())
@@ -748,10 +749,10 @@ class BookingServiceImpl implements BookingService {
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
                 TrainingSessionResponse session = TrainingSessionResponse.builder()
-                        .scheduledTime(req.getScheduledTime())
+                        .scheduledTime(DateTimeUtils.format(req.getScheduledTime()))
                         .durationMinutes(req.getDurationMinutes())
                         .totalPrice(choreography.getPrice().multiply(durationHours))
-                        .endTime(req.getScheduledTime().plusMinutes(req.getDurationMinutes()))
+                        .endTime(DateTimeUtils.format(req.getScheduledTime().plusMinutes(req.getDurationMinutes())))
                         .build();
                 sessions.add(session);
             }
