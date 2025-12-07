@@ -3,6 +3,9 @@ spring:
     name: DHop.Site.BE
   ai:
     openai:
+      chat:
+        options:
+          model: gpt-3.5-turbo
       moderation:
         options:
           model: omni-moderation-latest
@@ -12,7 +15,7 @@ spring:
           dimensions: 1536
           model: text-embedding-3-small
           encoding-format: float
-      api-key: ${OPENAI_API_KEY}
+      api-key: ${OPENAI_API_KEY:dummy-openai-key}
     vectorstore:
       pgvector:
         index-type: hnsw
