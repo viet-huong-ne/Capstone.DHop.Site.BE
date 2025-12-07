@@ -329,7 +329,7 @@ class BookingServiceImpl implements BookingService {
                 .address(request.getLocation())
                 .detail(request.getDetail())
                 .area(area)
-                .bookingDate(startInstant) // Sử dụng startInstant làm bookingDate (ngày đặt)
+                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
                 .customer(user)
                 .dancer(dancer)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
@@ -536,30 +536,11 @@ class BookingServiceImpl implements BookingService {
                 .findById(request.getAreaId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
-        // Tính bookingDate từ session đầu tiên (giống logic dancer booking)
-        Instant bookingDateInstant = null;
-        if (request.getTrainingSessionRequests() != null
-                && !request.getTrainingSessionRequests().isEmpty()) {
-            // Lấy session đầu tiên (đã được sort ở trên)
-            TrainingSessionRequest firstSession = request.getTrainingSessionRequests().stream()
-                    .min(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
-                    .orElse(null);
-            if (firstSession != null && firstSession.getScheduledTime() != null) {
-                bookingDateInstant = firstSession.getScheduledTime()
-                        .atZone(DateTimeUtils.VN_ZONE)
-                        .toInstant();
-            }
-        }
-        // Nếu không có session, dùng thời gian hiện tại
-        if (bookingDateInstant == null) {
-            bookingDateInstant = Instant.now();
-        }
-
         Booking booking = Booking.builder()
                 .address(request.getLocation())
                 .detail(request.getDetail())
                 .area(area)
-                .bookingDate(bookingDateInstant) // Sử dụng ngày của session đầu tiên (nhất quán với dancer booking)
+                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
                 .customer(user)
                 .choreography(choreography)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
