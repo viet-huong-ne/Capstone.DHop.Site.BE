@@ -146,7 +146,9 @@ public enum ErrorConstant {
     EXTRA_SERVICE_LOCATION(400, "Bạn đã chọn gói tập tại phòng của biên đạo, không cần nhập địa chỉ.", HttpStatus.BAD_REQUEST),
     LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST),
     BOOKING_ACTIVATION_EXPIRED(
-            400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST);
+            400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
+    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND);
+
     private final int code;
     private final String message;
     private final HttpStatus status;

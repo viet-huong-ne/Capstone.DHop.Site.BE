@@ -1,9 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
-
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
@@ -25,13 +21,18 @@ import capstone.dhop.site.service.interfaces.ChatService;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+
+import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
 
 @Service
 @RequiredArgsConstructor
@@ -77,24 +78,26 @@ class StaffServiceImpl implements StaffService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         User user = dancer.getUser();
-        user.setActive(true);
+        Status status = null;
+        NotificationEvent event = null;
 
-        Status newStatus =
-                switch (action) {
-                    case approve -> {
-                        applicationEventPublisher.publishEvent(new NotificationEvent(
-                                this, user.getUserUUID(), STAFF_APPROVED, staffApproval(user.getUserUUID(), action)));
-                        yield statusHelperService.get(StatusEnum.DANCER_ACTIVE);
-                    }
-                    case reject -> {
-                        applicationEventPublisher.publishEvent(new NotificationEvent(
-                                this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action)));
-                        yield statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
-                    }
-                };
+        if (action == ApprovalAction.approve) {
+            event = new NotificationEvent(
+                    this, user.getUserUUID(), STAFF_APPROVED, staffApproval(user.getUserUUID(), action));
+            status = statusHelperService.get(StatusEnum.DANCER_ACTIVE);
+            user.setActive(true);
+        } else if (action == ApprovalAction.reject) {
+            status = statusHelperService.get(StatusEnum.DANCER_DENY_APPROVAL);
+            user.setActive(false);
+            event = new NotificationEvent(
+                    this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action));
+        }
 
-        dancer.setStatus(newStatus);
+        dancer.setStatus(status);
         dancerRepository.save(dancer);
+        if (event != null) {
+            applicationEventPublisher.publishEvent(event);
+        }
 
         return ResponseData.builder()
                 .code(200)
@@ -111,25 +114,24 @@ class StaffServiceImpl implements StaffService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         User user = choreography.getUser();
-        user.setActive(true);
+        Status status = null;
+        NotificationEvent event = null;
 
-        Status newStatus =
-                switch (action) {
-                    case approve -> {
-                        applicationEventPublisher.publishEvent(new NotificationEvent(
-                                this, user.getUserUUID(), STAFF_APPROVED, staffApproval(user.getUserUUID(), action)));
-                        yield statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
-                    }
-                    case reject -> {
-                        applicationEventPublisher.publishEvent(new NotificationEvent(
-                                this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action)));
-                        yield statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
-                    }
-                };
+        if (action == ApprovalAction.approve) {
+            event = new NotificationEvent(this, user.getUserUUID(), STAFF_APPROVED, staffApproval(user.getUserUUID(), action));
+            status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
+            user.setActive(true);
+        } else if (action == ApprovalAction.reject) {
+            status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
+            user.setActive(false);
+            event = new NotificationEvent(this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action));
+        }
 
-        choreography.setStatus(newStatus);
+        choreography.setStatus(status);
         choreographyRepository.save(choreography);
-
+        if (event != null) {
+            applicationEventPublisher.publishEvent(event);
+        }
         return ResponseData.builder()
                 .code(200)
                 .message(String.format(

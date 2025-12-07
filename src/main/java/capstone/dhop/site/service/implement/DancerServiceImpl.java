@@ -1,14 +1,9 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
-
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
-import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
-import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
-import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
-import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
-import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import capstone.dhop.site.dto.response.dancer.*;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
@@ -20,12 +15,14 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.service.interfaces.BookingLimitService;
-import capstone.dhop.site.service.interfaces.DancerService;
-import capstone.dhop.site.service.interfaces.QrCodeService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.service.interfaces.UserUnavailableService;
+import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,16 +31,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j(topic = "Dancer Service")
-@Transactional(rollbackOn = ApplicationException.class)
+@org.springframework.transaction.annotation.Transactional
 class DancerServiceImpl implements DancerService {
     private final DancerRepository dancerRepository;
     private final UserRepository userRepository;
@@ -51,12 +45,12 @@ class DancerServiceImpl implements DancerService {
     private final BookingRepository bookingRepository;
     private final StatusRepository statusRepository;
     private final StatusHelperService statusHelperService;
-    private final QrCodeService qrCodeService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final BookingLimitService bookingLimitService;
     private final UserUnavailableService userUnavailableService;
+    private final AuthService authService;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -720,25 +714,25 @@ class DancerServiceImpl implements DancerService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                                    .anyMatch(c -> (c.getOriginalCrew() != null
-                                                    && c.getOriginalCrew()
-                                                            .getId()
-                                                            .equals(crew.getId()))
-                                            || (c.getOriginalCrew() == null
-                                                    && c.getDancerName().equals(crew.getDancerName())
-                                                    && c.getDancer()
-                                                            .getId()
-                                                            .equals(crew.getDancer()
-                                                                    .getId()))))
+                            .anyMatch(c -> (c.getOriginalCrew() != null
+                                    && c.getOriginalCrew()
+                                    .getId()
+                                    .equals(crew.getId()))
+                                    || (c.getOriginalCrew() == null
+                                    && c.getDancerName().equals(crew.getDancerName())
+                                    && c.getDancer()
+                                    .getId()
+                                    .equals(crew.getDancer()
+                                            .getId()))))
                     .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_IN_PROGRESS
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
+                            .getName()
+                            .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName()))
+                            .getName()
+                            .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian
@@ -797,5 +791,19 @@ class DancerServiceImpl implements DancerService {
         response.setCanAcceptNewBooking(canAccept);
 
         return response;
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseData resubmitDancerApplication() {
+        User user = authService.getCurrentUser();
+        Dancer dancer = user.getDancer();
+        dancer.setStatus(statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL));
+        dancerRepository.save(dancer);
+        return ResponseData.builder()
+                .code(null)
+                .message("Nộp lại đơn thành công")
+                .result(null)
+                .build();
     }
 }
