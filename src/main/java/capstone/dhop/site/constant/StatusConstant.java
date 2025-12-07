@@ -104,6 +104,7 @@ public class StatusConstant {
         public static final String COMPLAIN_REVIEW_PROGRESS = of(TYPE, "COMPLAIN REVIEW PROGRESS");
         public static final String COMPLAIN_APPROVED = of(TYPE, "COMPLAIN APPROVED");
         public static final String COMPLAIN_DENY = of(TYPE, "DENY COMPLAIN");
+        public static final String COMPLAIN_CANCELLED = of(TYPE, "COMPLAIN CANCELLED");
         public static final String COMPLAIN_COMPLETED = of(TYPE, "COMPLAIN COMPLETED");
     }
 
