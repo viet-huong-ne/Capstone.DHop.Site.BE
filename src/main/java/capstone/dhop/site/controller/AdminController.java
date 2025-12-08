@@ -12,6 +12,7 @@ import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.platform.PlatformWalletSummaryResponse;
 import capstone.dhop.site.dto.response.platform.PlatformWalletTransactionResponse;
+import capstone.dhop.site.dto.response.staff.StaffDetailResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.service.interfaces.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -99,12 +100,18 @@ class AdminController {
     @GetMapping("/staffs")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get paginated list of staff")
-    ResponseEntity<PageResponse<List<UserDetailResponse>>> getStaff(
+    ResponseEntity<PageResponse<List<StaffDetailResponse>>> getStaff(
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) String sortBy) {
         return ok(
                 paginationService.getPaginatedResponse(pageNo, pageSize, sortBy, pageable -> userService.getAllStaff()));
+    }
+    @PatchMapping("/users/{userId}/re-active")
+    @PreAuthorize("hasRole('ADMIN')")
+    ResponseEntity<Void> reActiveUser(@PathVariable Long userId) {
+        adminService.reactiveUser(userId);
+        return noContent().build();
     }
     @PatchMapping("/users/{userId}/ban")
     @PreAuthorize("hasRole('ADMIN')")
