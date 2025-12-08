@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -22,6 +26,9 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,14 +38,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
 
 @Service
 @RequiredArgsConstructor

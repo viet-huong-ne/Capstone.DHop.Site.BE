@@ -28,4 +28,3 @@ public class CreateBookingComplainRequest {
             description = "List of evidence URLs (JSON array)")
     private List<String> evidenceUrls;
 }
-

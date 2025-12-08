@@ -16,8 +16,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DancerScheduleResponse {
     private Long bookingId;
-    private Instant bookingDate; // Ngày diễn
-    private Instant startTime; // Thời gian bắt đầu
+    private Instant bookingDate; // Ngày đặt đơn (thời gian tạo booking)
+    private Instant startTime; // Thời gian bắt đầu show
     private Instant endTime; // Thời gian kết thúc
     private String address; // Địa điểm
     private String statusCode; // Trạng thái booking (code)

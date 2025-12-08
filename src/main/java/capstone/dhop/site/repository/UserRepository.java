@@ -2,14 +2,13 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -29,13 +28,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @EntityGraph(
             attributePaths = {
-                    "wallet",
-                    "roles",
-                    "roles.permissions",
-                    "userSubscriptions",
-                    "userSubscriptions.status",
-                    "userSubscriptions.subscription",
-                    "userSubscriptions.subscription.permissions"
+                "wallet",
+                "roles",
+                "roles.permissions",
+                "userSubscriptions",
+                "userSubscriptions.status",
+                "userSubscriptions.subscription",
+                "userSubscriptions.subscription.permissions"
             })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
@@ -91,7 +90,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
     long countByRoles(RoleEnum roleEnum);
 
-    @Query("""
+    @Query(
+            """
             SELECT u.id
             FROM User u
             JOIN u.roles r

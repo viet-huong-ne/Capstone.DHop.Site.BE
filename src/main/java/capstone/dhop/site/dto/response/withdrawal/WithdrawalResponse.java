@@ -1,9 +1,6 @@
 package capstone.dhop.site.dto.response.withdrawal;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.ZonedDateTime;
-
 import lombok.Builder;
 import lombok.Getter;
 

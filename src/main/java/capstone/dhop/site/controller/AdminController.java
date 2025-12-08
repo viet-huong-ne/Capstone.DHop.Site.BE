@@ -1,5 +1,8 @@
 package capstone.dhop.site.controller;
 
+import static org.springframework.http.ResponseEntity.noContent;
+import static org.springframework.http.ResponseEntity.ok;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.area.AreaRequest;
@@ -13,15 +16,11 @@ import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.service.interfaces.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
-import static org.springframework.http.ResponseEntity.noContent;
-import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequestMapping("/admin")
@@ -163,17 +162,13 @@ class AdminController {
     @Operation(summary = "Sync all dancer to meta data pgvector")
     ResponseEntity<ResponseData> syncDancerMetaData() {
         metaDataService.syncAllDancerToMetaData();
-        return ok(ResponseData.builder()
-                .message("Thành công")
-                .build());
+        return ok(ResponseData.builder().message("Thành công").build());
     }
 
     @PostMapping("/sync/choreographer")
     @Operation(summary = "sync all choreographer to meta data pgvector")
     ResponseEntity<ResponseData> syncChoreographerMetaData() {
         metaDataService.syncAllChoreographerToMetaData();
-        return ok(ResponseData.builder()
-                .message("Thành công")
-                .build());
+        return ok(ResponseData.builder().message("Thành công").build());
     }
 }

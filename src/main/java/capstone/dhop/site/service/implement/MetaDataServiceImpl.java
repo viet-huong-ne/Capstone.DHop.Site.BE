@@ -7,16 +7,15 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.MetaDataService;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -72,8 +71,7 @@ class MetaDataServiceImpl implements MetaDataService {
     private void syncMetaData(String content, Long entityId, String entityType) {
         Map<String, Object> metadata = Map.of(
                 ENTITY_ID, entityId,
-                ENTITY_TYPE, entityType
-        );
+                ENTITY_TYPE, entityType);
 
         Document document = new Document(content, metadata);
 

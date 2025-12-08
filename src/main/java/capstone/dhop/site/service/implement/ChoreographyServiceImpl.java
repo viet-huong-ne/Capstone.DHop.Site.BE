@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
@@ -22,6 +24,9 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.ChoreographyService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -30,12 +35,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.model.enums.StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL;
 
 @Service
 @Transactional

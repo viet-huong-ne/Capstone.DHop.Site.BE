@@ -3,10 +3,9 @@ package capstone.dhop.site.dto.response.chat_box;
 import capstone.dhop.site.model.Area;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.Dancer;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.util.List;
 
 @Getter
 @Builder

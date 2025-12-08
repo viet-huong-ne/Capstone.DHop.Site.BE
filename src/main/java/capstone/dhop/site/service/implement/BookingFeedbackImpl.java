@@ -40,20 +40,19 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         List<BookingFeedback> feedbacks;
 
         if (bookingId != null) {
-            Booking booking = bookingRepository.findBookingById(bookingId)
+            Booking booking = bookingRepository
+                    .findBookingById(bookingId)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
             feedbacks = booking.getBookingFeedbacks().stream().toList();
-        }
-        else {
+        } else {
             feedbacks = bookingFeedbackRepository.findAll();
         }
 
         ArrayList<BookingFeedbackResponse> responses = new ArrayList<>();
 
         for (BookingFeedback bookingFeedback : feedbacks) {
-            boolean inappropriateContent =
-                    openAIService.containsInappropriateContent(bookingFeedback.getComment());
+            boolean inappropriateContent = openAIService.containsInappropriateContent(bookingFeedback.getComment());
 
             if (!inappropriateContent) {
                 BookingFeedbackResponse bookingFeedbackResponse =
@@ -76,6 +75,14 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         Booking booking = bookingRepository
                 .findBookingById(model.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Chỉ cho phép feedback khi booking đã hoàn thành
+        if (booking.getStatus() == null
+                || !StatusEnum.BOOKING_COMPLETE
+                        .getName()
+                        .equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_CANT_NOT_FEEDBACK);
+        }
 
         // Xác định toUser dựa trên loại booking (dancer hoặc choreographer)
         User toUser = null;

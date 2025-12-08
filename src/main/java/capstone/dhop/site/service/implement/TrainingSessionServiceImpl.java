@@ -83,6 +83,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             // Chỉ áp dụng auto payout cho booking có choreography (biên đạo)
             if (booking.getChoreography() != null) {
                 booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLETE));
+                // Persist trạng thái hoàn thành trước khi thực hiện payout
+                bookingRepository.save(booking);
                 // Thực hiện chuyển tiền cho choreographer (auto, không cần API confirm completion)
                 bookingPayoutService.payChoreographerForBooking(booking);
             }

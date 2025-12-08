@@ -1,10 +1,9 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.HashSet;
 import java.util.Set;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -32,7 +31,7 @@ public class DanceType extends AbstractBaseModel {
     @ManyToMany(mappedBy = "danceTypes", fetch = FetchType.LAZY)
     private Set<Choreography> choreographers = new HashSet<>();
 
-//    @Builder.Default
-//    @OneToMany(mappedBy = "danceTypes", fetch = FetchType.LAZY)
-//    private Set<Booking> bookings = new HashSet<>();
+    //    @Builder.Default
+    //    @OneToMany(mappedBy = "danceTypes", fetch = FetchType.LAZY)
+    //    private Set<Booking> bookings = new HashSet<>();
 }
