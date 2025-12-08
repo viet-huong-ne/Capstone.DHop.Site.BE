@@ -341,16 +341,6 @@ public class DashboardController {
         return ResponseEntity.ok(dashboardService.bookingsChartDancer(startDate, endDate, type));
     }
 
-    //    @GetMapping("/choreographer/teaching-hours")
-    //    @Operation(summary = "get tổng số thời gian tập")
-    //    public ResponseEntity<Long> getTotalTeachingHours(
-    //            @RequestParam(required = false) LocalDate startDate,
-    //            @RequestParam(required = false) LocalDate endDate,
-    //            @RequestParam(required = false) String status
-    //    ) {
-    //        return ResponseEntity.ok(dashboardService.totalTeachingHours(startDate, endDate, status));
-    //    }
-
     @GetMapping("/choreographer/feedback/count")
     @Operation(
             summary = "Lấy thống kê feedback theo rating",
