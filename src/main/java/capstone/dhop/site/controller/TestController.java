@@ -6,7 +6,6 @@ import capstone.dhop.site.cronjob.ChoreographerBookingReminderScheduler;
 import capstone.dhop.site.cronjob.DancerBookingWorkDoneScheduler;
 import capstone.dhop.site.dto.request.test.CreateChoreographerBookingRequest;
 import capstone.dhop.site.dto.request.test.CreateDancerBookingRequest;
-import capstone.dhop.site.dto.request.test.SetDateTimeRequest;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.test.TestResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
@@ -62,7 +61,7 @@ public class TestController {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     /**
-     * Parse VN time string to LocalDateTime
+     * Parse VN time string to LocalDateTime (dùng cho create booking mẫu)
      */
     private LocalDateTime parseVNTime(String dateTime) {
         try {
@@ -83,86 +82,128 @@ public class TestController {
 
     /**
      * 1.1. Set bookingDate - Test auto-cancel PENDING sau 12h
-     * Test case: Set bookingDate = 13 giờ trước → Trigger scheduler → Booking → CANCELLED + refund
+     * Test case: Set bookingDate = X giờ trước → Trigger scheduler → Booking → CANCELLED + refund
      * Dành cho: Choreographer + Dancer booking
+     * 
+     * @param bookingId ID của booking cần set
+     * @param hours Số giờ trước hiện tại (mặc định 13 giờ để test auto-cancel sau 12h)
      */
     @PostMapping("/booking/{bookingId}/set-booking-date")
-    @Operation(summary = "Set bookingDate để test auto-cancel PENDING sau 12h (Choreographer + Dancer)")
+    @Operation(summary = "Set bookingDate để test auto-cancel PENDING sau 12h (Choreographer + Dancer). Tự động tính: NOW() - hours")
     @Transactional
     public ResponseEntity<TestResponse> setBookingDate(
-            @PathVariable Long bookingId, @RequestBody SetDateTimeRequest request) {
+            @PathVariable Long bookingId,
+            @RequestParam(defaultValue = "13") int hours) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        LocalDateTime vnTime = parseVNTime(request.getDateTime());
-        Instant utcInstant = toUTCInstant(vnTime);
+        // Tự động tính: NOW() - hours (VN time)
+        LocalDateTime now = LocalDateTime.now(VN_ZONE);
+        LocalDateTime targetTime = now.minusHours(hours);
+        Instant utcInstant = toUTCInstant(targetTime);
+        
         booking.setBookingDate(utcInstant);
         bookingRepository.save(booking);
 
+        String vnTimeStr = targetTime.format(VN_FORMATTER);
         return ResponseEntity.ok(TestResponse.builder()
-                .message("Đã set bookingDate thành công. Format VN: " + request.getDateTime()
-                        + " → UTC: " + utcInstant
-                        + ". Test case: Auto-cancel PENDING sau 12h")
+                .message("Đã set bookingDate thành công. Thời gian: " + vnTimeStr
+                        + " (" + hours + " giờ trước hiện tại: " + now.format(VN_FORMATTER) + "). "
+                        + "Test case: Auto-cancel PENDING sau 12h")
                 .booking(BookingResponse.convert(booking))
                 .build());
     }
 
     /**
      * 1.2. Set activatedAt - Test dancer auto-inactivate ACTIVATE sau 18h
-     * Test case: Set activatedAt = 19 giờ trước → Trigger scheduler → Booking → INACTIVATE + refund
+     * Test case: Set activatedAt = X giờ trước → Trigger scheduler → Booking → INACTIVATE + refund
      * Dành cho: Dancer booking
+     * 
+     * @param bookingId ID của booking cần set
+     * @param hours Số giờ trước hiện tại (mặc định 19 giờ để test auto-inactivate sau 18h)
      */
     @PostMapping("/booking/{bookingId}/set-activated-at")
-    @Operation(summary = "Set activatedAt để test dancer auto-inactivate ACTIVATE sau 18h")
+    @Operation(summary = "Set activatedAt để test dancer auto-inactivate ACTIVATE sau 18h. Tự động tính: NOW() - hours")
     @Transactional
     public ResponseEntity<TestResponse> setActivatedAt(
-            @PathVariable Long bookingId, @RequestBody SetDateTimeRequest request) {
+            @PathVariable Long bookingId,
+            @RequestParam(defaultValue = "19") int hours) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        LocalDateTime vnTime = parseVNTime(request.getDateTime());
-        Instant utcInstant = toUTCInstant(vnTime);
+        // Validation: Booking phải có dancer
+        if (booking.getDancer() == null) {
+            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+        }
+
+        // Validation: Booking status phải là ACTIVATE
+        if (booking.getStatus() == null
+                || !StatusEnum.BOOKING_ACTIVATE.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Tự động tính: NOW() - hours (VN time)
+        LocalDateTime now = LocalDateTime.now(VN_ZONE);
+        LocalDateTime targetTime = now.minusHours(hours);
+        Instant utcInstant = toUTCInstant(targetTime);
+        
         booking.setActivatedAt(utcInstant);
         bookingRepository.save(booking);
 
+        String vnTimeStr = targetTime.format(VN_FORMATTER);
         return ResponseEntity.ok(TestResponse.builder()
-                .message("Đã set activatedAt thành công. Format VN: " + request.getDateTime()
-                        + " → UTC: " + utcInstant
-                        + ". Test case: Dancer auto-inactivate ACTIVATE sau 18h")
+                .message("Đã set activatedAt thành công. Thời gian: " + vnTimeStr
+                        + " (" + hours + " giờ trước hiện tại: " + now.format(VN_FORMATTER) + "). "
+                        + "Test case: Dancer auto-inactivate ACTIVATE sau 18h")
                 .booking(BookingResponse.convert(booking))
                 .build());
     }
 
     /**
      * 1.3. Set updatedAt - Test dancer auto-complete WORK_DONE sau 12h
-     * Test case: Set updatedAt = 13 giờ trước, status = WORK_DONE → Trigger scheduler → Booking → COMPLETE
+     * Test case: Set updatedAt = X giờ trước, status = WORK_DONE → Trigger scheduler → Booking → COMPLETE
      * Dành cho: Dancer booking
+     * 
+     * @param bookingId ID của booking cần set
+     * @param hours Số giờ trước hiện tại (mặc định 13 giờ để test auto-complete sau 12h)
      */
     @PostMapping("/booking/{bookingId}/set-updated-at")
-    @Operation(summary = "Set updatedAt để test dancer auto-complete WORK_DONE sau 12h")
+    @Operation(summary = "Set updatedAt để test dancer auto-complete WORK_DONE sau 12h. Tự động tính: NOW() - hours")
     @Transactional
     public ResponseEntity<TestResponse> setUpdatedAt(
-            @PathVariable Long bookingId, @RequestBody SetDateTimeRequest request) {
+            @PathVariable Long bookingId,
+            @RequestParam(defaultValue = "13") int hours) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        // Note: JPA không có setUpdatedAt trực tiếp, cần dùng @PreUpdate hoặc set thủ công
-        // Tạm thời dùng reflection hoặc tạo method riêng trong repository
-        // Ở đây ta sẽ update một field khác để trigger updatedAt, hoặc dùng native query
-        LocalDateTime vnTime = parseVNTime(request.getDateTime());
-        Instant utcInstant = toUTCInstant(vnTime);
+        // Validation: Booking phải có dancer
+        if (booking.getDancer() == null) {
+            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+        }
+
+        // Validation: Booking status phải là WORK_DONE
+        if (booking.getStatus() == null
+                || !StatusEnum.BOOKING_WORK_DONE.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Tự động tính: NOW() - hours (VN time)
+        LocalDateTime now = LocalDateTime.now(VN_ZONE);
+        LocalDateTime targetTime = now.minusHours(hours);
+        Instant utcInstant = toUTCInstant(targetTime);
 
         // Sử dụng native query để set updated_at trực tiếp
         bookingRepository.updateUpdatedAt(bookingId, utcInstant);
         booking = bookingRepository.findBookingById(bookingId).orElse(booking);
 
+        String vnTimeStr = targetTime.format(VN_FORMATTER);
         return ResponseEntity.ok(TestResponse.builder()
-                .message("Đã set updatedAt thành công. Format VN: " + request.getDateTime()
-                        + " → UTC: " + utcInstant
-                        + ". Test case: Dancer auto-complete WORK_DONE sau 12h")
+                .message("Đã set updatedAt thành công. Thời gian: " + vnTimeStr
+                        + " (" + hours + " giờ trước hiện tại: " + now.format(VN_FORMATTER) + "). "
+                        + "Test case: Dancer auto-complete WORK_DONE sau 12h")
                 .booking(BookingResponse.convert(booking))
                 .build());
     }
@@ -172,27 +213,42 @@ public class TestController {
     /**
      * 2.1. Set scheduledTime - Test validation 48h, check-in validation, session auto-status
      * Test cases:
-     * - Set = 47 giờ nữa → Test validation 48h khi accept booking
-     * - Set = 2 giờ nữa → Test check-in validation (±30 phút)
-     * - Set = 1 giờ trước → Test session auto-status (ABSENT/STARTED)
+     * - hours > 0: Set = X giờ nữa (tương lai) → Test validation 48h khi accept booking, check-in validation
+     * - hours < 0: Set = X giờ trước (quá khứ) → Test session auto-status (ABSENT/STARTED)
      * Dành cho: Choreographer booking
+     * 
+     * @param sessionId ID của session cần set
+     * @param hours Số giờ (dương = tương lai, âm = quá khứ). Mặc định 2 giờ (tương lai)
      */
     @PostMapping("/session/{sessionId}/set-scheduled-time")
-    @Operation(summary = "Set scheduledTime để test validation 48h, check-in, session auto-status")
+    @Operation(summary = "Set scheduledTime để test validation 48h, check-in, session auto-status. Tự động tính: NOW() + hours (nếu hours > 0) hoặc NOW() - hours (nếu hours < 0)")
     @Transactional
     public ResponseEntity<TestResponse> setScheduledTime(
-            @PathVariable Long sessionId, @RequestBody SetDateTimeRequest request) {
+            @PathVariable Long sessionId,
+            @RequestParam(defaultValue = "2") int hours) {
         TrainingSession session = trainingSessionRepository
                 .findTrainingSessionById(sessionId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
 
-        LocalDateTime vnTime = parseVNTime(request.getDateTime());
-        session.setScheduledTime(vnTime);
+        // Tự động tính: NOW() + hours (nếu hours > 0) hoặc NOW() - hours (nếu hours < 0)
+        LocalDateTime now = LocalDateTime.now(VN_ZONE);
+        LocalDateTime targetTime = hours >= 0 
+                ? now.plusHours(hours)  // Tương lai
+                : now.minusHours(Math.abs(hours));  // Quá khứ
+        
+        session.setScheduledTime(targetTime);
         trainingSessionRepository.save(session);
 
+        String vnTimeStr = targetTime.format(VN_FORMATTER);
+        String direction = hours >= 0 ? "sau" : "trước";
+        String testCases = hours >= 0 
+                ? "Validation 48h khi accept booking, check-in validation"
+                : "Session auto-status (ABSENT/STARTED)";
+        
         return ResponseEntity.ok(TestResponse.builder()
-                .message("Đã set scheduledTime thành công. Format VN: " + request.getDateTime()
-                        + ". Test cases: Validation 48h, check-in validation, session auto-status")
+                .message("Đã set scheduledTime thành công. Thời gian: " + vnTimeStr
+                        + " (" + Math.abs(hours) + " giờ " + direction + " hiện tại: " + now.format(VN_FORMATTER) + "). "
+                        + "Test cases: " + testCases)
                 .session(new TrainingSessionResponse().convertToTrainingSession(session))
                 .build());
     }
