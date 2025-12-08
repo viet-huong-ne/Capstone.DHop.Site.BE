@@ -37,16 +37,16 @@ public class BookingScheduler {
         
         for (Booking booking : expiredBookings) {
             try {
-                booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
+            booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
 
-                // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
-                if (booking.getTrainingSessions() != null
-                        && !booking.getTrainingSessions().isEmpty()) {
-                    var sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
-                    for (TrainingSession session : booking.getTrainingSessions()) {
-                        session.setStatus(sessionCancelledStatus);
-                    }
+            // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
+            if (booking.getTrainingSessions() != null
+                    && !booking.getTrainingSessions().isEmpty()) {
+                var sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+                for (TrainingSession session : booking.getTrainingSessions()) {
+                    session.setStatus(sessionCancelledStatus);
                 }
+            }
 
                 // Hoàn tiền cho customer
                 if (booking.getPrice() != null && booking.getPrice().compareTo(BigDecimal.ZERO) > 0
@@ -93,7 +93,7 @@ public class BookingScheduler {
                             });
                 }
 
-                bookingRepository.save(booking);
+            bookingRepository.save(booking);
                 log.info("Booking {} auto-cancelled and refunded (12h timeout)", booking.getId());
             } catch (Exception e) {
                 log.error("Error auto-cancelling booking {}: {}", booking.getId(), e.getMessage(), e);
