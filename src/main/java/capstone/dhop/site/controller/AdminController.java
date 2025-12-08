@@ -97,7 +97,16 @@ class AdminController {
         return ok(
                 paginationService.getPaginatedResponse(pageNo, pageSize, sortBy, pageable -> userService.getAllUser()));
     }
-
+    @GetMapping("/staffs")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get paginated list of staff")
+    ResponseEntity<PageResponse<List<UserDetailResponse>>> getStaff(
+            @RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String sortBy) {
+        return ok(
+                paginationService.getPaginatedResponse(pageNo, pageSize, sortBy, pageable -> userService.getAllStaff()));
+    }
     @PatchMapping("/users/{userId}/ban")
     @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<Void> banUser(@PathVariable Long userId) {

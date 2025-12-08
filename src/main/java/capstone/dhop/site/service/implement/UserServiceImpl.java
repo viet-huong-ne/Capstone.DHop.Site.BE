@@ -298,6 +298,12 @@ class UserServiceImpl implements UserService {
         return userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
     }
 
+    @Override
+    public Page<UserDetailResponse> getAllStaff() {
+        List<User> users = userRepository.findAllUsers().stream().filter(x -> x.hasRole(RoleEnum.STAFF)).toList();
+        return new PageImpl<>(users.stream().map(UserMapper::from).toList());
+    }
+
     private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {
         return optionalChoreographer
                 .map(ch -> isNotBlank(ch.getNickName())
