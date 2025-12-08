@@ -383,7 +383,8 @@ class BookingServiceImpl implements BookingService {
                     .dancerName(selectedCrew.getDancerName())
                     .sex(selectedCrew.isSex())
                     .description(selectedCrew.getDescription())
-                    .status(statusHelperService.get(StatusEnum.ACTIVE))
+                    // Dùng trạng thái cho crew, không dùng general ACTIVE
+                    .status(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE))
                     .dancer(dancer)
                     .originalCrew(selectedCrew) // Link về member gốc
                     .build();
