@@ -220,4 +220,13 @@ class AdminServiceImpl implements AdminService {
             log.error("Error loading SQL file: {}", e.getMessage());
         }
     }
+
+    @Override
+    public void reactiveUser(Long userId) {
+        User user = userRepository
+                .findUserById(userId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        user.setStatus(statusHelperService.get(StatusEnum.USER_ACTIVE));
+        userRepository.save(user);
+    }
 }

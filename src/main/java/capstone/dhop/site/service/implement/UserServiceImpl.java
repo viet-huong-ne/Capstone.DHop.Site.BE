@@ -9,6 +9,7 @@ import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
+import capstone.dhop.site.dto.response.staff.StaffDetailResponse;
 import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
@@ -298,9 +299,9 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Page<UserDetailResponse> getAllStaff() {
+    public Page<StaffDetailResponse> getAllStaff() {
         List<User> users = userRepository.findAllUsers().stream().filter(x -> x.hasRole(RoleEnum.STAFF)).toList();
-        return new PageImpl<>(users.stream().map(UserMapper::from).toList());
+        return new PageImpl<>(users.stream().map(StaffMapper::from).toList());
     }
 
     private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {
