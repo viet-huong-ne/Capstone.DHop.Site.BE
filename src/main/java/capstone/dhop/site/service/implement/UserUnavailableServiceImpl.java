@@ -155,7 +155,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         if (user.getDancer() != null) {
             for (LocalDate date : dates) {
                 // Kiểm tra Bookings
-                // Sử dụng startTime/endTime thay vì bookingDate vì bookingDate là ngày đặt đơn, không phải ngày diễn ra booking
+                // Sử dụng startTime/endTime thay vì bookingDate vì bookingDate là ngày đặt đơn, không phải ngày diễn ra
+                // booking
                 List<Booking> bookings = bookingRepository.findByDancerUserId(userId).stream()
                         .filter(b -> {
                             // Chỉ check dựa trên startTime/endTime (ngày diễn ra booking)
@@ -165,9 +166,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
                             LocalDate startDate =
                                     b.getStartTime().atZone(zoneId).toLocalDate();
-                            LocalDate endDate =
-                                    b.getEndTime().atZone(zoneId).toLocalDate();
-                            
+                            LocalDate endDate = b.getEndTime().atZone(zoneId).toLocalDate();
+
                             // Kiểm tra date có nằm trong khoảng startDate và endDate không
                             boolean timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);
 

@@ -7,16 +7,15 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +32,6 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
     private static final String DANCER = "DANCER";
     private static final String choreographerFilter = String.format("%s == '%s'", ENTITY_TYPE, CHOREOGRAPHY);
     private static final String dancerFilter = String.format("%s == '%s'", ENTITY_TYPE, DANCER);
-
 
     @Override
     public List<ChoreographerChatResponse> retrieveChoreographer(String question) {
@@ -58,9 +56,7 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
 
         log.info("Found {} choreographers from database", choreographers.size());
 
-        return choreographers.stream()
-                .map(ChoreographerChatResponse::of)
-                .toList();
+        return choreographers.stream().map(ChoreographerChatResponse::of).toList();
     }
 
     @Override
@@ -86,11 +82,8 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
 
         log.info("Found {} dancers from database", dancers.size());
 
-        return dancers.stream()
-                .map(DanceChatResponse::of)
-                .toList();
+        return dancers.stream().map(DanceChatResponse::of).toList();
     }
-
 
     private static List<Long> getList(List<Document> documents, String type) {
         return documents.stream()
@@ -108,5 +101,4 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
                 .filter(Objects::nonNull)
                 .toList();
     }
-
 }

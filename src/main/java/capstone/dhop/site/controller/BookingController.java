@@ -13,6 +13,9 @@ import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingScheduleResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Booking Controller")
 class BookingController {
     private final BookingService bookingService;
+    private final BookingLimitService bookingLimitService;
 
     @PatchMapping("/choreographer/status")
     @Operation(summary = "set status cho booking")
@@ -46,7 +50,25 @@ class BookingController {
     @GetMapping("/{bookingId}")
     @Operation(summary = "get booking theo bookingId")
     public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
-        return ResponseEntity.ok(BookingResponse.convert(bookingService.getBookingById(bookingId)));
+        Booking booking = bookingService.getBookingById(bookingId);
+        BookingResponse response = BookingResponse.convert(booking);
+
+        // Xác định provider (dancer/choreographer) để set cờ canAccept*
+        User providerUser = null;
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            providerUser = booking.getDancer().getUser();
+        } else if (booking.getChoreography() != null
+                && booking.getChoreography().getUser() != null) {
+            providerUser = booking.getChoreography().getUser();
+        }
+
+        if (providerUser != null) {
+            boolean canAccept = bookingLimitService.canAcceptNewBooking(providerUser);
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
+        }
+
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/dancers")

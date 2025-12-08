@@ -6,14 +6,13 @@ import capstone.dhop.site.service.interfaces.ChatBotService;
 import capstone.dhop.site.service.interfaces.ChatBoxService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,7 +32,8 @@ public class ChatBoxController {
     public ResponseEntity<ChatBoxResponse> query(@RequestBody Map<String, String> request) {
         String userQuery = request.get("query");
         if (userQuery == null || userQuery.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(new ChatBoxResponse("error", "Truy vấn không được để trống.", null));
+            return ResponseEntity.badRequest()
+                    .body(new ChatBoxResponse("error", "Truy vấn không được để trống.", null));
         }
         ChatBoxResponse response = chatBotService.chatAndSearch(userQuery);
         return ResponseEntity.ok(response);

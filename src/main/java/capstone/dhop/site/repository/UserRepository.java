@@ -2,14 +2,13 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     @Query(
@@ -29,13 +28,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @EntityGraph(
             attributePaths = {
-                    "wallet",
-                    "roles",
-                    "roles.permissions",
-                    "userSubscriptions",
-                    "userSubscriptions.status",
-                    "userSubscriptions.subscription",
-                    "userSubscriptions.subscription.permissions"
+                "wallet",
+                "roles",
+                "roles.permissions",
+                "userSubscriptions",
+                "userSubscriptions.status",
+                "userSubscriptions.subscription",
+                "userSubscriptions.subscription.permissions"
             })
     @Query("SELECT u FROM User u WHERE u.userUUID = :uuid")
     Optional<User> findByUserUUID(String uuid);
@@ -91,7 +90,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("SELECT COUNT(u) FROM User u JOIN u.roles r WHERE r.name = :roleEnum")
     long countByRoles(RoleEnum roleEnum);
 
-    @Query("""
+    @Query(
+            """
             SELECT u.id
             FROM User u
             JOIN u.roles r
@@ -101,7 +101,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             LEFT JOIN u.dancer d
             LEFT JOIN d.areas da
             LEFT JOIN d.status ds
+            LEFT JOIN d.danceTypes dt
             LEFT JOIN u.choreography c
+            LEFT JOIN c.danceTypes ct
             LEFT JOIN c.status cs
             LEFT JOIN c.areas ca
             LEFT JOIN u.wallet
@@ -112,6 +114,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                         (:roleEnum = 'DANCER' AND da.id IN :areas)
                             OR
                         (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
+                        )
+                    )
+                AND (
+                    :danceTypes IS NULL OR (
+                        (:roleEnum = 'DANCER' AND dt.id IN :danceTypes)
+                            OR
+                        (:roleEnum = 'CHOREOGRAPHY' AND ct.id IN :danceTypes)
                         )
                     )
                 AND (
@@ -136,6 +145,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("dancerStatus") String dancerStatus,
             @Param("name") String name,
             @Param("areas") List<Long> areas,
+            @Param("danceTypes") List<Long> danceTypes,
             Pageable pageable);
 
     @Query("""

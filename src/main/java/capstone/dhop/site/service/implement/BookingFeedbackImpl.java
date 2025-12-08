@@ -40,20 +40,19 @@ class BookingFeedbackImpl implements BookingFeedbackService {
         List<BookingFeedback> feedbacks;
 
         if (bookingId != null) {
-            Booking booking = bookingRepository.findBookingById(bookingId)
+            Booking booking = bookingRepository
+                    .findBookingById(bookingId)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
             feedbacks = booking.getBookingFeedbacks().stream().toList();
-        }
-        else {
+        } else {
             feedbacks = bookingFeedbackRepository.findAll();
         }
 
         ArrayList<BookingFeedbackResponse> responses = new ArrayList<>();
 
         for (BookingFeedback bookingFeedback : feedbacks) {
-            boolean inappropriateContent =
-                    openAIService.containsInappropriateContent(bookingFeedback.getComment());
+            boolean inappropriateContent = openAIService.containsInappropriateContent(bookingFeedback.getComment());
 
             if (!inappropriateContent) {
                 BookingFeedbackResponse bookingFeedbackResponse =

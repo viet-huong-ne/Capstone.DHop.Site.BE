@@ -27,9 +27,9 @@ public class BookingLimitServiceImpl implements BookingLimitService {
     // CHỈ tính các đơn đã được ACCEPT và đang trong quá trình thực hiện
     // KHÔNG tính PENDING (chưa accept), COMPLETE (đã xong), CANCELLED (đã hủy)
     private static final Set<String> ACTIVE_BOOKING_STATUSES = Set.of(
-            StatusEnum.BOOKING_ACTIVATE.getName(),      // Đã accept
-            StatusEnum.BOOKING_IN_PROGRESS.getName(),    // Đang làm việc
-            StatusEnum.BOOKING_WORK_DONE.getName());     // Đã hoàn thành công việc
+            StatusEnum.BOOKING_ACTIVATE.getName(), // Đã accept
+            StatusEnum.BOOKING_IN_PROGRESS.getName(), // Đang làm việc
+            StatusEnum.BOOKING_WORK_DONE.getName()); // Đã hoàn thành công việc
 
     @Override
     public boolean canAcceptNewBooking(User user) {
@@ -42,7 +42,6 @@ public class BookingLimitServiceImpl implements BookingLimitService {
             return false;
         }
 
-        
         return (activeCount + 1) <= limit;
     }
 

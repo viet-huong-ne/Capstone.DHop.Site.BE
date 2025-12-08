@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
@@ -17,12 +19,6 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -31,8 +27,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -715,25 +714,25 @@ class DancerServiceImpl implements DancerService {
                     .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
                     .filter(b -> b.getCrewDanceGroups() != null
                             && b.getCrewDanceGroups().stream()
-                            .anyMatch(c -> (c.getOriginalCrew() != null
-                                    && c.getOriginalCrew()
-                                    .getId()
-                                    .equals(crew.getId()))
-                                    || (c.getOriginalCrew() == null
-                                    && c.getDancerName().equals(crew.getDancerName())
-                                    && c.getDancer()
-                                    .getId()
-                                    .equals(crew.getDancer()
-                                            .getId()))))
+                                    .anyMatch(c -> (c.getOriginalCrew() != null
+                                                    && c.getOriginalCrew()
+                                                            .getId()
+                                                            .equals(crew.getId()))
+                                            || (c.getOriginalCrew() == null
+                                                    && c.getDancerName().equals(crew.getDancerName())
+                                                    && c.getDancer()
+                                                            .getId()
+                                                            .equals(crew.getDancer()
+                                                                    .getId()))))
                     .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_IN_PROGRESS
-                            .getName()
-                            .equals(b.getStatus().getStatusName())
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName())
                             || StatusEnum.BOOKING_WORK_DONE
-                            .getName()
-                            .equals(b.getStatus().getStatusName()))
+                                    .getName()
+                                    .equals(b.getStatus().getStatusName()))
                     .toList();
 
             // Kiểm tra trùng thời gian

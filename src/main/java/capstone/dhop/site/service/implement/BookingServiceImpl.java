@@ -28,7 +28,6 @@ import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -137,7 +136,11 @@ class BookingServiceImpl implements BookingService {
                     BOOKING_ACCEPTED,
                     NotificationMapper.dancerAcceptedBookingForCustomer(bookingId, userUUID)));
         }
-        return BookingResponse.convert(booking);
+        BookingResponse response = BookingResponse.convert(booking);
+        boolean canAcceptFlag = providerUserId != null && bookingLimitService.canAcceptNewBooking(currentUser);
+        response.setCanAcceptNewBooking(canAcceptFlag);
+        response.setCanAcceptBooking(canAcceptFlag);
+        return response;
     }
 
     @Override
@@ -245,10 +248,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
-        Instant startInstant =
-                startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-        Instant endInstant =
-                endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // ====== Validate: Dancer không unavailable vào ngày booking ======
         LocalDate bookingDate = request.getBookingDate();
@@ -333,7 +334,8 @@ class BookingServiceImpl implements BookingService {
                 .customer(user)
                 .dancer(dancer)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
-                .previousStatus(null) // Không set previousStatus khi tạo booking mới (booking mới chưa có status trước đó)
+                .previousStatus(
+                        null) // Không set previousStatus khi tạo booking mới (booking mới chưa có status trước đó)
                 .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
                 .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
@@ -504,8 +506,7 @@ class BookingServiceImpl implements BookingService {
 
                 // Lấy buổi trong DB của biên đạo theo ngày
                 List<TrainingSession> existingSessions =
-                        trainingSessionRepository.findByChoreographerIdAndDate(
-                                request.getChoreographerId(), date);
+                        trainingSessionRepository.findByChoreographerIdAndDate(request.getChoreographerId(), date);
 
                 for (TrainingSession exist : existingSessions) {
                     // Bỏ qua những buổi nằm trong chính booking đang tạo
@@ -518,17 +519,13 @@ class BookingServiceImpl implements BookingService {
                     LocalDateTime existEnd = existStart.plusMinutes(exist.getDurationMinutes());
 
                     // Điều kiện overlap hoặc cách < 30 phút
-                    boolean overlap = newStart.isBefore(existEnd.plusMinutes(30)) &&
-                            newEnd.isAfter(existStart.minusMinutes(30));
+                    boolean overlap =
+                            newStart.isBefore(existEnd.plusMinutes(30)) && newEnd.isAfter(existStart.minusMinutes(30));
 
                     if (overlap) {
-                        throw new ApplicationException(
-                                ErrorConstant.TRAINING_SESSION_UNAVAILABLE
-                        );
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
                     }
                 }
-
-
             }
         }
 
@@ -667,7 +664,12 @@ class BookingServiceImpl implements BookingService {
                 targetUserUUID,
                 NEW_BOOKING,
                 NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID)));
-        return BookingResponse.convert(saved);
+        BookingResponse response = BookingResponse.convert(saved);
+        boolean canAccept =
+                choreography.getUser() != null && bookingLimitService.canAcceptNewBooking(choreography.getUser());
+        response.setCanAcceptNewBooking(canAccept);
+        response.setCanAcceptBooking(canAccept);
+        return response;
     }
 
     @Override
@@ -725,7 +727,8 @@ class BookingServiceImpl implements BookingService {
                         .id(session.getId())
                         .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
                         .durationMinutes(session.getDurationMinutes())
-                        .endTime(DateTimeUtils.format(session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
+                        .endTime(DateTimeUtils.format(
+                                session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
                         .sessionNo(session.getSessionNo())
                         .statusCode(session.getStatus().getStatusName())
                         .statusName(session.getStatus().getDescription())
@@ -852,10 +855,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
-        Instant startInstant =
-                startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-        Instant endInstant =
-                endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // Tính giá theo thời gian
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;

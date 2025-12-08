@@ -4,7 +4,6 @@ import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
 import capstone.dhop.site.dto.response.withdrawal.WithdrawalResponse;
-
 import java.util.List;
 
 public interface WithdrawalService {

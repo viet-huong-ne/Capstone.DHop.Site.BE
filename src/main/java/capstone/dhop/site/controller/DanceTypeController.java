@@ -47,6 +47,7 @@ class DanceTypeController {
     ResponseEntity<DanceTypeResponse> updateDanceType(@PathVariable long id, @RequestBody DanceTypeRequest request) {
         return ok(danceTypeService.updateDanceType(id, request));
     }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('STAFF')|| hasRole('ADMIN')")
     @Operation(summary = "Deactivate dance type")
@@ -58,5 +59,4 @@ class DanceTypeController {
                 .result(null)
                 .build());
     }
-
 }
