@@ -244,12 +244,24 @@ class DancerServiceImpl implements DancerService {
                     });
         }
 
-        // 6. Cập nhật và Lưu
+        // 6. Cập nhật status của crew members về DANCE_CREW_ACTIVE (nếu có)
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewActiveStatus);
+                // Nếu có link về member gốc, cập nhật status member gốc
+                if (crew.getOriginalCrew() != null) {
+                    crew.getOriginalCrew().setStatus(crewActiveStatus);
+                }
+            }
+        }
+
+        // 7. Cập nhật và Lưu
         booking.setStatus(inActivate);
         booking.setDancer(dancer);
         bookingRepository.save(booking);
 
-        // 7. Gửi notification cho customer
+        // 8. Gửi notification cho customer
         String customerUUID = booking.getCustomer().getUserUUID();
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,

@@ -740,6 +740,18 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Cập nhật status của crew members về DANCE_CREW_ACTIVE (nếu có - cho dancer booking)
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewActiveStatus);
+                // Nếu có link về member gốc, cập nhật status member gốc
+                if (crew.getOriginalCrew() != null) {
+                    crew.getOriginalCrew().setStatus(crewActiveStatus);
+                }
+            }
+        }
+
         // Cộng lại tiền vào ví
         Wallet wallet = booking.getCustomer().getWallet();
         BigDecimal refundAmount = booking.getPrice();
