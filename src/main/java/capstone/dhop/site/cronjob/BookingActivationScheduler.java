@@ -1,6 +1,7 @@
 package capstone.dhop.site.cronjob;
 
 import static capstone.dhop.site.model.enums.NotificationEventEnum.BOOKING_CANCELLED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.BOOKING_REMINDER;
 
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.mapper.NotificationMapper;
@@ -34,25 +35,32 @@ public class BookingActivationScheduler {
     private final WalletRepository walletRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-    // Chạy mỗi giờ để kiểm tra booking quá 48 tiếng
+    // Chạy mỗi giờ để:
+    // - Nhắc nhở mốc 6h/12h/18h kể từ khi ACTIVATE
+    // - Tự động INACTIVATE sau 18h nếu dancer chưa bắt đầu (vẫn ACTIVATE)
     @Scheduled(cron = "0 0 * * * ?")
     @Transactional
     public void autoCancelExpiredActivatedBookings() {
-        Instant expiredTime = Instant.now().minus(48, ChronoUnit.HOURS);
-        log.info("Checking for bookings activated before: {}", expiredTime);
+        Instant now = Instant.now();
+        Instant expiredTime = now.minus(18, ChronoUnit.HOURS);
+        log.info("Checking dancer bookings activated before: {}", expiredTime);
 
-        var expiredBookings = bookingRepository.findAllActivatedBefore(expiredTime);
+        // Nhắc nhở mốc 6/12/18h
+        sendReminders(now);
+
+        var expiredBookings = bookingRepository.findActivatedDancerBefore(expiredTime);
 
         for (Booking booking : expiredBookings) {
             try {
                 log.info(
-                        "Auto-cancelling booking {} (activated at: {}, expired)",
+                        "Auto-inactivating booking {} (activated at: {}, expired 18h)",
                         booking.getId(),
                         booking.getActivatedAt());
 
-                // 1. Cập nhật trạng thái booking thành CANCELLED
-                Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
-                booking.setStatus(cancelledStatus);
+                // 1. Cập nhật trạng thái booking thành INACTIVATE
+                Status inactivateStatus = statusHelperService.get(StatusEnum.BOOKING_INACTIVATE);
+                booking.setPreviousStatus(booking.getStatus());
+                booking.setStatus(inactivateStatus);
 
                 // 2. Cập nhật status của crew members về DANCE_CREW_ACTIVE
                 Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
@@ -80,8 +88,8 @@ public class BookingActivationScheduler {
                             .booking(booking)
                             .type(WalletTransactionType.REFUND)
                             .amount(refundAmount)
-                            .description("Trả lại tiền sau khi tự động hủy đơn #" + booking.getId()
-                                    + " (quá 48 tiếng chưa bắt đầu làm việc)")
+                            .description("Trả lại tiền sau khi tự động chuyển INACTIVATE đơn #" + booking.getId()
+                                    + " (quá 18 tiếng chưa bắt đầu làm việc)")
                             .status(refundedStatus)
                             .build();
 
@@ -108,16 +116,49 @@ public class BookingActivationScheduler {
                             NotificationMapper.bookingAutoCancelledForDancer(booking.getId(), dancerUUID)));
                 }
 
-                log.info("Successfully auto-cancelled booking {}", booking.getId());
+                log.info("Successfully auto-inactivated booking {}", booking.getId());
             } catch (Exception e) {
-                log.error("Error auto-cancelling booking {}: {}", booking.getId(), e.getMessage(), e);
+                log.error("Error auto-inactivating booking {}: {}", booking.getId(), e.getMessage(), e);
             }
         }
 
         if (expiredBookings.isEmpty()) {
-            log.info("No expired activated bookings found");
+            log.info("No expired activated dancer bookings found");
         } else {
-            log.info("Auto-cancelled {} expired activated bookings", expiredBookings.size());
+            log.info("Auto-inactivated {} expired activated dancer bookings", expiredBookings.size());
+        }
+    }
+
+    private void sendReminders(Instant now) {
+        var activated = bookingRepository.findAllActivatedDancer();
+        long[] thresholds = {6L, 12L, 18L};
+        for (Booking booking : activated) {
+            if (booking.getActivatedAt() == null) continue;
+            double hours = ChronoUnit.MINUTES.between(booking.getActivatedAt(), now) / 60.0;
+            for (long t : thresholds) {
+                if (hours >= t - 0.5 && hours < t + 0.5) {
+                    try {
+                        String customerUUID = booking.getCustomer().getUserUUID();
+                        applicationEventPublisher.publishEvent(new NotificationEvent(
+                                this,
+                                customerUUID,
+                                BOOKING_REMINDER,
+                                NotificationMapper.bookingActivateReminderForCustomer(booking.getId(), customerUUID, t)));
+
+                        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                            String dancerUUID = booking.getDancer().getUser().getUserUUID();
+                            applicationEventPublisher.publishEvent(new NotificationEvent(
+                                    this,
+                                    dancerUUID,
+                                    BOOKING_REMINDER,
+                                    NotificationMapper.bookingActivateReminderForDancer(booking.getId(), dancerUUID, t)));
+                        }
+                    } catch (Exception e) {
+                        log.error("Error sending reminder for booking {}: {}", booking.getId(), e.getMessage(), e);
+                    }
+                    break;
+                }
+            }
         }
     }
 }
