@@ -76,6 +76,14 @@ class BookingFeedbackImpl implements BookingFeedbackService {
                 .findBookingById(model.getBookingId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
+        // Chỉ cho phép feedback khi booking đã hoàn thành
+        if (booking.getStatus() == null
+                || !StatusEnum.BOOKING_COMPLETE
+                        .getName()
+                        .equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_CANT_NOT_FEEDBACK);
+        }
+
         // Xác định toUser dựa trên loại booking (dancer hoặc choreographer)
         User toUser = null;
         if (booking.getDancer() != null) {

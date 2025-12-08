@@ -51,8 +51,11 @@ class UserController {
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize) {
 
-        UserFilterRequest filter =
-                UserFilterRequest.builder().name(name).danceTypes(danceTypes).areas(areas).build();
+        UserFilterRequest filter = UserFilterRequest.builder()
+                .name(name)
+                .danceTypes(danceTypes)
+                .areas(areas)
+                .build();
 
         PageResponse<List<UserResponse>> response = paginationService.getPaginatedResponse(
                 pageNo,
