@@ -2,7 +2,6 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.TrainingSession;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +16,13 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
             + " LEFT JOIN FETCH ts.booking b"
             + " LEFT JOIN FETCH b.status "
             + " LEFT JOIN FETCH b.area "
+            + " LEFT JOIN FETCH b.customer "
+            + " LEFT JOIN FETCH b.bookingExtraServices bes "
+            + " LEFT JOIN FETCH bes.extraService "
+            + " LEFT JOIN FETCH b.bookingFeedbacks bf "
+            + " LEFT JOIN FETCH bf.fromUser "
+            + " LEFT JOIN FETCH bf.toUser "
+            + " LEFT JOIN FETCH bf.status "
             + " WHERE ts.choreography.user.id = :userId "
             + " AND FUNCTION('DATE', ts.scheduledTime) BETWEEN :startTime AND :endTime")
     List<TrainingSession> getChoreographyBookingSchedule(
@@ -48,7 +54,8 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
 """)
     List<TrainingSession> getAllByChoreographerId(@Param("choreographerId") Long choreographyId);
 
-    @Query("""
+    @Query(
+            """
     SELECT ts
     FROM TrainingSession ts
     JOIN ts.booking b
@@ -56,7 +63,5 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
       AND DATE(ts.scheduledTime) = :date
 """)
     List<TrainingSession> findByChoreographerIdAndDate(
-            @Param("choreographerId") Long choreographerId,
-            @Param("date") LocalDate date);
-
+            @Param("choreographerId") Long choreographerId, @Param("date") LocalDate date);
 }

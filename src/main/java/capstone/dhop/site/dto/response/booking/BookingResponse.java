@@ -125,7 +125,8 @@ public class BookingResponse {
                         .id(training.getId())
                         .scheduledTime(DateTimeUtils.format(training.getScheduledTime()))
                         .durationMinutes(training.getDurationMinutes())
-                        .endTime(DateTimeUtils.format(training.getScheduledTime().plusMinutes(training.getDurationMinutes())))
+                        .endTime(DateTimeUtils.format(
+                                training.getScheduledTime().plusMinutes(training.getDurationMinutes())))
                         .sessionNo(training.getSessionNo())
                         .statusCode(training.getStatus().getStatusName())
                         .statusName(training.getStatus().getDescription())

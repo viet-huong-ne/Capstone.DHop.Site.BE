@@ -6,11 +6,10 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.SystemSetting;
 import capstone.dhop.site.repository.SystemSettingRepository;
 import capstone.dhop.site.service.interfaces.SystemSettingService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -31,14 +30,16 @@ class SystemSettingServiceImpl implements SystemSettingService {
 
     @Override
     public String getSettingValue(String key) {
-        return systemSettingRepository.findByKey(key)
+        return systemSettingRepository
+                .findByKey(key)
                 .map(SystemSetting::getValue)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SYSTEM_VALUE_NOT_FOUND));
     }
 
     @Override
     public SystemSetting updateSetting(String key, String value) {
-        SystemSetting setting = systemSettingRepository.findByKey(key)
+        SystemSetting setting = systemSettingRepository
+                .findByKey(key)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SYSTEM_VALUE_NOT_FOUND));
 
         setting.setValue(value);
@@ -53,7 +54,6 @@ class SystemSettingServiceImpl implements SystemSettingService {
     @Override
     public void defaultSettings() {
         SystemSettingConstant.DEFAULT_CONFIGS.forEach((key, defaultValue) -> {
-
             if (systemSettingRepository.findByKey(key).isEmpty()) {
 
                 SystemSetting newSetting = SystemSetting.builder()

@@ -17,16 +17,15 @@ import com.google.zxing.WriterException;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Service;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +53,8 @@ class QrCodeServiceImpl implements QrCodeService {
                     .id(trainingSession.getId())
                     .scheduledTime(DateTimeUtils.format(trainingSession.getScheduledTime()))
                     .durationMinutes(trainingSession.getDurationMinutes())
-                    .endTime(DateTimeUtils.format(trainingSession.getScheduledTime().plusMinutes(trainingSession.getDurationMinutes())))
+                    .endTime(DateTimeUtils.format(
+                            trainingSession.getScheduledTime().plusMinutes(trainingSession.getDurationMinutes())))
                     .sessionNo(trainingSession.getSessionNo())
                     .statusName(trainingSession.getStatus().getStatusName())
                     .build();
@@ -77,7 +77,7 @@ class QrCodeServiceImpl implements QrCodeService {
 
             BitMatrix bitMatrix = qrCodeWriter.encode(
                     qrContent, BarcodeFormat.QR_CODE, 200, 200, hints // ✅ here
-            );
+                    );
 
             ByteArrayOutputStream pngOutput = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(bitMatrix, "PNG", pngOutput);

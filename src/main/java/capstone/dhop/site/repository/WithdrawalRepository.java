@@ -1,17 +1,16 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.Withdrawal;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.List;
-import java.util.Optional;
-
 public interface WithdrawalRepository extends JpaRepository<Withdrawal, Long> {
 
-    @Query("""
+    @Query(
+            """
             SELECT w FROM Withdrawal w
             LEFT JOIN FETCH w.user
             LEFT JOIN FETCH w.status
@@ -31,7 +30,8 @@ public interface WithdrawalRepository extends JpaRepository<Withdrawal, Long> {
                     """)
     Optional<Withdrawal> findWithdrawalById(Long id);
 
-    @Query("""
+    @Query(
+            """
             SELECT w FROM Withdrawal w
             LEFT JOIN FETCH w.user u
             LEFT JOIN FETCH w.status

@@ -5,17 +5,19 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
 import capstone.dhop.site.dto.response.dancer.*;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,6 +27,7 @@ class DancerController {
 
     private final DancerService dancerService;
     private final BookingService bookingService;
+    private final BookingLimitService bookingLimitService;
 
     @PatchMapping("/profile")
     @Operation(summary = "Update dancer profile")
@@ -174,7 +177,19 @@ class DancerController {
     @GetMapping("/bookings/{bookingId}")
     @Operation(summary = "Lấy chi tiết booking của dancer theo bookingId")
     ResponseEntity<ResponseData> getBookingDancerByBookingId(@PathVariable Long bookingId) {
-        DancerBookingResponse response = DancerBookingResponse.fromBooking(bookingService.getBookingById(bookingId));
+        Booking booking = bookingService.getBookingById(bookingId);
+        DancerBookingResponse response = DancerBookingResponse.fromBooking(booking);
+
+        User providerUser = null;
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            providerUser = booking.getDancer().getUser();
+        }
+        if (providerUser != null) {
+            boolean canAccept = bookingLimitService.canAcceptNewBooking(providerUser);
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
+        }
+
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thành công")

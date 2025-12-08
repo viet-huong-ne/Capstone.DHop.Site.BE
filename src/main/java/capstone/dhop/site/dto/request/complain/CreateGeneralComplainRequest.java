@@ -29,4 +29,3 @@ public class CreateGeneralComplainRequest {
             description = "List of evidence URLs (JSON array)")
     private List<String> evidenceUrls;
 }
-

@@ -3,7 +3,6 @@ package capstone.dhop.site.model;
 import capstone.dhop.site.dto.request.auth.DancerRegisterRequest;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;

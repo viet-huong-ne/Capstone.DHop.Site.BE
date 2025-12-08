@@ -12,7 +12,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "system_settings")
-public class SystemSetting extends AbstractBaseModel{
+public class SystemSetting extends AbstractBaseModel {
 
     @Column(name = "key", unique = true, nullable = false)
     private String key;

@@ -1,5 +1,7 @@
 package capstone.dhop.site.controller;
 
+import static org.springframework.data.domain.PageRequest.of;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
@@ -10,19 +12,16 @@ import capstone.dhop.site.service.interfaces.ChoreographyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import static org.springframework.data.domain.PageRequest.of;
 
 @RestController
 @RequiredArgsConstructor
@@ -72,11 +71,9 @@ class ChoreographyController {
             if (matcher.find()) {
                 String direction = matcher.group(3);
                 if ("ASC".equalsIgnoreCase(direction)) {
-                    sort = Sort.by(
-                            Sort.Direction.ASC, matcher.group(1));
+                    sort = Sort.by(Sort.Direction.ASC, matcher.group(1));
                 } else if ("DESC".equalsIgnoreCase(direction)) {
-                    sort = Sort.by(
-                            Sort.Direction.DESC, matcher.group(1));
+                    sort = Sort.by(Sort.Direction.DESC, matcher.group(1));
                 }
             }
         }
