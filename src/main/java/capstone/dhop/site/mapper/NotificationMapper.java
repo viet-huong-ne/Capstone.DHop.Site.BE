@@ -158,6 +158,32 @@ public class NotificationMapper {
                 .build();
     }
 
+    public static NotificationRequest bookingActivateReminderForDancer(Long bookingId, String userUUID, long hoursPassed) {
+        return NotificationRequest.builder()
+                .title("Nhắc bạn bắt đầu đơn")
+                .userUUID(userUUID)
+                .message("Đơn #" + bookingId + " đã kích hoạt được " + hoursPassed
+                        + " giờ, hãy chuyển sang trạng thái đang thực hiện.")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest bookingActivateReminderForCustomer(Long bookingId, String userUUID, long hoursPassed) {
+        return NotificationRequest.builder()
+                .title("Đơn đang chờ nhóm nhảy bắt đầu")
+                .userUUID(userUUID)
+                .message("Đơn #" + bookingId + " đã được chấp nhận " + hoursPassed
+                        + " giờ, nhóm nhảy sẽ sớm bắt đầu.")
+                .type(NotificationType.info)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
+
     public static NotificationRequest bookingCompleted(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã hoàn tất")
