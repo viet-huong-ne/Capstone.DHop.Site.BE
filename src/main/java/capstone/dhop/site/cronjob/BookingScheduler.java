@@ -1,5 +1,9 @@
 package capstone.dhop.site.cronjob;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.BOOKING_CANCELLED;
+
+import capstone.dhop.site.event.NotificationEvent;
+import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Status;
@@ -17,6 +21,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +34,7 @@ public class BookingScheduler {
     private final StatusHelperService statusHelperService;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Scheduled(cron = "0 0 0 * * *")
     @Transactional
@@ -107,6 +113,35 @@ public class BookingScheduler {
                 }
 
             bookingRepository.save(booking);
+
+                // Gửi notification cho customer
+                String customerUUID = booking.getCustomer().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        customerUUID,
+                        BOOKING_CANCELLED,
+                        NotificationMapper.bookingPendingAutoCancelledForCustomer(booking.getId(), customerUUID)));
+
+                // Gửi notification cho dancer (nếu là dancer booking)
+                if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                    String dancerUUID = booking.getDancer().getUser().getUserUUID();
+                    applicationEventPublisher.publishEvent(new NotificationEvent(
+                            this,
+                            dancerUUID,
+                            BOOKING_CANCELLED,
+                            NotificationMapper.bookingPendingAutoCancelledForProvider(booking.getId(), dancerUUID)));
+                }
+
+                // Gửi notification cho choreographer (nếu là choreographer booking)
+                if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
+                    String choreographerUUID = booking.getChoreography().getUser().getUserUUID();
+                    applicationEventPublisher.publishEvent(new NotificationEvent(
+                            this,
+                            choreographerUUID,
+                            BOOKING_CANCELLED,
+                            NotificationMapper.bookingPendingAutoCancelledForProvider(booking.getId(), choreographerUUID)));
+                }
+
                 log.info("Booking {} auto-cancelled and refunded (12h timeout)", booking.getId());
             } catch (Exception e) {
                 log.error("Error auto-cancelling booking {}: {}", booking.getId(), e.getMessage(), e);
