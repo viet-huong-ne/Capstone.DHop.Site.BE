@@ -149,4 +149,53 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             AND b.activatedAt <= :expiredTime
             """)
     List<Booking> findAllActivatedBefore(Instant expiredTime);
+
+    @Query(
+            """
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH cd.status
+            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+            AND b.dancer IS NOT NULL
+            AND b.activatedAt IS NOT NULL
+            """)
+    List<Booking> findAllActivatedDancer();
+
+    @Query(
+            """
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH cd.status
+            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+            AND b.dancer IS NOT NULL
+            AND b.activatedAt IS NOT NULL
+            AND b.activatedAt <= :expiredTime
+            """)
+    List<Booking> findActivatedDancerBefore(Instant expiredTime);
+
+    @Query(
+            """
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.bookingComplain bc
+            LEFT JOIN FETCH bc.status
+            WHERE b.status.statusName = 'BOOKING_WORK_DONE'
+            AND b.dancer IS NOT NULL
+            AND b.updatedAt <= :expiredTime
+            """)
+    List<Booking> findWorkDoneDancerBefore(Instant expiredTime);
 }
