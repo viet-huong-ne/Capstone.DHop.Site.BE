@@ -158,6 +158,38 @@ public class NotificationMapper {
                 .build();
     }
 
+    /**
+     * Notification khi booking PENDING bị tự động hủy sau 12h (chưa được xác nhận)
+     */
+    public static NotificationRequest bookingPendingAutoCancelledForCustomer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã bị tự động hủy")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số " + bookingId
+                        + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi booking PENDING bị tự động hủy sau 12h cho provider (dancer/choreographer)
+     */
+    public static NotificationRequest bookingPendingAutoCancelledForProvider(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã bị tự động hủy")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số " + bookingId
+                        + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng.")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
+                .build();
+    }
+
     public static NotificationRequest bookingActivateReminderForDancer(Long bookingId, String userUUID, long hoursPassed) {
         return NotificationRequest.builder()
                 .title("Nhắc bạn bắt đầu đơn")
