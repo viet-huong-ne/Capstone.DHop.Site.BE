@@ -18,7 +18,7 @@ public class DancerBookingScheduleResponse {
     private Long bookingId;
     private String dancerName;
     private String address;
-    private String bookingDate; // Ngày đặt booking
+    private String bookingDate; // Ngày đặt đơn (thời gian tạo booking)
     private String startTime; // Thời gian bắt đầu
     private String endTime; // Thời gian kết thúc
     private String statusCode;
