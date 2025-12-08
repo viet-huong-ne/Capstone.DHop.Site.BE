@@ -55,6 +55,18 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
+        // Validation: Check-in chỉ được phép trong khoảng ±30 phút quanh scheduledTime
+        if (session.getScheduledTime() != null) {
+            LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+            LocalDateTime scheduledTime = session.getScheduledTime();
+            LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
+            LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
+            
+            if (now.isBefore(checkInStart) || now.isAfter(checkInEnd)) {
+                throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
+            }
+        }
+
         // Đánh dấu check-in
         if (isCustomer) {
             if (session.getCustomerChecked()) {
@@ -141,6 +153,13 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
         }
+        
+        // Validation: scheduledTime mới không được trong quá khứ
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (date.isBefore(now)) {
+            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+        }
+        
         List<TrainingSessionRequest> trainingSessionRequests = new ArrayList<>();
         trainingSessionRequests.add(TrainingSessionRequest.builder()
                 .durationMinutes(trainingSession.getDurationMinutes())
