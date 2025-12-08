@@ -108,6 +108,9 @@ public class DashboardServiceImpl implements DashboardService {
                                         .equals(b.getStatus().getStatusName())
                                 || StatusEnum.BOOKING_IN_PROGRESS
                                         .getName()
+                                        .equals(b.getStatus().getStatusName())
+                                || StatusEnum.BOOKING_WORK_DONE
+                                        .getName()
                                         .equals(b.getStatus().getStatusName())))
                 .count();
         Long completedBookings = bookings.stream()
@@ -130,7 +133,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
         Long rejectedBookings = bookings.stream()
                 .filter(b -> b.getStatus() != null
-                        && StatusEnum.BOOKING_CANCELLED
+                        && StatusEnum.BOOKING_INACTIVATE
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
@@ -294,13 +297,14 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Calculate acceptance rate (bookings accepted / total bookings)
         Long acceptedBookings = bookings.stream()
-                .filter(b -> b.getStatus() != null
-                        && !StatusEnum.BOOKING_PENDING
-                                .getName()
-                                .equals(b.getStatus().getStatusName())
-                        && !StatusEnum.BOOKING_CANCELLED
-                                .getName()
-                                .equals(b.getStatus().getStatusName()))
+                .filter(b -> b.getStatus() != null)
+                .filter(b -> {
+                    String s = b.getStatus().getStatusName();
+                    return StatusEnum.BOOKING_ACTIVATE.getName().equals(s)
+                            || StatusEnum.BOOKING_IN_PROGRESS.getName().equals(s)
+                            || StatusEnum.BOOKING_WORK_DONE.getName().equals(s)
+                            || StatusEnum.BOOKING_COMPLETE.getName().equals(s);
+                })
                 .count();
         Double acceptanceRate = totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
 
@@ -492,6 +496,9 @@ public class DashboardServiceImpl implements DashboardService {
                                         .equals(b.getStatus().getStatusName())
                                 || StatusEnum.BOOKING_IN_PROGRESS
                                         .getName()
+                                        .equals(b.getStatus().getStatusName())
+                                || StatusEnum.BOOKING_WORK_DONE
+                                        .getName()
                                         .equals(b.getStatus().getStatusName())))
                 .count();
         Long completedBookings = bookings.stream()
@@ -514,7 +521,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
         Long rejectedBookings = bookings.stream()
                 .filter(b -> b.getStatus() != null
-                        && StatusEnum.BOOKING_CANCELLED
+                        && StatusEnum.BOOKING_INACTIVATE
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
