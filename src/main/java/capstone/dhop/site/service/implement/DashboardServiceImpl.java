@@ -677,7 +677,7 @@ public class DashboardServiceImpl implements DashboardService {
         Double customerChangePercent = DashboardHelper.calculatePercentChange(totalCustomers, previousCustomers);
 
         // === 7. Dance Crews Frequency ===
-        // Thống kê tần suất các dance crews được làm việc nhiều nhất
+        // Thống kê top 3 dance crews hoàn thành booking nhiều nhất hoặc được book nhiều nhất
         Map<Long, DanceCrewStats> crewStatsMap = new HashMap<>();
         Long totalCrewAssignments = 0L;
 
@@ -708,7 +708,7 @@ public class DashboardServiceImpl implements DashboardService {
             }
         }
 
-        // Tính completion rate và sắp xếp theo bookingCount
+        // Tính completion rate và sắp xếp theo completedBookings (ưu tiên), sau đó theo bookingCount
         List<DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem> topCrews =
                 crewStatsMap.values().stream()
                         .map(stats -> {
@@ -724,8 +724,16 @@ public class DashboardServiceImpl implements DashboardService {
                                     .completionRate(completionRate)
                                     .build();
                         })
-                        .sorted((a, b) -> Long.compare(b.getBookingCount(), a.getBookingCount())) // Sort descending
-                        .limit(10) // Top 10
+                        .sorted((a, b) -> {
+                            // Ưu tiên sắp xếp theo completedBookings (hoàn thành nhiều nhất)
+                            int completedCompare = Long.compare(b.getCompletedBookings(), a.getCompletedBookings());
+                            if (completedCompare != 0) {
+                                return completedCompare;
+                            }
+                            // Nếu completedBookings bằng nhau, sắp xếp theo bookingCount (được book nhiều nhất)
+                            return Long.compare(b.getBookingCount(), a.getBookingCount());
+                        })
+                        .limit(3) // Top 3
                         .toList();
 
         Long totalCrewsUsed = (long) crewStatsMap.size();

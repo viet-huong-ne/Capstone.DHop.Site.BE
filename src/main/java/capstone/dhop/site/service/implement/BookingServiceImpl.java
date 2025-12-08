@@ -493,8 +493,14 @@ class BookingServiceImpl implements BookingService {
         // ====== Validate: Choreographer không unavailable vào các ngày session ======
         if (request.getTrainingSessionRequests() != null
                 && !request.getTrainingSessionRequests().isEmpty()) {
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
                 if (sessionReq.getScheduledTime() != null) {
+                    // Validation: scheduledTime không được trong quá khứ
+                    if (sessionReq.getScheduledTime().isBefore(now)) {
+                        throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+                    }
+                    
                     LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
                     if (userUnavailableService.isUserUnavailable(
                             choreography.getUser().getId(), sessionDate)) {

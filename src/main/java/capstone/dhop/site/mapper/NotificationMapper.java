@@ -459,4 +459,42 @@ public class NotificationMapper {
                 .complainId(complainId)
                 .build();
     }
+
+    // ====== Choreographer Booking Reminder Notifications ======
+
+    /**
+     * Notification nhắc nhở cho customer về session sắp tới của choreographer booking
+     */
+    public static NotificationRequest choreographerBookingReminderForCustomer(
+            Long bookingId, String userUUID, long hoursBefore, java.time.LocalDateTime sessionTime) {
+        String timeStr = sessionTime.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"));
+        return NotificationRequest.builder()
+                .title("Nhắc nhở buổi tập sắp tới")
+                .userUUID(userUUID)
+                .message("Buổi tập đầu tiên của đơn hàng mã số " + bookingId + " sẽ diễn ra sau " + hoursBefore
+                        + " tiếng (lúc " + timeStr + "). Vui lòng chuẩn bị sẵn sàng.")
+                .type(NotificationType.info)
+                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification nhắc nhở cho choreographer về session sắp tới
+     */
+    public static NotificationRequest choreographerBookingReminderForChoreographer(
+            Long bookingId, String userUUID, long hoursBefore, java.time.LocalDateTime sessionTime) {
+        String timeStr = sessionTime.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"));
+        return NotificationRequest.builder()
+                .title("Nhắc nhở buổi tập sắp tới")
+                .userUUID(userUUID)
+                .message("Buổi tập đầu tiên của đơn hàng mã số " + bookingId + " sẽ diễn ra sau " + hoursBefore
+                        + " tiếng (lúc " + timeStr + "). Vui lòng chuẩn bị sẵn sàng.")
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
 }
