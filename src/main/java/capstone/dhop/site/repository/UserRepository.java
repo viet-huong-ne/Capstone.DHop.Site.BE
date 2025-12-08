@@ -101,7 +101,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             LEFT JOIN u.dancer d
             LEFT JOIN d.areas da
             LEFT JOIN d.status ds
+            LEFT JOIN d.danceTypes dt
             LEFT JOIN u.choreography c
+            LEFT JOIN c.danceTypes ct
             LEFT JOIN c.status cs
             LEFT JOIN c.areas ca
             LEFT JOIN u.wallet
@@ -112,6 +114,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                         (:roleEnum = 'DANCER' AND da.id IN :areas)
                             OR
                         (:roleEnum = 'CHOREOGRAPHY' AND ca.id IN :areas)
+                        )
+                    )
+                AND (
+                    :danceTypes IS NULL OR (
+                        (:roleEnum = 'DANCER' AND dt.id IN :danceTypes)
+                            OR
+                        (:roleEnum = 'CHOREOGRAPHY' AND ct.id IN :danceTypes)
                         )
                     )
                 AND (
@@ -136,6 +145,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             @Param("dancerStatus") String dancerStatus,
             @Param("name") String name,
             @Param("areas") List<Long> areas,
+            @Param("danceTypes") List<Long> danceTypes,
             Pageable pageable);
 
     @Query("""

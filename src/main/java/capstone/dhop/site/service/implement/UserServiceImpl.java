@@ -165,6 +165,8 @@ class UserServiceImpl implements UserService {
                         : null;
         List<Long> filterAreas =
                 (filter.getAreas() != null && !filter.getAreas().isEmpty()) ? filter.getAreas() : null;
+        List<Long> filterDanceType =
+                (filter.getDanceTypes() != null && !filter.getDanceTypes().isEmpty()) ? filter.getDanceTypes() : null;
 
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
@@ -176,6 +178,7 @@ class UserServiceImpl implements UserService {
                 "DANCER_ACTIVE",
                 nameFilter,
                 filterAreas,
+                filterDanceType,
                 pageable);
 
         if (idPage.isEmpty()) {
