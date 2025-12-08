@@ -1,6 +1,7 @@
 package capstone.dhop.site.cronjob;
 
 import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.Wallet;
@@ -45,6 +46,18 @@ public class BookingScheduler {
                 var sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
                 for (TrainingSession session : booking.getTrainingSessions()) {
                     session.setStatus(sessionCancelledStatus);
+                }
+            }
+
+            // Cập nhật status của crew members về DANCE_CREW_ACTIVE (nếu có - cho dancer booking)
+            Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+            if (booking.getCrewDanceGroups() != null) {
+                for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                    crew.setStatus(crewActiveStatus);
+                    // Nếu có link về member gốc, cập nhật status member gốc
+                    if (crew.getOriginalCrew() != null) {
+                        crew.getOriginalCrew().setStatus(crewActiveStatus);
+                    }
                 }
             }
 

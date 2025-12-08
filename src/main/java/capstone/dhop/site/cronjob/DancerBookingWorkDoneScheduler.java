@@ -8,7 +8,9 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
+import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -27,6 +29,7 @@ public class DancerBookingWorkDoneScheduler {
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final BookingPayoutService bookingPayoutService;
 
     // Chạy mỗi giờ: auto-complete các booking dancer ở trạng thái WORK_DONE quá 12h (không ở complain)
     @Scheduled(cron = "0 15 * * * ?")
@@ -57,6 +60,40 @@ public class DancerBookingWorkDoneScheduler {
                 booking.setStatus(completeStatus);
                 bookingRepository.save(booking);
 
+                // ====== Xử lý chuyển tiền khi booking hoàn thành ======
+                boolean payoutSuccess = false;
+                BigDecimal payoutAmount = BigDecimal.ZERO;
+                
+                if (booking.getDancer() != null
+                        && booking.getPrice() != null
+                        && booking.getBasePrice() != null
+                        && booking.getPlatformFee() != null) {
+                    try {
+                        // Thực hiện payout cho dancer
+                        bookingPayoutService.payDancerForBooking(booking);
+                        payoutAmount = booking.getBasePrice();
+                        payoutSuccess = true;
+                        
+                        log.info("✅ Payout thành công cho booking {}: {} VND (basePrice: {}, platformFee: {})",
+                                booking.getId(),
+                                payoutAmount,
+                                booking.getBasePrice(),
+                                booking.getPlatformFee());
+                    } catch (Exception payoutException) {
+                        log.error("❌ Lỗi khi thực hiện payout cho booking {}: {}",
+                                booking.getId(),
+                                payoutException.getMessage(),
+                                payoutException);
+                    }
+                } else {
+                    log.warn("⚠️ Booking {} không đủ thông tin để payout (dancer: {}, price: {}, basePrice: {}, platformFee: {})",
+                            booking.getId(),
+                            booking.getDancer() != null,
+                            booking.getPrice(),
+                            booking.getBasePrice(),
+                            booking.getPlatformFee());
+                }
+
                 // Notification cho customer
                 String customerUUID = booking.getCustomer().getUserUUID();
                 applicationEventPublisher.publishEvent(new NotificationEvent(
@@ -75,9 +112,21 @@ public class DancerBookingWorkDoneScheduler {
                             NotificationMapper.bookingCompleted(booking.getId(), dancerUUID)));
                 }
 
-                log.info("Auto-completed booking {} from WORK_DONE after 12h", booking.getId());
+                // Ghi log chi tiết về giao dịch
+                if (payoutSuccess) {
+                    log.info("✅ Auto-completed booking {} từ WORK_DONE sau 12h. Payout: {} VND cho dancer {} (bookingId: {})",
+                            booking.getId(),
+                            payoutAmount,
+                            booking.getDancer() != null && booking.getDancer().getUser() != null
+                                    ? booking.getDancer().getUser().getName()
+                                    : "N/A",
+                            booking.getId());
+                } else {
+                    log.warn("⚠️ Auto-completed booking {} từ WORK_DONE sau 12h nhưng KHÔNG có payout (thiếu thông tin hoặc lỗi)",
+                            booking.getId());
+                }
             } catch (Exception e) {
-                log.error("Error auto-completing booking {}: {}", booking.getId(), e.getMessage(), e);
+                log.error("❌ Lỗi khi auto-complete booking {}: {}", booking.getId(), e.getMessage(), e);
             }
         }
     }
