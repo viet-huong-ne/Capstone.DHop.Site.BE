@@ -373,6 +373,9 @@ $$
                                         WHERE status_name = 'SUBSCRIPTION_ACTIVE');
         subscription_count   INT;
         user_sub_count       INT;
+        user_subscription_status_id BIGINT := (SELECT id
+                                                 FROM status
+                                                 WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');
 
     BEGIN
         SELECT COUNT(*) INTO subscription_count FROM subscription WHERE name = 'SUBSCRIPTION_BASE';
@@ -415,7 +418,7 @@ $$
                                        is_active)
         SELECT NOW(),
                NOW() + INTERVAL '30 days',
-               active_status_id,
+               user_subscription_status_id,
                base_subscription_id,
                u.id,
                NOW(),
