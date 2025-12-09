@@ -156,7 +156,7 @@ public enum ErrorConstant {
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
     SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
     DANCE_TYPE_IN_USE(400, "Thể loại nhảy đang được sử dụng", HttpStatus.BAD_REQUEST),
-    PERMISSION_DENIED(403, "Bạn không có quyền thực hiện hành động này", HttpStatus.FORBIDDEN),
+    PERMISSION_DENIED(403, "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này", HttpStatus.FORBIDDEN),
     ;
 
     private final int code;

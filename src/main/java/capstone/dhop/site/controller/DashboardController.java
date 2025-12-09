@@ -285,6 +285,7 @@ public class DashboardController {
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
             @RequestParam(required = false)
             LocalDate endDate) {
+        userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.feedbackByRatingDancer(startDate, endDate));
     }
 
@@ -313,6 +314,7 @@ public class DashboardController {
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
             @RequestParam(required = false)
             String type) {
+        userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.revenueChartDancer(startDate, endDate, type));
     }
 
@@ -341,7 +343,7 @@ public class DashboardController {
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
             @RequestParam(required = false)
             String type) {
-
+        userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.bookingsChartDancer(startDate, endDate, type));
     }
 
@@ -407,6 +409,7 @@ public class DashboardController {
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
             @RequestParam(required = false)
             LocalDate endDate) {
+        userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.feedbackByRating(startDate, endDate));
     }
 
@@ -464,6 +467,7 @@ public class DashboardController {
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
             @RequestParam(required = false)
             String type) {
+        userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.revenueChart(startDate, endDate, type));
     }
 
@@ -521,7 +525,7 @@ public class DashboardController {
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
             @RequestParam(required = false)
             String type) {
-
+        userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.bookingsChart(startDate, endDate, type));
     }
 
