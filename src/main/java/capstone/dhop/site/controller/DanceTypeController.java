@@ -2,6 +2,7 @@ package capstone.dhop.site.controller;
 
 import static org.springframework.http.ResponseEntity.ok;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.danceType.DanceTypeRequest;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
@@ -45,5 +46,17 @@ class DanceTypeController {
     @Operation(summary = "Update existing dance type")
     ResponseEntity<DanceTypeResponse> updateDanceType(@PathVariable long id, @RequestBody DanceTypeRequest request) {
         return ok(danceTypeService.updateDanceType(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('STAFF')|| hasRole('ADMIN')")
+    @Operation(summary = "Deactivate dance type")
+    ResponseEntity<ResponseData> deactivateDanceType(@PathVariable Long id) {
+        danceTypeService.deleteDanceType(id);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Xoá thành công")
+                .result(null)
+                .build());
     }
 }

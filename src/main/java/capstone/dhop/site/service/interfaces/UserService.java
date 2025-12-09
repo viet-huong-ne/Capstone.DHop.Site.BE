@@ -3,6 +3,7 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
+import capstone.dhop.site.dto.response.staff.StaffDetailResponse;
 import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
@@ -26,4 +27,5 @@ public interface UserService {
     void userUpdateProfile(UserUpdateRequest request);
 
     User getUserById(Long id);
+    Page<StaffDetailResponse> getAllStaff();
 }

@@ -28,7 +28,6 @@ import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -101,9 +100,10 @@ class BookingServiceImpl implements BookingService {
 
             // Xác định user (dancer hoặc choreographer)
             User providerUser = null;
-            if (booking.getDancer() != null) {
+            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
                 providerUser = booking.getDancer().getUser();
-            } else if (booking.getChoreography() != null) {
+            } else if (booking.getChoreography() != null
+                    && booking.getChoreography().getUser() != null) {
                 providerUser = booking.getChoreography().getUser();
             }
 
@@ -113,6 +113,40 @@ class BookingServiceImpl implements BookingService {
                     throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
                 }
             }
+
+            // Validation cho choreographer booking: Kiểm tra session đầu tiên có hợp lệ không
+            if (booking.getChoreography() != null && booking.getTrainingSessions() != null
+                    && !booking.getTrainingSessions().isEmpty()) {
+                // Tìm session đầu tiên (sắp tới nhất)
+                TrainingSession firstSession = booking.getTrainingSessions().stream()
+                        .filter(session -> {
+                            String sessionStatusName = session.getStatus() != null
+                                    ? session.getStatus().getStatusName()
+                                    : null;
+                            return sessionStatusName != null
+                                    && !sessionStatusName.equals(StatusEnum.SESSION_CANCELLED.getName());
+                        })
+                        .min(Comparator.comparing(TrainingSession::getScheduledTime))
+                        .orElse(null);
+
+                if (firstSession != null) {
+                    LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+                    LocalDateTime sessionTime = firstSession.getScheduledTime();
+                    
+                    // Kiểm tra session đầu tiên có trong quá khứ không
+                    if (sessionTime.isBefore(now)) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
+                    }
+                    
+                    // Kiểm tra session đầu tiên có đủ 48 giờ từ thời điểm accept không
+                    if (sessionTime.isBefore(now.plusHours(48))) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    }
+                }
+            }
+
+            // Set activatedAt khi chuyển sang ACTIVATE (giống logic trong applyBookingForDancer)
+            booking.setActivatedAt(Instant.now());
         }
 
         booking.setStatus(status);
@@ -133,7 +167,11 @@ class BookingServiceImpl implements BookingService {
                     BOOKING_ACCEPTED,
                     NotificationMapper.dancerAcceptedBookingForCustomer(bookingId, userUUID)));
         }
-        return BookingResponse.convert(booking);
+        BookingResponse response = BookingResponse.convert(booking);
+        boolean canAcceptFlag = providerUserId != null && bookingLimitService.canAcceptNewBooking(currentUser);
+        response.setCanAcceptNewBooking(canAcceptFlag);
+        response.setCanAcceptBooking(canAcceptFlag);
+        return response;
     }
 
     @Override
@@ -240,15 +278,14 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
         }
 
-        // Convert LocalDateTime sang Instant (UTC)
-        Instant startInstant =
-                startDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
-        Instant endInstant =
-                endDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
+        // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
+        Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // ====== Validate: Dancer không unavailable vào ngày booking ======
         LocalDate bookingDate = request.getBookingDate();
-        if (userUnavailableService.isUserUnavailable(dancer.getUser().getId(), bookingDate)) {
+        if (dancer.getUser() != null
+                && userUnavailableService.isUserUnavailable(dancer.getUser().getId(), bookingDate)) {
             throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
         }
 
@@ -324,11 +361,12 @@ class BookingServiceImpl implements BookingService {
                 .address(request.getLocation())
                 .detail(request.getDetail())
                 .area(area)
-                .bookingDate(startInstant) // Sử dụng startInstant làm bookingDate (ngày đặt)
+                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
                 .customer(user)
                 .dancer(dancer)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
-                .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .previousStatus(
+                        null) // Không set previousStatus khi tạo booking mới (booking mới chưa có status trước đó)
                 .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
                 .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
@@ -376,7 +414,8 @@ class BookingServiceImpl implements BookingService {
                     .dancerName(selectedCrew.getDancerName())
                     .sex(selectedCrew.isSex())
                     .description(selectedCrew.getDescription())
-                    .status(statusHelperService.get(StatusEnum.ACTIVE))
+                    // Dùng trạng thái cho crew, không dùng general ACTIVE
+                    .status(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE))
                     .dancer(dancer)
                     .originalCrew(selectedCrew) // Link về member gốc
                     .build();
@@ -433,6 +472,10 @@ class BookingServiceImpl implements BookingService {
         Booking saved = bookingRepository.save(booking);
 
         // ====== Convert sang response ======
+        // Check null để tránh NPE
+        if (booking.getDancer() == null || booking.getDancer().getUser() == null) {
+            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+        }
         String targetUserUUID = booking.getDancer().getUser().getUserUUID();
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,
@@ -481,8 +524,14 @@ class BookingServiceImpl implements BookingService {
         // ====== Validate: Choreographer không unavailable vào các ngày session ======
         if (request.getTrainingSessionRequests() != null
                 && !request.getTrainingSessionRequests().isEmpty()) {
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
                 if (sessionReq.getScheduledTime() != null) {
+                    // Validation: scheduledTime không được trong quá khứ
+                    if (sessionReq.getScheduledTime().isBefore(now)) {
+                        throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+                    }
+                    
                     LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
                     if (userUnavailableService.isUserUnavailable(
                             choreography.getUser().getId(), sessionDate)) {
@@ -495,30 +544,26 @@ class BookingServiceImpl implements BookingService {
 
                 // Lấy buổi trong DB của biên đạo theo ngày
                 List<TrainingSession> existingSessions =
-                        trainingSessionRepository.findByChoreographerIdAndDate(
-                                request.getChoreographerId(), date);
+                        trainingSessionRepository.findByChoreographerIdAndDate(request.getChoreographerId(), date);
 
                 for (TrainingSession exist : existingSessions) {
-
                     // Bỏ qua những buổi nằm trong chính booking đang tạo
-                    // (tránh edge-case mapper)
-                    if (exist.getBooking().getId() == null) continue;
+                    // Kiểm tra booking có tồn tại và có ID hợp lệ
+                    if (exist.getBooking() == null || exist.getBooking().getId() == null) {
+                        continue;
+                    }
 
                     LocalDateTime existStart = exist.getScheduledTime();
                     LocalDateTime existEnd = existStart.plusMinutes(exist.getDurationMinutes());
 
                     // Điều kiện overlap hoặc cách < 30 phút
-                    boolean overlap = newStart.isBefore(existEnd.plusMinutes(30)) &&
-                            newEnd.isAfter(existStart.minusMinutes(30));
+                    boolean overlap =
+                            newStart.isBefore(existEnd.plusMinutes(30)) && newEnd.isAfter(existStart.minusMinutes(30));
 
                     if (overlap) {
-                        throw new ApplicationException(
-                                ErrorConstant.TRAINING_SESSION_UNAVAILABLE
-                        );
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
                     }
                 }
-
-
             }
         }
 
@@ -530,10 +575,11 @@ class BookingServiceImpl implements BookingService {
                 .address(request.getLocation())
                 .detail(request.getDetail())
                 .area(area)
-                .bookingDate(Instant.now())
+                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
                 .customer(user)
                 .choreography(choreography)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
                 .build();
 
         BigDecimal trainingTotal = BigDecimal.ZERO;
@@ -548,7 +594,13 @@ class BookingServiceImpl implements BookingService {
                     .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
                     .toList();
 
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             for (TrainingSessionRequest req : sortedRequests) {
+                // Validation: Session phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn
+                if (req.getScheduledTime().isBefore(now.plusHours(48))) {
+                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                }
+                
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
 
@@ -570,7 +622,16 @@ class BookingServiceImpl implements BookingService {
             }
 
             booking.setTrainingSessions(sessions);
-            booking.setNumberOfTrainingSessions(counter.get() - 1);
+            // Validate numberOfTrainingSessions khớp với số lượng sessions thực tế
+            int actualSessionCount = sessions.size();
+            int calculatedCount = counter.get() - 1;
+            if (actualSessionCount != calculatedCount) {
+                log.warn(
+                        "Mismatch between actual session count ({}) and calculated count ({}) for booking. Using actual count.",
+                        actualSessionCount,
+                        calculatedCount);
+            }
+            booking.setNumberOfTrainingSessions(actualSessionCount);
         } else throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
 
         // ====== Xử lý Extra Services ======
@@ -647,7 +708,12 @@ class BookingServiceImpl implements BookingService {
                 targetUserUUID,
                 NEW_BOOKING,
                 NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID)));
-        return BookingResponse.convert(saved);
+        BookingResponse response = BookingResponse.convert(saved);
+        boolean canAccept =
+                choreography.getUser() != null && bookingLimitService.canAcceptNewBooking(choreography.getUser());
+        response.setCanAcceptNewBooking(canAccept);
+        response.setCanAcceptBooking(canAccept);
+        return response;
     }
 
     @Override
@@ -674,6 +740,18 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Cập nhật status của crew members về DANCE_CREW_ACTIVE (nếu có - cho dancer booking)
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewActiveStatus);
+                // Nếu có link về member gốc, cập nhật status member gốc
+                if (crew.getOriginalCrew() != null) {
+                    crew.getOriginalCrew().setStatus(crewActiveStatus);
+                }
+            }
+        }
+
         // Cộng lại tiền vào ví
         Wallet wallet = booking.getCustomer().getWallet();
         BigDecimal refundAmount = booking.getPrice();
@@ -692,7 +770,8 @@ class BookingServiceImpl implements BookingService {
 
         wallet.getTransactions().add(refundTransaction);
 
-        booking.setBookingDate(null);
+        // Không set bookingDate = null để tránh ảnh hưởng đến query/filter
+        // Giữ nguyên bookingDate để có thể track lịch sử
 
         bookingRepository.save(booking);
 
@@ -704,7 +783,8 @@ class BookingServiceImpl implements BookingService {
                         .id(session.getId())
                         .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
                         .durationMinutes(session.getDurationMinutes())
-                        .endTime(DateTimeUtils.format(session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
+                        .endTime(DateTimeUtils.format(
+                                session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
                         .sessionNo(session.getSessionNo())
                         .statusCode(session.getStatus().getStatusName())
                         .statusName(session.getStatus().getDescription())
@@ -830,11 +910,9 @@ class BookingServiceImpl implements BookingService {
             endDateTime = request.getBookingDate().plusDays(1).atTime(request.getEndTime());
         }
 
-        // Convert LocalDateTime sang Instant
-        Instant startInstant =
-                startDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
-        Instant endInstant =
-                endDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant();
+        // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
+        Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // Tính giá theo thời gian
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
@@ -935,10 +1013,17 @@ class BookingServiceImpl implements BookingService {
         booking.setStatus(completeStatus);
 
         // ====== Xử lý chuyển tiền khi booking hoàn thành ======
-        if (booking.getDancer() != null && booking.getPrice() != null) {
+        // Validate đầy đủ các field cần thiết trước khi payout
+        if (booking.getDancer() != null
+                && booking.getPrice() != null
+                && booking.getBasePrice() != null
+                && booking.getPlatformFee() != null) {
             // Dancer booking
             bookingPayoutService.payDancerForBooking(booking);
-        } else if (booking.getChoreography() != null && booking.getPrice() != null) {
+        } else if (booking.getChoreography() != null
+                && booking.getPrice() != null
+                && booking.getBasePrice() != null
+                && booking.getPlatformFee() != null) {
             // Choreographer booking
             bookingPayoutService.payChoreographerForBooking(booking);
         }
@@ -962,8 +1047,12 @@ class BookingServiceImpl implements BookingService {
     }
 
     private List<Booking> loadBlockingBookingsForDancer(Dancer dancer) {
-        return bookingRepository.findByUserId(dancer.getUser().getId()).stream()
-                .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
+        // Check null để tránh NPE
+        if (dancer == null || dancer.getUser() == null) {
+            return Collections.emptyList();
+        }
+        // Sử dụng findByDancerUserId thay vì findByUserId để tối ưu query
+        return bookingRepository.findByDancerUserId(dancer.getUser().getId()).stream()
                 .filter(b -> CREW_BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
                 .toList();
     }

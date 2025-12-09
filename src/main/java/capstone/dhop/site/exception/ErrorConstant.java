@@ -78,7 +78,8 @@ public enum ErrorConstant {
     BOOKING_FEEDBACK_NOT_FOUND(400, "Không tìm thấy đánh giá của dịch vụ", HttpStatus.NOT_FOUND),
     DANCER_MEMBER_NAME_NOT_EMPTY(400, "Tên thành viên không được để trống", HttpStatus.BAD_REQUEST),
     CAN_NOT_COMPLAIN(400, "Không đủ điều kiện để khiếu nại", HttpStatus.FORBIDDEN),
-    COMPLAIN_LIMIT_EXCEEDED(400, "Bạn đã khiếu nại 2 lần cho booking này. Không thể khiếu nại thêm", HttpStatus.BAD_REQUEST),
+    COMPLAIN_LIMIT_EXCEEDED(
+            400, "Bạn đã khiếu nại 2 lần cho booking này. Không thể khiếu nại thêm", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_REQUEST_MIN_VALUE(400, "Số tiền rút tối thiểu là {value}", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_FOUND(400, "Không tìm thấy yêu cầu rút tiền", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_NOT_NOT_NULL(400, "Ghi chú rút tiền không được để trống", HttpStatus.BAD_REQUEST),
@@ -102,6 +103,7 @@ public enum ErrorConstant {
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
     START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
     CHECK_IN_BEFORE_FEEDBACK(400, "Bạn cần phải check in trước khi feedback buổi tập", HttpStatus.BAD_REQUEST),
+    CHECK_IN_TIME_INVALID(400, "Chỉ có thể check-in trong khoảng ±30 phút quanh thời gian buổi tập", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_TOO_SOON(
             400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.", HttpStatus.BAD_REQUEST),
     CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST),
@@ -147,11 +149,14 @@ public enum ErrorConstant {
             400, "Chưa thể kích hoạt lại tài khoản. Phải đợi 14 ngày kể từ ngày vô hiệu hóa", HttpStatus.BAD_REQUEST),
     INVALID_STATUS(400, "Trạng thái không hợp lệ", HttpStatus.BAD_REQUEST),
     USER_UNAVAILABLE_ON_DATE(400, "Người dùng không khả dụng vào ngày này", HttpStatus.BAD_REQUEST),
-    EXTRA_SERVICE_LOCATION(400, "Bạn đã chọn gói tập tại phòng của biên đạo, không cần nhập địa chỉ.", HttpStatus.BAD_REQUEST),
+    EXTRA_SERVICE_LOCATION(
+            400, "Bạn đã chọn gói tập tại phòng của biên đạo, không cần nhập địa chỉ.", HttpStatus.BAD_REQUEST),
     LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST),
     BOOKING_ACTIVATION_EXPIRED(
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
-    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND);
+    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
+    DANCE_TYPE_IN_USE(400, "Thể loại nhảy đang được sử dụng", HttpStatus.BAD_REQUEST),
+    ;
 
     private final int code;
     private final String message;

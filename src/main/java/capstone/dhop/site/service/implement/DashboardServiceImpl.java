@@ -108,6 +108,9 @@ public class DashboardServiceImpl implements DashboardService {
                                         .equals(b.getStatus().getStatusName())
                                 || StatusEnum.BOOKING_IN_PROGRESS
                                         .getName()
+                                        .equals(b.getStatus().getStatusName())
+                                || StatusEnum.BOOKING_WORK_DONE
+                                        .getName()
                                         .equals(b.getStatus().getStatusName())))
                 .count();
         Long completedBookings = bookings.stream()
@@ -130,7 +133,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
         Long rejectedBookings = bookings.stream()
                 .filter(b -> b.getStatus() != null
-                        && StatusEnum.BOOKING_CANCELLED
+                        && StatusEnum.BOOKING_INACTIVATE
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
@@ -294,13 +297,14 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Calculate acceptance rate (bookings accepted / total bookings)
         Long acceptedBookings = bookings.stream()
-                .filter(b -> b.getStatus() != null
-                        && !StatusEnum.BOOKING_PENDING
-                                .getName()
-                                .equals(b.getStatus().getStatusName())
-                        && !StatusEnum.BOOKING_CANCELLED
-                                .getName()
-                                .equals(b.getStatus().getStatusName()))
+                .filter(b -> b.getStatus() != null)
+                .filter(b -> {
+                    String s = b.getStatus().getStatusName();
+                    return StatusEnum.BOOKING_ACTIVATE.getName().equals(s)
+                            || StatusEnum.BOOKING_IN_PROGRESS.getName().equals(s)
+                            || StatusEnum.BOOKING_WORK_DONE.getName().equals(s)
+                            || StatusEnum.BOOKING_COMPLETE.getName().equals(s);
+                })
                 .count();
         Double acceptanceRate = totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
 
@@ -492,6 +496,9 @@ public class DashboardServiceImpl implements DashboardService {
                                         .equals(b.getStatus().getStatusName())
                                 || StatusEnum.BOOKING_IN_PROGRESS
                                         .getName()
+                                        .equals(b.getStatus().getStatusName())
+                                || StatusEnum.BOOKING_WORK_DONE
+                                        .getName()
                                         .equals(b.getStatus().getStatusName())))
                 .count();
         Long completedBookings = bookings.stream()
@@ -514,7 +521,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
         Long rejectedBookings = bookings.stream()
                 .filter(b -> b.getStatus() != null
-                        && StatusEnum.BOOKING_CANCELLED
+                        && StatusEnum.BOOKING_INACTIVATE
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
@@ -670,23 +677,41 @@ public class DashboardServiceImpl implements DashboardService {
         Double customerChangePercent = DashboardHelper.calculatePercentChange(totalCustomers, previousCustomers);
 
         // === 7. Dance Crews Frequency ===
-        // Thống kê tần suất các dance crews được làm việc nhiều nhất
+        // Thống kê top 3 dance crews hoàn thành booking nhiều nhất hoặc được book nhiều nhất
+        // Group theo từng crew member riêng biệt (không phải dancer chủ)
         Map<Long, DanceCrewStats> crewStatsMap = new HashMap<>();
         Long totalCrewAssignments = 0L;
 
         for (Booking booking : bookings) {
             if (booking.getCrewDanceGroups() != null) {
                 for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-                    if (crew.getDancer() != null) {
-                        Long dancerId = crew.getDancer().getId();
+                    // Xác định ID của crew member riêng biệt
+                    // Ưu tiên dùng originalCrew.getId() (crew member gốc), nếu không có thì dùng crew.getId()
+                    Long crewMemberId = null;
+                    String crewMemberName = null;
+                    
+                    if (crew.getOriginalCrew() != null && crew.getOriginalCrew().getId() != null) {
+                        // Có link về crew member gốc -> dùng ID của crew member gốc
+                        crewMemberId = crew.getOriginalCrew().getId();
+                        crewMemberName = crew.getOriginalCrew().getDancerName();
+                    } else {
+                        // Không có originalCrew -> dùng ID của crew trong booking này
+                        crewMemberId = crew.getId();
+                        crewMemberName = crew.getDancerName();
+                    }
+                    
+                    if (crewMemberId != null) {
+                        // Lấy tên nhóm nhảy từ dancer chủ (tất cả crew đều thuộc cùng một dancer)
+                        String danceCrewName = crew.getDancer() != null
+                                ? crew.getDancer().getDanceCrewName()
+                                : null;
+                        
                         DanceCrewStats stats = crewStatsMap.getOrDefault(
-                                dancerId,
+                                crewMemberId,
                                 new DanceCrewStats(
-                                        dancerId,
-                                        crew.getDancer().getDanceCrewName(),
-                                        crew.getDancer().getUser() != null
-                                                ? crew.getDancer().getUser().getName()
-                                                : null));
+                                        crewMemberId,
+                                        danceCrewName,
+                                        crewMemberName));
                         stats.bookingCount++;
                         totalCrewAssignments++;
                         if (booking.getStatus() != null
@@ -695,13 +720,13 @@ public class DashboardServiceImpl implements DashboardService {
                                         .equals(booking.getStatus().getStatusName())) {
                             stats.completedBookings++;
                         }
-                        crewStatsMap.put(dancerId, stats);
+                        crewStatsMap.put(crewMemberId, stats);
                     }
                 }
             }
         }
 
-        // Tính completion rate và sắp xếp theo bookingCount
+        // Tính completion rate và sắp xếp theo completedBookings (ưu tiên), sau đó theo bookingCount
         List<DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem> topCrews =
                 crewStatsMap.values().stream()
                         .map(stats -> {
@@ -717,8 +742,16 @@ public class DashboardServiceImpl implements DashboardService {
                                     .completionRate(completionRate)
                                     .build();
                         })
-                        .sorted((a, b) -> Long.compare(b.getBookingCount(), a.getBookingCount())) // Sort descending
-                        .limit(10) // Top 10
+                        .sorted((a, b) -> {
+                            // Ưu tiên sắp xếp theo completedBookings (hoàn thành nhiều nhất)
+                            int completedCompare = Long.compare(b.getCompletedBookings(), a.getCompletedBookings());
+                            if (completedCompare != 0) {
+                                return completedCompare;
+                            }
+                            // Nếu completedBookings bằng nhau, sắp xếp theo bookingCount (được book nhiều nhất)
+                            return Long.compare(b.getBookingCount(), a.getBookingCount());
+                        })
+                        .limit(3) // Top 3
                         .toList();
 
         Long totalCrewsUsed = (long) crewStatsMap.size();

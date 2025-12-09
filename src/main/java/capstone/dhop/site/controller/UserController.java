@@ -47,11 +47,15 @@ class UserController {
             @PathVariable RoleEnum roleEnum,
             @RequestParam(required = false) String name,
             @RequestParam(required = false) List<Long> areas,
+            @RequestParam(required = false) List<Long> danceTypes,
             @RequestParam(defaultValue = "1") int pageNo,
             @RequestParam(defaultValue = "10") int pageSize) {
 
-        UserFilterRequest filter =
-                UserFilterRequest.builder().name(name).areas(areas).build();
+        UserFilterRequest filter = UserFilterRequest.builder()
+                .name(name)
+                .danceTypes(danceTypes)
+                .areas(areas)
+                .build();
 
         PageResponse<List<UserResponse>> response = paginationService.getPaginatedResponse(
                 pageNo,

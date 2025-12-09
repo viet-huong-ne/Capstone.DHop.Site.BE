@@ -88,7 +88,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findAllBookingsWithDetails();
 
     @Query(
-            "SELECT b FROM Booking b LEFT JOIN FETCH b.status LEFT JOIN FETCH b.trainingSessions WHERE b.status.statusName = 'BOOKING_PENDING' AND b.createdAt <= :expiredTime")
+            "SELECT b FROM Booking b LEFT JOIN FETCH b.status LEFT JOIN FETCH b.trainingSessions WHERE b.status.statusName = 'BOOKING_PENDING' AND b.bookingDate <= :expiredTime")
     List<Booking> findAllPendingBefore(Instant expiredTime);
 
     @Query("SELECT b FROM Booking b "
@@ -149,4 +149,72 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             AND b.activatedAt <= :expiredTime
             """)
     List<Booking> findAllActivatedBefore(Instant expiredTime);
+
+    @Query(
+            """
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH cd.status
+            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+            AND b.dancer IS NOT NULL
+            AND b.activatedAt IS NOT NULL
+            """)
+    List<Booking> findAllActivatedDancer();
+
+    @Query(
+            """
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH cd.status
+            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+            AND b.dancer IS NOT NULL
+            AND b.activatedAt IS NOT NULL
+            AND b.activatedAt <= :expiredTime
+            """)
+    List<Booking> findActivatedDancerBefore(Instant expiredTime);
+
+    @Query(
+            """
+            SELECT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer c
+            LEFT JOIN FETCH c.wallet
+            LEFT JOIN FETCH b.bookingComplain bc
+            LEFT JOIN FETCH bc.status
+            WHERE b.status.statusName = 'BOOKING_WORK_DONE'
+            AND b.dancer IS NOT NULL
+            AND b.updatedAt <= :expiredTime
+            """)
+    List<Booking> findWorkDoneDancerBefore(Instant expiredTime);
+
+    @Query(
+            """
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.choreography c
+            LEFT JOIN FETCH c.user
+            LEFT JOIN FETCH b.customer
+            LEFT JOIN FETCH b.trainingSessions ts
+            LEFT JOIN FETCH ts.status
+            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+            AND b.choreography IS NOT NULL
+            AND b.activatedAt IS NOT NULL
+            """)
+    List<Booking> findAllActivatedChoreographer();
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("UPDATE Booking b SET b.updatedAt = :updatedAt WHERE b.id = :bookingId")
+    void updateUpdatedAt(@org.springframework.data.repository.query.Param("bookingId") Long bookingId, @org.springframework.data.repository.query.Param("updatedAt") Instant updatedAt);
 }

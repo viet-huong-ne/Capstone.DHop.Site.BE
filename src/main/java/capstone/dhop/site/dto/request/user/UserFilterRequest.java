@@ -9,4 +9,5 @@ import lombok.Getter;
 public class UserFilterRequest {
     private String name;
     private List<Long> areas;
+    private List<Long> danceTypes;
 }

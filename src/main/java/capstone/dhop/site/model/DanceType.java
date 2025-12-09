@@ -1,8 +1,8 @@
 package capstone.dhop.site.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.*;
 
 @Builder
@@ -18,4 +18,20 @@ public class DanceType extends AbstractBaseModel {
 
     @Column(name = "type", length = 100)
     private String type;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    private Status status;
+
+    @Builder.Default
+    @ManyToMany(mappedBy = "danceTypes", fetch = FetchType.LAZY)
+    private Set<Dancer> dancers = new HashSet<>();
+
+    @Builder.Default
+    @ManyToMany(mappedBy = "danceTypes", fetch = FetchType.LAZY)
+    private Set<Choreography> choreographers = new HashSet<>();
+
+    //    @Builder.Default
+    //    @OneToMany(mappedBy = "danceTypes", fetch = FetchType.LAZY)
+    //    private Set<Booking> bookings = new HashSet<>();
 }

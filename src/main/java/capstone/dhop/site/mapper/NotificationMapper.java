@@ -137,7 +137,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message(
                         "Đơn đặt hàng mã số " + bookingId
-                                + " đã bị tự động hủy vì nhóm nhảy chưa bắt đầu làm việc trong 48 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
+                                + " đã bị tự động hủy vì nhóm nhảy chưa bắt đầu làm việc trong 16 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
@@ -150,10 +150,68 @@ public class NotificationMapper {
                 .title("Đơn hàng đã bị tự động hủy")
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số " + bookingId
-                        + " đã bị tự động hủy vì bạn chưa bắt đầu làm việc trong 48 tiếng kể từ khi chấp nhận đơn.")
+                        + " đã bị tự động hủy vì bạn chưa bắt đầu làm việc trong 16 tiếng kể từ khi chấp nhận đơn.")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi booking PENDING bị tự động hủy sau 12h (chưa được xác nhận)
+     */
+    public static NotificationRequest bookingPendingAutoCancelledForCustomer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã bị tự động hủy")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số " + bookingId
+                        + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi booking PENDING bị tự động hủy sau 12h cho provider (dancer/choreographer)
+     */
+    public static NotificationRequest bookingPendingAutoCancelledForProvider(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã bị tự động hủy")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số " + bookingId
+                        + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng.")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_CANCELLED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest bookingActivateReminderForDancer(Long bookingId, String userUUID, long hoursPassed) {
+        return NotificationRequest.builder()
+                .title("Nhắc bạn bắt đầu đơn")
+                .userUUID(userUUID)
+                .message("Đơn #" + bookingId + " đã kích hoạt được " + hoursPassed
+                        + " giờ, hãy chuyển sang trạng thái đang thực hiện.")
+                .type(NotificationType.warning)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest bookingActivateReminderForCustomer(Long bookingId, String userUUID, long hoursPassed) {
+        return NotificationRequest.builder()
+                .title("Đơn đang chờ nhóm nhảy bắt đầu")
+                .userUUID(userUUID)
+                .message("Đơn #" + bookingId + " đã được chấp nhận " + hoursPassed
+                        + " giờ, nhóm nhảy sẽ sớm bắt đầu.")
+                .type(NotificationType.info)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.BOOKING_REMINDER)
                 .bookingId(bookingId)
                 .build();
     }
@@ -431,6 +489,44 @@ public class NotificationMapper {
                 .event(NotificationEventEnum.COMPLAIN_DENIED)
                 .bookingId(bookingId)
                 .complainId(complainId)
+                .build();
+    }
+
+    // ====== Choreographer Booking Reminder Notifications ======
+
+    /**
+     * Notification nhắc nhở cho customer về session sắp tới của choreographer booking
+     */
+    public static NotificationRequest choreographerBookingReminderForCustomer(
+            Long bookingId, String userUUID, long hoursBefore, java.time.LocalDateTime sessionTime) {
+        String timeStr = sessionTime.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"));
+        return NotificationRequest.builder()
+                .title("Nhắc nhở buổi tập sắp tới")
+                .userUUID(userUUID)
+                .message("Buổi tập đầu tiên của đơn hàng mã số " + bookingId + " sẽ diễn ra sau " + hoursBefore
+                        + " tiếng (lúc " + timeStr + "). Vui lòng chuẩn bị sẵn sàng.")
+                .type(NotificationType.info)
+                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification nhắc nhở cho choreographer về session sắp tới
+     */
+    public static NotificationRequest choreographerBookingReminderForChoreographer(
+            Long bookingId, String userUUID, long hoursBefore, java.time.LocalDateTime sessionTime) {
+        String timeStr = sessionTime.format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"));
+        return NotificationRequest.builder()
+                .title("Nhắc nhở buổi tập sắp tới")
+                .userUUID(userUUID)
+                .message("Buổi tập đầu tiên của đơn hàng mã số " + bookingId + " sẽ diễn ra sau " + hoursBefore
+                        + " tiếng (lúc " + timeStr + "). Vui lòng chuẩn bị sẵn sàng.")
+                .type(NotificationType.info)
+                .link("/choreographers_home?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
                 .build();
     }
 }

@@ -1,5 +1,8 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_ACTIVE;
+import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_INACTIVE;
+
 import capstone.dhop.site.dto.request.danceType.DanceTypeRequest;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -8,6 +11,7 @@ import capstone.dhop.site.mapper.DanceTypeMapper;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -23,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 class DanceTypeServiceImpl implements DanceTypeService {
 
     private final DanceTypeRepository danceTypeRepository;
+    private final StatusHelperService statusHelperService;
 
     @Override
     public void importDanceType(List<DanceType> danceTypes) {
@@ -71,7 +76,7 @@ class DanceTypeServiceImpl implements DanceTypeService {
             throw new ApplicationException(ErrorConstant.DANCE_TYPE_EXISTS);
         }
         DanceType danceType = DanceTypeMapper.to(request);
-
+        danceType.setStatus(statusHelperService.get(DANCE_TYPE_ACTIVE));
         return DanceTypeMapper.build(danceTypeRepository.save(danceType));
     }
 
@@ -82,5 +87,20 @@ class DanceTypeServiceImpl implements DanceTypeService {
                 .map(type -> DanceTypeMapper.update(type, request))
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
         return DanceTypeMapper.build(danceType);
+    }
+
+    @Override
+    public void deleteDanceType(long id) {
+        DanceType danceType = danceTypeRepository
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+        boolean hasRelations = !(danceType.getChoreographers().isEmpty()
+                && danceType.getDancers().isEmpty());
+
+        if (hasRelations) {
+            throw new ApplicationException(ErrorConstant.DANCE_TYPE_IN_USE);
+        }
+        danceType.setStatus(statusHelperService.get(DANCE_TYPE_INACTIVE));
+        danceTypeRepository.save(danceType);
     }
 }

@@ -1,10 +1,15 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
+
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
+import capstone.dhop.site.dto.response.staff.StaffDetailResponse;
 import capstone.dhop.site.dto.response.user.CurrentUserInfoResponse;
 import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
@@ -22,6 +27,9 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.UserService;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,14 +39,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
 
 @Service
 @RequiredArgsConstructor
@@ -166,6 +166,8 @@ class UserServiceImpl implements UserService {
                         : null;
         List<Long> filterAreas =
                 (filter.getAreas() != null && !filter.getAreas().isEmpty()) ? filter.getAreas() : null;
+        List<Long> filterDanceType =
+                (filter.getDanceTypes() != null && !filter.getDanceTypes().isEmpty()) ? filter.getDanceTypes() : null;
 
         Page<Long> idPage = userRepository.findUserIdsByRoleWithPriority(
                 roleEnum,
@@ -177,6 +179,7 @@ class UserServiceImpl implements UserService {
                 "DANCER_ACTIVE",
                 nameFilter,
                 filterAreas,
+                filterDanceType,
                 pageable);
 
         if (idPage.isEmpty()) {
@@ -293,6 +296,12 @@ class UserServiceImpl implements UserService {
     @Override
     public User getUserById(Long id) {
         return userRepository.findById(id).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+    }
+
+    @Override
+    public Page<StaffDetailResponse> getAllStaff() {
+        List<User> users = userRepository.findAllUsers().stream().filter(x -> x.hasRole(RoleEnum.STAFF)).toList();
+        return new PageImpl<>(users.stream().map(StaffMapper::from).toList());
     }
 
     private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {

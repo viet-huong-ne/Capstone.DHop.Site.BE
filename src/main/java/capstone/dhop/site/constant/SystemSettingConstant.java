@@ -10,6 +10,5 @@ public class SystemSettingConstant {
     public static final Map<String, String> DEFAULT_CONFIGS = Map.of(
             KEY_VALID_DURATION, "86400",
             KEY_REFRESHABLE_DURATION, "604800",
-            KEY_RESET_DURATION, "300"
-    );
+            KEY_RESET_DURATION, "300");
 }
