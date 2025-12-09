@@ -1,8 +1,10 @@
 package capstone.dhop.site.dto.request.chat_box;
 
-import lombok.Data;
+import lombok.Builder;
+import lombok.Getter;
 
-@Data
+@Getter
+@Builder
 public class ChatBoxRequest {
     private String message;
 }
