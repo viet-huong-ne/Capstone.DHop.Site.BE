@@ -110,7 +110,7 @@ public class BookingScheduler {
                                 bt.setStatus(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED));
                                 bt.setType("Đơn hàng đã bị tự động hủy (quá 12 tiếng), tiền đã được hoàn lại");
                             });
-                }
+            }
 
             bookingRepository.save(booking);
 
