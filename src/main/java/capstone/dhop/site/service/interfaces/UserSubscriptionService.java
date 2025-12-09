@@ -13,4 +13,6 @@ public interface UserSubscriptionService {
     ResponseData checkoutUrlForSubscription(Long id);
 
     Set<UserSubscriptionResponse> getCurrentUserSubscription();
+
+    void requirePermission(String permission);
 }
