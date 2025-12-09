@@ -60,6 +60,9 @@ public class DancerBookingWorkDoneScheduler {
                 booking.setStatus(completeStatus);
                 bookingRepository.save(booking);
 
+                // Trả trạng thái crew gốc về ACTIVE để nhận booking mới
+                releaseCrewToActive(booking);
+
                 // ====== Xử lý chuyển tiền khi booking hoàn thành ======
                 boolean payoutSuccess = false;
                 BigDecimal payoutAmount = BigDecimal.ZERO;
@@ -129,6 +132,19 @@ public class DancerBookingWorkDoneScheduler {
                 log.error("❌ Lỗi khi auto-complete booking {}: {}", booking.getId(), e.getMessage(), e);
             }
         }
+    }
+
+    private void releaseCrewToActive(Booking booking) {
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        if (booking.getCrewDanceGroups() == null) {
+            return;
+        }
+        booking.getCrewDanceGroups().forEach(crew -> {
+            crew.setStatus(crewActiveStatus);
+            if (crew.getOriginalCrew() != null) {
+                crew.getOriginalCrew().setStatus(crewActiveStatus);
+            }
+        });
     }
 }
 
