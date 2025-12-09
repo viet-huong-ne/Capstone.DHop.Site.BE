@@ -7,9 +7,9 @@ import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.repository.BookingRepository;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.Optional;
@@ -27,7 +27,6 @@ public class ChoreographerBookingReminderScheduler {
 
     private final BookingRepository bookingRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
-    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     // Chạy mỗi giờ để nhắc nhở về session đầu tiên sắp tới
     // Nhắc nhở trước 24h, 12h, 6h, 1h
@@ -50,7 +49,7 @@ public class ChoreographerBookingReminderScheduler {
 
                 TrainingSession nextSession = nextSessionOpt.get();
                 LocalDateTime sessionTime = nextSession.getScheduledTime();
-                Instant sessionInstant = sessionTime.atZone(VN_ZONE).toInstant();
+                Instant sessionInstant = sessionTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
                 
                 // Tính số giờ còn lại đến session
                 double hoursUntilSession = ChronoUnit.MINUTES.between(now, sessionInstant) / 60.0;
@@ -105,8 +104,8 @@ public class ChoreographerBookingReminderScheduler {
             return Optional.empty();
         }
 
-        LocalDateTime now = LocalDateTime.now(VN_ZONE);
-        Instant nowInstant = now.atZone(VN_ZONE).toInstant();
+        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+        Instant nowInstant = now.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         return booking.getTrainingSessions().stream()
                 .filter(session -> {
@@ -122,7 +121,7 @@ public class ChoreographerBookingReminderScheduler {
 
                     // Chỉ lấy session trong tương lai
                     LocalDateTime sessionTime = session.getScheduledTime();
-                    Instant sessionInstant = sessionTime.atZone(VN_ZONE).toInstant();
+                    Instant sessionInstant = sessionTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
                     return sessionInstant.isAfter(nowInstant);
                 })
                 .min(Comparator.comparing(TrainingSession::getScheduledTime));

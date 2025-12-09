@@ -18,11 +18,11 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.*;
+import capstone.dhop.site.util.DateTimeUtils;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -139,7 +139,7 @@ class DancerServiceImpl implements DancerService {
         // Sử dụng startTime thay vì bookingDate vì bookingDate là ngày đặt đơn, không phải ngày diễn ra booking
         if (booking.getStartTime() != null) {
             LocalDate bookingDate =
-                    booking.getStartTime().atZone(ZoneId.systemDefault()).toLocalDate();
+                    booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
             if (userUnavailableService.isUserUnavailable(dancerUser.getId(), bookingDate)) {
                 throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
             }
@@ -528,10 +528,9 @@ class DancerServiceImpl implements DancerService {
                 .findById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        ZoneId zone = ZoneId.systemDefault();
-        Instant rangeStart = startDate.atStartOfDay(zone).toInstant();
+        Instant rangeStart = startDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
         Instant rangeEnd =
-                endDate.plusDays(1).atStartOfDay(zone).minusSeconds(1).toInstant();
+                endDate.plusDays(1).atStartOfDay(DateTimeUtils.VN_ZONE).minusSeconds(1).toInstant();
 
         // Lấy tất cả bookings của dancer này trong khoảng thời gian (overlap với range)
         List<Booking> bookings = bookingRepository.findActiveBookingsByDancerId(dancer.getId()).stream()
