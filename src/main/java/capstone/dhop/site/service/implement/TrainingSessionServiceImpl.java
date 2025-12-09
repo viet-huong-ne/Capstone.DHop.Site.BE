@@ -13,10 +13,10 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
+import capstone.dhop.site.util.DateTimeUtils;
 import jakarta.transaction.Transactional;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         // Validation: Check-in chỉ được phép trong khoảng ±30 phút quanh scheduledTime
         if (session.getScheduledTime() != null) {
-            LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             LocalDateTime scheduledTime = session.getScheduledTime();
             LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
             LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
@@ -155,7 +155,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         
         // Validation: scheduledTime mới không được trong quá khứ
-        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
         if (date.isBefore(now)) {
             throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
         }
@@ -201,8 +201,6 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         List<TrainingSession> sessions = trainingSessionRepository.findAllById(sessionIdList);
 
         // Server đang chạy UTC nhưng app logic chạy theo giờ VN
-        ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-
         // NOW theo giờ VN
         Instant now = Instant.now(); // vẫn là now UTC
 
@@ -217,7 +215,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
             // ==================== CHUẨN HÓA START - END =====================
             // LocalDateTime trong DB chính là giờ VN → gán đúng timezone
-            ZonedDateTime startVN = session.getScheduledTime().atZone(VN_ZONE);
+            ZonedDateTime startVN = session.getScheduledTime().atZone(DateTimeUtils.VN_ZONE);
             ZonedDateTime endVN = startVN.plusMinutes(session.getDurationMinutes());
 
             Instant startInstant = startVN.toInstant();

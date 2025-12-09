@@ -13,8 +13,8 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.UserUnavailableService;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -125,8 +125,6 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                 .findById(userId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        ZoneId zoneId = ZoneId.systemDefault();
-
         // Kiểm tra cho Choreographer
         if (user.getChoreography() != null) {
             for (LocalDate date : dates) {
@@ -165,8 +163,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                             }
 
                             LocalDate startDate =
-                                    b.getStartTime().atZone(zoneId).toLocalDate();
-                            LocalDate endDate = b.getEndTime().atZone(zoneId).toLocalDate();
+                                    b.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
+                            LocalDate endDate = b.getEndTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
 
                             // Kiểm tra date có nằm trong khoảng startDate và endDate không
                             boolean timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);

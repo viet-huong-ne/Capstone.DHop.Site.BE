@@ -6,9 +6,9 @@ import capstone.dhop.site.model.nosql.OTP;
 import capstone.dhop.site.repository.nosql.OtpRepository;
 import capstone.dhop.site.service.interfaces.MailService;
 import capstone.dhop.site.service.interfaces.OtpService;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +43,7 @@ class OtpServiceImpl implements OtpService {
                 .expiredAt(expiredAt)
                 .used(false)
                 .build());
-        ZonedDateTime vnTime = expiredAt.atZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+        ZonedDateTime vnTime = expiredAt.atZone(DateTimeUtils.VN_ZONE);
         log.info("OTP hết hạn lúc (VN): {}", vnTime);
 
         return otpCode;
