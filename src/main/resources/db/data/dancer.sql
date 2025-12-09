@@ -6,19 +6,21 @@
 DO
 $$
     DECLARE
-        new_user_id         BIGINT;
-        new_dancer_id       BIGINT;
-        i                   INT;
-        dancer_role_id      BIGINT;
-        active_status_id    BIGINT   := (SELECT id
-                                         FROM status
-                                         WHERE status_name = 'USER_ACTIVE');
-        dancer_status_id    BIGINT   := (SELECT id
-                                         FROM status
-                                         WHERE status_name = 'DANCER_ACTIVE');
-        default_password    TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
-        dancer_count        INT;
-        area_ids            BIGINT[] := ARRAY [
+        new_user_id          BIGINT;
+        new_dancer_id        BIGINT;
+        i                    INT;
+        profile_id           BIGINT;
+        dancer_role_id       BIGINT;
+        active_status_id     BIGINT   := (SELECT id
+                                          FROM status
+                                          WHERE status_name = 'USER_ACTIVE');
+        dancer_status_id     BIGINT   := (SELECT id
+                                          FROM status
+                                          WHERE status_name = 'DANCER_ACTIVE');
+        default_password     TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
+        dancer_count         INT;
+        performance_id       BIGINT;
+        area_ids             BIGINT[] := ARRAY [
             (SELECT id
              FROM area
              WHERE ward LIKE '%Phường Thủ Dầu Một%'),
@@ -32,7 +34,7 @@ $$
              FROM area
              WHERE ward LIKE '%Phường Bến Thành%')
             ];
-        dance_type_ids      BIGINT[] := ARRAY [
+        dance_type_ids       BIGINT[] := ARRAY [
             (SELECT id
              FROM dance_type
              WHERE type = 'Hip Hop'),
@@ -46,18 +48,39 @@ $$
              FROM dance_type
              WHERE type = 'Popping')
             ];
-        dancer_names        TEXT[]   := ARRAY [
+        dancer_names         TEXT[]   := ARRAY [
             'Lyric Crew', 'Storm Bboy', 'Fire Girls', 'Vogue Venus', 'K-pop Illusion',
             'Heels Up', 'Waack Queens', 'Groove Nation', 'DN Breakers', 'Flow Motion',
             'Hanoi Poppers', 'Locking Legends'
             ];
-        extra_service_names TEXT[]   := ARRAY [
+        extra_service_names  TEXT[]   := ARRAY [
             'Biên đạo theo yêu cầu',
             'Biểu diễn sự kiện',
             'Tổ chức Workshop',
             'Dạy kèm nhảy 1:1',
             'Biên đạo tiệc cưới',
             'Biên đạo MV/Quảng cáo'
+            ];
+        exp_titles           TEXT[]   := ARRAY ['Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator'];
+        exp_subjects         TEXT[]   := ARRAY ['Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping'];
+        exp_years            TEXT[]   := ARRAY ['3 years', '5 years', '7 years', '10+ years'];
+        video_urls           TEXT[]   := ARRAY [
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'https://www.youtube.com/watch?v=oHg5SJYRHA0',
+            'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
+            'https://www.youtube.com/watch?v=y6120QOlsfU'
+            ];
+        image_urls           TEXT[]   := ARRAY [
+            'https://picsum.photos/seed/choreo1/800/600',
+            'https://picsum.photos/seed/choreo2/800/600',
+            'https://picsum.photos/seed/choreo3/800/600',
+            'https://picsum.photos/seed/choreo4/800/600'
+            ];
+        achievement_examples TEXT[]   := ARRAY [
+            'Được trao giải Biên đạo xuất sắc nhất năm 2025',
+            'Tham gia Liên hoan Múa Quốc tế',
+            'Biên đạo múa hàng đầu của năm',
+            'Đạo diễn Thử thách Vũ đạo lan truyền'
             ];
     BEGIN
         -- Check if dancers already exist
@@ -142,6 +165,62 @@ $$
                                 new_dancer_id, NOW(), NOW());
                     END LOOP;
 
+                -- Create profile
+                INSERT INTO dancer_profile(dancer_id, created_at, updated_at)
+                VALUES (new_dancer_id, NOW(), NOW())
+                RETURNING id INTO profile_id;
+
+                -- Profiles videos
+                FOR j IN 1..(1 + (i % 2))
+                    LOOP
+                        INSERT INTO dancer_profile_videos (profile_id, video_url)
+                        VALUES (profile_id, video_urls[j]);
+                    END LOOP;
+
+                -- Profile images (1-2)
+                FOR j IN 1..(1 + (i % 2))
+                    LOOP
+                        INSERT INTO dancer_profile_images (profile_id, image_url)
+                        VALUES (profile_id, image_urls[j]);
+                    END LOOP;
+
+                -- Profile achievements (1-2)
+                FOR j IN 1..(1 + (i % 2))
+                    LOOP
+                        INSERT INTO dancer_profile_achievements (profile_id, achievement)
+                        VALUES (profile_id, achievement_examples[j]);
+                    END LOOP;
+
+                FOR j IN 1..(2 + (i % 2))
+                    LOOP
+                        INSERT INTO dancer_experiences (profile_id, experience_index, title, subject, years,
+                                                        created_at, updated_at)
+                        VALUES (profile_id,
+                                j - 1,
+                                exp_titles[1 + ((i + j) % 4)],
+                                exp_subjects[1 + ((i + j) % 6)],
+                                exp_years[1 + ((i + j) % 4)],
+                                NOW(), NOW());
+                    END LOOP;
+
+                -- Performances (1-2 per)
+                FOR j IN 1..(1 + (i % 2))
+                    LOOP
+                        INSERT INTO performance (description, purpose, status_id, dancer_id, created_at,
+                                                 updated_at)
+                        VALUES ('Sample performance ' || j || ' by ' || dancer_names[i],
+                                'Showcase dancer skills',
+                                active_status_id,
+                                new_dancer_id, NOW(), NOW())
+                        RETURNING id INTO performance_id;
+
+                        -- Performance videos/images
+                        INSERT INTO performance_videos (performance_id, video_url)
+                        VALUES (performance_id, video_urls[j]);
+
+                        INSERT INTO performance_images (performance_id, image_url)
+                        VALUES (performance_id, image_urls[j]);
+                    END LOOP;
                 RAISE NOTICE 'Created dancer %: % (id = %)', i, dancer_names[i], new_dancer_id;
             END LOOP;
 
@@ -334,12 +413,12 @@ $$;
 DO
 $$
     DECLARE
-        base_subscription_id BIGINT;
-        active_status_id     BIGINT := (SELECT id
-                                        FROM status
-                                        WHERE status_name = 'SUBSCRIPTION_ACTIVE');
-        subscription_count   INT;
-        user_sub_count       INT;
+        base_subscription_id        BIGINT;
+        active_status_id            BIGINT := (SELECT id
+                                               FROM status
+                                               WHERE status_name = 'SUBSCRIPTION_ACTIVE');
+        subscription_count          INT;
+        user_sub_count              INT;
         user_subscription_status_id BIGINT := (SELECT id
                                                FROM status
                                                WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');

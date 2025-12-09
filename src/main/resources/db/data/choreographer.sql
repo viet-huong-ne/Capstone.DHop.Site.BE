@@ -64,10 +64,10 @@ $$
             'https://picsum.photos/seed/choreo4/800/600'
             ];
         achievement_examples    TEXT[]   := ARRAY [
-            'Awarded Best Choreography 2023',
-            'Featured in International Dance Festival',
-            'Top Choreographer of the Year',
-            'Directed Viral Dance Challenge'
+            'Được trao giải Biên đạo xuất sắc nhất năm 2025',
+            'Tham gia Liên hoan Múa Quốc tế',
+            'Biên đạo múa hàng đầu của năm',
+            'Đạo diễn Thử thách Vũ đạo lan truyền'
             ];
         extra_service_names     TEXT[]   := ARRAY [
             'Biên đạo riêng',
