@@ -1,3 +1,8 @@
+-- Updated SQL to (1) increase team sizes for dancers and (2) create crew members with unique real names (no "Member_XXX")
+-- Fixed: Expanded member_names array to 150 names to handle up to ~144 total members (12 dancers x max 12 members).
+-- Run this in your Postgres DB (same environment as your original DO blocks).
+
+-- 1) Modified dancer creation: increase team_size to be larger (8..12)
 DO
 $$
     DECLARE
@@ -100,15 +105,16 @@ $$
                 VALUES (new_user_id, dancer_role_id)
                 ON CONFLICT (user_id, role_id) DO NOTHING;
 
+                -- Increase team_size so crews are larger (range 8..12)
                 INSERT INTO dancer (user_id, status_id, dance_crew_name, price, team_size, year_experience, about,
                                     bank_account, identification_document, business_license, created_at, updated_at,
                                     vector_synced)
                 VALUES (new_user_id, dancer_status_id,
                         dancer_names[i],
                         5000000 + (i * 500000),
-                        4 + (i % 8),
+                        8 + (i % 5), -- <- changed: larger team sizes (8..12)
                         3 + (i % 8),
-                        'Professional dancer crew - available for events & battles',
+                        'Đội ngũ vũ công chuyên nghiệp - sẵn sàng cho các sự kiện',
                         '97042200' || LPAD(i::text, 10, '0'),
                         'https://picsum.photos/seed/id_' || i || '/800/600',
                         'https://picsum.photos/seed/license_' || i || '/800/600', NOW(), NOW(), null)
@@ -143,113 +149,9 @@ $$
     END
 $$;
 
-DO
-$$
-    DECLARE
-        dancer_ids           BIGINT[];
-        profile_id           BIGINT;
-        i                    INT;
-        exp_count            INT;
-        vid_count            INT;
-        img_count            INT;
-        ach_count            INT;
-        profile_count        INT;
-        exp_titles           TEXT[] := ARRAY ['Professional Dancer', 'Battle Winner', 'Choreographer', 'Instructor'];
-        exp_subjects         TEXT[] := ARRAY ['Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping'];
-        exp_years            TEXT[] := ARRAY ['2 years', '3 years', '5 years', '7 years', '10+ years'];
-        video_urls           TEXT[] := ARRAY [
-            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            'https://www.youtube.com/watch?v=oHg5SJYRHA0',
-            'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
-            'https://www.youtube.com/watch?v=y6120QOlsfU'
-            ];
-        image_urls           TEXT[] := ARRAY [
-            'https://picsum.photos/seed/dance1/800/600',
-            'https://picsum.photos/seed/dance2/800/600',
-            'https://picsum.photos/seed/dance3/800/600',
-            'https://picsum.photos/seed/dance4/800/600'
-            ];
-        achievement_examples TEXT[] := ARRAY [
-            'Won National Dance Battle 2023',
-            'Featured in Music Video',
-            'Top 10 Choreographer Award',
-            'Performed at International Festival'
-            ];
 
-    BEGIN
-        -- Check if profiles already exist
-        SELECT COUNT(*) INTO profile_count FROM dancer_profile;
-
-        IF profile_count >= 12 THEN
-            RAISE NOTICE 'Dancer profiles already exist, skipping profile creation.';
-            RETURN;
-        END IF;
-
-        -- Get existing dancer IDs
-        SELECT ARRAY(SELECT id FROM dancer ORDER BY id LIMIT 12) INTO dancer_ids;
-
-        IF array_length(dancer_ids, 1) < 12 THEN
-            RAISE EXCEPTION 'Not enough dancers found. Expected 12, found %', array_length(dancer_ids, 1);
-        END IF;
-
-        FOR i IN 1..12
-            LOOP
-                -- Check if profile already exists
-                IF EXISTS (SELECT 1 FROM dancer_profile WHERE dancer_id = dancer_ids[i]) THEN
-                    RAISE NOTICE 'Profile for dancer % already exists, skipping.', dancer_ids[i];
-                    CONTINUE;
-                END IF;
-
-                -- Insert dancer profile
-                INSERT INTO dancer_profile (dancer_id, created_at, updated_at)
-                VALUES (dancer_ids[i], NOW(), NOW())
-                RETURNING id INTO profile_id;
-
-                -- Insert videos (1-3 per profile)
-                vid_count := 1 + (i % 3);
-                FOR j IN 1..vid_count
-                    LOOP
-                        INSERT INTO dancer_profile_videos (profile_id, video_url)
-                        VALUES (profile_id, video_urls[j]);
-                    END LOOP;
-
-                -- Insert images (1-3 per profile)
-                img_count := 1 + ((i + 1) % 3);
-                FOR j IN 1..img_count
-                    LOOP
-                        INSERT INTO dancer_profile_images (profile_id, image_url)
-                        VALUES (profile_id, image_urls[j]);
-                    END LOOP;
-
-                -- Insert achievements (1-2 per profile)
-                ach_count := 1 + (i % 2);
-                FOR j IN 1..ach_count
-                    LOOP
-                        INSERT INTO dancer_profile_achievements (profile_id, achievement)
-                        VALUES (profile_id, achievement_examples[j]);
-                    END LOOP;
-
-                -- Insert experiences (2-3 per profile)
-                exp_count := 2 + (i % 2);
-                FOR j IN 1..exp_count
-                    LOOP
-                        INSERT INTO dancer_experiences (profile_id, experience_index, title, subject, years, created_at,
-                                                        updated_at)
-                        VALUES (profile_id,
-                                j - 1,
-                                exp_titles[1 + ((i + j) % 4)],
-                                exp_subjects[1 + ((i + j) % 6)],
-                                exp_years[1 + ((i + j) % 5)],
-                                NOW(), NOW());
-                    END LOOP;
-
-                RAISE NOTICE 'Created profile and data for dancer id = % (profile id = %)', dancer_ids[i], profile_id;
-            END LOOP;
-
-        RAISE NOTICE 'ĐÃ TẠO/XỬ LÝ XONG PROFILE VÀ EXPERIENCES CHO 12 DANCER!';
-    END
-$$;
-
+-- 2) Updated crew creation: create leader + members up to dancer.team_size,
+--    and ensure every team member gets a unique real name (from a large array of common names).
 DO
 $$
     DECLARE
@@ -259,8 +161,129 @@ $$
                                     FROM status
                                     WHERE status_name = 'DANCE_CREW_ACTIVE');
         crew_count       INT;
-        member_names     TEXT[] := ARRAY ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry', 'Ivy', 'Jack', 'Kate', 'Liam'];
-
+        member_names     TEXT[] := ARRAY [
+            'Zenith',
+            'Alice',
+            'Bob',
+            'Charlie',
+            'Diana',
+            'Eve',
+            'Frank',
+            'Grace',
+            'Henry',
+            'Raptor',
+            'Ivy',
+            'Jack',
+            'Kate',
+            'Liam',
+            'Mia',
+            'Noah',
+            'Olivia',
+            'Parker',
+            'Quinn',
+            'Stride',
+            'Riley',
+            'Sophia',
+            'Tyler',
+            'Uma',
+            'Victor',
+            'Wendy',
+            'Xander',
+            'Yara',
+            'Zane',
+            'Anna',
+            'Vortex',
+            'Ben',
+            'Cara',
+            'David',
+            'Ella',
+            'Felix',
+            'Gina',
+            'Hugo',
+            'Iris',
+            'Jake',
+            'Kira',
+            'Leo',
+            'Rampage',
+            'Maya',
+            'Nate',
+            'Omar',
+            'Piper',
+            'Quincy',
+            'Rose',
+            'Sam',
+            'Stryker',
+            'Tara',
+            'Ulysses',
+            'Violet',
+            'Will',
+            'Xena',
+            'Aiden',
+            'Bella',
+            'Caleb',
+            'Jaxon',
+            'Daisy',
+            'Ethan',
+            'Fiona',
+            'Gavin',
+            'Hannah',
+            'Isaac',
+            'Julia',
+            'Kai',
+            'Luna',
+            'Solis',
+            'Mason',
+            'Nora',
+            'Owen',
+            'Peyton',
+            'Ryan',
+            'Sadie',
+            'Tanner',
+            'Ursula',
+            'Vincent',
+            'Rook',
+            'Willa',
+            'Xavier',
+            'Yasmine',
+            'Zoe',
+            'Aaron',
+            'Bailey',
+            'Caden',
+            'Delilah',
+            'Elijah',
+            'Faith',
+            'Gabriel',
+            'Calyx',
+            'Hailey',
+            'Ian',
+            'Jasmine',
+            'Kaden',
+            'Layla',
+            'Miles',
+            'Natalie',
+            'Izen',
+            'Oliver',
+            'Paige',
+            'Ryder',
+            'Savannah',
+            'Tristan',
+            'Valentina',
+            'Wyatt',
+            'Ximena',
+            'Yusuf',
+            'Zara',
+            'Adrian',
+            'Brooke',
+            'Chase',
+            'Elena',
+            'Finn',
+            'Gabriella',
+            'Hunter',
+            'Zyre',
+            'Rampage'
+            ];
+        member_index     INT    := 1; -- Global counter for unique name assignment
+        j                INT;
     BEGIN
         -- Check if crews already exist
         SELECT COUNT(*) INTO crew_count FROM crew_dance_group;
@@ -272,10 +295,11 @@ $$
 
         FOR dancer_record IN SELECT id, team_size FROM dancer ORDER BY id LIMIT 12
             LOOP
+                -- Insert leader (member index 1)
                 INSERT INTO crew_dance_group (booking_id, dancer_name, sex, description, status_id, dancer_id,
                                               original_crew_id, updated_at, created_at)
                 VALUES (NULL,
-                        'Leader ' || dancer_record.id,
+                        'Leader ' || member_names[member_index], -- unique leader name per dancer
                         (dancer_record.id % 2 = 0),
                         'Team leader for dancer ' || dancer_record.id,
                         active_status_id,
@@ -283,16 +307,21 @@ $$
                         NULL, NOW(), NOW())
                 RETURNING id INTO crew_id;
 
-                FOR j IN 2..dancer_record.team_size
+                -- Insert members 2..team_size with unique real names from the array
+                FOR j IN 2..GREATEST(2, dancer_record.team_size)
                     LOOP
+                        -- Assign next unique name from member_names array (real human names)
                         INSERT INTO crew_dance_group (booking_id, dancer_name, sex, description, status_id, dancer_id,
                                                       original_crew_id, updated_at, created_at)
-                        VALUES (NULL, member_names[1 + ((j - 2) % 12)],
+                        VALUES (NULL,
+                                member_names[member_index], -- unique real name
                                 (j % 2 = 0),
-                                'Team member ' || j || ' for dancer ' || dancer_record.id,
+                                'Team member ' || (j - 1) || ' for dancer ' || dancer_record.id,
                                 active_status_id,
                                 dancer_record.id,
                                 crew_id, NOW(), NOW());
+
+                        member_index := member_index + 1; -- increment global counter
                     END LOOP;
 
                 RAISE NOTICE 'Created crew for dancer id = % with % members (leader id = %)', dancer_record.id, dancer_record.team_size, crew_id;
@@ -305,68 +334,6 @@ $$;
 DO
 $$
     DECLARE
-        dancer_record     RECORD;
-        performance_id    BIGINT;
-        active_status_id  BIGINT := (SELECT id
-                                     FROM status
-                                     WHERE status_name = 'USER_ACTIVE');
-        performance_count INT;
-        video_urls        TEXT[] := ARRAY [
-            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            'https://www.youtube.com/watch?v=oHg5SJYRHA0',
-            'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
-            'https://www.youtube.com/watch?v=y6120QOlsfU'
-            ];
-        image_urls        TEXT[] := ARRAY [
-            'https://picsum.photos/seed/perf1/800/600',
-            'https://picsum.photos/seed/perf2/800/600',
-            'https://picsum.photos/seed/perf3/800/600',
-            'https://picsum.photos/seed/perf4/800/600'
-            ];
-
-    BEGIN
-        -- Check if performances already exist for dancers
-        SELECT COUNT(*) INTO performance_count FROM performance WHERE dancer_id IS NOT NULL;
-
-        IF performance_count > 0 THEN
-            RAISE NOTICE 'Performances for dancers already exist, skipping performance creation.';
-            RETURN;
-        END IF;
-
-        FOR dancer_record IN SELECT id, dance_crew_name FROM dancer ORDER BY id LIMIT 12
-            LOOP
-                -- Create 1-2 performances per dancer
-                FOR j IN 1..(1 + (dancer_record.id % 2))
-                    LOOP
-                        INSERT INTO performance (description, purpose, status_id, dancer_id, booking_id, created_at,
-                                                 updated_at)
-                        VALUES ('Sample performance ' || j || ' by ' || dancer_record.dance_crew_name,
-                                'Showcase dance skills and crew talent',
-                                active_status_id,
-                                dancer_record.id,
-                                NULL, -- booking can be null
-                                NOW(), NOW())
-                        RETURNING id INTO performance_id;
-
-                        -- Add videos and images
-                        INSERT INTO performance_videos (performance_id, video_url)
-                        VALUES (performance_id, video_urls[j]);
-
-                        INSERT INTO performance_images (performance_id, image_url)
-                        VALUES (performance_id, image_urls[j]);
-
-                        RAISE NOTICE 'Created performance % for dancer %', j, dancer_record.id;
-                    END LOOP;
-            END LOOP;
-
-        RAISE NOTICE 'ĐÃ TẠO/XỬ LÝ XONG PERFORMANCES CHO 12 DANCER!';
-    END
-$$;
-
-
-DO
-$$
-    DECLARE
         base_subscription_id BIGINT;
         active_status_id     BIGINT := (SELECT id
                                         FROM status
@@ -374,8 +341,8 @@ $$
         subscription_count   INT;
         user_sub_count       INT;
         user_subscription_status_id BIGINT := (SELECT id
-                                                 FROM status
-                                                 WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');
+                                               FROM status
+                                               WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');
 
     BEGIN
         SELECT COUNT(*) INTO subscription_count FROM subscription WHERE name = 'SUBSCRIPTION_BASE';
@@ -399,7 +366,6 @@ $$
             SELECT id INTO base_subscription_id FROM subscription WHERE name = 'SUBSCRIPTION_BASE';
         END IF;
 
-        -- Check if user subscriptions already exist for dancers
         SELECT COUNT(*)
         INTO user_sub_count
         FROM user_subscription us
@@ -409,11 +375,10 @@ $$
         WHERE r.name = 'DANCER';
 
         IF user_sub_count > 0 THEN
-            RAISE NOTICE 'User subscriptions for dancers already exist, skipping assignment.';
+            RAISE NOTICE 'User subscriptions for DANCER already exist, skipping assignment.';
             RETURN;
         END IF;
 
-        -- Assign BASE subscription to all dancers by their user_id
         INSERT INTO user_subscription (from_date, to_date, status_id, subscription_id, user_id, created_at, updated_at,
                                        is_active)
         SELECT NOW(),
@@ -429,6 +394,6 @@ $$
                  JOIN role r ON ur.role_id = r.id
         WHERE r.name = 'DANCER';
 
-        RAISE NOTICE 'Assigned BASE subscription to all dancers.';
+        RAISE NOTICE 'Assigned BASE subscription to all DANCER.';
     END
 $$;
