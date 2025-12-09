@@ -951,15 +951,21 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Tổng giá
-        bookingTotal = bookingTotal.add(serviceTotal);
+        // ====== Tính tổng tiền KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
+        BigDecimal totalPrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
+
+        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
+
+        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
+        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
 
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
-        totalPriceResponse.setTotalPrice(bookingTotal);
+        totalPriceResponse.setTotalPrice(totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(dancerPrice.multiply(durationHours));
-        totalPriceResponse.setExtraServicesTotal(serviceTotal);
+        totalPriceResponse.setBasePrice(providerAmount); // Tiền công net trả cho dancer (sau khi trừ platform fee = totalPrice - platformFee)
+        totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
         totalPriceResponse.setExtraServices(extraServices);
 
         return totalPriceResponse;
