@@ -330,7 +330,7 @@ class BookingServiceImpl implements BookingService {
 
                 // Chỉ cho phép chọn crew gốc (không gắn với booking khác)
                 if (crew.getBooking() != null) {
-                    throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND);
+                    throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
                 }
 
                 // Kiểm tra crew này thuộc về dancer này

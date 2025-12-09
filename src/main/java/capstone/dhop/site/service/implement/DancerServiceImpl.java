@@ -389,7 +389,10 @@ class DancerServiceImpl implements DancerService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        List<CrewDanceGroup> crewMembers = dancer.getCrewDanceGroups().stream().toList();
+        // Chỉ lấy crew gốc (không gắn với booking) để user có thể chọn khi đặt đơn
+        List<CrewDanceGroup> crewMembers = dancer.getCrewDanceGroups().stream()
+                .filter(crew -> crew.getBooking() == null)
+                .toList();
 
         return crewMembers.stream()
                 .map(crew -> CrewDanceGroupResponse.builder()
