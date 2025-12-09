@@ -1,16 +1,20 @@
 package capstone.dhop.site.dto.response.choreographer;
 
-import java.math.BigDecimal;
+import capstone.dhop.site.dto.response.DanceTypeResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import lombok.Builder;
 import lombok.Getter;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
 
 @Getter
 @Builder
 public class ChoreographerResponse {
 
-    private Long id;
-
-    private String nickname;
+    private Long choreographyId;
 
     private String about;
 
@@ -18,28 +22,30 @@ public class ChoreographerResponse {
 
     private Integer yearExperience;
 
+    private String nickname;
+
     private String bankAccount;
 
     private String businessLicense;
 
-    private String status;
+    private String identificationDocument;
 
-    public ChoreographerResponse(
-            Long id,
-            String nickname,
-            String about,
-            BigDecimal price,
-            Integer yearExperience,
-            String bankAccount,
-            String businessLicense,
-            String status) {
-        this.id = id;
-        this.nickname = nickname;
-        this.about = about;
-        this.price = price;
-        this.yearExperience = yearExperience;
-        this.bankAccount = bankAccount;
-        this.businessLicense = businessLicense;
-        this.status = status;
-    }
+    private Set<AreaResponse> area;
+
+    private Set<DanceTypeResponse> danceType;
+
+    private String avatar;
+
+    private String name;
+
+    private String phone;
+
+    private String email;
+
+    private String userUUID;
+
+    private List<PerformanceResponse> performances;
+
+    private List<ChoreographerProfileResponse> profiles;
+
 }
