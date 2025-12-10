@@ -365,11 +365,35 @@ class DancerServiceImpl implements DancerService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
+        // ====== VALIDATION ======
+        // 1. Validate dancerName không được null/empty
+        if (request.getDancerName() == null || request.getDancerName().trim().isEmpty()) {
+            throw new ApplicationException(ErrorConstant.DANCER_MEMBER_NAME_NOT_EMPTY);
+        }
+        
+        // 2. Validate độ dài dancerName (tối đa 100 ký tự)
+        if (request.getDancerName().length() > 100) {
+            throw new ApplicationException(ErrorConstant.NAME_NOT_NULL); // Có thể tạo error mới nếu cần
+        }
+        
+        // 3. Validate độ dài description (tối đa 500 ký tự)
+        if (request.getDescription() != null && request.getDescription().length() > 500) {
+            throw new ApplicationException(ErrorConstant.INAPPROPRIATE_CONTENT); // Có thể tạo error mới nếu cần
+        }
+        
+        // 4. Validate số lượng crew members (tối đa 20 crew members)
+        long activeCrewCount = dancer.getCrewDanceGroups().stream()
+                .filter(crew -> crew.getBooking() == null)
+                .count();
+        if (activeCrewCount >= 20) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS); // Có thể tạo error mới nếu cần
+        }
+
         CrewDanceGroup crewMember = CrewDanceGroup.builder()
                 .dancer(dancer)
-                .dancerName(request.getDancerName())
+                .dancerName(request.getDancerName().trim())
                 .sex(request.isSex())
-                .description(request.getDescription())
+                .description(request.getDescription() != null ? request.getDescription().trim() : null)
                 .status(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE))
                 .build();
 
@@ -452,6 +476,12 @@ class DancerServiceImpl implements DancerService {
     @Override
     public CrewDanceGroupResponse updateCrewMember(CrewMemberUpdateRequest request) {
 
+        // ====== VALIDATION ======
+        // 1. Validate crewId không được null
+        if (request.getCrewId() == null) {
+            throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
+        }
+
         CrewDanceGroup crewMember = crewDanceGroupRepository
                 .findById(request.getCrewId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
@@ -460,19 +490,54 @@ class DancerServiceImpl implements DancerService {
         Dancer dancer = dancerRepository
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+        
         if (!crewMember.getDancer().getId().equals(dancer.getId())) {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
-        if (request.getDancerName() != null) {
-            crewMember.setDancerName(request.getDancerName());
+        
+        // ====== VALIDATION: Không cho update khi crew đang làm việc ======
+        // 2. Kiểm tra crew đang trong booking thì không cho update
+        if (crewMember.getBooking() != null) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
         }
+        
+        // 3. Kiểm tra status đang WORK thì không cho update
+        if (crewMember.getStatus() != null 
+                && crewMember.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_WORK.getName())) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+        }
+        
+        // ====== VALIDATION: Validate input ======
+        if (request.getDancerName() != null) {
+            if (request.getDancerName().trim().isEmpty()) {
+                throw new ApplicationException(ErrorConstant.DANCER_MEMBER_NAME_NOT_EMPTY);
+            }
+            if (request.getDancerName().length() > 100) {
+                throw new ApplicationException(ErrorConstant.NAME_NOT_NULL); // Có thể tạo error mới nếu cần
+            }
+            crewMember.setDancerName(request.getDancerName().trim());
+        }
+        
         if (request.getSex() != null) {
             crewMember.setSex(request.getSex());
         }
+        
         if (request.getDescription() != null) {
-            crewMember.setDescription(request.getDescription());
+            if (request.getDescription().length() > 500) {
+                throw new ApplicationException(ErrorConstant.INAPPROPRIATE_CONTENT); // Có thể tạo error mới nếu cần
+            }
+            crewMember.setDescription(request.getDescription().trim());
         }
+        
+        // ====== VALIDATION: Status chỉ cho phép ACTIVE/INACTIVE ======
         if (request.getStatus() != null) {
+            String statusName = request.getStatus();
+            // Chỉ cho phép set ACTIVE hoặc INACTIVE, không cho phép set WORK
+            if (!statusName.equals(StatusEnum.DANCE_CREW_ACTIVE.getName()) 
+                    && !statusName.equals(StatusEnum.DANCE_CREW_INACTIVE.getName())) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+            
             Status status = statusRepository
                     .findByStatusName(request.getStatus())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
@@ -500,13 +565,32 @@ class DancerServiceImpl implements DancerService {
     @Override
     public void deleteCrewMember(CrewMemberDeleteRequest request) {
 
-        // 1. Lấy Dancer đang đăng nhập
+        // ====== VALIDATION ======
+        // 1. Validate crewIds không null/empty
+        if (request.getCrewIds() == null || request.getCrewIds().isEmpty()) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
+        }
+
+        // 2. Lấy Dancer đang đăng nhập
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         Dancer dancer = dancerRepository
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // 2. Kiểm tra quyền sở hữu và xóa
+        // 3. Lấy danh sách booking blocking của dancer để check trùng lịch
+        Set<String> blockingStatuses = Set.of(
+                StatusEnum.BOOKING_PENDING.getName(),
+                StatusEnum.BOOKING_ACTIVATE.getName(),
+                StatusEnum.BOOKING_IN_PROGRESS.getName(),
+                StatusEnum.BOOKING_WORK_DONE.getName());
+        
+        List<Booking> blockingBookings = bookingRepository
+                .findByDancerUserId(dancer.getUser().getId())
+                .stream()
+                .filter(b -> blockingStatuses.contains(b.getStatus().getStatusName()))
+                .toList();
+
+        // 4. Kiểm tra quyền sở hữu và validation cho từng crew
         for (Long crewId : request.getCrewIds()) {
             CrewDanceGroup crewMember = crewDanceGroupRepository
                     .findById(crewId)
@@ -516,13 +600,33 @@ class DancerServiceImpl implements DancerService {
                 throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
             }
 
-            // Kiểm tra nếu crew member đang trong booking thì không cho xóa
+            // ====== VALIDATION: Không cho xóa khi crew đang làm việc ======
+            // 4.1. Kiểm tra crew đang trong booking thì không cho xóa
             if (crewMember.getBooking() != null) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
+            
+            // 4.2. Kiểm tra status đang WORK thì không cho xóa
+            if (crewMember.getStatus() != null 
+                    && crewMember.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_WORK.getName())) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            
+            // ====== VALIDATION: Kiểm tra trùng lịch ======
+            // 4.3. Kiểm tra crew có được assign vào booking khác trong tương lai không
+            for (Booking booking : blockingBookings) {
+                if (booking.getCrewDanceGroups() != null) {
+                    boolean isCrewInBooking = booking.getCrewDanceGroups().stream()
+                            .anyMatch(crew -> crew.getId().equals(crewId));
+                    
+                    if (isCrewInBooking) {
+                        throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+                    }
+                }
+            }
         }
 
-        // 3. Xóa
+        // 5. Xóa
         crewDanceGroupRepository.deleteAllById(request.getCrewIds());
     }
 
