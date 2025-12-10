@@ -1,26 +1,24 @@
--- Updated SQL to (1) increase team sizes for dancers and (2) create crew members with unique real names (no "Member_XXX")
--- Fixed: Expanded member_names array to 150 names to handle up to ~144 total members (12 dancers x max 12 members).
--- Run this in your Postgres DB (same environment as your original DO blocks).
-
--- 1) Modified dancer creation: increase team_size to be larger (8..12)
 DO
 $$
     DECLARE
-        new_user_id          BIGINT;
-        new_dancer_id        BIGINT;
-        i                    INT;
-        profile_id           BIGINT;
-        dancer_role_id       BIGINT;
-        active_status_id     BIGINT   := (SELECT id
-                                          FROM status
-                                          WHERE status_name = 'USER_ACTIVE');
-        dancer_status_id     BIGINT   := (SELECT id
-                                          FROM status
-                                          WHERE status_name = 'DANCER_ACTIVE');
-        default_password     TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
-        dancer_count         INT;
-        performance_id       BIGINT;
-        area_ids             BIGINT[] := ARRAY [
+        new_user_id             BIGINT;
+        new_dancer_id           BIGINT;
+        i                       INT;
+        profile_id              BIGINT;
+        dancer_role_id          BIGINT;
+        active_status_id        BIGINT   := (SELECT id
+                                             FROM status
+                                             WHERE status_name = 'USER_ACTIVE');
+        dancer_status_id        BIGINT   := (SELECT id
+                                             FROM status
+                                             WHERE status_name = 'DANCER_ACTIVE');
+        extra_service_status_id BIGINT   := (SELECT id
+                                             FROM status
+                                             WHERE status_name = 'ACTIVE');
+        default_password        TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
+        dancer_count            INT;
+        performance_id          BIGINT;
+        area_ids                BIGINT[] := ARRAY [
             (SELECT id
              FROM area
              WHERE ward LIKE '%Phường Thủ Dầu Một%'),
@@ -34,7 +32,7 @@ $$
              FROM area
              WHERE ward LIKE '%Phường Bến Thành%')
             ];
-        dance_type_ids       BIGINT[] := ARRAY [
+        dance_type_ids          BIGINT[] := ARRAY [
             (SELECT id
              FROM dance_type
              WHERE type = 'Hip Hop'),
@@ -48,12 +46,12 @@ $$
              FROM dance_type
              WHERE type = 'Popping')
             ];
-        dancer_names         TEXT[]   := ARRAY [
+        dancer_names            TEXT[]   := ARRAY [
             'Lyric Crew', 'Storm Bboy', 'Fire Girls', 'Vogue Venus', 'K-pop Illusion',
             'Heels Up', 'Waack Queens', 'Groove Nation', 'DN Breakers', 'Flow Motion',
             'Hanoi Poppers', 'Locking Legends'
             ];
-        extra_service_names  TEXT[]   := ARRAY [
+        extra_service_names     TEXT[]   := ARRAY [
             'Biên đạo theo yêu cầu',
             'Biểu diễn sự kiện',
             'Tổ chức Workshop',
@@ -61,22 +59,22 @@ $$
             'Biên đạo tiệc cưới',
             'Biên đạo MV/Quảng cáo'
             ];
-        exp_titles           TEXT[]   := ARRAY ['Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator'];
-        exp_subjects         TEXT[]   := ARRAY ['Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping'];
-        exp_years            TEXT[]   := ARRAY ['3 years', '5 years', '7 years', '10+ years'];
-        video_urls           TEXT[]   := ARRAY [
+        exp_titles              TEXT[]   := ARRAY ['Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator'];
+        exp_subjects            TEXT[]   := ARRAY ['Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping'];
+        exp_years               TEXT[]   := ARRAY ['3 years', '5 years', '7 years', '10+ years'];
+        video_urls              TEXT[]   := ARRAY [
             'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
             'https://www.youtube.com/watch?v=oHg5SJYRHA0',
             'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
             'https://www.youtube.com/watch?v=y6120QOlsfU'
             ];
-        image_urls           TEXT[]   := ARRAY [
+        image_urls              TEXT[]   := ARRAY [
             'https://picsum.photos/seed/choreo1/800/600',
             'https://picsum.photos/seed/choreo2/800/600',
             'https://picsum.photos/seed/choreo3/800/600',
             'https://picsum.photos/seed/choreo4/800/600'
             ];
-        achievement_examples TEXT[]   := ARRAY [
+        achievement_examples    TEXT[]   := ARRAY [
             'Được trao giải Biên đạo xuất sắc nhất năm 2025',
             'Tham gia Liên hoan Múa Quốc tế',
             'Biên đạo múa hàng đầu của năm',
@@ -135,7 +133,7 @@ $$
                 VALUES (new_user_id, dancer_status_id,
                         dancer_names[i],
                         5000000 + (i * 500000),
-                        8 + (i % 5), -- <- changed: larger team sizes (8..12)
+                        8 + (i % 5),
                         3 + (i % 8),
                         'Đội ngũ vũ công chuyên nghiệp - sẵn sàng cho các sự kiện',
                         '97042200' || LPAD(i::text, 10, '0'),
@@ -161,7 +159,7 @@ $$
                         VALUES (extra_service_names[j],
                                 'Professional ' || lower(extra_service_names[j]) || ' service for dancers',
                                 1000000 + (j * 200000),
-                                active_status_id,
+                                extra_service_status_id,
                                 new_dancer_id, NOW(), NOW());
                     END LOOP;
 
@@ -225,188 +223,6 @@ $$
             END LOOP;
 
         RAISE NOTICE 'ĐÃ TẠO/XỬ LÝ XONG 12 DANCER HOÀN CHỈNH!';
-    END
-$$;
-
-
--- 2) Updated crew creation: create leader + members up to dancer.team_size,
---    and ensure every team member gets a unique real name (from a large array of common names).
-DO
-$$
-    DECLARE
-        dancer_record    RECORD;
-        crew_id          BIGINT;
-        active_status_id BIGINT := (SELECT id
-                                    FROM status
-                                    WHERE status_name = 'DANCE_CREW_ACTIVE');
-        crew_count       INT;
-        member_names     TEXT[] := ARRAY [
-            'Zenith',
-            'Alice',
-            'Bob',
-            'Charlie',
-            'Diana',
-            'Eve',
-            'Frank',
-            'Grace',
-            'Henry',
-            'Raptor',
-            'Ivy',
-            'Jack',
-            'Kate',
-            'Liam',
-            'Mia',
-            'Noah',
-            'Olivia',
-            'Parker',
-            'Quinn',
-            'Stride',
-            'Riley',
-            'Sophia',
-            'Tyler',
-            'Uma',
-            'Victor',
-            'Wendy',
-            'Xander',
-            'Yara',
-            'Zane',
-            'Anna',
-            'Vortex',
-            'Ben',
-            'Cara',
-            'David',
-            'Ella',
-            'Felix',
-            'Gina',
-            'Hugo',
-            'Iris',
-            'Jake',
-            'Kira',
-            'Leo',
-            'Rampage',
-            'Maya',
-            'Nate',
-            'Omar',
-            'Piper',
-            'Quincy',
-            'Rose',
-            'Sam',
-            'Stryker',
-            'Tara',
-            'Ulysses',
-            'Violet',
-            'Will',
-            'Xena',
-            'Aiden',
-            'Bella',
-            'Caleb',
-            'Jaxon',
-            'Daisy',
-            'Ethan',
-            'Fiona',
-            'Gavin',
-            'Hannah',
-            'Isaac',
-            'Julia',
-            'Kai',
-            'Luna',
-            'Solis',
-            'Mason',
-            'Nora',
-            'Owen',
-            'Peyton',
-            'Ryan',
-            'Sadie',
-            'Tanner',
-            'Ursula',
-            'Vincent',
-            'Rook',
-            'Willa',
-            'Xavier',
-            'Yasmine',
-            'Zoe',
-            'Aaron',
-            'Bailey',
-            'Caden',
-            'Delilah',
-            'Elijah',
-            'Faith',
-            'Gabriel',
-            'Calyx',
-            'Hailey',
-            'Ian',
-            'Jasmine',
-            'Kaden',
-            'Layla',
-            'Miles',
-            'Natalie',
-            'Izen',
-            'Oliver',
-            'Paige',
-            'Ryder',
-            'Savannah',
-            'Tristan',
-            'Valentina',
-            'Wyatt',
-            'Ximena',
-            'Yusuf',
-            'Zara',
-            'Adrian',
-            'Brooke',
-            'Chase',
-            'Elena',
-            'Finn',
-            'Gabriella',
-            'Hunter',
-            'Zyre',
-            'Rampage'
-            ];
-        member_index     INT    := 1; -- Global counter for unique name assignment
-        j                INT;
-    BEGIN
-        -- Check if crews already exist
-        SELECT COUNT(*) INTO crew_count FROM crew_dance_group;
-
-        IF crew_count > 0 THEN
-            RAISE NOTICE 'Crew dance groups already exist, skipping crew creation.';
-            RETURN;
-        END IF;
-
-        FOR dancer_record IN SELECT id, team_size FROM dancer ORDER BY id LIMIT 12
-            LOOP
-                -- Insert leader (member index 1)
-                INSERT INTO crew_dance_group (booking_id, dancer_name, sex, description, status_id, dancer_id,
-                                              original_crew_id, updated_at, created_at)
-                VALUES (NULL,
-                        'Leader ' || member_names[member_index], -- unique leader name per dancer
-                        (dancer_record.id % 2 = 0),
-                        'Team leader for dancer ' || dancer_record.id,
-                        active_status_id,
-                        dancer_record.id,
-                        NULL, NOW(), NOW())
-                RETURNING id INTO crew_id;
-
-                -- Insert members 2..team_size with unique real names from the array
-                FOR j IN 2..GREATEST(2, dancer_record.team_size)
-                    LOOP
-                        -- Assign next unique name from member_names array (real human names)
-                        INSERT INTO crew_dance_group (booking_id, dancer_name, sex, description, status_id, dancer_id,
-                                                      original_crew_id, updated_at, created_at)
-                        VALUES (NULL,
-                                member_names[member_index], -- unique real name
-                                (j % 2 = 0),
-                                'Team member ' || (j - 1) || ' for dancer ' || dancer_record.id,
-                                active_status_id,
-                                dancer_record.id,
-                                crew_id, NOW(), NOW());
-
-                        member_index := member_index + 1; -- increment global counter
-                    END LOOP;
-
-                RAISE NOTICE 'Created crew for dancer id = % with % members (leader id = %)', dancer_record.id, dancer_record.team_size, crew_id;
-            END LOOP;
-
-        RAISE NOTICE 'ĐÃ TẠO/XỬ LÝ XONG CREW DANCE GROUPS CHO 12 DANCER!';
     END
 $$;
 

@@ -10,9 +10,15 @@ $$
         active_status_id        BIGINT   := (SELECT id
                                              FROM status
                                              WHERE status_name = 'USER_ACTIVE');
+        performed_status_id     BIGINT   := (SELECT id
+                                             FROM status
+                                             WHERE status_name = 'PERFORMANCE_ACTIVE');
         choreographer_status_id BIGINT   := (SELECT id
                                              FROM status
                                              WHERE status_name = 'CHOREOGRAPHER_ACTIVE');
+        extra_service_status_id BIGINT   := (SELECT id
+                                             FROM status
+                                             WHERE status_name = 'ACTIVE');
         default_password        TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
         choreography_count      INT;
         area_ids                BIGINT[] := ARRAY [
@@ -157,7 +163,7 @@ $$
                         VALUES (extra_service_names[j],
                                 'Professional ' || lower(extra_service_names[j]) || ' service',
                                 1000000 + (j * 200000),
-                                active_status_id,
+                                extra_service_status_id,
                                 new_choreography_id, NOW(), NOW());
                     END LOOP;
 
@@ -207,7 +213,7 @@ $$
                                                  updated_at)
                         VALUES ('Sample performance ' || j || ' by ' || choreographer_names[i],
                                 'Showcase choreography skills',
-                                active_status_id,
+                                performed_status_id,
                                 new_choreography_id, NOW(), NOW())
                         RETURNING id INTO performance_id;
 
@@ -229,74 +235,12 @@ $$;
 DO
 $$
     DECLARE
-        choreographer_record RECORD;
-        performance_id       BIGINT;
-        active_status_id     BIGINT := (SELECT id
-                                        FROM status
-                                        WHERE status_name = 'USER_ACTIVE');
-        performance_count    INT;
-        video_urls           TEXT[] := ARRAY [
-            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            'https://www.youtube.com/watch?v=oHg5SJYRHA0',
-            'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
-            'https://www.youtube.com/watch?v=y6120QOlsfU'
-            ];
-        image_urls           TEXT[] := ARRAY [
-            'https://picsum.photos/seed/choreo_perf1/800/600',
-            'https://picsum.photos/seed/choreo_perf2/800/600',
-            'https://picsum.photos/seed/choreo_perf3/800/600',
-            'https://picsum.photos/seed/choreo_perf4/800/600'
-            ];
-
-    BEGIN
-        -- Check if performances already exist for choreographers
-        SELECT COUNT(*) INTO performance_count FROM performance WHERE choreographer_id IS NOT NULL;
-
-        IF performance_count > 0 THEN
-            RAISE NOTICE 'Performances for choreographers already exist, skipping performance creation.';
-            RETURN;
-        END IF;
-
-        FOR choreographer_record IN SELECT id, nick_name FROM choreography ORDER BY id LIMIT 12
-            LOOP
-                -- Create 1-2 performances per choreographer
-                FOR j IN 1..(1 + (choreographer_record.id % 2))
-                    LOOP
-                        INSERT INTO performance (description, purpose, status_id, choreographer_id, booking_id,
-                                                 created_at, updated_at)
-                        VALUES ('Sample performance ' || j || ' by ' || choreographer_record.nick_name,
-                                'Showcase choreography skills',
-                                active_status_id,
-                                choreographer_record.id,
-                                NULL, -- booking can be null
-                                NOW(), NOW())
-                        RETURNING id INTO performance_id;
-
-                        -- Add videos and images
-                        INSERT INTO performance_videos (performance_id, video_url)
-                        VALUES (performance_id, video_urls[j]);
-
-                        INSERT INTO performance_images (performance_id, image_url)
-                        VALUES (performance_id, image_urls[j]);
-
-                        RAISE NOTICE 'Created performance % for choreographer %', j, choreographer_record.id;
-                    END LOOP;
-            END LOOP;
-
-        RAISE NOTICE 'ĐÃ TẠO/XỬ LÝ XONG PERFORMANCES CHO 12 CHOREOGRAPHER!';
-    END
-$$;
-
-
-DO
-$$
-    DECLARE
-        base_subscription_id BIGINT;
-        active_status_id     BIGINT := (SELECT id
-                                        FROM status
-                                        WHERE status_name = 'SUBSCRIPTION_ACTIVE');
-        subscription_count   INT;
-        user_sub_count       INT;
+        base_subscription_id        BIGINT;
+        active_status_id            BIGINT := (SELECT id
+                                               FROM status
+                                               WHERE status_name = 'SUBSCRIPTION_ACTIVE');
+        subscription_count          INT;
+        user_sub_count              INT;
         user_subscription_status_id BIGINT := (SELECT id
                                                FROM status
                                                WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');

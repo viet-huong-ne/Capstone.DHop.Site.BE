@@ -6,10 +6,12 @@ import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.List;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,7 +23,7 @@ class PerformanceController {
 
     @PostMapping
     @Operation(summary = "Submit performance for staff approve")
-    ResponseEntity<ResponseData> submitPerformance(@RequestBody PerformanceRequest performanceRequest) {
+    ResponseEntity<ResponseData> submitPerformance(@Valid @RequestBody PerformanceRequest performanceRequest) {
         return ResponseEntity.status(201).body(performanceService.submitPerformance(performanceRequest));
     }
 
@@ -40,14 +42,8 @@ class PerformanceController {
     @PatchMapping("/update/{performanceId}")
     @Operation(summary = "Update performance")
     ResponseEntity<ResponseData> updatePerformance(
-            @PathVariable long performanceId, @RequestBody PerformanceRequest performanceRequest) {
+            @PathVariable long performanceId, @Valid @RequestBody PerformanceRequest performanceRequest) {
         return ResponseEntity.ok(performanceService.updatePerformance(performanceId, performanceRequest));
-    }
-
-    @PatchMapping("/flag/{performanceId}")
-    @Operation(summary = "Flag performance")
-    ResponseEntity<ResponseData> flagPerformance(@PathVariable long performanceId) {
-        return ResponseEntity.ok(performanceService.flagPerformance(performanceId));
     }
 
     @PatchMapping("/delete/{performanceId}")

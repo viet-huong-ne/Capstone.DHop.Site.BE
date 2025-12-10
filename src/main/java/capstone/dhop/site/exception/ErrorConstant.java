@@ -165,6 +165,10 @@ public enum ErrorConstant {
             403,
             "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
             HttpStatus.FORBIDDEN),
+    PERFORMANCE_NOT_BLANK(400, "Mô tả không được trống", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_IMAGE_SIZE(400, "Yêu cầu ít nhất một bức ảnh", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_VIDEOS_SIZE(400, "Yêu cầu ít nhất một video", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_UNAUTHORIZED(401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
     ;
 
     private final int code;
