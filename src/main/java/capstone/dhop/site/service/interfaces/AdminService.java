@@ -22,5 +22,6 @@ public interface AdminService {
     SettlePlatformFeesResponse settlePlatformFees(Long staffUserId);
 
     void initData(String sqlFile);
+
     void reactiveUser(Long userId);
 }

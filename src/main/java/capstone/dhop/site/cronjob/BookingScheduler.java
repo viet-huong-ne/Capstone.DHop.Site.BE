@@ -41,35 +41,37 @@ public class BookingScheduler {
     public void autoCancelUnconfirmedBookings() {
         Instant expiredTime = Instant.now().minus(12, ChronoUnit.HOURS);
         var expiredBookings = bookingRepository.findAllPendingBefore(expiredTime);
-        
+
         for (Booking booking : expiredBookings) {
             try {
-            booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
+                booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_CANCELLED));
 
-            // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
-            if (booking.getTrainingSessions() != null
-                    && !booking.getTrainingSessions().isEmpty()) {
-                var sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
-                for (TrainingSession session : booking.getTrainingSessions()) {
-                    session.setStatus(sessionCancelledStatus);
-                }
-            }
-
-            // Cập nhật status của crew members về DANCE_CREW_ACTIVE (nếu có - cho dancer booking)
-            Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-            if (booking.getCrewDanceGroups() != null) {
-                for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-                    crew.setStatus(crewActiveStatus);
-                    // Nếu có link về member gốc, cập nhật status member gốc
-                    if (crew.getOriginalCrew() != null) {
-                        crew.getOriginalCrew().setStatus(crewActiveStatus);
+                // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
+                if (booking.getTrainingSessions() != null
+                        && !booking.getTrainingSessions().isEmpty()) {
+                    var sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+                    for (TrainingSession session : booking.getTrainingSessions()) {
+                        session.setStatus(sessionCancelledStatus);
                     }
                 }
-            }
+
+                // Cập nhật status của crew members về DANCE_CREW_ACTIVE (nếu có - cho dancer booking)
+                Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+                if (booking.getCrewDanceGroups() != null) {
+                    for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                        crew.setStatus(crewActiveStatus);
+                        // Nếu có link về member gốc, cập nhật status member gốc
+                        if (crew.getOriginalCrew() != null) {
+                            crew.getOriginalCrew().setStatus(crewActiveStatus);
+                        }
+                    }
+                }
 
                 // Hoàn tiền cho customer
-                if (booking.getPrice() != null && booking.getPrice().compareTo(BigDecimal.ZERO) > 0
-                        && booking.getCustomer() != null && booking.getCustomer().getWallet() != null) {
+                if (booking.getPrice() != null
+                        && booking.getPrice().compareTo(BigDecimal.ZERO) > 0
+                        && booking.getCustomer() != null
+                        && booking.getCustomer().getWallet() != null) {
                     Wallet wallet = booking.getCustomer().getWallet();
                     BigDecimal refundAmount = booking.getPrice();
                     wallet.setBalance(wallet.getBalance().add(refundAmount));
@@ -82,7 +84,8 @@ public class BookingScheduler {
                                     && tx.getType() == WalletTransactionType.HOLDING)
                             .findFirst()
                             .ifPresent(holdingTx -> {
-                                Status refundedStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+                                Status refundedStatus =
+                                        statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
                                 holdingTx.setStatus(refundedStatus);
                             });
 
@@ -112,7 +115,7 @@ public class BookingScheduler {
                             });
                 }
 
-            bookingRepository.save(booking);
+                bookingRepository.save(booking);
 
                 // Gửi notification cho customer
                 String customerUUID = booking.getCustomer().getUserUUID();
@@ -133,13 +136,16 @@ public class BookingScheduler {
                 }
 
                 // Gửi notification cho choreographer (nếu là choreographer booking)
-                if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
-                    String choreographerUUID = booking.getChoreography().getUser().getUserUUID();
+                if (booking.getChoreography() != null
+                        && booking.getChoreography().getUser() != null) {
+                    String choreographerUUID =
+                            booking.getChoreography().getUser().getUserUUID();
                     applicationEventPublisher.publishEvent(new NotificationEvent(
                             this,
                             choreographerUUID,
                             BOOKING_CANCELLED,
-                            NotificationMapper.bookingPendingAutoCancelledForProvider(booking.getId(), choreographerUUID)));
+                            NotificationMapper.bookingPendingAutoCancelledForProvider(
+                                    booking.getId(), choreographerUUID)));
                 }
 
                 log.info("Booking {} auto-cancelled and refunded (12h timeout)", booking.getId());
@@ -147,7 +153,7 @@ public class BookingScheduler {
                 log.error("Error auto-cancelling booking {}: {}", booking.getId(), e.getMessage(), e);
             }
         }
-        
+
         if (expiredBookings.isEmpty()) {
             log.info("No expired pending bookings found");
         } else {

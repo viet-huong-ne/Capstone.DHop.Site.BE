@@ -115,7 +115,8 @@ class BookingServiceImpl implements BookingService {
             }
 
             // Validation cho choreographer booking: Kiểm tra session đầu tiên có hợp lệ không
-            if (booking.getChoreography() != null && booking.getTrainingSessions() != null
+            if (booking.getChoreography() != null
+                    && booking.getTrainingSessions() != null
                     && !booking.getTrainingSessions().isEmpty()) {
                 // Tìm session đầu tiên (sắp tới nhất)
                 TrainingSession firstSession = booking.getTrainingSessions().stream()
@@ -132,12 +133,12 @@ class BookingServiceImpl implements BookingService {
                 if (firstSession != null) {
                     LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
                     LocalDateTime sessionTime = firstSession.getScheduledTime();
-                    
+
                     // Kiểm tra session đầu tiên có trong quá khứ không
                     if (sessionTime.isBefore(now)) {
                         throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
                     }
-                    
+
                     // Kiểm tra session đầu tiên có đủ 48 giờ từ thời điểm accept không
                     if (sessionTime.isBefore(now.plusHours(48))) {
                         throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
@@ -294,8 +295,9 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
         }
 
-        // Đếm số lượng crew members đang active
+        // Đếm số lượng crew members gốc (booking == null) đang active
         long activeCrewCount = dancer.getCrewDanceGroups().stream()
+                .filter(crew -> crew.getBooking() == null)
                 .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                 .count();
 
@@ -327,6 +329,11 @@ class BookingServiceImpl implements BookingService {
                         .findById(crewId)
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
 
+                // Chỉ cho phép chọn crew gốc (không gắn với booking khác)
+                if (crew.getBooking() != null) {
+                    throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+                }
+
                 // Kiểm tra crew này thuộc về dancer này
                 if (!crew.getDancer().getId().equals(dancer.getId())) {
                     throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
@@ -344,6 +351,7 @@ class BookingServiceImpl implements BookingService {
         } else {
             // Nếu không chọn cụ thể, ưu tiên member không có booking trùng lịch
             List<CrewDanceGroup> availableCrews = dancer.getCrewDanceGroups().stream()
+                    .filter(crew -> crew.getBooking() == null) // chỉ crew gốc
                     .filter(crew -> crew.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_ACTIVE.getName()))
                     .filter(crew -> !crewHasScheduleConflict(crew, blockingBookings, startInstant, endInstant))
                     .collect(java.util.stream.Collectors.toList());
@@ -406,20 +414,16 @@ class BookingServiceImpl implements BookingService {
             booking.setBookingExtraServices(extraServices);
         }
 
-        // ====== Tạo CrewDanceGroup cho booking ======
+        // ====== Gắn crew gốc vào booking (không nhân bản crew) ======
         Set<CrewDanceGroup> bookingCrews = new LinkedHashSet<>();
         for (CrewDanceGroup selectedCrew : selectedCrews) {
-            CrewDanceGroup bookingCrew = CrewDanceGroup.builder()
-                    .booking(booking)
-                    .dancerName(selectedCrew.getDancerName())
-                    .sex(selectedCrew.isSex())
-                    .description(selectedCrew.getDescription())
-                    // Dùng trạng thái cho crew, không dùng general ACTIVE
-                    .status(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE))
-                    .dancer(dancer)
-                    .originalCrew(selectedCrew) // Link về member gốc
-                    .build();
-            bookingCrews.add(bookingCrew);
+            // Nếu crew đang thuộc booking khác thì chặn
+            if (selectedCrew.getBooking() != null) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            selectedCrew.setBooking(booking);
+            selectedCrew.setStatus(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE));
+            bookingCrews.add(selectedCrew);
         }
         booking.setCrewDanceGroups(bookingCrews);
 
@@ -531,7 +535,7 @@ class BookingServiceImpl implements BookingService {
                     if (sessionReq.getScheduledTime().isBefore(now)) {
                         throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
                     }
-                    
+
                     LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
                     if (userUnavailableService.isUserUnavailable(
                             choreography.getUser().getId(), sessionDate)) {
@@ -600,7 +604,7 @@ class BookingServiceImpl implements BookingService {
                 if (req.getScheduledTime().isBefore(now.plusHours(48))) {
                     throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
                 }
-                
+
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
 
@@ -944,15 +948,23 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Tổng giá
-        bookingTotal = bookingTotal.add(serviceTotal);
+        // ====== Tính tổng tiền KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
+        BigDecimal totalPrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
+
+        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
+
+        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
+        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
 
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
-        totalPriceResponse.setTotalPrice(bookingTotal);
+        totalPriceResponse.setTotalPrice(
+                totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(dancerPrice.multiply(durationHours));
-        totalPriceResponse.setExtraServicesTotal(serviceTotal);
+        totalPriceResponse.setBasePrice(
+                providerAmount); // Tiền công net trả cho dancer (sau khi trừ platform fee = totalPrice - platformFee)
+        totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
         totalPriceResponse.setExtraServices(extraServices);
 
         return totalPriceResponse;
@@ -1011,6 +1023,9 @@ class BookingServiceImpl implements BookingService {
         // Chuyển trạng thái booking thành COMPLETE
         Status completeStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
         booking.setStatus(completeStatus);
+
+        // Trả trạng thái crew về ACTIVE
+        releaseCrewToActive(booking);
 
         // ====== Xử lý chuyển tiền khi booking hoàn thành ======
         // Validate đầy đủ các field cần thiết trước khi payout
@@ -1099,5 +1114,23 @@ class BookingServiceImpl implements BookingService {
                                                 .getDancer()
                                                 .getId()
                                                 .equals(crew.getDancer().getId())));
+    }
+
+    /**
+     * Đưa crew gốc về trạng thái ACTIVE sau khi booking kết thúc/hủy.
+     */
+    private void releaseCrewToActive(Booking booking) {
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        if (booking.getCrewDanceGroups() == null) {
+            return;
+        }
+        for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+            crew.setStatus(crewActiveStatus);
+            crew.setBooking(null);
+            if (crew.getOriginalCrew() != null) {
+                crew.getOriginalCrew().setStatus(crewActiveStatus);
+                crew.getOriginalCrew().setBooking(null);
+            }
+        }
     }
 }

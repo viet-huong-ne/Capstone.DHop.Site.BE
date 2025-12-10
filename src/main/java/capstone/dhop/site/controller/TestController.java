@@ -16,6 +16,7 @@ import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.TrainingSession;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
@@ -23,7 +24,6 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import capstone.dhop.site.model.enums.RoleEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
@@ -84,16 +84,17 @@ public class TestController {
      * 1.1. Set bookingDate - Test auto-cancel PENDING sau 12h
      * Test case: Set bookingDate = X giờ trước → Trigger scheduler → Booking → CANCELLED + refund
      * Dành cho: Choreographer + Dancer booking
-     * 
+     *
      * @param bookingId ID của booking cần set
      * @param hours Số giờ trước hiện tại (mặc định 13 giờ để test auto-cancel sau 12h)
      */
     @PostMapping("/booking/{bookingId}/set-booking-date")
-    @Operation(summary = "Set bookingDate để test auto-cancel PENDING sau 12h (Choreographer + Dancer). Tự động tính: NOW() - hours")
+    @Operation(
+            summary =
+                    "Set bookingDate để test auto-cancel PENDING sau 12h (Choreographer + Dancer). Tự động tính: NOW() - hours")
     @Transactional
     public ResponseEntity<TestResponse> setBookingDate(
-            @PathVariable Long bookingId,
-            @RequestParam(defaultValue = "13") int hours) {
+            @PathVariable Long bookingId, @RequestParam(defaultValue = "13") int hours) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
@@ -102,7 +103,7 @@ public class TestController {
         LocalDateTime now = LocalDateTime.now(VN_ZONE);
         LocalDateTime targetTime = now.minusHours(hours);
         Instant utcInstant = toUTCInstant(targetTime);
-        
+
         booking.setBookingDate(utcInstant);
         bookingRepository.save(booking);
 
@@ -119,7 +120,7 @@ public class TestController {
      * 1.2. Set activatedAt - Test dancer auto-inactivate ACTIVATE sau 18h
      * Test case: Set activatedAt = X giờ trước → Trigger scheduler → Booking → INACTIVATE + refund
      * Dành cho: Dancer booking
-     * 
+     *
      * @param bookingId ID của booking cần set
      * @param hours Số giờ trước hiện tại (mặc định 19 giờ để test auto-inactivate sau 18h)
      */
@@ -127,8 +128,7 @@ public class TestController {
     @Operation(summary = "Set activatedAt để test dancer auto-inactivate ACTIVATE sau 18h. Tự động tính: NOW() - hours")
     @Transactional
     public ResponseEntity<TestResponse> setActivatedAt(
-            @PathVariable Long bookingId,
-            @RequestParam(defaultValue = "19") int hours) {
+            @PathVariable Long bookingId, @RequestParam(defaultValue = "19") int hours) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
@@ -140,7 +140,9 @@ public class TestController {
 
         // Validation: Booking status phải là ACTIVATE
         if (booking.getStatus() == null
-                || !StatusEnum.BOOKING_ACTIVATE.getName().equals(booking.getStatus().getStatusName())) {
+                || !StatusEnum.BOOKING_ACTIVATE
+                        .getName()
+                        .equals(booking.getStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
@@ -148,7 +150,7 @@ public class TestController {
         LocalDateTime now = LocalDateTime.now(VN_ZONE);
         LocalDateTime targetTime = now.minusHours(hours);
         Instant utcInstant = toUTCInstant(targetTime);
-        
+
         booking.setActivatedAt(utcInstant);
         bookingRepository.save(booking);
 
@@ -165,7 +167,7 @@ public class TestController {
      * 1.3. Set updatedAt - Test dancer auto-complete WORK_DONE sau 12h
      * Test case: Set updatedAt = X giờ trước, status = WORK_DONE → Trigger scheduler → Booking → COMPLETE
      * Dành cho: Dancer booking
-     * 
+     *
      * @param bookingId ID của booking cần set
      * @param hours Số giờ trước hiện tại (mặc định 13 giờ để test auto-complete sau 12h)
      */
@@ -173,8 +175,7 @@ public class TestController {
     @Operation(summary = "Set updatedAt để test dancer auto-complete WORK_DONE sau 12h. Tự động tính: NOW() - hours")
     @Transactional
     public ResponseEntity<TestResponse> setUpdatedAt(
-            @PathVariable Long bookingId,
-            @RequestParam(defaultValue = "13") int hours) {
+            @PathVariable Long bookingId, @RequestParam(defaultValue = "13") int hours) {
         Booking booking = bookingRepository
                 .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
@@ -186,7 +187,9 @@ public class TestController {
 
         // Validation: Booking status phải là WORK_DONE
         if (booking.getStatus() == null
-                || !StatusEnum.BOOKING_WORK_DONE.getName().equals(booking.getStatus().getStatusName())) {
+                || !StatusEnum.BOOKING_WORK_DONE
+                        .getName()
+                        .equals(booking.getStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
@@ -216,38 +219,40 @@ public class TestController {
      * - hours > 0: Set = X giờ nữa (tương lai) → Test validation 48h khi accept booking, check-in validation
      * - hours < 0: Set = X giờ trước (quá khứ) → Test session auto-status (ABSENT/STARTED)
      * Dành cho: Choreographer booking
-     * 
+     *
      * @param sessionId ID của session cần set
      * @param hours Số giờ (dương = tương lai, âm = quá khứ). Mặc định 2 giờ (tương lai)
      */
     @PostMapping("/session/{sessionId}/set-scheduled-time")
-    @Operation(summary = "Set scheduledTime để test validation 48h, check-in, session auto-status. Tự động tính: NOW() + hours (nếu hours > 0) hoặc NOW() - hours (nếu hours < 0)")
+    @Operation(
+            summary =
+                    "Set scheduledTime để test validation 48h, check-in, session auto-status. Tự động tính: NOW() + hours (nếu hours > 0) hoặc NOW() - hours (nếu hours < 0)")
     @Transactional
     public ResponseEntity<TestResponse> setScheduledTime(
-            @PathVariable Long sessionId,
-            @RequestParam(defaultValue = "2") int hours) {
+            @PathVariable Long sessionId, @RequestParam(defaultValue = "2") int hours) {
         TrainingSession session = trainingSessionRepository
                 .findTrainingSessionById(sessionId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
 
         // Tự động tính: NOW() + hours (nếu hours > 0) hoặc NOW() - hours (nếu hours < 0)
         LocalDateTime now = LocalDateTime.now(VN_ZONE);
-        LocalDateTime targetTime = hours >= 0 
-                ? now.plusHours(hours)  // Tương lai
-                : now.minusHours(Math.abs(hours));  // Quá khứ
-        
+        LocalDateTime targetTime = hours >= 0
+                ? now.plusHours(hours) // Tương lai
+                : now.minusHours(Math.abs(hours)); // Quá khứ
+
         session.setScheduledTime(targetTime);
         trainingSessionRepository.save(session);
 
         String vnTimeStr = targetTime.format(VN_FORMATTER);
         String direction = hours >= 0 ? "sau" : "trước";
-        String testCases = hours >= 0 
+        String testCases = hours >= 0
                 ? "Validation 48h khi accept booking, check-in validation"
                 : "Session auto-status (ABSENT/STARTED)";
-        
+
         return ResponseEntity.ok(TestResponse.builder()
                 .message("Đã set scheduledTime thành công. Thời gian: " + vnTimeStr
-                        + " (" + Math.abs(hours) + " giờ " + direction + " hiện tại: " + now.format(VN_FORMATTER) + "). "
+                        + " (" + Math.abs(hours) + " giờ " + direction + " hiện tại: " + now.format(VN_FORMATTER)
+                        + "). "
                         + "Test cases: " + testCases)
                 .session(new TrainingSessionResponse().convertToTrainingSession(session))
                 .build());
@@ -263,13 +268,13 @@ public class TestController {
     @Operation(summary = "Trigger auto-cancel scheduler - Test auto-cancel PENDING sau 12h (Choreographer + Dancer)")
     @Transactional
     public ResponseEntity<TestResponse> triggerAutoCancel() {
-        List<Booking> beforeBookings = bookingRepository.findAllPendingBefore(
-                Instant.now().minus(12, java.time.temporal.ChronoUnit.HOURS));
+        List<Booking> beforeBookings =
+                bookingRepository.findAllPendingBefore(Instant.now().minus(12, java.time.temporal.ChronoUnit.HOURS));
 
         bookingScheduler.autoCancelUnconfirmedBookings();
 
-        List<Booking> afterBookings = bookingRepository.findAllPendingBefore(
-                Instant.now().minus(12, java.time.temporal.ChronoUnit.HOURS));
+        List<Booking> afterBookings =
+                bookingRepository.findAllPendingBefore(Instant.now().minus(12, java.time.temporal.ChronoUnit.HOURS));
         List<Long> cancelledIds = new ArrayList<>();
         for (Booking b : beforeBookings) {
             if (!afterBookings.contains(b)) {
@@ -345,8 +350,7 @@ public class TestController {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         User customer = userRepository.findAll().stream()
-                .filter(u -> u.getRoles().stream()
-                        .anyMatch(r -> r.getName() == RoleEnum.USER))
+                .filter(u -> u.getRoles().stream().anyMatch(r -> r.getName() == RoleEnum.USER))
                 .findFirst()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
@@ -400,8 +404,7 @@ public class TestController {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         User customer = userRepository.findAll().stream()
-                .filter(u -> u.getRoles().stream()
-                        .anyMatch(r -> r.getName() == RoleEnum.USER))
+                .filter(u -> u.getRoles().stream().anyMatch(r -> r.getName() == RoleEnum.USER))
                 .findFirst()
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
@@ -465,4 +468,3 @@ public class TestController {
                 .build());
     }
 }
-

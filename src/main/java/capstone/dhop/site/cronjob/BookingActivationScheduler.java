@@ -143,7 +143,8 @@ public class BookingActivationScheduler {
                                 this,
                                 customerUUID,
                                 BOOKING_REMINDER,
-                                NotificationMapper.bookingActivateReminderForCustomer(booking.getId(), customerUUID, t)));
+                                NotificationMapper.bookingActivateReminderForCustomer(
+                                        booking.getId(), customerUUID, t)));
 
                         if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
                             String dancerUUID = booking.getDancer().getUser().getUserUUID();
@@ -151,7 +152,8 @@ public class BookingActivationScheduler {
                                     this,
                                     dancerUUID,
                                     BOOKING_REMINDER,
-                                    NotificationMapper.bookingActivateReminderForDancer(booking.getId(), dancerUUID, t)));
+                                    NotificationMapper.bookingActivateReminderForDancer(
+                                            booking.getId(), dancerUUID, t)));
                         }
                     } catch (Exception e) {
                         log.error("Error sending reminder for booking {}: {}", booking.getId(), e.getMessage(), e);

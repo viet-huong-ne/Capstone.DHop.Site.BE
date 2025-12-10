@@ -1,20 +1,18 @@
 package capstone.dhop.site.repository;
 
-import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.User;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query(
@@ -130,7 +128,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
             nativeQuery = true)
     void insertAreas(Long choreographyId, Set<Long> areaIds);
 
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT c FROM Choreography c
             LEFT JOIN FETCH c.user u
             LEFT JOIN FETCH u.wallet

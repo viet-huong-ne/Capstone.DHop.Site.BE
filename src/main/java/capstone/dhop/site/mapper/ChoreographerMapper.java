@@ -3,9 +3,8 @@ package capstone.dhop.site.mapper;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerDetailResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
-import org.springframework.stereotype.Component;
-
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ChoreographerMapper {
@@ -50,29 +49,20 @@ public class ChoreographerMapper {
                 .bankAccount(c.getBankAccount())
                 .businessLicense(c.getBusinessLicense())
                 .identificationDocument(c.getIdentificationDocument())
-                .area(c.getAreas().stream()
-                        .map(AreaMapper::from)
-                        .collect(Collectors.toSet()))
-
-                .danceType(c.getDanceTypes().stream()
-                        .map(DanceTypeMapper::build)
-                        .collect(Collectors.toSet()))
-
+                .area(c.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet()))
+                .danceType(
+                        c.getDanceTypes().stream().map(DanceTypeMapper::build).collect(Collectors.toSet()))
                 .avatar(u != null ? u.getAvatar() : null)
                 .name(u != null ? u.getName() : null)
                 .phone(u != null ? u.getPhone() : null)
                 .email(u != null ? u.getEmail() : null)
                 .userUUID(u != null ? u.getUserUUID() : null)
-
                 .performances(c.getPerformances().stream()
                         .map(PerformanceMapper::from)
                         .collect(Collectors.toList()))
-
                 .profiles(c.getProfiles().stream()
                         .map(ChoreographerProfileMapper::build)
                         .collect(Collectors.toList()))
-
                 .build();
     }
-
 }
