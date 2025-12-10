@@ -54,10 +54,6 @@ public class ChoreographerRegisterRequest {
 
     private String bankAccount;
 
-    private String bankAccountName;
-
-    private String bankName;
-
     @NotNull
     @Min(0)
     @ErrorKey({

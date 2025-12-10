@@ -59,8 +59,6 @@ public class DancerMapper {
                 .profiles(profileResponses)
                 .extraServices(extraServices)
                 .crews(crewResponses)
-                .bankAccountName(dancer.getBankAccountName())
-                .bankName(dancer.getBankName())
                 .build();
     }
 
