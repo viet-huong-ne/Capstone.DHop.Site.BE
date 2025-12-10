@@ -18,4 +18,3 @@ public class TestResponse {
     private Integer count;
     private java.util.List<Long> affectedIds;
 }
-

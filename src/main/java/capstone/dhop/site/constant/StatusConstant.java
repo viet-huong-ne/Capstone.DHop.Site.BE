@@ -163,6 +163,7 @@ public class StatusConstant {
         public static final String IN_WALLET = of(TYPE, "IN_WALLET");
         public static final String BOOKING_HOLDING = of(TYPE, "BOOKING_HOLDING");
         public static final String BOOKING_PAYED = of(TYPE, "BOOKING_PAYED");
+        public static final String BOOKING_RECEIVE = of(TYPE, "BOOKING_RECEIVE");
         public static final String WITHDRAW_REQUEST = of(TYPE, "WITHDRAW_REQUEST");
         public static final String WITHDRAW_FINISH = of(TYPE, "WITHDRAW_FINISH");
         public static final String WITHDRAW_FAIL = of(TYPE, "WITHDRAW_FAIL");

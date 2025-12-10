@@ -66,7 +66,7 @@ public class DancerBookingWorkDoneScheduler {
                 // ====== Xử lý chuyển tiền khi booking hoàn thành ======
                 boolean payoutSuccess = false;
                 BigDecimal payoutAmount = BigDecimal.ZERO;
-                
+
                 if (booking.getDancer() != null
                         && booking.getPrice() != null
                         && booking.getBasePrice() != null
@@ -76,20 +76,23 @@ public class DancerBookingWorkDoneScheduler {
                         bookingPayoutService.payDancerForBooking(booking);
                         payoutAmount = booking.getBasePrice();
                         payoutSuccess = true;
-                        
-                        log.info("✅ Payout thành công cho booking {}: {} VND (basePrice: {}, platformFee: {})",
+
+                        log.info(
+                                "✅ Payout thành công cho booking {}: {} VND (basePrice: {}, platformFee: {})",
                                 booking.getId(),
                                 payoutAmount,
                                 booking.getBasePrice(),
                                 booking.getPlatformFee());
                     } catch (Exception payoutException) {
-                        log.error("❌ Lỗi khi thực hiện payout cho booking {}: {}",
+                        log.error(
+                                "❌ Lỗi khi thực hiện payout cho booking {}: {}",
                                 booking.getId(),
                                 payoutException.getMessage(),
                                 payoutException);
                     }
                 } else {
-                    log.warn("⚠️ Booking {} không đủ thông tin để payout (dancer: {}, price: {}, basePrice: {}, platformFee: {})",
+                    log.warn(
+                            "⚠️ Booking {} không đủ thông tin để payout (dancer: {}, price: {}, basePrice: {}, platformFee: {})",
                             booking.getId(),
                             booking.getDancer() != null,
                             booking.getPrice(),
@@ -117,7 +120,8 @@ public class DancerBookingWorkDoneScheduler {
 
                 // Ghi log chi tiết về giao dịch
                 if (payoutSuccess) {
-                    log.info("✅ Auto-completed booking {} từ WORK_DONE sau 12h. Payout: {} VND cho dancer {} (bookingId: {})",
+                    log.info(
+                            "✅ Auto-completed booking {} từ WORK_DONE sau 12h. Payout: {} VND cho dancer {} (bookingId: {})",
                             booking.getId(),
                             payoutAmount,
                             booking.getDancer() != null && booking.getDancer().getUser() != null
@@ -125,7 +129,8 @@ public class DancerBookingWorkDoneScheduler {
                                     : "N/A",
                             booking.getId());
                 } else {
-                    log.warn("⚠️ Auto-completed booking {} từ WORK_DONE sau 12h nhưng KHÔNG có payout (thiếu thông tin hoặc lỗi)",
+                    log.warn(
+                            "⚠️ Auto-completed booking {} từ WORK_DONE sau 12h nhưng KHÔNG có payout (thiếu thông tin hoặc lỗi)",
                             booking.getId());
                 }
             } catch (Exception e) {
@@ -149,4 +154,3 @@ public class DancerBookingWorkDoneScheduler {
         });
     }
 }
-

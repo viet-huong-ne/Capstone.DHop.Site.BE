@@ -1,5 +1,7 @@
 package capstone.dhop.site.controller;
 
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIEW_STATISTICS;
+
 import capstone.dhop.site.dto.response.dashboard.*;
 import capstone.dhop.site.service.interfaces.DashboardService;
 import capstone.dhop.site.service.interfaces.UserSubscriptionService;
@@ -11,6 +13,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +23,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDate;
-import java.util.List;
-
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIEW_STATISTICS;
 
 @RestController
 @RequiredArgsConstructor
@@ -47,18 +46,18 @@ public class DashboardController {
                     "Trả về các metrics: bookings, customers, sessions, revenue, teaching hours và các breakdown chi tiết")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = ChoreographerDashboardResponse.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChoreographerDashboardResponse.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             {
                                                               "totalBookings": 150,
                                                               "totalCustomers": 45,
@@ -140,20 +139,20 @@ public class DashboardController {
             })
     ResponseEntity<ChoreographerDashboardResponse> getChoreographerDashboard(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate,
+                    @RequestParam(required = false)
+                    LocalDate endDate,
             @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE")
-            @RequestParam(required = false)
-            String bookingStatus,
+                    @RequestParam(required = false)
+                    String bookingStatus,
             @Parameter(description = "Lọc theo trạng thái session", example = "SESSION_SUSSECCFUL")
-            @RequestParam(required = false)
-            String sessionStatus,
+                    @RequestParam(required = false)
+                    String sessionStatus,
             @Parameter(description = "Lọc theo trạng thái teaching hour", example = "SESSION_SUSSECCFUL")
-            @RequestParam(required = false)
-            String teachingHourStatus) {
+                    @RequestParam(required = false)
+                    String teachingHourStatus) {
 
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.dashboardSummary(
@@ -166,18 +165,18 @@ public class DashboardController {
             description = "Trả về các metrics: bookings, customers, revenue, performances và các breakdown chi tiết")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = DancerDashboardResponse.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DancerDashboardResponse.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             {
                                                               "totalBookings": 120,
                                                               "totalCustomers": 35,
@@ -251,14 +250,14 @@ public class DashboardController {
     @PreAuthorize("hasRole('DANCER')")
     ResponseEntity<DancerDashboardResponse> getDancerDashboard(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate,
+                    @RequestParam(required = false)
+                    LocalDate endDate,
             @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE")
-            @RequestParam(required = false)
-            String bookingStatus) {
+                    @RequestParam(required = false)
+                    String bookingStatus) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.dashboardSummaryDancer(startDate, endDate, bookingStatus));
     }
@@ -270,21 +269,21 @@ public class DashboardController {
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = FeedbackByRatingResponse.class)))
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = FeedbackByRatingResponse.class)))
             })
     public ResponseEntity<FeedbackByRatingResponse> countFeedbackDancer(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate) {
+                    @RequestParam(required = false)
+                    LocalDate endDate) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.feedbackByRatingDancer(startDate, endDate));
     }
@@ -296,24 +295,24 @@ public class DashboardController {
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = ChartResponse.class)))
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChartResponse.class)))
             })
     public ResponseEntity<List<ChartResponse>> revenueChartDancer(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate,
+                    @RequestParam(required = false)
+                    LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
-            @RequestParam(required = false)
-            String type) {
+                    @RequestParam(required = false)
+                    String type) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.revenueChartDancer(startDate, endDate, type));
     }
@@ -325,24 +324,24 @@ public class DashboardController {
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = ChartResponse.class)))
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChartResponse.class)))
             })
     public ResponseEntity<List<ChartResponse>> bookingChartDancer(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate,
+                    @RequestParam(required = false)
+                    LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
-            @RequestParam(required = false)
-            String type) {
+                    @RequestParam(required = false)
+                    String type) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.bookingsChartDancer(startDate, endDate, type));
     }
@@ -353,18 +352,18 @@ public class DashboardController {
             description = "Trả về số lượng feedback theo từng mức rating (1-5 sao) và các metrics liên quan")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = FeedbackByRatingResponse.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = FeedbackByRatingResponse.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             {
                                                               "ratingCount": {
                                                                 "1": 5,
@@ -404,11 +403,11 @@ public class DashboardController {
             })
     public ResponseEntity<FeedbackByRatingResponse> countFeedback(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate) {
+                    @RequestParam(required = false)
+                    LocalDate endDate) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.feedbackByRating(startDate, endDate));
     }
@@ -419,18 +418,18 @@ public class DashboardController {
             description = "Trả về danh sách doanh thu theo từng ngày hoặc tháng")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = ChartResponse.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChartResponse.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             [
                                                               {
                                                                 "date": "2024-02-01",
@@ -459,14 +458,14 @@ public class DashboardController {
             })
     public ResponseEntity<List<ChartResponse>> revenueChart(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate,
+                    @RequestParam(required = false)
+                    LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
-            @RequestParam(required = false)
-            String type) {
+                    @RequestParam(required = false)
+                    String type) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.revenueChart(startDate, endDate, type));
     }
@@ -477,18 +476,18 @@ public class DashboardController {
             description = "Trả về danh sách số lượng booking theo từng ngày hoặc tháng")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = ChartResponse.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = ChartResponse.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             [
                                                               {
                                                                 "date": "2024-02-01",
@@ -517,14 +516,14 @@ public class DashboardController {
             })
     public ResponseEntity<List<ChartResponse>> bookingChart(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
-            @RequestParam(required = false)
-            LocalDate startDate,
+                    @RequestParam(required = false)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
-            @RequestParam(required = false)
-            LocalDate endDate,
+                    @RequestParam(required = false)
+                    LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
-            @RequestParam(required = false)
-            String type) {
+                    @RequestParam(required = false)
+                    String type) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.bookingsChart(startDate, endDate, type));
     }
@@ -559,18 +558,18 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = DashboardStatisticsDTO.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             {
                                                               "totalUsers": 1000,
                                                               "totalDancers": 200,
@@ -609,18 +608,18 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = RevenueStatisticsDTO.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = RevenueStatisticsDTO.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             {
                                                               "dailyRevenue": {
                                                                 "2024-02-01": 5000000.0,
@@ -647,13 +646,13 @@ public class DashboardController {
             })
     public ResponseEntity<RevenueStatisticsDTO> getRevenueStatistics(
             @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01", required = true)
-            @RequestParam
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate startDate,
+                    @RequestParam
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate startDate,
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29", required = true)
-            @RequestParam
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate endDate) {
+                    @RequestParam
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate endDate) {
         return ResponseEntity.ok(dashboardService.getRevenueStatistics(startDate, endDate));
     }
 
@@ -664,18 +663,18 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = UserGrowthDTO.class),
-                                    examples =
-                                    @ExampleObject(
-                                            name = "Example Response",
-                                            value =
-                                                    """
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = UserGrowthDTO.class),
+                                        examples =
+                                                @ExampleObject(
+                                                        name = "Example Response",
+                                                        value =
+                                                                """
                                                             {
                                                               "dailyGrowth": {
                                                                 "2024-02-01": 5,
@@ -699,8 +698,8 @@ public class DashboardController {
             })
     public ResponseEntity<UserGrowthDTO> getUserGrowth(
             @Parameter(description = "Số ngày cần thống kê (mặc định: 30)", example = "30")
-            @RequestParam(defaultValue = "30")
-            int days) {
+                    @RequestParam(defaultValue = "30")
+                    int days) {
         return ResponseEntity.ok(dashboardService.getUserGrowth(days));
     }
 
@@ -711,18 +710,18 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = DashboardStatisticsDTO.class)))
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class)))
             })
     public ResponseEntity<DashboardStatisticsDTO> getStatisticsByWeek(
             @Parameter(description = "Offset tuần: 0 = tuần này, -1 = tuần trước, 1 = tuần sau", example = "0")
-            @RequestParam(defaultValue = "0")
-            int weekOffset) {
+                    @RequestParam(defaultValue = "0")
+                    int weekOffset) {
         return ResponseEntity.ok(dashboardService.getStatisticsByWeek(weekOffset));
     }
 
@@ -733,18 +732,18 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = DashboardStatisticsDTO.class)))
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class)))
             })
     public ResponseEntity<DashboardStatisticsDTO> getStatisticsByMonth(
             @Parameter(description = "Offset tháng: 0 = tháng này, -1 = tháng trước, 1 = tháng sau", example = "0")
-            @RequestParam(defaultValue = "0")
-            int monthOffset) {
+                    @RequestParam(defaultValue = "0")
+                    int monthOffset) {
         return ResponseEntity.ok(dashboardService.getStatisticsByMonth(monthOffset));
     }
 
@@ -755,18 +754,18 @@ public class DashboardController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "Thành công",
-                            content =
-                            @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = DashboardStatisticsDTO.class)))
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Thành công",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = DashboardStatisticsDTO.class)))
             })
     public ResponseEntity<DashboardStatisticsDTO> getStatisticsByYear(
             @Parameter(description = "Offset năm: 0 = năm nay, -1 = năm trước, 1 = năm sau", example = "0")
-            @RequestParam(defaultValue = "0")
-            int yearOffset) {
+                    @RequestParam(defaultValue = "0")
+                    int yearOffset) {
         return ResponseEntity.ok(dashboardService.getStatisticsByYear(yearOffset));
     }
 }

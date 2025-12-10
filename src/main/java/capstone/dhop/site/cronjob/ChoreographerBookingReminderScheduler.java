@@ -49,8 +49,9 @@ public class ChoreographerBookingReminderScheduler {
 
                 TrainingSession nextSession = nextSessionOpt.get();
                 LocalDateTime sessionTime = nextSession.getScheduledTime();
-                Instant sessionInstant = sessionTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-                
+                Instant sessionInstant =
+                        sessionTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+
                 // Tính số giờ còn lại đến session
                 double hoursUntilSession = ChronoUnit.MINUTES.between(now, sessionInstant) / 60.0;
 
@@ -69,7 +70,8 @@ public class ChoreographerBookingReminderScheduler {
                         // Gửi notification cho choreographer
                         if (booking.getChoreography() != null
                                 && booking.getChoreography().getUser() != null) {
-                            String choreographerUUID = booking.getChoreography().getUser().getUserUUID();
+                            String choreographerUUID =
+                                    booking.getChoreography().getUser().getUserUUID();
                             applicationEventPublisher.publishEvent(new NotificationEvent(
                                     this,
                                     choreographerUUID,
@@ -88,10 +90,7 @@ public class ChoreographerBookingReminderScheduler {
                 }
             } catch (Exception e) {
                 log.error(
-                        "Error sending reminder for choreographer booking {}: {}",
-                        booking.getId(),
-                        e.getMessage(),
-                        e);
+                        "Error sending reminder for choreographer booking {}: {}", booking.getId(), e.getMessage(), e);
             }
         }
     }
@@ -100,7 +99,8 @@ public class ChoreographerBookingReminderScheduler {
      * Tìm session đầu tiên sắp tới (chưa diễn) của booking
      */
     private Optional<TrainingSession> findNextUpcomingSession(Booking booking) {
-        if (booking.getTrainingSessions() == null || booking.getTrainingSessions().isEmpty()) {
+        if (booking.getTrainingSessions() == null
+                || booking.getTrainingSessions().isEmpty()) {
             return Optional.empty();
         }
 
@@ -110,9 +110,8 @@ public class ChoreographerBookingReminderScheduler {
         return booking.getTrainingSessions().stream()
                 .filter(session -> {
                     // Bỏ qua các session đã bị hủy hoặc đã hoàn thành
-                    String statusName = session.getStatus() != null
-                            ? session.getStatus().getStatusName()
-                            : null;
+                    String statusName =
+                            session.getStatus() != null ? session.getStatus().getStatusName() : null;
                     if (statusName != null
                             && (statusName.equals("TRAINING_SESSION_CANCELLED")
                                     || statusName.equals("TRAINING_SESSION_SUCCESSFUL"))) {
@@ -121,10 +120,10 @@ public class ChoreographerBookingReminderScheduler {
 
                     // Chỉ lấy session trong tương lai
                     LocalDateTime sessionTime = session.getScheduledTime();
-                    Instant sessionInstant = sessionTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+                    Instant sessionInstant =
+                            sessionTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
                     return sessionInstant.isAfter(nowInstant);
                 })
                 .min(Comparator.comparing(TrainingSession::getScheduledTime));
     }
 }
-

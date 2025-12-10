@@ -162,9 +162,11 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                                 return false;
                             }
 
-                            LocalDate startDate =
-                                    b.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
-                            LocalDate endDate = b.getEndTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
+                            LocalDate startDate = b.getStartTime()
+                                    .atZone(DateTimeUtils.VN_ZONE)
+                                    .toLocalDate();
+                            LocalDate endDate =
+                                    b.getEndTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
 
                             // Kiểm tra date có nằm trong khoảng startDate và endDate không
                             boolean timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);

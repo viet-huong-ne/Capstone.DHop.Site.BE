@@ -27,5 +27,6 @@ public interface UserService {
     void userUpdateProfile(UserUpdateRequest request);
 
     User getUserById(Long id);
+
     Page<StaffDetailResponse> getAllStaff();
 }

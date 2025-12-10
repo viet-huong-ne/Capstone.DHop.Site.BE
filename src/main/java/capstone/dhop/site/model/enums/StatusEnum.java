@@ -96,6 +96,7 @@ public enum StatusEnum {
     WALLET_STATUS_IN_WALLET(Wallet.TYPE, Wallet.IN_WALLET, "Tiền đang ở trong ví"),
     WALLET_STATUS_BOOKING_HOLDING(Wallet.TYPE, Wallet.BOOKING_HOLDING, "Đang được hold trong booking."),
     WALLET_STATUS_BOOKING_PAYED(Wallet.TYPE, Wallet.BOOKING_PAYED, "Đã thanh toán tiền cho booking."),
+    WALLET_STATUS_BOOKING_RECEIVE(Wallet.TYPE, Wallet.BOOKING_RECEIVE, "Đã nhận tiền booking."),
     WALLET_STATUS_WITHDRAW_REQUEST(Wallet.TYPE, Wallet.WITHDRAW_REQUEST, "Yêu cầu rút tiền."),
     WALLET_STATUS_WITHDRAW_FINISH(Wallet.TYPE, Wallet.WITHDRAW_FINISH, "Yêu cầu rút tiền thành công."),
     WALLET_STATUS_WITHDRAW_FAIL(Wallet.TYPE, Wallet.WITHDRAW_FAIL, "Yêu cầu rút tiền không thành công"),

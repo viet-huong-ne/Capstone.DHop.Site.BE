@@ -115,7 +115,8 @@ class BookingServiceImpl implements BookingService {
             }
 
             // Validation cho choreographer booking: Kiểm tra session đầu tiên có hợp lệ không
-            if (booking.getChoreography() != null && booking.getTrainingSessions() != null
+            if (booking.getChoreography() != null
+                    && booking.getTrainingSessions() != null
                     && !booking.getTrainingSessions().isEmpty()) {
                 // Tìm session đầu tiên (sắp tới nhất)
                 TrainingSession firstSession = booking.getTrainingSessions().stream()
@@ -132,12 +133,12 @@ class BookingServiceImpl implements BookingService {
                 if (firstSession != null) {
                     LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
                     LocalDateTime sessionTime = firstSession.getScheduledTime();
-                    
+
                     // Kiểm tra session đầu tiên có trong quá khứ không
                     if (sessionTime.isBefore(now)) {
                         throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
                     }
-                    
+
                     // Kiểm tra session đầu tiên có đủ 48 giờ từ thời điểm accept không
                     if (sessionTime.isBefore(now.plusHours(48))) {
                         throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
@@ -534,7 +535,7 @@ class BookingServiceImpl implements BookingService {
                     if (sessionReq.getScheduledTime().isBefore(now)) {
                         throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
                     }
-                    
+
                     LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
                     if (userUnavailableService.isUserUnavailable(
                             choreography.getUser().getId(), sessionDate)) {
@@ -603,7 +604,7 @@ class BookingServiceImpl implements BookingService {
                 if (req.getScheduledTime().isBefore(now.plusHours(48))) {
                     throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
                 }
-                
+
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
 
@@ -957,10 +958,12 @@ class BookingServiceImpl implements BookingService {
         BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
 
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
-        totalPriceResponse.setTotalPrice(totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
+        totalPriceResponse.setTotalPrice(
+                totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(providerAmount); // Tiền công net trả cho dancer (sau khi trừ platform fee = totalPrice - platformFee)
+        totalPriceResponse.setBasePrice(
+                providerAmount); // Tiền công net trả cho dancer (sau khi trừ platform fee = totalPrice - platformFee)
         totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
         totalPriceResponse.setExtraServices(extraServices);
 

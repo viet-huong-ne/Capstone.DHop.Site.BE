@@ -300,7 +300,9 @@ class UserServiceImpl implements UserService {
 
     @Override
     public Page<StaffDetailResponse> getAllStaff() {
-        List<User> users = userRepository.findAllUsers().stream().filter(x -> x.hasRole(RoleEnum.STAFF)).toList();
+        List<User> users = userRepository.findAllUsers().stream()
+                .filter(x -> x.hasRole(RoleEnum.STAFF))
+                .toList();
         return new PageImpl<>(users.stream().map(StaffMapper::from).toList());
     }
 

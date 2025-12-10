@@ -22,4 +22,3 @@ public class CreateDancerBookingRequest {
      */
     private String endTime;
 }
-

@@ -103,7 +103,8 @@ public enum ErrorConstant {
     DATE_REQUIRED(400, "thời gian không được trống", HttpStatus.BAD_REQUEST),
     START_BEFORE_END(400, "Ngày bắt đầu phải trước ngày kết thúc", HttpStatus.BAD_REQUEST),
     CHECK_IN_BEFORE_FEEDBACK(400, "Bạn cần phải check in trước khi feedback buổi tập", HttpStatus.BAD_REQUEST),
-    CHECK_IN_TIME_INVALID(400, "Chỉ có thể check-in trong khoảng ±30 phút quanh thời gian buổi tập", HttpStatus.BAD_REQUEST),
+    CHECK_IN_TIME_INVALID(
+            400, "Chỉ có thể check-in trong khoảng ±30 phút quanh thời gian buổi tập", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_TOO_SOON(
             400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.", HttpStatus.BAD_REQUEST),
     CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST),
@@ -156,7 +157,10 @@ public enum ErrorConstant {
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
     SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
     DANCE_TYPE_IN_USE(400, "Thể loại nhảy đang được sử dụng", HttpStatus.BAD_REQUEST),
-    PERMISSION_DENIED(403, "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này", HttpStatus.FORBIDDEN),
+    PERMISSION_DENIED(
+            403,
+            "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
+            HttpStatus.FORBIDDEN),
     ;
 
     private final int code;
