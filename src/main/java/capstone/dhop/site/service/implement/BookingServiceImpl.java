@@ -413,20 +413,16 @@ class BookingServiceImpl implements BookingService {
             booking.setBookingExtraServices(extraServices);
         }
 
-        // ====== Tạo CrewDanceGroup cho booking ======
+        // ====== Gắn crew gốc vào booking (không nhân bản crew) ======
         Set<CrewDanceGroup> bookingCrews = new LinkedHashSet<>();
         for (CrewDanceGroup selectedCrew : selectedCrews) {
-            CrewDanceGroup bookingCrew = CrewDanceGroup.builder()
-                    .booking(booking)
-                    .dancerName(selectedCrew.getDancerName())
-                    .sex(selectedCrew.isSex())
-                    .description(selectedCrew.getDescription())
-                    // Dùng trạng thái cho crew, không dùng general ACTIVE
-                    .status(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE))
-                    .dancer(dancer)
-                    .originalCrew(selectedCrew) // Link về member gốc
-                    .build();
-            bookingCrews.add(bookingCrew);
+            // Nếu crew đang thuộc booking khác thì chặn
+            if (selectedCrew.getBooking() != null) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            selectedCrew.setBooking(booking);
+            selectedCrew.setStatus(statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE));
+            bookingCrews.add(selectedCrew);
         }
         booking.setCrewDanceGroups(bookingCrews);
 
@@ -1127,8 +1123,10 @@ class BookingServiceImpl implements BookingService {
         }
         for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
             crew.setStatus(crewActiveStatus);
+            crew.setBooking(null);
             if (crew.getOriginalCrew() != null) {
                 crew.getOriginalCrew().setStatus(crewActiveStatus);
+                crew.getOriginalCrew().setBooking(null);
             }
         }
     }

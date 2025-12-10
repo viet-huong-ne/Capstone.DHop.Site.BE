@@ -151,6 +151,16 @@ class DancerServiceImpl implements DancerService {
         booking.setStatus(activateStatus); // Thiết lập đối tượng Status ACTIVATE
         booking.setDancer(dancer);
         booking.setActivatedAt(java.time.Instant.now()); // Lưu thời gian khi booking được activate
+        // Cập nhật trạng thái crew sang DANCE_CREW_WORK khi nhận booking
+        Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewWorkStatus);
+                if (crew.getOriginalCrew() != null) {
+                    crew.getOriginalCrew().setStatus(crewWorkStatus);
+                }
+            }
+        }
         bookingRepository.save(booking);
 
         // 6. Gửi notification cho customer
@@ -761,22 +771,33 @@ class DancerServiceImpl implements DancerService {
             }
         }
 
-        // 8. Xóa crew members cũ
-        booking.getCrewDanceGroups().clear();
+        // 8. Tháo crew cũ khỏi booking và trả về trạng thái ACTIVE + booking = null
+        Status crewActive = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        if (booking.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+                crew.setStatus(crewActive);
+                crew.setBooking(null);
+                if (crew.getOriginalCrew() != null) {
+                    crew.getOriginalCrew().setStatus(crewActive);
+                    crew.getOriginalCrew().setBooking(null);
+                }
+            }
+        }
 
-        // 9. Tạo crew members mới
+        // 9. Gán crew gốc vào booking (không tạo bản ghi mới)
         Set<CrewDanceGroup> newCrews = new LinkedHashSet<>();
         for (CrewDanceGroup selectedCrew : selectedCrews) {
-            CrewDanceGroup bookingCrew = CrewDanceGroup.builder()
-                    .booking(booking)
-                    .dancerName(selectedCrew.getDancerName())
-                    .sex(selectedCrew.isSex())
-                    .description(selectedCrew.getDescription())
-                    .status(statusHelperService.get(StatusEnum.ACTIVE))
-                    .dancer(dancer)
-                    .originalCrew(selectedCrew) // Link về member gốc
-                    .build();
-            newCrews.add(bookingCrew);
+            if (selectedCrew.getBooking() != null) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            selectedCrew.setBooking(booking);
+            selectedCrew.setStatus(crewActive);
+            // Nếu có originalCrew (trong trường hợp đã được clone trước đó), trả về trạng thái chuẩn
+            if (selectedCrew.getOriginalCrew() != null) {
+                selectedCrew.getOriginalCrew().setStatus(crewActive);
+                selectedCrew.getOriginalCrew().setBooking(null);
+            }
+            newCrews.add(selectedCrew);
         }
         booking.setCrewDanceGroups(newCrews);
 
