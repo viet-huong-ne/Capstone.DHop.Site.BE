@@ -16,6 +16,7 @@ import capstone.dhop.site.service.interfaces.DashboardService;
 import capstone.dhop.site.service.interfaces.PlatformWalletService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.util.DashboardHelper;
+import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.*;
@@ -75,14 +76,13 @@ public class DashboardServiceImpl implements DashboardService {
 
         LocalDateTime from = finalStart.atStartOfDay();
         LocalDateTime to = finalEnd.atTime(23, 59, 59);
-        ZoneId zoneId = ZoneId.systemDefault();
 
         // === 1. BOOKINGS ===
         List<Booking> allBookings = bookingRepository.findAllByChoreographyId(choreographyId);
         List<Booking> bookings = allBookings.stream()
                 .filter(b -> {
                     if (b.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return inRange(createdAt, from, to);
                 })
                 .filter(b -> {
@@ -153,7 +153,7 @@ public class DashboardServiceImpl implements DashboardService {
         List<Booking> previousPeriodBookings = allBookings.stream()
                 .filter(b -> {
                     if (b.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return inRange(createdAt, prevFrom, prevTo);
                 })
                 .toList();
@@ -232,7 +232,7 @@ public class DashboardServiceImpl implements DashboardService {
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
-                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), zoneId);
+                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), DateTimeUtils.VN_ZONE);
                                 return inRange(time, from, to);
                             })
                             .filter(t -> t.getBooking() != null
@@ -282,7 +282,7 @@ public class DashboardServiceImpl implements DashboardService {
         List<BookingFeedback> feedbacks = bookingFeedbackRepository.findFeedbackOfChoreographer(user.getId()).stream()
                 .filter(f -> {
                     if (f.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return inRange(createdAt, from, to);
                 })
                 .toList();
@@ -322,7 +322,7 @@ public class DashboardServiceImpl implements DashboardService {
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
-                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), zoneId);
+                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), DateTimeUtils.VN_ZONE);
                                 return inRange(time, finalPrevFrom, finalPrevTo);
                             })
                             .filter(t -> t.getBooking() != null
@@ -463,14 +463,13 @@ public class DashboardServiceImpl implements DashboardService {
 
         LocalDateTime from = finalStart.atStartOfDay();
         LocalDateTime to = finalEnd.atTime(23, 59, 59);
-        ZoneId zoneId = ZoneId.systemDefault();
 
         // === 1. BOOKINGS ===
         List<Booking> allBookings = bookingRepository.findByDancerUserId(user.getId());
         List<Booking> bookings = allBookings.stream()
                 .filter(b -> {
                     if (b.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return inRange(createdAt, from, to);
                 })
                 .filter(b -> {
@@ -541,7 +540,7 @@ public class DashboardServiceImpl implements DashboardService {
         List<Booking> previousPeriodBookings = allBookings.stream()
                 .filter(b -> {
                     if (b.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(b.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return inRange(createdAt, prevFrom, prevTo);
                 })
                 .toList();
@@ -579,7 +578,7 @@ public class DashboardServiceImpl implements DashboardService {
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
-                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), zoneId);
+                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), DateTimeUtils.VN_ZONE);
                                 return inRange(time, from, to);
                             })
                             .filter(t -> t.getBooking() != null
@@ -617,7 +616,7 @@ public class DashboardServiceImpl implements DashboardService {
         List<BookingFeedback> feedbacks = bookingFeedbackRepository.findFeedbackOfChoreographer(user.getId()).stream()
                 .filter(f -> {
                     if (f.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return inRange(createdAt, from, to);
                 })
                 .toList();
@@ -659,7 +658,7 @@ public class DashboardServiceImpl implements DashboardService {
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
-                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), zoneId);
+                                LocalDateTime time = LocalDateTime.ofInstant(t.getCreatedAt(), DateTimeUtils.VN_ZONE);
                                 return inRange(time, finalPrevFrom, finalPrevTo);
                             })
                             .filter(t -> t.getBooking() != null
@@ -677,23 +676,41 @@ public class DashboardServiceImpl implements DashboardService {
         Double customerChangePercent = DashboardHelper.calculatePercentChange(totalCustomers, previousCustomers);
 
         // === 7. Dance Crews Frequency ===
-        // Thống kê tần suất các dance crews được làm việc nhiều nhất
+        // Thống kê top 3 dance crews hoàn thành booking nhiều nhất hoặc được book nhiều nhất
+        // Group theo từng crew member riêng biệt (không phải dancer chủ)
         Map<Long, DanceCrewStats> crewStatsMap = new HashMap<>();
         Long totalCrewAssignments = 0L;
 
         for (Booking booking : bookings) {
             if (booking.getCrewDanceGroups() != null) {
                 for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-                    if (crew.getDancer() != null) {
-                        Long dancerId = crew.getDancer().getId();
+                    // Xác định ID của crew member riêng biệt
+                    // Ưu tiên dùng originalCrew.getId() (crew member gốc), nếu không có thì dùng crew.getId()
+                    Long crewMemberId = null;
+                    String crewMemberName = null;
+                    
+                    if (crew.getOriginalCrew() != null && crew.getOriginalCrew().getId() != null) {
+                        // Có link về crew member gốc -> dùng ID của crew member gốc
+                        crewMemberId = crew.getOriginalCrew().getId();
+                        crewMemberName = crew.getOriginalCrew().getDancerName();
+                    } else {
+                        // Không có originalCrew -> dùng ID của crew trong booking này
+                        crewMemberId = crew.getId();
+                        crewMemberName = crew.getDancerName();
+                    }
+                    
+                    if (crewMemberId != null) {
+                        // Lấy tên nhóm nhảy từ dancer chủ (tất cả crew đều thuộc cùng một dancer)
+                        String danceCrewName = crew.getDancer() != null
+                                ? crew.getDancer().getDanceCrewName()
+                                : null;
+                        
                         DanceCrewStats stats = crewStatsMap.getOrDefault(
-                                dancerId,
+                                crewMemberId,
                                 new DanceCrewStats(
-                                        dancerId,
-                                        crew.getDancer().getDanceCrewName(),
-                                        crew.getDancer().getUser() != null
-                                                ? crew.getDancer().getUser().getName()
-                                                : null));
+                                        crewMemberId,
+                                        danceCrewName,
+                                        crewMemberName));
                         stats.bookingCount++;
                         totalCrewAssignments++;
                         if (booking.getStatus() != null
@@ -702,13 +719,13 @@ public class DashboardServiceImpl implements DashboardService {
                                         .equals(booking.getStatus().getStatusName())) {
                             stats.completedBookings++;
                         }
-                        crewStatsMap.put(dancerId, stats);
+                        crewStatsMap.put(crewMemberId, stats);
                     }
                 }
             }
         }
 
-        // Tính completion rate và sắp xếp theo bookingCount
+        // Tính completion rate và sắp xếp theo completedBookings (ưu tiên), sau đó theo bookingCount
         List<DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem> topCrews =
                 crewStatsMap.values().stream()
                         .map(stats -> {
@@ -724,8 +741,16 @@ public class DashboardServiceImpl implements DashboardService {
                                     .completionRate(completionRate)
                                     .build();
                         })
-                        .sorted((a, b) -> Long.compare(b.getBookingCount(), a.getBookingCount())) // Sort descending
-                        .limit(10) // Top 10
+                        .sorted((a, b) -> {
+                            // Ưu tiên sắp xếp theo completedBookings (hoàn thành nhiều nhất)
+                            int completedCompare = Long.compare(b.getCompletedBookings(), a.getCompletedBookings());
+                            if (completedCompare != 0) {
+                                return completedCompare;
+                            }
+                            // Nếu completedBookings bằng nhau, sắp xếp theo bookingCount (được book nhiều nhất)
+                            return Long.compare(b.getBookingCount(), a.getBookingCount());
+                        })
+                        .limit(3) // Top 3
                         .toList();
 
         Long totalCrewsUsed = (long) crewStatsMap.size();
@@ -836,8 +861,6 @@ public class DashboardServiceImpl implements DashboardService {
         List<WalletTransaction> transactions =
                 walletTransactionRepository.findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT);
 
-        ZoneId zoneId = ZoneId.systemDefault();
-
         // ----------------------------------------------------
         // 1. Nếu không truyền ngày → lấy min–max từ giao dịch
         // ----------------------------------------------------
@@ -845,14 +868,14 @@ public class DashboardServiceImpl implements DashboardService {
 
         if (start == null) {
             start = transactions.stream()
-                    .map(t -> t.getCreatedAt().atZone(zoneId).toLocalDate())
+                    .map(t -> t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .min(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
 
         if (end == null) {
             end = transactions.stream()
-                    .map(t -> t.getCreatedAt().atZone(zoneId).toLocalDate())
+                    .map(t -> t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .max(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
@@ -860,8 +883,8 @@ public class DashboardServiceImpl implements DashboardService {
         // ----------------------------------------------------
         // 2. Lọc theo khoảng thời gian
         // ----------------------------------------------------
-        Instant startInstant = start.atStartOfDay(zoneId).toInstant();
-        Instant endInstant = end.plusDays(1).atStartOfDay(zoneId).toInstant();
+        Instant startInstant = start.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endInstant = end.plusDays(1).atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
 
         transactions = transactions.stream()
                 .filter(t -> !t.getCreatedAt().isBefore(startInstant))
@@ -885,7 +908,7 @@ public class DashboardServiceImpl implements DashboardService {
 
                 revenueForDate = transactions.stream()
                         .filter(t -> {
-                            LocalDate d = t.getCreatedAt().atZone(zoneId).toLocalDate();
+                            LocalDate d = t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
                             return d.getYear() == finalDate.getYear() && d.getMonth() == finalDate.getMonth();
                         })
                         .map(WalletTransaction::getAmount)
@@ -896,7 +919,7 @@ public class DashboardServiceImpl implements DashboardService {
 
                 revenueForDate = transactions.stream()
                         .filter(t ->
-                                t.getCreatedAt().atZone(zoneId).toLocalDate().isEqual(finalDate))
+                                t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate().isEqual(finalDate))
                         .map(WalletTransaction::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -935,14 +958,14 @@ public class DashboardServiceImpl implements DashboardService {
         if (bookings.isEmpty()) return List.of();
         if (start == null) {
             start = bookings.stream()
-                    .map(b -> b.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate())
+                    .map(b -> b.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .min(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
 
         if (end == null) {
             end = bookings.stream()
-                    .map(b -> b.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate())
+                    .map(b -> b.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .max(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
@@ -960,7 +983,7 @@ public class DashboardServiceImpl implements DashboardService {
                 count = bookings.stream()
                         .filter(b -> {
                             LocalDate d = b.getCreatedAt()
-                                    .atZone(ZoneId.systemDefault())
+                                    .atZone(DateTimeUtils.VN_ZONE)
                                     .toLocalDate();
                             return d.getYear() == finalDate.getYear() && d.getMonth() == finalDate.getMonth();
                         })
@@ -970,7 +993,7 @@ public class DashboardServiceImpl implements DashboardService {
             } else {
                 count = bookings.stream()
                         .filter(b -> b.getCreatedAt()
-                                .atZone(ZoneId.systemDefault())
+                                .atZone(DateTimeUtils.VN_ZONE)
                                 .toLocalDate()
                                 .isEqual(finalDate))
                         .count();
@@ -1005,13 +1028,12 @@ public class DashboardServiceImpl implements DashboardService {
 
         LocalDateTime from = (start != null) ? start.atStartOfDay() : null;
         LocalDateTime to = (end != null) ? end.atTime(23, 59, 59) : null;
-        ZoneId zoneId = ZoneId.systemDefault();
 
         List<BookingFeedback> allFeedbacks = bookingFeedbackRepository.findFeedbackOfChoreographer(user.getId());
         List<BookingFeedback> feedbacks = allFeedbacks.stream()
                 .filter(f -> {
                     if (f.getCreatedAt() == null) return false;
-                    return inRange(LocalDateTime.ofInstant(f.getCreatedAt(), zoneId), from, to);
+                    return inRange(LocalDateTime.ofInstant(f.getCreatedAt(), DateTimeUtils.VN_ZONE), from, to);
                 })
                 .toList();
 
@@ -1060,7 +1082,7 @@ public class DashboardServiceImpl implements DashboardService {
         List<BookingFeedback> previousFeedbacks = allFeedbacks.stream()
                 .filter(f -> {
                     if (f.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     if (from == null || to == null) return false;
                     long daysBetween = ChronoUnit.DAYS.between(from.toLocalDate(), to.toLocalDate());
                     LocalDateTime prevFrom = from.minusDays(daysBetween + 1);
@@ -1122,26 +1144,24 @@ public class DashboardServiceImpl implements DashboardService {
         List<WalletTransaction> transactions =
                 walletTransactionRepository.findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT);
 
-        ZoneId zoneId = ZoneId.systemDefault();
-
         if (transactions.isEmpty()) return List.of();
 
         if (start == null) {
             start = transactions.stream()
-                    .map(t -> t.getCreatedAt().atZone(zoneId).toLocalDate())
+                    .map(t -> t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .min(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
 
         if (end == null) {
             end = transactions.stream()
-                    .map(t -> t.getCreatedAt().atZone(zoneId).toLocalDate())
+                    .map(t -> t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .max(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
 
-        Instant startInstant = start.atStartOfDay(zoneId).toInstant();
-        Instant endInstant = end.plusDays(1).atStartOfDay(zoneId).toInstant();
+        Instant startInstant = start.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endInstant = end.plusDays(1).atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
 
         transactions = transactions.stream()
                 .filter(t -> !t.getCreatedAt().isBefore(startInstant))
@@ -1158,7 +1178,7 @@ public class DashboardServiceImpl implements DashboardService {
             if ("month".equalsIgnoreCase(type)) {
                 revenueForDate = transactions.stream()
                         .filter(t -> {
-                            LocalDate d = t.getCreatedAt().atZone(zoneId).toLocalDate();
+                            LocalDate d = t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
                             return d.getYear() == finalDate.getYear() && d.getMonth() == finalDate.getMonth();
                         })
                         .map(WalletTransaction::getAmount)
@@ -1167,7 +1187,7 @@ public class DashboardServiceImpl implements DashboardService {
             } else {
                 revenueForDate = transactions.stream()
                         .filter(t ->
-                                t.getCreatedAt().atZone(zoneId).toLocalDate().isEqual(finalDate))
+                                t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate().isEqual(finalDate))
                         .map(WalletTransaction::getAmount)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                 date = date.plusDays(1);
@@ -1203,14 +1223,14 @@ public class DashboardServiceImpl implements DashboardService {
         if (bookings.isEmpty()) return List.of();
         if (start == null) {
             start = bookings.stream()
-                    .map(b -> b.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate())
+                    .map(b -> b.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .min(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
 
         if (end == null) {
             end = bookings.stream()
-                    .map(b -> b.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDate())
+                    .map(b -> b.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate())
                     .max(LocalDate::compareTo)
                     .orElse(LocalDate.now());
         }
@@ -1226,7 +1246,7 @@ public class DashboardServiceImpl implements DashboardService {
                 count = bookings.stream()
                         .filter(b -> {
                             LocalDate d = b.getCreatedAt()
-                                    .atZone(ZoneId.systemDefault())
+                                    .atZone(DateTimeUtils.VN_ZONE)
                                     .toLocalDate();
                             return d.getYear() == finalDate.getYear() && d.getMonth() == finalDate.getMonth();
                         })
@@ -1235,7 +1255,7 @@ public class DashboardServiceImpl implements DashboardService {
             } else {
                 count = bookings.stream()
                         .filter(b -> b.getCreatedAt()
-                                .atZone(ZoneId.systemDefault())
+                                .atZone(DateTimeUtils.VN_ZONE)
                                 .toLocalDate()
                                 .isEqual(finalDate))
                         .count();
@@ -1270,13 +1290,12 @@ public class DashboardServiceImpl implements DashboardService {
 
         LocalDateTime from = (start != null) ? start.atStartOfDay() : null;
         LocalDateTime to = (end != null) ? end.atTime(23, 59, 59) : null;
-        ZoneId zoneId = ZoneId.systemDefault();
 
         List<BookingFeedback> allFeedbacks = bookingFeedbackRepository.findFeedbackOfChoreographer(user.getId());
         List<BookingFeedback> feedbacks = allFeedbacks.stream()
                 .filter(f -> {
                     if (f.getCreatedAt() == null) return false;
-                    return inRange(LocalDateTime.ofInstant(f.getCreatedAt(), zoneId), from, to);
+                    return inRange(LocalDateTime.ofInstant(f.getCreatedAt(), DateTimeUtils.VN_ZONE), from, to);
                 })
                 .toList();
 
@@ -1325,7 +1344,7 @@ public class DashboardServiceImpl implements DashboardService {
         List<BookingFeedback> previousFeedbacks = allFeedbacks.stream()
                 .filter(f -> {
                     if (f.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), zoneId);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(f.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     if (from == null || to == null) return false;
                     long daysBetween = ChronoUnit.DAYS.between(from.toLocalDate(), to.toLocalDate());
                     LocalDateTime prevFrom = from.minusDays(daysBetween + 1);
@@ -1397,7 +1416,7 @@ public class DashboardServiceImpl implements DashboardService {
 
                     // Lấy bookingDate ra dạng LocalDate theo múi giờ hệ thống
                     LocalDate bookingLocalDate = booking.getBookingDate()
-                            .atZone(ZoneId.systemDefault())
+                            .atZone(DateTimeUtils.VN_ZONE)
                             .toLocalDate();
 
                     LocalDate now = LocalDate.now();
@@ -1436,10 +1455,9 @@ public class DashboardServiceImpl implements DashboardService {
         Long totalChoreographers = choreographyRepository.count();
         Long totalBookings = bookingRepository.count();
 
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        LocalDateTime now = LocalDateTime.now(zone);
-        Instant monthAgo = now.minusMonths(1).atZone(zone).toInstant();
-        Instant twoMonthsAgo = now.minusMonths(2).atZone(zone).toInstant();
+        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+        Instant monthAgo = now.minusMonths(1).atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant twoMonthsAgo = now.minusMonths(2).atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         Long newUsersThisMonth = userRepository.countByCreatedAtAfter(monthAgo);
         Long bookingsThisMonth = bookingRepository.countByCreatedAtAfter(monthAgo);
@@ -1454,18 +1472,18 @@ public class DashboardServiceImpl implements DashboardService {
                 .withHour(0)
                 .withMinute(0)
                 .withSecond(0)
-                .atZone(zone)
+                .atZone(DateTimeUtils.VN_ZONE)
                 .toInstant();
-        Instant endThisMonth = now.atZone(zone).toInstant();
+        Instant endThisMonth = now.atZone(DateTimeUtils.VN_ZONE).toInstant();
         Instant startLastMonth = now.minusMonths(1)
                 .withDayOfMonth(1)
                 .withHour(0)
                 .withMinute(0)
                 .withSecond(0)
-                .atZone(zone)
+                .atZone(DateTimeUtils.VN_ZONE)
                 .toInstant();
         Instant endLastMonth =
-                now.withDayOfMonth(1).minusSeconds(1).atZone(zone).toInstant();
+                now.withDayOfMonth(1).minusSeconds(1).atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         BigDecimal revenueThisMonth =
                 walletTransactionRepository.findPlatformFeeBetween(startThisMonth, endThisMonth).stream()
@@ -1479,7 +1497,7 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Tính tổng platform fee đến hiện tại từ tất cả transactions (không chỉ booking) để hiển thị total revenue
         Instant startAll = Instant.EPOCH;
-        Instant endAll = now.atZone(zone).toInstant();
+        Instant endAll = now.atZone(DateTimeUtils.VN_ZONE).toInstant();
         BigDecimal totalRevenue = walletTransactionRepository.findPlatformFeeBetween(startAll, endAll).stream()
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -1557,10 +1575,8 @@ public class DashboardServiceImpl implements DashboardService {
                     capstone.dhop.site.exception.ErrorConstant.INVALID_DATE_RANGE);
         }
 
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-
-        Instant start = startDate.atStartOfDay(zone).toInstant();
-        Instant end = endDate.atTime(23, 59, 59).atZone(zone).toInstant();
+        Instant start = startDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
+        Instant end = endDate.atTime(23, 59, 59).atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // Lấy tất cả transaction là PLATFORM_FEE trong range thời gian
         List<WalletTransaction> transactions = walletTransactionRepository.findPlatformFeeBetween(start, end);
@@ -1568,7 +1584,7 @@ public class DashboardServiceImpl implements DashboardService {
         // Tính revenue theo từng ngày
         Map<LocalDate, Double> dailyRevenue = transactions.stream()
                 .collect(Collectors.groupingBy(
-                        t -> t.getCreatedAt().atZone(zone).toLocalDate(),
+                        t -> t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate(),
                         Collectors.summingDouble(t -> t.getAmount().doubleValue())));
 
         // Tổng revenue
@@ -1649,17 +1665,16 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Transactional(readOnly = true)
     public UserGrowthDTO getUserGrowth(int days) {
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        LocalDateTime startDate = LocalDateTime.now().minusDays(days);
+        LocalDateTime startDate = LocalDateTime.now(DateTimeUtils.VN_ZONE).minusDays(days);
         LocalDate startLocalDate = startDate.toLocalDate();
         LocalDate endLocalDate = LocalDate.now();
 
         List<User> users =
-                userRepository.findByCreatedAtAfter(startDate.atZone(zone).toInstant());
+                userRepository.findByCreatedAtAfter(startDate.atZone(DateTimeUtils.VN_ZONE).toInstant());
 
         Map<LocalDate, Long> dailyGrowth = users.stream()
                 .collect(
-                        Collectors.groupingBy(u -> u.getCreatedAt().atZone(zone).toLocalDate(), Collectors.counting()));
+                        Collectors.groupingBy(u -> u.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate(), Collectors.counting()));
 
         Long totalNewUsers = (long) users.size();
 
@@ -1686,11 +1701,11 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDateTime prevStartDate = startDate.minusDays(days);
         LocalDateTime prevEndDate = startDate; // Kết thúc ở startDate, không phải hiện tại
         List<User> prevUsers = userRepository
-                .findByCreatedAtAfter(prevStartDate.atZone(zone).toInstant())
+                .findByCreatedAtAfter(prevStartDate.atZone(DateTimeUtils.VN_ZONE).toInstant())
                 .stream()
                 .filter(u -> {
                     if (u.getCreatedAt() == null) return false;
-                    LocalDateTime createdAt = LocalDateTime.ofInstant(u.getCreatedAt(), zone);
+                    LocalDateTime createdAt = LocalDateTime.ofInstant(u.getCreatedAt(), DateTimeUtils.VN_ZONE);
                     return !createdAt.isAfter(prevEndDate);
                 })
                 .toList();
@@ -1718,8 +1733,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardStatisticsDTO getStatisticsByWeek(int weekOffset) {
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        LocalDate now = LocalDate.now(zone);
+        LocalDate now = LocalDate.now(DateTimeUtils.VN_ZONE);
 
         // Tính tuần hiện tại (Thứ 2 đến Chủ nhật)
         LocalDate startOfWeek = now.with(java.time.DayOfWeek.MONDAY);
@@ -1737,8 +1751,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardStatisticsDTO getStatisticsByMonth(int monthOffset) {
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        LocalDate now = LocalDate.now(zone);
+        LocalDate now = LocalDate.now(DateTimeUtils.VN_ZONE);
 
         // Tính tháng hiện tại
         LocalDate startOfMonth = now.withDayOfMonth(1);
@@ -1756,8 +1769,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardStatisticsDTO getStatisticsByYear(int yearOffset) {
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        LocalDate now = LocalDate.now(zone);
+        LocalDate now = LocalDate.now(DateTimeUtils.VN_ZONE);
 
         // Tính năm hiện tại
         LocalDate startOfYear = now.withDayOfYear(1);
@@ -1780,11 +1792,10 @@ public class DashboardServiceImpl implements DashboardService {
             LocalDate prevEndDate,
             String periodLabel) {
 
-        ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
-        Instant start = startDate.atStartOfDay(zone).toInstant();
-        Instant end = endDate.atTime(23, 59, 59).atZone(zone).toInstant();
-        Instant prevStart = prevStartDate.atStartOfDay(zone).toInstant();
-        Instant prevEnd = prevEndDate.atTime(23, 59, 59).atZone(zone).toInstant();
+        Instant start = startDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
+        Instant end = endDate.atTime(23, 59, 59).atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant prevStart = prevStartDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
+        Instant prevEnd = prevEndDate.atTime(23, 59, 59).atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // Total counts
         Long totalUsers = userRepository.count();

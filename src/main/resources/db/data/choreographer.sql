@@ -64,10 +64,10 @@ $$
             'https://picsum.photos/seed/choreo4/800/600'
             ];
         achievement_examples    TEXT[]   := ARRAY [
-            'Awarded Best Choreography 2023',
-            'Featured in International Dance Festival',
-            'Top Choreographer of the Year',
-            'Directed Viral Dance Challenge'
+            'Được trao giải Biên đạo xuất sắc nhất năm 2025',
+            'Tham gia Liên hoan Múa Quốc tế',
+            'Biên đạo múa hàng đầu của năm',
+            'Đạo diễn Thử thách Vũ đạo lan truyền'
             ];
         extra_service_names     TEXT[]   := ARRAY [
             'Biên đạo riêng',
@@ -297,6 +297,9 @@ $$
                                         WHERE status_name = 'SUBSCRIPTION_ACTIVE');
         subscription_count   INT;
         user_sub_count       INT;
+        user_subscription_status_id BIGINT := (SELECT id
+                                               FROM status
+                                               WHERE status_name = 'USER_SUBSCRIPTION_ACTIVE');
 
     BEGIN
         SELECT COUNT(*) INTO subscription_count FROM subscription WHERE name = 'SUBSCRIPTION_BASE';
@@ -337,7 +340,7 @@ $$
                                        is_active)
         SELECT NOW(),
                NOW() + INTERVAL '30 days',
-               active_status_id,
+               user_subscription_status_id,
                base_subscription_id,
                u.id,
                NOW(),
