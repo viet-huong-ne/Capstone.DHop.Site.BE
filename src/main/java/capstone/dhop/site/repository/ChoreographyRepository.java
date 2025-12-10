@@ -67,6 +67,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                     """)
     Optional<Choreography> findByChoreographerId(Long id);
 
+
+
     @Query(
             """
                     SELECT DISTINCT ch FROM Choreography ch

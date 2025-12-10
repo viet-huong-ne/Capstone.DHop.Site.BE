@@ -10,20 +10,19 @@ import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
-import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -34,8 +33,8 @@ class PerformanceServiceImpl implements PerformanceService {
     private final AuthService authService;
     private final PerformanceRepository performanceRepository;
     private final StatusHelperService statusHelperService;
-    private final DancerRepository dancerRepository;
-    private final ChoreographyRepository choreographyRepository;
+
+    private final static String PERFORMANCE_ACTIVE = "PERFORMANCE_ACTIVE";
 
     /**
      * Method for Dancer or Choreographer submit performance to Staff approve
@@ -68,21 +67,26 @@ class PerformanceServiceImpl implements PerformanceService {
                 .build();
 
         performanceRepository.save(performance);
-        return CommonMapper.successResponse("Successfully submitted performance request", null);
+        return CommonMapper.successResponse("Thành công", null);
     }
 
     @Override
     public List<PerformanceResponse> getAllPerformanceOfChoreography(long choreographyId) {
-        Choreography choreography = choreographyRepository
-                .findByChoreographerId(choreographyId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
-        return choreography.getPerformances().stream()
+        List<Performance> performances = performanceRepository.findByChoreographerId(choreographyId, PERFORMANCE_ACTIVE);
+        return performances.stream()
                 .map(PerformanceMapper::from)
                 .toList();
     }
 
     @Override
+    @Transactional
     public ResponseData updatePerformance(long id, PerformanceRequest request) {
+        User user = authService.getCurrentUser();
+
+        if (!userOwnsPerformance(user, id)) {
+            throw new ApplicationException(ErrorConstant.PERFORMANCE_UNAUTHORIZED);
+        }
+
         Performance performance = performanceRepository
                 .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
@@ -92,17 +96,18 @@ class PerformanceServiceImpl implements PerformanceService {
         performance.getImages().clear();
         performance.getVideos().clear();
 
-        Set<String> safeImages =
-                request.getImages() != null ? new HashSet<>(request.getImages()) : Collections.emptySet();
-        Set<String> safeVideos =
-                request.getVideos() != null ? new HashSet<>(request.getVideos()) : Collections.emptySet();
-
-        performance.getImages().addAll(safeImages);
-        performance.getVideos().addAll(safeVideos);
+        performance.getImages().addAll(
+                request.getImages() != null ? new HashSet<>(request.getImages()) : Set.of()
+        );
+        performance.getVideos().addAll(
+                request.getVideos() != null ? new HashSet<>(request.getVideos()) : Set.of()
+        );
 
         performanceRepository.save(performance);
-        return CommonMapper.successResponse("Successfully updated performance", null);
+
+        return CommonMapper.successResponse("Cập nhật thành công", null);
     }
+
 
     @Override
     public ResponseData flagPerformance(long id) {
@@ -117,7 +122,14 @@ class PerformanceServiceImpl implements PerformanceService {
     }
 
     @Override
+    @Transactional
     public ResponseData deletePerformance(long id) {
+        User user = authService.getCurrentUser();
+
+        if (!userOwnsPerformance(user, id)) {
+            throw new ApplicationException(ErrorConstant.PERFORMANCE_UNAUTHORIZED);
+        }
+
         Performance performance = performanceRepository
                 .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
@@ -125,15 +137,29 @@ class PerformanceServiceImpl implements PerformanceService {
         performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
         performanceRepository.save(performance);
 
-        return CommonMapper.successResponse("Successfully deleted performance", null);
+        return CommonMapper.successResponse("Xóa thành công", null);
     }
+
 
     @Override
     public List<PerformanceResponse> getAllPerformanceOfDancer(long dancerId) {
-        Dancer dancer = dancerRepository
-                .findDancerDetailById(dancerId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
-        Set<Performance> performances = dancer.getPerformances();
-        return performances.stream().map(PerformanceMapper::from).toList();
+        List<Performance> performances = performanceRepository.findByDancerId(dancerId, PERFORMANCE_ACTIVE);
+        return performances.stream()
+                .map(PerformanceMapper::from).toList();
     }
+
+    private boolean userOwnsPerformance(User user, long performanceId) {
+        if (user.hasRole(RoleEnum.DANCER)) {
+            long dancerId = user.getDancer().getId();
+            return performanceRepository.belongsToDancer(performanceId, dancerId);
+        }
+
+        if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
+            long choreographerId = user.getChoreography().getId();
+            return performanceRepository.belongsToChoreographer(performanceId, choreographerId);
+        }
+
+        return false;
+    }
+
 }
