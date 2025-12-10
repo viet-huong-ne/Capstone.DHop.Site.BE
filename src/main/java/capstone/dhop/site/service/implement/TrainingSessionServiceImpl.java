@@ -47,6 +47,13 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         TrainingSession session = trainingSessionRepository
                 .findById(sessionId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
+        
+        log.info("=== CHECK-IN PROCESS START ===");
+        log.info("Session ID: {}, User ID: {}, Booking ID: {}", sessionId, userId, session.getBooking().getId());
+        log.info("Current Session Status: {}", session.getStatus().getStatusName());
+        log.info("Customer Checked: {}, Choreographer Checked: {}", 
+                session.getCustomerChecked(), session.getChoreographerChecked());
+        
         // Xác định vai trò
         boolean isCustomer = session.getBooking().getCustomer().equals(user);
         boolean isChoreographer = session.getChoreography().getUser().equals(choreographer);
@@ -55,12 +62,17 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
+        log.info("User Role - IsCustomer: {}, IsChoreographer: {}", isCustomer, isChoreographer);
+
         // Validation: Check-in chỉ được phép trong khoảng ±30 phút quanh scheduledTime
         if (session.getScheduledTime() != null) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             LocalDateTime scheduledTime = session.getScheduledTime();
             LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
             LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
+
+            log.info("Scheduled Time: {}, Current Time: {}, Check-in Window: {} - {}", 
+                    scheduledTime, now, checkInStart, checkInEnd);
 
             if (now.isBefore(checkInStart) || now.isAfter(checkInEnd)) {
                 throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
@@ -73,6 +85,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 throw new ApplicationException(ErrorConstant.CUSTOMER_CHECKED_IN);
             }
             session.setCustomerChecked(true);
+            log.info("✅ Customer check-in completed");
         }
 
         if (isChoreographer) {
@@ -80,44 +93,78 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 throw new ApplicationException(ErrorConstant.CHOREOGRAPHER_CHECKED_IN);
             }
             session.setChoreographerChecked(true);
+            log.info("✅ Choreographer check-in completed");
         }
 
         // Nếu cả 2 đã check-in → chuyển status sang COMPLETED
         if (Boolean.TRUE.equals(session.getCustomerChecked())
                 && Boolean.TRUE.equals(session.getChoreographerChecked())) {
+            String oldStatus = session.getStatus().getStatusName();
             session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
+            log.info("🎉 Both users checked in! Session status changed: {} → {}", 
+                    oldStatus, session.getStatus().getStatusName());
+        } else {
+            log.info("⏳ Waiting for other user. Customer: {}, Choreographer: {}", 
+                    session.getCustomerChecked(), session.getChoreographerChecked());
         }
 
         // Nếu booking thành công (tất cả sessions đã hoàn thành)
         // → đánh dấu booking COMPLETE và tự động xử lý thanh toán cho choreographer
         if (checkBookingSussessed(session.getBooking())) {
             Booking booking = session.getBooking();
+            String oldBookingStatus = booking.getStatus().getStatusName();
             // Chỉ áp dụng auto payout cho booking có choreography (biên đạo)
             if (booking.getChoreography() != null) {
                 booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLETE));
                 // Persist trạng thái hoàn thành trước khi thực hiện payout
                 bookingRepository.save(booking);
+                log.info("🎊 All sessions completed! Booking status changed: {} → {}", 
+                        oldBookingStatus, booking.getStatus().getStatusName());
+                log.info("Booking ID: {} is now COMPLETE", booking.getId());
                 // Thực hiện chuyển tiền cho choreographer (auto, không cần API confirm completion)
                 bookingPayoutService.payChoreographerForBooking(booking);
             }
         }
         trainingSessionRepository.save(session);
+        log.info("=== CHECK-IN PROCESS END === Session ID: {}, Final Status: {}", 
+                sessionId, session.getStatus().getStatusName());
         return "Check in completed";
     }
 
     private boolean checkBookingSussessed(Booking booking) {
+        log.info("🔍 Checking if booking {} is successful (all sessions completed)", booking.getId());
         boolean checkBookingSussessed = true;
         Status status = statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL);
         Status cancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+        int totalSessions = booking.getTrainingSessions().size();
+        int successfulSessions = 0;
+        int cancelledSessions = 0;
+        int otherSessions = 0;
+        
         for (TrainingSession trainingSession : booking.getTrainingSessions()) {
+            String sessionStatus = trainingSession.getStatus().getStatusName();
             // Bỏ qua các session đã bị hủy
-            if (trainingSession.getStatus().getStatusName().equals(cancelledStatus.getStatusName())) {
+            if (sessionStatus.equals(cancelledStatus.getStatusName())) {
+                cancelledSessions++;
+                log.info("   Session {} (No. {}) is CANCELLED, skipped", 
+                        trainingSession.getId(), trainingSession.getSessionNo());
                 continue;
             }
-            if (!trainingSession.getStatus().getStatusName().equals(status.getStatusName())) {
+            if (sessionStatus.equals(status.getStatusName())) {
+                successfulSessions++;
+                log.info("   ✅ Session {} (No. {}) is SUCCESSFUL", 
+                        trainingSession.getId(), trainingSession.getSessionNo());
+            } else {
+                otherSessions++;
                 checkBookingSussessed = false;
+                log.info("   ⚠️  Session {} (No. {}) status: {} (not SUCCESSFUL)", 
+                        trainingSession.getId(), trainingSession.getSessionNo(), sessionStatus);
             }
         }
+        
+        log.info("Booking {} session summary - Total: {}, Successful: {}, Cancelled: {}, Other: {}", 
+                booking.getId(), totalSessions, successfulSessions, cancelledSessions, otherSessions);
+        log.info("Booking {} is {} successful", booking.getId(), checkBookingSussessed ? "✅" : "❌ NOT");
         return checkBookingSussessed;
     }
 
@@ -196,6 +243,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     @Override
     @Transactional
     public List<TrainingSessionResponse> updateStatusTrainingSession(List<Long> sessionIdList) {
+        log.info("=== UPDATE SESSION STATUS START ===");
+        log.info("Processing {} session(s)", sessionIdList.size());
 
         List<TrainingSessionResponse> updatedSessions = new ArrayList<>();
         List<TrainingSession> sessions = trainingSessionRepository.findAllById(sessionIdList);
@@ -205,10 +254,26 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         Instant now = Instant.now(); // vẫn là now UTC
 
         for (TrainingSession session : sessions) {
+            log.info("--- Processing Session ID: {} ---", session.getId());
+            log.info("Session No: {}, Booking ID: {}", session.getSessionNo(), session.getBooking().getId());
+            log.info("Current Status: {}", session.getStatus().getStatusName());
+            log.info("Customer Checked: {}, Choreographer Checked: {}", 
+                    session.getCustomerChecked(), session.getChoreographerChecked());
 
             // === Bỏ qua buổi bị cancel ===
             Status cancelled = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
             if (session.getStatus().getStatusName().equals(cancelled.getStatusName())) {
+                log.info("⏭️  Session {} is CANCELLED, skipping auto status update", session.getId());
+                updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
+                continue;
+            }
+
+            // === Bỏ qua buổi đã hoàn thành (đã check-in đủ) ===
+            Status successful = statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL);
+            if (session.getStatus().getStatusName().equals(successful.getStatusName())) {
+                log.info("✅ Session {} is already SUCCESSFUL (both users checked in), skipping auto status update", 
+                        session.getId());
+                log.info("   This prevents status from being reset to STARTED");
                 updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
                 continue;
             }
@@ -224,25 +289,53 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             boolean customerChecked = Boolean.TRUE.equals(session.getCustomerChecked());
             boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
 
+            log.info("Session Time: {} - {} (Duration: {} minutes)", 
+                    startVN.toLocalDateTime(), endVN.toLocalDateTime(), session.getDurationMinutes());
+            log.info("Current Time (UTC): {}", now);
+
+            String oldStatus = session.getStatus().getStatusName();
+            String newStatus = oldStatus;
+
             // =============== AUTO STATUS LOGIC ===================
             // Buổi đang diễn ra → STARTED
             if (now.isAfter(startInstant) && now.isBefore(endInstant)) {
                 if (!session.getStatus().getStatusName().equals(StatusEnum.SESSION_STARTED.getName())) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_STARTED));
+                    newStatus = session.getStatus().getStatusName();
+                    log.info("🔄 Session is in progress. Status updated: {} → {}", oldStatus, newStatus);
+                } else {
+                    log.info("ℹ️  Session is in progress, status already STARTED");
                 }
             }
 
-            // Buổi đã kết thúc → ABSENT
+            // Buổi đã kết thúc → ABSENT (chỉ nếu chưa có ai check-in)
             if (now.isAfter(endInstant)) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
+                    newStatus = session.getStatus().getStatusName();
+                    log.info("❌ Session ended without check-in. Status updated: {} → {}", oldStatus, newStatus);
+                } else {
+                    log.info("ℹ️  Session ended. Check-in status - Customer: {}, Choreographer: {}", 
+                            customerChecked, choreographerChecked);
+                    if (customerChecked || choreographerChecked) {
+                        log.info("   ⚠️  Partial check-in detected but session not marked as SUCCESSFUL");
+                    }
                 }
             }
 
+            if (now.isBefore(startInstant)) {
+                log.info("⏰ Session has not started yet");
+            }
+
             trainingSessionRepository.save(session);
-            updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
+            TrainingSessionResponse response = new TrainingSessionResponse().convertToTrainingSession(session);
+            updatedSessions.add(response);
+            
+            log.info("Final Status for Session {}: {}", session.getId(), response.getStatusCode());
+            log.info("--- End Session ID: {} ---", session.getId());
         }
 
+        log.info("=== UPDATE SESSION STATUS END === Processed {} session(s)", updatedSessions.size());
         return updatedSessions;
     }
 }
