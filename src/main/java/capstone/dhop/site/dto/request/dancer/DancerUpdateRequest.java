@@ -8,7 +8,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class DancerUpdateRequest {
-    private String danceCrewName;
+    private String danceGroupName;
 
     private String avatar;
 

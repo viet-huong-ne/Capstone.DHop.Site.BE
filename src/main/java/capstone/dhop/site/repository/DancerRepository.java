@@ -99,7 +99,7 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query(
             """
                         UPDATE Dancer d
-                        SET d.danceCrewName = :danceCrewName,
+                        SET d.danceCrewName = :danceGroupName,
                             d.teamSize = :teamSize,
                             d.price = :price,
                             d.yearExperience = :yearExperience,
@@ -108,7 +108,7 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     void updateBasicInfo(
             Long id,
-            String danceCrewName,
+            String danceGroupName,
             BigDecimal price,
             Integer teamSize,
             String bankAccount,

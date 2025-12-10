@@ -84,7 +84,7 @@ class DancerServiceImpl implements DancerService {
 
         dancerRepository.updateBasicInfo(
                 dancer.getId(),
-                request.getDanceCrewName(),
+                request.getDanceGroupName(),
                 request.getPrice(),
                 request.getTeamSize(),
                 request.getBankAccount(),
