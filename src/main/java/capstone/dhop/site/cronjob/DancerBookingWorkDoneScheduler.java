@@ -141,8 +141,10 @@ public class DancerBookingWorkDoneScheduler {
         }
         booking.getCrewDanceGroups().forEach(crew -> {
             crew.setStatus(crewActiveStatus);
+            crew.setBooking(null);
             if (crew.getOriginalCrew() != null) {
                 crew.getOriginalCrew().setStatus(crewActiveStatus);
+                crew.getOriginalCrew().setBooking(null);
             }
         });
     }
