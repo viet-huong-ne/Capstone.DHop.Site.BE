@@ -23,6 +23,7 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -647,6 +648,20 @@ class DancerServiceImpl implements DancerService {
         // Kiểm tra trạng thái booking phải là IN_PROGRESS (đang làm việc)
         if (!StatusEnum.BOOKING_IN_PROGRESS.getName().equals(booking.getStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Validation: Hoàn thành công việc chỉ được phép trong khoảng ±30 phút quanh startTime
+        if (booking.getStartTime() != null) {
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            LocalDateTime startTime = booking.getStartTime()
+                    .atZone(DateTimeUtils.VN_ZONE)
+                    .toLocalDateTime();
+            LocalDateTime completeWorkStart = startTime.minusMinutes(30);
+            LocalDateTime completeWorkEnd = startTime.plusMinutes(30);
+
+            if (now.isBefore(completeWorkStart) || now.isAfter(completeWorkEnd)) {
+                throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
+            }
         }
 
         // Chuyển trạng thái booking thành BOOKING_WORK_DONE
