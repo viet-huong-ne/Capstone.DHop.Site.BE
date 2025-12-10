@@ -31,6 +31,8 @@ public class ChoreographerMapper {
                 .name(choreography.getUser().getName())
                 .userId(choreography.getUser().getId())
                 .profiles(null)
+                .bankAccountName(choreography.getBankAccountName())
+                .bankName(choreography.getBankName())
                 .build();
     }
 

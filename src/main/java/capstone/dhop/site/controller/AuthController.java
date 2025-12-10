@@ -76,13 +76,13 @@ class AuthController {
 
     @PostMapping("/dancer")
     @Operation(summary = "API for dancer fill information")
-    ResponseEntity<ResponseData> dancerFillInformation(@RequestBody DancerRegisterRequest request) {
+    ResponseEntity<ResponseData> dancerFillInformation(@Valid @RequestBody DancerRegisterRequest request) {
         return ResponseEntity.ok(authService.dancerFillInformation(request));
     }
 
     @PostMapping("/choreographer")
     @Operation(summary = "API for choreographer fill information")
-    ResponseEntity<ResponseData> choreographerFillInformation(@RequestBody ChoreographerRegisterRequest request) {
+    ResponseEntity<ResponseData> choreographerFillInformation(@Valid @RequestBody ChoreographerRegisterRequest request) {
         return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

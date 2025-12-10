@@ -76,12 +76,11 @@ class AreaServiceImpl implements AreaService {
         if (ids == null || ids.isEmpty()) {
             return Set.of();
         }
-
-        Set<Long> uniqueIds = new HashSet<>(ids);
-
-        List<Area> areasList = areaRepository.findAllById(uniqueIds);
-
-        return new HashSet<>(areasList);
+        Set<Area> areas = new HashSet<>();
+        for (Long area : ids) {
+            areas.add(areaRepository.findById(area).orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND)));
+        }
+        return new HashSet<>(areas);
     }
 
     @Override
