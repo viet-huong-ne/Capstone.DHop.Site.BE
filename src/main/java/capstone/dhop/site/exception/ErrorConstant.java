@@ -160,7 +160,6 @@ public enum ErrorConstant {
     YEAR_EXPERIENCE(400, "Số năm kinh nghiệm không được trống và lớn hơn bằng 0", HttpStatus.BAD_REQUEST),
     TEAM_SIZE_NOT_EMPTY(400, "Thành viên trong nhóm phải có ít nhất một thành viên", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_EMPTY(400, "Thể loại nhảy không được để trống và có ít nhất một thể loại", HttpStatus.BAD_REQUEST),
-    PERMISSION_DENIED(403, "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này", HttpStatus.FORBIDDEN),
     PERMISSION_DENIED(
             403,
             "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
