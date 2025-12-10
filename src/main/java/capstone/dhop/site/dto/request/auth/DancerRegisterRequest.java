@@ -67,10 +67,6 @@ public class DancerRegisterRequest {
 
     private String bankAccount;
 
-    private String bankAccountName;
-
-    private String bankName;
-
     @Min(value = 0)
     @NotNull
     @ErrorKey({

@@ -35,12 +35,6 @@ public class Dancer extends AbstractBaseModel {
     @Column(name = "bank_account")
     private String bankAccount;
 
-    @Column(name = "bank_account_name")
-    private String bankAccountName;
-
-    @Column(name = "bank_Name")
-    private String bankName;
-
     @Column(name = "business_license")
     private String businessLicense;
 
@@ -113,8 +107,6 @@ public class Dancer extends AbstractBaseModel {
         this.bankAccount = request.getBankAccount();
         this.identificationDocument = request.getIdentificationDocument();
         this.businessLicense = request.getBusinessLicense();
-        this.bankAccountName = request.getBankAccountName();
-        this.bankName = request.getBankName();
     }
 
     public void replaceAreas(Set<Area> newAreas) {
