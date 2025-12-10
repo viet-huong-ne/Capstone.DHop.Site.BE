@@ -54,8 +54,8 @@ public enum ErrorConstant {
     ACCOUNT_ALREADY_ACTIVE(403, "Tài khoản đã được kích hoạt", HttpStatus.FORBIDDEN),
     EXTRA_SERVICE_NOT_FOUND(404, "Không tìm thấy dịch vụ bổ sung", HttpStatus.NOT_FOUND),
     EMAIL_NOT_NULL(403, "Email không được để trống", HttpStatus.FORBIDDEN),
-    DANCER_PHONE_PATTERN_NOT_CORRECT(400, "Số điện thoại của dancer không hợp lệ", HttpStatus.BAD_REQUEST),
-    DANCER_PHONE_NOT_BLANK(400, "Số điện thoại của dancer không được để trống", HttpStatus.BAD_REQUEST),
+    DANCER_PHONE_PATTERN_NOT_CORRECT(400, "Số điện thoại không hợp lệ", HttpStatus.BAD_REQUEST),
+    DANCER_PHONE_NOT_BLANK(400, "Số điện thoại không được để trống", HttpStatus.BAD_REQUEST),
     DANCER_DANCE_CREW_NAME_NOT_EMPTY(400, "Tên nhóm nhảy không được để trống", HttpStatus.BAD_REQUEST),
     PAYMENT_MIN_VALUE_ERROR(400, "Mệnh giá tối thiểu để nạp vào ví là {value} VND", HttpStatus.BAD_REQUEST),
     REFUND_AMOUNT_INVALID(400, "Số tiền hoàn không hợp lệ", HttpStatus.BAD_REQUEST),
@@ -155,6 +155,9 @@ public enum ErrorConstant {
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
     SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
     DANCE_TYPE_IN_USE(400, "Thể loại nhảy đang được sử dụng", HttpStatus.BAD_REQUEST),
+    YEAR_EXPERIENCE(400, "Số năm kinh nghiệm không được trống và lớn hơn bằng 0", HttpStatus.BAD_REQUEST),
+    TEAM_SIZE_NOT_EMPTY(400, "Thành viên trong nhóm phải có ít nhất một thành viên", HttpStatus.BAD_REQUEST),
+    DANCE_TYPE_NOT_EMPTY(400, "Thể loại nhảy không được để trống và có ít nhất một thể loại", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;
