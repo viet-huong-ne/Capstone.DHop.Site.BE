@@ -94,7 +94,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             }
             session.setChoreographerChecked(true);
             log.info("✅ Choreographer check-in completed");
-            
+
             // ====== LOGIC ĐẶC BIỆT CHO CHOREOGRAPHER BOOKING ======
             // Khi biên đạo quét QR check-in của khách hàng → tự động chuyển status sang SUCCESSFUL
             if (session.getBooking().getChoreography() != null) {
@@ -114,10 +114,10 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         if (session.getBooking().getChoreography() == null 
                 && session.getBooking().getDancer() != null) {
             // Dancer booking: vẫn cần cả 2 check-in
-            if (Boolean.TRUE.equals(session.getCustomerChecked())
-                    && Boolean.TRUE.equals(session.getChoreographerChecked())) {
+        if (Boolean.TRUE.equals(session.getCustomerChecked())
+                && Boolean.TRUE.equals(session.getChoreographerChecked())) {
                 String oldStatus = session.getStatus().getStatusName();
-                session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
+            session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
                 log.info("🎉 Both users checked in! Session status changed: {} → {} (Dancer booking)", 
                         oldStatus, session.getStatus().getStatusName());
             } else {
