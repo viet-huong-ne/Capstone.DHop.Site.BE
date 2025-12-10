@@ -4,13 +4,12 @@ import capstone.dhop.site.dto.request.user.UserUpdateRequest;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -21,10 +20,10 @@ import java.util.stream.Collectors;
 @Table(
         name = "users",
         indexes = {
-                @Index(name = "idx_user_uuid", columnList = "user_uuid"),
-                @Index(name = "idx_user_email", columnList = "email"),
-                @Index(name = "idx_user_status", columnList = "status_id"),
-                @Index(name = "idx_user_area", columnList = "area_id")
+            @Index(name = "idx_user_uuid", columnList = "user_uuid"),
+            @Index(name = "idx_user_email", columnList = "email"),
+            @Index(name = "idx_user_status", columnList = "status_id"),
+            @Index(name = "idx_user_area", columnList = "area_id")
         })
 public class User extends AbstractBaseModel {
 
@@ -113,11 +112,14 @@ public class User extends AbstractBaseModel {
             return Set.of();
         }
         return userSubscriptions.stream()
-                .filter(us -> us.getStatus() != null && StatusEnum.USER_SUBSCRIPTION_ACTIVE.getName().equals(us.getStatus().getStatusName()))
+                .filter(us -> us.getStatus() != null
+                        && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                                .getName()
+                                .equals(us.getStatus().getStatusName()))
                 .filter(UserSubscription::getIsActive)
                 .map(UserSubscription::getSubscription)
-                .flatMap(subscription -> subscription.getPermissions()
-                        .stream()).map(SubscriptionPermission::getPermission)
+                .flatMap(subscription -> subscription.getPermissions().stream())
+                .map(SubscriptionPermission::getPermission)
                 .collect(Collectors.toSet());
     }
 }

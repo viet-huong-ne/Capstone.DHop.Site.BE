@@ -61,7 +61,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             LocalDateTime scheduledTime = session.getScheduledTime();
             LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
             LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
-            
+
             if (now.isBefore(checkInStart) || now.isAfter(checkInEnd)) {
                 throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
             }
@@ -153,13 +153,13 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         if (!trainingSession.getBooking().getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING)) {
             throw new ApplicationException(ErrorConstant.CAN_NOT_MODIFIED_DATE);
         }
-        
+
         // Validation: scheduledTime mới không được trong quá khứ
         LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
         if (date.isBefore(now)) {
             throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
         }
-        
+
         List<TrainingSessionRequest> trainingSessionRequests = new ArrayList<>();
         trainingSessionRequests.add(TrainingSessionRequest.builder()
                 .durationMinutes(trainingSession.getDurationMinutes())

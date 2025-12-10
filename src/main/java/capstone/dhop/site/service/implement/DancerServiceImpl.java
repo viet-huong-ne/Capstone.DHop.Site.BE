@@ -542,8 +542,10 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         Instant rangeStart = startDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
-        Instant rangeEnd =
-                endDate.plusDays(1).atStartOfDay(DateTimeUtils.VN_ZONE).minusSeconds(1).toInstant();
+        Instant rangeEnd = endDate.plusDays(1)
+                .atStartOfDay(DateTimeUtils.VN_ZONE)
+                .minusSeconds(1)
+                .toInstant();
 
         // Lấy tất cả bookings của dancer này trong khoảng thời gian (overlap với range)
         List<Booking> bookings = bookingRepository.findActiveBookingsByDancerId(dancer.getId()).stream()
@@ -771,10 +773,15 @@ class DancerServiceImpl implements DancerService {
             }
         }
 
-        // 8. Tháo crew cũ khỏi booking và trả về trạng thái ACTIVE + booking = null
+        // 8. Tháo crew cũ khỏi booking và trả về trạng thái ACTIVE + booking = null (giữ nguyên collection để tránh
+        // orphan lỗi)
         Status crewActive = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-        if (booking.getCrewDanceGroups() != null) {
-            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+        Set<CrewDanceGroup> currentCrews = booking.getCrewDanceGroups();
+        if (currentCrews == null) {
+            currentCrews = new LinkedHashSet<>();
+            booking.setCrewDanceGroups(currentCrews);
+        } else {
+            for (CrewDanceGroup crew : currentCrews) {
                 crew.setStatus(crewActive);
                 crew.setBooking(null);
                 if (crew.getOriginalCrew() != null) {
@@ -782,24 +789,23 @@ class DancerServiceImpl implements DancerService {
                     crew.getOriginalCrew().setBooking(null);
                 }
             }
+            currentCrews.clear(); // giữ cùng collection để tránh orphan deletion error
         }
 
         // 9. Gán crew gốc vào booking (không tạo bản ghi mới)
-        Set<CrewDanceGroup> newCrews = new LinkedHashSet<>();
         for (CrewDanceGroup selectedCrew : selectedCrews) {
             if (selectedCrew.getBooking() != null) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
             selectedCrew.setBooking(booking);
             selectedCrew.setStatus(crewActive);
-            // Nếu có originalCrew (trong trường hợp đã được clone trước đó), trả về trạng thái chuẩn
+            // Nếu có originalCrew (trường hợp đã từng clone), trả về trạng thái chuẩn
             if (selectedCrew.getOriginalCrew() != null) {
                 selectedCrew.getOriginalCrew().setStatus(crewActive);
                 selectedCrew.getOriginalCrew().setBooking(null);
             }
-            newCrews.add(selectedCrew);
+            currentCrews.add(selectedCrew);
         }
-        booking.setCrewDanceGroups(newCrews);
 
         // 10. Lưu booking
         bookingRepository.save(booking);

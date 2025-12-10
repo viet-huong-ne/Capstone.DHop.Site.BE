@@ -16,4 +16,3 @@ public class SetDateTimeRequest {
      */
     private String dateTime;
 }
-

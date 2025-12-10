@@ -215,6 +215,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findAllActivatedChoreographer();
 
     @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.data.jpa.repository.Query("UPDATE Booking b SET b.updatedAt = :updatedAt WHERE b.id = :bookingId")
-    void updateUpdatedAt(@org.springframework.data.repository.query.Param("bookingId") Long bookingId, @org.springframework.data.repository.query.Param("updatedAt") Instant updatedAt);
+    @org.springframework.data.jpa.repository.Query(
+            "UPDATE Booking b SET b.updatedAt = :updatedAt WHERE b.id = :bookingId")
+    void updateUpdatedAt(
+            @org.springframework.data.repository.query.Param("bookingId") Long bookingId,
+            @org.springframework.data.repository.query.Param("updatedAt") Instant updatedAt);
 }

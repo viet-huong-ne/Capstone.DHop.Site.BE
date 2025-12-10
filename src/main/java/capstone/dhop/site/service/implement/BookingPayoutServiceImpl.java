@@ -98,15 +98,15 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
         dancerWallet.setBalance(currentDancerBalance.add(basePrice));
         walletRepository.save(dancerWallet);
 
-        // Tạo WalletTransaction PAYMENT cho dancer (ghi nhận tiền công nhận được)
-        Status paymentSuccessStatus = statusHelperService.get(StatusEnum.TRANSACTION_PAID);
+        // Tạo WalletTransaction DEPOSIT cho dancer (ghi nhận tiền công nhận được)
+        Status receivedStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_RECEIVE);
         WalletTransaction dancerPaymentTransaction = WalletTransaction.builder()
                 .wallet(dancerWallet)
                 .booking(booking)
-                .type(WalletTransactionType.PAYMENT)
+                .type(WalletTransactionType.DEPOSIT) // tiền vào ví dancer
                 .amount(basePrice)
-                .description("Thanh toán tiền công cho booking #" + booking.getId() + " đã hoàn thành")
-                .status(paymentSuccessStatus)
+                .description("Nhận tiền công cho booking #" + booking.getId() + " đã hoàn thành")
+                .status(receivedStatus)
                 .build();
 
         dancerWallet.getTransactions().add(dancerPaymentTransaction);
@@ -130,7 +130,7 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                     .type(WalletTransactionType.PLATFORM_FEE)
                     .amount(platformFee)
                     .description("Platform fee từ booking #" + booking.getId() + " (dancer)")
-                    .status(paymentSuccessStatus)
+                    .status(statusHelperService.get(StatusEnum.TRANSACTION_PAID))
                     .build();
 
             walletTransactionRepository.save(platformTransaction);
@@ -209,15 +209,15 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
         choreographerWallet.setBalance(currentChoreographerBalance.add(basePrice));
         walletRepository.save(choreographerWallet);
 
-        // Tạo WalletTransaction PAYMENT cho choreographer (ghi nhận tiền công nhận được)
-        Status paymentSuccessStatus = statusHelperService.get(StatusEnum.TRANSACTION_PAID);
+        // Tạo WalletTransaction DEPOSIT cho choreographer (ghi nhận tiền công nhận được)
+        Status receivedStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_RECEIVE);
         WalletTransaction choreographerPaymentTransaction = WalletTransaction.builder()
                 .wallet(choreographerWallet)
                 .booking(booking)
-                .type(WalletTransactionType.PAYMENT)
+                .type(WalletTransactionType.DEPOSIT) // tiền vào ví choreographer
                 .amount(basePrice)
-                .description("Thanh toán tiền công cho booking #" + booking.getId() + " đã hoàn thành")
-                .status(paymentSuccessStatus)
+                .description("Nhận tiền công cho booking #" + booking.getId() + " đã hoàn thành")
+                .status(receivedStatus)
                 .build();
 
         choreographerWallet.getTransactions().add(choreographerPaymentTransaction);
@@ -241,7 +241,7 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                     .type(WalletTransactionType.PLATFORM_FEE)
                     .amount(platformFee)
                     .description("Platform fee từ booking #" + booking.getId() + " (choreographer)")
-                    .status(paymentSuccessStatus)
+                    .status(statusHelperService.get(StatusEnum.TRANSACTION_PAID))
                     .build();
 
             walletTransactionRepository.save(platformTransaction);

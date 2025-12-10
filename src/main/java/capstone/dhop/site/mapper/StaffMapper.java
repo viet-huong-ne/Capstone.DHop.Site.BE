@@ -1,12 +1,10 @@
 package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.staff.StaffDetailResponse;
-import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import org.springframework.stereotype.Component;
-
 import java.util.stream.Stream;
+import org.springframework.stereotype.Component;
 
 @Component
 public class StaffMapper {

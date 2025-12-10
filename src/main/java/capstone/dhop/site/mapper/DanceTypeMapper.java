@@ -22,7 +22,6 @@ public class DanceTypeMapper {
                 .build();
     }
 
-
     public static DanceType to(DanceTypeRequest request) {
         return DanceType.builder()
                 .type(request.getType())

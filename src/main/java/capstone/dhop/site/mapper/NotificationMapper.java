@@ -165,8 +165,9 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị tự động hủy")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng mã số " + bookingId
-                        + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
+                .message(
+                        "Đơn đặt hàng mã số " + bookingId
+                                + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng. Tiền đã được hoàn lại vào ví của bạn.")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
@@ -181,8 +182,7 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị tự động hủy")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng mã số " + bookingId
-                        + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng.")
+                .message("Đơn đặt hàng mã số " + bookingId + " đã bị tự động hủy vì chưa được xác nhận trong 12 tiếng.")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
@@ -190,7 +190,8 @@ public class NotificationMapper {
                 .build();
     }
 
-    public static NotificationRequest bookingActivateReminderForDancer(Long bookingId, String userUUID, long hoursPassed) {
+    public static NotificationRequest bookingActivateReminderForDancer(
+            Long bookingId, String userUUID, long hoursPassed) {
         return NotificationRequest.builder()
                 .title("Nhắc bạn bắt đầu đơn")
                 .userUUID(userUUID)
@@ -203,12 +204,12 @@ public class NotificationMapper {
                 .build();
     }
 
-    public static NotificationRequest bookingActivateReminderForCustomer(Long bookingId, String userUUID, long hoursPassed) {
+    public static NotificationRequest bookingActivateReminderForCustomer(
+            Long bookingId, String userUUID, long hoursPassed) {
         return NotificationRequest.builder()
                 .title("Đơn đang chờ nhóm nhảy bắt đầu")
                 .userUUID(userUUID)
-                .message("Đơn #" + bookingId + " đã được chấp nhận " + hoursPassed
-                        + " giờ, nhóm nhảy sẽ sớm bắt đầu.")
+                .message("Đơn #" + bookingId + " đã được chấp nhận " + hoursPassed + " giờ, nhóm nhảy sẽ sớm bắt đầu.")
                 .type(NotificationType.info)
                 .link("/profile?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_REMINDER)
