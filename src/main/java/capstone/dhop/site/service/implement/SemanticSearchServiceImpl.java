@@ -38,7 +38,7 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
         SearchRequest request = SearchRequest.builder()
                 .query(question)
                 .topK(5)
-                .similarityThreshold(0.3)
+                .similarityThreshold(0.7)
                 .filterExpression(choreographerFilter)
                 .build();
 

@@ -29,6 +29,10 @@ public class ChoreographerDetailResponse {
 
     private String bankAccount;
 
+    private String bankAccountName;
+
+    private String bankName;
+
     private String businessLicense;
 
     private String identificationDocument;
