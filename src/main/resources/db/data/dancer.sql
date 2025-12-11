@@ -14,7 +14,7 @@ $$
                                              WHERE status_name = 'DANCER_ACTIVE');
         extra_service_status_id BIGINT   := (SELECT id
                                              FROM status
-                                             WHERE status_name = 'ACTIVE');
+                                             WHERE status_name = 'GENERAL_TYPE_ACTIVE');
         default_password        TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
         dancer_count            INT;
         performance_id          BIGINT;
