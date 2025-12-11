@@ -74,7 +74,14 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     Optional<Dancer> findByUser(User user);
 
-    @Query("SELECT d FROM Dancer d LEFT JOIN d.user WHERE d.user.userUUID = :userUUID")
+    @Query(
+            """
+                    SELECT d FROM Dancer d
+                    LEFT JOIN FETCH d.user
+                    LEFT JOIN FETCH d.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    WHERE d.user.userUUID = :userUUID
+                    """)
     Optional<Dancer> findByUserUUID(String userUUID);
 
     @EntityGraph(
