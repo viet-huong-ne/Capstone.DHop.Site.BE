@@ -6,9 +6,11 @@ import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
+import capstone.dhop.site.dto.response.dancer.DancerFeedbackPageResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 public interface DancerService {
     void dancerUpdateProfile(UserUpdateProfile request);
@@ -43,6 +45,8 @@ public interface DancerService {
 
     // Get dancer by ID
     DancerDetailResponse getDancerById(Long dancerId);
+
+    DancerFeedbackPageResponse getDancerById(Long dancerId, Pageable pageable);
 
     ResponseData resubmitDancerApplication();
 }
