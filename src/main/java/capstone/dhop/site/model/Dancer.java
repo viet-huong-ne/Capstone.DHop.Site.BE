@@ -100,7 +100,7 @@ public class Dancer extends AbstractBaseModel {
 
     private void updateBasicInfo(DancerRegisterRequest request) {
         this.about = request.getAbout();
-        this.danceCrewName = request.getDanceCrewName();
+        this.danceCrewName = request.getDanceGroupName();
         this.price = request.getPrice();
         this.teamSize = request.getTeamSize();
         this.yearExperience = request.getYearExperience();

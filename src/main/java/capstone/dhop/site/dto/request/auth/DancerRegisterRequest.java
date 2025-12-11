@@ -18,7 +18,7 @@ public class DancerRegisterRequest {
 
     @NotBlank
     @ErrorKey(@ErrorKey.Mapping(constraint = NotBlank.class, error = DANCER_DANCE_CREW_NAME_NOT_EMPTY))
-    private String danceCrewName;
+    private String danceGroupName;
 
     @Pattern(regexp = "^(0[0-9]{9})$")
     @NotBlank
