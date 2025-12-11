@@ -4,10 +4,9 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.exception.ErrorKey;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.util.List;
 
 @Getter
 @Builder

@@ -82,7 +82,8 @@ class AuthController {
 
     @PostMapping("/choreographer")
     @Operation(summary = "API for choreographer fill information")
-    ResponseEntity<ResponseData> choreographerFillInformation(@Valid @RequestBody ChoreographerRegisterRequest request) {
+    ResponseEntity<ResponseData> choreographerFillInformation(
+            @Valid @RequestBody ChoreographerRegisterRequest request) {
         return ResponseEntity.ok(authService.choreographerFillInformation(request));
     }
 }

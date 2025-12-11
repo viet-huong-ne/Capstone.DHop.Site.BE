@@ -1,5 +1,8 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_ACTIVE;
+import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_INACTIVE;
+
 import capstone.dhop.site.dto.request.danceType.DanceTypeRequest;
 import capstone.dhop.site.dto.response.DanceTypeResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -9,18 +12,14 @@ import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_ACTIVE;
-import static capstone.dhop.site.model.enums.StatusEnum.DANCE_TYPE_INACTIVE;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
