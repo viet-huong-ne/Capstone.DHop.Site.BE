@@ -5,12 +5,14 @@ import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
 import capstone.dhop.site.dto.response.dancer.*;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.BookingFeedBackMapper;
 import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
@@ -32,6 +34,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -52,6 +55,7 @@ class DancerServiceImpl implements DancerService {
     private final BookingLimitService bookingLimitService;
     private final UserUnavailableService userUnavailableService;
     private final AuthService authService;
+    private final BookingFeedbackRepository bookingFeedbackRepository;
 
     @Override
     public void dancerUpdateProfile(UserUpdateProfile request) {
@@ -999,6 +1003,36 @@ class DancerServiceImpl implements DancerService {
         response.setCanAcceptNewBooking(canAccept);
 
         return response;
+    }
+
+    @Override
+    public DancerFeedbackPageResponse getDancerById(Long dancerId, Pageable pageable) {
+        Dancer dancer = dancerRepository
+                .findDancerDetailById(dancerId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        Long userId = dancer.getUser().getId();
+
+        // Calculate average rating
+        Double averageRating = bookingFeedbackRepository.calculateAverageRatingByUserId(userId);
+        Double roundedRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
+
+        // Get paginated feedbacks
+        org.springframework.data.domain.Page<BookingFeedback> feedbacks =
+                bookingFeedbackRepository.findByToUserIdOrderByCreatedAtDesc(userId, pageable);
+
+        // Map to response
+        List<BookingFeedbackResponse> feedbackResponses =
+                feedbacks.map(BookingFeedBackMapper::build).toList();
+
+        return DancerFeedbackPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage(feedbacks.getTotalPages())
+                .totalElements(feedbacks.getTotalElements())
+                .avgRating(roundedRating)
+                .items(feedbackResponses)
+                .build();
     }
 
     @Override
