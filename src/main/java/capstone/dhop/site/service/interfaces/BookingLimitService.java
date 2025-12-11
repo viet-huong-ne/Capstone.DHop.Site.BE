@@ -23,6 +23,13 @@ public interface BookingLimitService {
      * @return Giới hạn booking (MAX_BOOKING permission value)
      */
     Integer getBookingLimit(User user);
+    /**
+     * Láº¥y giá»›i háº¡n sá»‘ lÆ°á»£ng thÃ nh viÃªn (team size) tá»« subscription hiá»‡n táº¡i cá»§a user
+     * @param user User cáº§n kiá»ƒm tra
+     * @return Giá»›i háº¡n sá»‘ lÆ°á»£ng thÃ nh viÃªn (MAX_TEAM_SIZE permission value), null náº¿u chÆ°a mua subscription
+     */
+    Integer getMaxTeamSize(User user);
+
 
     /**
      * Lấy thông tin booking limit chi tiết
