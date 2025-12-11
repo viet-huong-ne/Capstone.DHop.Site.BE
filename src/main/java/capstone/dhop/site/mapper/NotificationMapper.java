@@ -246,7 +246,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Bạn có tin nhắn mới")
                 .type(NotificationType.info)
-                .link("/dancers_home?tab=messages&conversation=" + conversationId)
+                .link("/dance-crew-home?tab=messages")
                 .event(NotificationEventEnum.CHAT_MESSAGE)
                 .build();
     }
