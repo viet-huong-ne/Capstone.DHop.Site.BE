@@ -7,15 +7,18 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,79 +29,181 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
 
+
+    // Constants
     private static final String ENTITY_TYPE = "entityType";
     private static final String ENTITY_ID = "entityId";
     private static final String CHOREOGRAPHY = "CHOREOGRAPHY";
     private static final String DANCER = "DANCER";
-    private static final String choreographerFilter = String.format("%s == '%s'", ENTITY_TYPE, CHOREOGRAPHY);
-    private static final String dancerFilter = String.format("%s == '%s'", ENTITY_TYPE, DANCER);
+    private static final int TOP_K = 5;
+    private static final double SIMILARITY_THRESHOLD = 0.5;
+
+    private static final String choreographerFilter =
+            String.format("%s == '%s'", ENTITY_TYPE, CHOREOGRAPHY);
+    private static final String dancerFilter =
+            String.format("%s == '%s'", ENTITY_TYPE, DANCER);
 
     @Override
     public List<ChoreographerChatResponse> retrieveChoreographer(String question) {
-        SearchRequest request = SearchRequest.builder()
-                .query(question)
-                .topK(5)
-                .similarityThreshold(0.7)
-                .filterExpression(choreographerFilter)
-                .build();
+        if (question == null || question.trim().isEmpty()) {
+            log.warn("Empty query for choreographer search");
+            return Collections.emptyList();
+        }
 
-        List<Document> documents = vectorStore.similaritySearch(request);
+        try {
+            SearchRequest request = SearchRequest.builder()
+                    .query(question.trim())
+                    .topK(TOP_K)
+                    .similarityThreshold(SIMILARITY_THRESHOLD)
+                    .filterExpression(choreographerFilter)
+                    .build();
 
-        log.info("Found {} documents of choreographer from vector store", documents.size());
+            List<Document> documents = vectorStore.similaritySearch(request);
+            log.info("Found {} choreographer documents from vector store for query: '{}'",
+                    documents.size(), question);
 
-        List<Long> choreographerIds = getList(documents, CHOREOGRAPHY);
+            if (documents.isEmpty()) {
+                return Collections.emptyList();
+            }
 
-        List<Choreography> choreographers = choreographerIds.stream()
-                .map(choreographyRepository::findDetailById)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .toList();
+            // Extract IDs
+            Set<Long> choreographerIds = extractEntityIds(documents, CHOREOGRAPHY);
 
-        log.info("Found {} choreographers from database", choreographers.size());
+            if (choreographerIds.isEmpty()) {
+                log.warn("No valid choreographer IDs extracted from documents");
+                return Collections.emptyList();
+            }
 
-        return choreographers.stream().map(ChoreographerChatResponse::of).toList();
+            List<Choreography> choreographers = choreographyRepository
+                    .findAllChoreographerByIds(choreographerIds)
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .toList();
+
+            log.info("Found {} choreographers from database", choreographers.size());
+
+            return choreographers.stream()
+                    .map(ChoreographerChatResponse::of)
+                    .toList();
+
+        } catch (Exception e) {
+            log.error("Error retrieving choreographers for query: '{}'", question, e);
+            return Collections.emptyList();
+        }
     }
 
     @Override
     public List<DanceChatResponse> retrieveDancer(String query) {
-        SearchRequest request = SearchRequest.builder()
-                .query(query)
-                .topK(5)
-                .similarityThreshold(0.3)
-                .filterExpression(dancerFilter)
-                .build();
+        if (query == null || query.trim().isEmpty()) {
+            log.warn("Empty query for dancer search");
+            return Collections.emptyList();
+        }
 
-        List<Document> documents = vectorStore.similaritySearch(request);
+        try {
+            SearchRequest request = SearchRequest.builder()
+                    .query(query.trim())
+                    .topK(TOP_K)
+                    .similarityThreshold(SIMILARITY_THRESHOLD)
+                    .filterExpression(dancerFilter)
+                    .build();
 
-        log.info("Found {} documents of dancer from vector store", documents.size());
+            List<Document> documents = vectorStore.similaritySearch(request);
+            log.info("Found {} dancer documents from vector store for query: '{}'",
+                    documents.size(), query);
 
-        List<Long> dancerIds = getList(documents, DANCER);
+            if (documents.isEmpty()) {
+                return Collections.emptyList();
+            }
 
-        List<Dancer> dancers = dancerIds.stream()
-                .map(dancerRepository::findByDancerId)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .toList();
+            // Extract IDs
+            Set<Long> dancerIds = extractEntityIds(documents, DANCER);
 
-        log.info("Found {} dancers from database", dancers.size());
+            if (dancerIds.isEmpty()) {
+                log.warn("No valid dancer IDs extracted from documents");
+                return Collections.emptyList();
+            }
 
-        return dancers.stream().map(DanceChatResponse::of).toList();
+            List<Dancer> dancers = dancerRepository
+                    .findAllDancerById(dancerIds)
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .toList();
+
+            log.info("Found {} dancers from database", dancers.size());
+
+            return dancers.stream()
+                    .map(DanceChatResponse::of)
+                    .toList();
+
+        } catch (Exception e) {
+            log.error("Error retrieving dancers for query: '{}'", query, e);
+            return Collections.emptyList();
+        }
     }
 
-    private static List<Long> getList(List<Document> documents, String type) {
+    /**
+     * Extract entity IDs from documents with proper type checking and validation
+     * Returns Set to avoid duplicates
+     */
+    private Set<Long> extractEntityIds(List<Document> documents, String expectedType) {
         return documents.stream()
-                .filter(document -> {
-                    Object entityType = document.getMetadata().get(ENTITY_TYPE);
-                    return entityType == null || type.equals(entityType);
-                })
-                .map(document -> {
-                    Object entityID = document.getMetadata().get(ENTITY_ID);
-                    if (entityID instanceof Number) {
-                        return ((Number) entityID).longValue();
-                    }
-                    return null;
-                })
+                .filter(document -> isValidEntityType(document, expectedType))
+                .map(this::extractEntityId)
                 .filter(Objects::nonNull)
-                .toList();
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Validate entity type from document metadata
+     */
+    private boolean isValidEntityType(Document document, String expectedType) {
+        Object entityType = document.getMetadata().get(ENTITY_TYPE);
+
+        if (entityType == null) {
+            log.debug("Document missing entityType metadata");
+            return false;
+        }
+
+        boolean isValid = expectedType.equals(entityType.toString());
+        if (!isValid) {
+            log.debug("Document entityType mismatch: expected '{}', got '{}'",
+                    expectedType, entityType);
+        }
+
+        return isValid;
+    }
+
+    /**
+     * Safely extract entity ID from document metadata
+     */
+    private Long extractEntityId(Document document) {
+        try {
+            Object entityIdObj = document.getMetadata().get(ENTITY_ID);
+
+            if (entityIdObj == null) {
+                log.warn("Document missing entityId metadata");
+                return null;
+            }
+
+            if (entityIdObj instanceof Number) {
+                return ((Number) entityIdObj).longValue();
+            }
+
+            if (entityIdObj instanceof String) {
+                try {
+                    return Long.parseLong((String) entityIdObj);
+                } catch (NumberFormatException e) {
+                    log.warn("Invalid entityId format: '{}'", entityIdObj);
+                    return null;
+                }
+            }
+
+            log.warn("Unexpected entityId type: {}", entityIdObj.getClass());
+            return null;
+
+        } catch (Exception e) {
+            log.error("Error extracting entity ID from document", e);
+            return null;
+        }
     }
 }
