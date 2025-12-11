@@ -72,6 +72,10 @@ class AuthServiceImpl implements AuthService {
             throw new ApplicationException(ErrorConstant.PASSWORD_NOT_MATCH);
         }
 
+        if (user.getStatus().getStatusName().equals(StatusEnum.USER_BANNED.getName())) {
+            throw new ApplicationException(ErrorConstant.USER_BAN);
+        }
+
         log.info("User {} login successfully", user.getEmail());
 
         return AuthMapper.from(tokenService.generateTokenPair(user));
