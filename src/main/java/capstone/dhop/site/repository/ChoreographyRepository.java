@@ -3,17 +3,16 @@ package capstone.dhop.site.repository;
 import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.User;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public interface ChoreographyRepository extends JpaRepository<Choreography, Long> {
     @Query(
@@ -50,7 +49,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u LEFT JOIN ch.profiles WHERE ch.user = :user")
     Optional<Choreography> findChoreographyByUser(User user);
 
-    @Query("""
+    @Query(
+            """
             SELECT ch FROM Choreography ch
             LEFT JOIN FETCH ch.user u
             LEFT JOIN FETCH ch.profiles p
@@ -67,7 +67,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
             """)
     Optional<Choreography> findByChoreographerId(Long id);
 
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT ch FROM Choreography ch
             LEFT JOIN FETCH ch.user u
             LEFT JOIN FETCH u.userSubscriptions us
@@ -150,7 +151,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                     """)
     Page<Choreography> findAllPendingChoreographer(String statusName, Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
                 SELECT DISTINCT c FROM Choreography c
                 LEFT JOIN FETCH c.user u
                 LEFT JOIN FETCH u.wallet
@@ -177,8 +179,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                     """)
     List<Choreography> findAllChoreographerNotSynced();
 
-
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT c FROM Choreography c
             LEFT JOIN FETCH c.user u
             LEFT JOIN FETCH u.wallet

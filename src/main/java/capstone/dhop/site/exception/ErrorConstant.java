@@ -167,7 +167,8 @@ public enum ErrorConstant {
     PERFORMANCE_NOT_BLANK(400, "Mô tả không được trống", HttpStatus.BAD_REQUEST),
     PERFORMANCE_IMAGE_SIZE(400, "Yêu cầu ít nhất một bức ảnh", HttpStatus.BAD_REQUEST),
     PERFORMANCE_VIDEOS_SIZE(400, "Yêu cầu ít nhất một video", HttpStatus.BAD_REQUEST),
-    PERFORMANCE_UNAUTHORIZED(401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
+    PERFORMANCE_UNAUTHORIZED(
+            401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
     USER_BAN(401, "Bạn đã bị cấm sử dụng nền tảng", HttpStatus.UNAUTHORIZED);
 
     private final int code;
