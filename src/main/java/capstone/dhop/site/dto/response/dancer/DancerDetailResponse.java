@@ -30,6 +30,10 @@ public class DancerDetailResponse {
 
     private String bankAccount;
 
+    private String bankAccountName;
+
+    private String bankName;
+
     private String businessLicense;
 
     private BigDecimal price;

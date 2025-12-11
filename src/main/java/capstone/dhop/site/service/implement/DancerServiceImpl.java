@@ -23,6 +23,7 @@ import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -649,6 +650,20 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
+        // Validation: Hoàn thành công việc chỉ được phép trong khoảng ±30 phút quanh startTime
+        if (booking.getStartTime() != null) {
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            LocalDateTime startTime = booking.getStartTime()
+                    .atZone(DateTimeUtils.VN_ZONE)
+                    .toLocalDateTime();
+            LocalDateTime completeWorkStart = startTime.minusMinutes(30);
+            LocalDateTime completeWorkEnd = startTime.plusMinutes(30);
+
+            if (now.isBefore(completeWorkStart) || now.isAfter(completeWorkEnd)) {
+                throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
+            }
+        }
+
         // Chuyển trạng thái booking thành BOOKING_WORK_DONE
         Status workDoneStatus = statusHelperService.get(StatusEnum.BOOKING_WORK_DONE);
         booking.setStatus(workDoneStatus);
@@ -703,14 +718,20 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
         }
 
-        // 5. Validate số lượng member
-        if (request.getCrewIds().size() != booking.getNumberOfTeamMember()) {
+        // 5. Validate không có ID trùng lặp trong request
+        Set<Long> uniqueCrewIds = new LinkedHashSet<>(request.getCrewIds());
+        if (uniqueCrewIds.size() != request.getCrewIds().size()) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
         }
 
-        // 6. Validate và lấy các crew members
+        // 6. Validate số lượng member
+        if (uniqueCrewIds.size() != booking.getNumberOfTeamMember()) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
+        }
+
+        // 7. Validate và lấy các crew members
         Set<CrewDanceGroup> selectedCrews = new LinkedHashSet<>();
-        for (Long crewId : request.getCrewIds()) {
+        for (Long crewId : uniqueCrewIds) {
             CrewDanceGroup crew = crewDanceGroupRepository
                     .findById(crewId)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
@@ -728,42 +749,35 @@ class DancerServiceImpl implements DancerService {
             selectedCrews.add(crew);
         }
 
-        // 7. Validate trùng lịch cho các member mới
+        // 8. Validate trùng lịch cho các member mới
         Instant startInstant = booking.getStartTime();
         Instant endInstant = booking.getEndTime();
-        for (CrewDanceGroup crew : selectedCrews) {
-            // Lấy tất cả bookings của crew member này (trừ booking hiện tại)
-            List<Booking> crewBookings = bookingRepository
-                    .findByUserId(dancer.getUser().getId())
-                    .stream()
-                    .filter(b -> !b.getId().equals(booking.getId())) // Loại trừ booking hiện tại
-                    .filter(b -> b.getDancer() != null && b.getDancer().getId().equals(dancer.getId()))
-                    .filter(b -> b.getCrewDanceGroups() != null
-                            && b.getCrewDanceGroups().stream()
-                                    .anyMatch(c -> (c.getOriginalCrew() != null
-                                                    && c.getOriginalCrew()
-                                                            .getId()
-                                                            .equals(crew.getId()))
-                                            || (c.getOriginalCrew() == null
-                                                    && c.getDancerName().equals(crew.getDancerName())
-                                                    && c.getDancer()
-                                                            .getId()
-                                                            .equals(crew.getDancer()
-                                                                    .getId()))))
-                    .filter(b -> StatusEnum.BOOKING_ACTIVATE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
-                            || StatusEnum.BOOKING_IN_PROGRESS
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName())
-                            || StatusEnum.BOOKING_WORK_DONE
-                                    .getName()
-                                    .equals(b.getStatus().getStatusName()))
-                    .toList();
+        
+        // Lấy tất cả bookings của dancer (trừ booking hiện tại) có trạng thái blocking
+        Set<String> blockingStatuses = Set.of(
+                StatusEnum.BOOKING_PENDING.getName(),
+                StatusEnum.BOOKING_ACTIVATE.getName(),
+                StatusEnum.BOOKING_IN_PROGRESS.getName(),
+                StatusEnum.BOOKING_WORK_DONE.getName());
+        
+        List<Booking> blockingBookings = bookingRepository
+                .findByDancerUserId(dancer.getUser().getId())
+                .stream()
+                .filter(b -> !b.getId().equals(booking.getId())) // Loại trừ booking hiện tại
+                .filter(b -> blockingStatuses.contains(b.getStatus().getStatusName()))
+                .toList();
 
-            // Kiểm tra trùng thời gian
-            for (Booking existingBooking : crewBookings) {
-                if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null) {
+        // Kiểm tra trùng lịch cho từng crew member
+        for (CrewDanceGroup crew : selectedCrews) {
+            for (Booking existingBooking : blockingBookings) {
+                // Kiểm tra crew này có được assign vào booking này không
+                if (!isCrewAssignedToBooking(existingBooking, crew)) {
+                    continue;
+                }
+
+                // Kiểm tra trùng thời gian
+                if (existingBooking.getStartTime() != null && existingBooking.getEndTime() != null
+                        && startInstant != null && endInstant != null) {
                     boolean timeOverlap = (startInstant.isBefore(existingBooking.getEndTime())
                             && endInstant.isAfter(existingBooking.getStartTime()));
                     if (timeOverlap) {
@@ -817,6 +831,22 @@ class DancerServiceImpl implements DancerService {
                 .statusName(booking.getStatus().getDescription())
                 .message("Phân công member thành công")
                 .build();
+    }
+
+    /**
+     * Kiểm tra xem crew member có được assign vào booking này không
+     */
+    private boolean isCrewAssignedToBooking(Booking booking, CrewDanceGroup crew) {
+        return booking.getCrewDanceGroups() != null
+                && booking.getCrewDanceGroups().stream()
+                        .anyMatch(bookingCrew -> (bookingCrew.getOriginalCrew() != null
+                                        && bookingCrew.getOriginalCrew().getId().equals(crew.getId()))
+                                || (bookingCrew.getOriginalCrew() == null
+                                        && bookingCrew.getDancerName().equals(crew.getDancerName())
+                                        && bookingCrew
+                                                .getDancer()
+                                                .getId()
+                                                .equals(crew.getDancer().getId())));
     }
 
     @Override
