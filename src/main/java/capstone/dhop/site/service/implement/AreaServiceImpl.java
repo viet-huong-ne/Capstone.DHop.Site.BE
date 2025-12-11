@@ -10,12 +10,14 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.AreaService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -74,14 +76,15 @@ class AreaServiceImpl implements AreaService {
     @Override
     public Set<Area> findBatchArea(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
-            return Set.of();
+            return Collections.emptySet();
         }
 
-        Set<Long> uniqueIds = new HashSet<>(ids);
+        Set<Area> areas = new HashSet<>();
+        for (Long id : ids) {
+            areaRepository.findById(id).ifPresent(areas::add);
+        }
 
-        List<Area> areasList = areaRepository.findAllById(uniqueIds);
-
-        return new HashSet<>(areasList);
+        return areas;
     }
 
     @Override
