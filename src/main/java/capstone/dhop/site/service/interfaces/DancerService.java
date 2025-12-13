@@ -3,6 +3,7 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.dancer.CrewDanceGroupPageResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
@@ -27,6 +28,8 @@ public interface DancerService {
     CrewDanceGroupResponse createCrewMember(CrewMemberCreateRequest request);
 
     List<CrewDanceGroupResponse> getAllCrewMembers();
+
+    CrewDanceGroupPageResponse getAllCrewMembers(String status, Pageable pageable);
 
     CrewDanceGroupResponse getCrewMemberById(Long crewId);
 
