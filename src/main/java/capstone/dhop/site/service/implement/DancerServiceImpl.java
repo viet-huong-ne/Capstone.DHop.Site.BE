@@ -452,9 +452,8 @@ class DancerServiceImpl implements DancerService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
         // Chỉ lấy crew gốc (không gắn với booking) để user có thể chọn khi đặt đơn
-        List<CrewDanceGroup> crewMembers = dancer.getCrewDanceGroups().stream()
-                .filter(crew -> crew.getBooking() == null)
-                .toList();
+        List<CrewDanceGroup> crewMembers = crewDanceGroupRepository
+                .findByDancerIdAndBookingIsNull(dancer.getId());
 
         return crewMembers.stream()
                 .map(crew -> CrewDanceGroupResponse.builder()
