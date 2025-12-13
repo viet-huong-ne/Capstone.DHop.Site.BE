@@ -43,8 +43,9 @@ class BookingController {
 
     @GetMapping("/choreographer")
     @Operation(summary = "get all booking của choreographer")
-    public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
-        return ResponseEntity.ok(bookingService.getChoreographyBooking());
+    public ResponseEntity<List<BookingResponse>> getChoreographyBookings(
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(bookingService.getChoreographyBooking(status));
     }
 
     @GetMapping("/{bookingId}")
