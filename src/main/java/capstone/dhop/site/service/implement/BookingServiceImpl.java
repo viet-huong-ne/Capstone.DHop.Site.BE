@@ -36,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -213,6 +214,51 @@ class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public BookingPageResponse getChoreographyBooking(String status, Pageable pageable) {
+        User user = authService.getCurrentUser();
+        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
+        List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        
+        // Filter theo status nếu có
+        if (status != null && !status.isEmpty()) {
+            bookings = bookings.stream()
+                    .filter(b -> b.getStatus() != null 
+                            && status.equals(b.getStatus().getStatusName()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        // Apply pagination manually
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), bookings.size());
+        List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
+        
+        List<Long> sessionIds = pagedBookings.stream()
+                .flatMap(b -> b.getTrainingSessions().stream())
+                .map(TrainingSession::getId)
+                .toList();
+        trainingSessionService.updateStatusTrainingSession(sessionIds);
+        
+        List<BookingResponse> responses = new ArrayList<>();
+        for (Booking booking : pagedBookings) {
+            BookingResponse response = BookingResponse.convert(booking);
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
+            responses.add(response);
+        }
+        
+        int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
+        
+        return BookingPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage(totalPages)
+                .totalElements(bookings.size())
+                .items(responses)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBooking() {
         return getDancerBooking(null);
     }
@@ -240,6 +286,45 @@ class BookingServiceImpl implements BookingService {
             responses.add(resp);
         }
         return responses;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DancerBookingPageResponse getDancerBooking(String status, Pageable pageable) {
+        User user = authService.getCurrentUser();
+        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
+        List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
+        
+        // Filter theo status nếu có
+        if (status != null && !status.isEmpty()) {
+            bookings = bookings.stream()
+                    .filter(b -> b.getStatus() != null 
+                            && status.equals(b.getStatus().getStatusName()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
+        // Apply pagination manually
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), bookings.size());
+        List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
+        
+        List<DancerBookingResponse> responses = new ArrayList<>();
+        for (Booking booking : pagedBookings) {
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            resp.setCanAcceptNewBooking(canAccept);
+            resp.setCanAcceptBooking(canAccept);
+            responses.add(resp);
+        }
+        
+        int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
+        
+        return DancerBookingPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage(totalPages)
+                .totalElements(bookings.size())
+                .items(responses)
+                .build();
     }
 
     @Override
