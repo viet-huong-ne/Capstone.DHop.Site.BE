@@ -171,8 +171,9 @@ class DancerController {
 
     @GetMapping("/bookings")
     @Operation(summary = "Lấy tất cả booking của dancer hiện tại")
-    ResponseEntity<ResponseData> getAllBookingsOfDancer() {
-        List<DancerBookingResponse> responses = bookingService.getDancerBooking();
+    ResponseEntity<ResponseData> getAllBookingsOfDancer(
+            @RequestParam(required = false) String status) {
+        List<DancerBookingResponse> responses = bookingService.getDancerBooking(status);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thành công lấy tất cả các đơn của nhóm nhảy hiện tại")

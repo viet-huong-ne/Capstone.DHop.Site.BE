@@ -20,7 +20,11 @@ public interface BookingService {
 
     List<BookingResponse> getChoreographyBooking();
 
+    List<BookingResponse> getChoreographyBooking(String status);
+
     List<DancerBookingResponse> getDancerBooking();
+
+    List<DancerBookingResponse> getDancerBooking(String status);
 
     List<DancerBookingResponse> getDancerBookingsForCustomer();
 

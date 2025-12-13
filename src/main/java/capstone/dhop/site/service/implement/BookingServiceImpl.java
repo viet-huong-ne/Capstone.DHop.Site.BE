@@ -176,12 +176,27 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public List<BookingResponse> getChoreographyBooking() {
+        return getChoreographyBooking(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getChoreographyBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<BookingResponse> responses = new ArrayList<>();
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        
+        // Filter theo status nếu có
+        if (status != null && !status.isEmpty()) {
+            bookings = bookings.stream()
+                    .filter(b -> b.getStatus() != null 
+                            && status.equals(b.getStatus().getStatusName()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
         List<Long> sessionIds = bookings.stream()
                 .flatMap(b -> b.getTrainingSessions().stream())
                 .map(TrainingSession::getId)
@@ -199,9 +214,24 @@ class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBooking() {
+        return getDancerBooking(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DancerBookingResponse> getDancerBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
+        
+        // Filter theo status nếu có
+        if (status != null && !status.isEmpty()) {
+            bookings = bookings.stream()
+                    .filter(b -> b.getStatus() != null 
+                            && status.equals(b.getStatus().getStatusName()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
