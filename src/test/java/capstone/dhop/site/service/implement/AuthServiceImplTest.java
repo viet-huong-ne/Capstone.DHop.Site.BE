@@ -1,7 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
+import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.dto.response.auth.TokenPairResponse;
 import capstone.dhop.site.event.MetaDataEvent;
 import capstone.dhop.site.event.UserRegisterEvent;
@@ -14,6 +16,8 @@ import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.*;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jwt.JWTClaimsSet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +33,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.text.ParseException;
 import java.util.HashSet;
 import java.util.Optional;
 
@@ -37,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@DisplayName("Auth Service Unit Test")
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
 
@@ -149,7 +155,6 @@ class AuthServiceImplTest {
                 .hasMessageContaining(ErrorConstant.USER_BAN.getMessage());
     }
 
-
     @Test
     @DisplayName("Register: Success for User Role")
     void register_UserRole_Success() {
@@ -230,8 +235,6 @@ class AuthServiceImplTest {
         verify(mailService, never()).sendEmail(any());
     }
 
-    // --- TEST VERIFY OTP ---
-
     @Test
     @DisplayName("Verify OTP: Success -> Active User & Return Token")
     void verifyOtp_Success() {
@@ -256,8 +259,6 @@ class AuthServiceImplTest {
         verify(otpService).deleteOtp("test@mail.com");
         verify(userRepository).save(user);
     }
-
-    // --- TEST DANCER FILL INFO (Complex - Mock Security Context) ---
 
     @Test
     @DisplayName("Dancer Fill Info: Success -> Updates User & Dancer, Publishes Event")
@@ -363,5 +364,177 @@ class AuthServiceImplTest {
         // Kiểm tra Event đã được bắn
         verify(applicationEventPublisher).publishEvent(any(UserRegisterEvent.class));
         verify(applicationEventPublisher).publishEvent(any(MetaDataEvent.class));
+    }
+
+    @Test
+    @DisplayName("Refresh Token: Success")
+    void refreshToken_Success() throws JOSEException, ParseException {
+        // Arrange
+        String token = "valid_refresh_token";
+        String userUUID = "user-uuid-123";
+        TokenRequest request = new TokenRequest(token);
+
+        // Mock SignedJWT trả về từ TokenService
+        JWTClaimsSet signedJWT = mock(JWTClaimsSet.class);
+        when(tokenService.verifyToken(eq(token), anyLong(), eq(true))).thenReturn(signedJWT);
+        when(signedJWT.getSubject()).thenReturn(userUUID);
+
+        User user = User.builder().userUUID(userUUID).build();
+        TokenPairResponse newTokenPair = new TokenPairResponse("newAccess", "newRefresh");
+
+        when(userRepository.findByUserUUID(userUUID)).thenReturn(Optional.of(user));
+        when(tokenService.generateTokenPair(user)).thenReturn(newTokenPair);
+
+        // Act
+        AuthResponse response = authService.refreshToken(request);
+
+        // Assert
+        assertThat(response.getAccessToken()).isEqualTo("newAccess");
+        assertThat(response.getRefreshToken()).isEqualTo("newRefresh");
+        verify(tokenService).verifyToken(eq(token), anyLong(), eq(true));
+    }
+
+    @Test
+    @DisplayName("Forgot Password: Success -> Send OTP")
+    void forgotPassword_Success() {
+        // Arrange
+        ForgotPasswordRequest request = new ForgotPasswordRequest("user@mail.com");
+        User user = User.builder().email("user@mail.com").name("User Name").build();
+
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
+        when(otpService.generateOTP(anyString())).thenReturn("654321");
+
+        // Act
+        ResponseData response = authService.forgotPassword(request);
+
+        // Assert
+        assertThat(response.getMessage()).contains("thành công");
+        verify(mailService).sendEmail(argThat(req ->
+                req.getTo().equals("user@mail.com") &&
+                        req.getSubject().equals("Đặt lại mật khẩu")
+        ));
+    }
+
+    @Test
+    @DisplayName("Forgot Password: Email not found -> Throw Exception")
+    void forgotPassword_NotFound_ThrowsException() {
+        // Arrange
+        ForgotPasswordRequest request = new ForgotPasswordRequest("unknown@mail.com");
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> authService.forgotPassword(request))
+                .isInstanceOf(ApplicationException.class)
+                .hasMessageContaining(ErrorConstant.EMAIL_NOT_FOUND.getMessage());
+
+        verify(mailService, never()).sendEmail(any());
+    }
+
+    @Test
+    @DisplayName("Verify Forgot Password OTP: Success -> Return Reset Token")
+    void verifyForgotPasswordOtp_Success() {
+        // Arrange
+        OtpRequest request = new OtpRequest("user@mail.com", "654321");
+        User user = User.builder().email("user@mail.com").build();
+        String resetToken = "reset_token_string";
+
+        doNothing().when(otpService).validateOtp(request.getEmail(), request.getOtp());
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
+        when(tokenService.generateResetToken(user)).thenReturn(resetToken);
+
+        // Act
+        ForgotPasswordResponse response = authService.verifyForgotPasswordOtp(request);
+
+        // Assert
+        assertThat(response.getResetToken()).isEqualTo(resetToken);
+        verify(otpService).deleteOtp(request.getEmail());
+    }
+
+    @Test
+    @DisplayName("Reset Password: Success -> Update Password & Return New Tokens")
+    void resetPassword_Success() throws Exception {
+        // Arrange
+        ResetPasswordRequest request = new ResetPasswordRequest("reset_token", "newPassword123");
+        String userUUID = "user-uuid-123";
+
+        // Mock JWTClaimsSet trả về từ verifyToken
+        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder().subject(userUUID).build();
+        when(tokenService.verifyToken(eq(request.getToken()), anyLong(), eq(false))).thenReturn(claimsSet);
+
+        User user = User.builder().userUUID(userUUID).password("oldPassword").build();
+        when(userRepository.findByUserUUID(userUUID)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode(request.getNewPassword())).thenReturn("encodedNewPassword");
+        when(tokenService.generateTokenPair(user)).thenReturn(new TokenPairResponse("access", "refresh"));
+
+        // Act
+        authService.resetPassword(request);
+
+        // Assert
+        assertThat(user.getPassword()).isEqualTo("encodedNewPassword"); // Check user đã đổi pass
+        verify(userRepository).save(user); // Check đã lưu xuống DB
+        verify(tokenService).generateTokenPair(user); // Check đã tạo token mới
+    }
+
+    @Test
+    @DisplayName("Resend OTP: Success -> Delete Old & Send New")
+    void resendOtp_Success() {
+        // Arrange
+        ForgotPasswordRequest request = new ForgotPasswordRequest("user@mail.com");
+        User user = User.builder().email("user@mail.com").name("User").build();
+
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
+        when(otpService.generateOTP(anyString())).thenReturn("999999");
+
+        // Act
+        authService.resendOtp(request);
+
+        // Assert
+        verify(otpService).deleteOtp("user@mail.com"); // Phải xóa OTP cũ
+        verify(mailService).sendEmail(argThat(req ->
+                req.getTo().equals("user@mail.com") &&
+                        req.getVariables().get("OTP").equals("999999")
+        ));
+    }
+
+    @Test
+    @DisplayName("Get Current User: Success")
+    void getCurrentUser_Success() {
+        // Arrange
+        String userUUID = "current-user-uuid";
+        Authentication authentication = mock(Authentication.class);
+        SecurityContext securityContext = mock(SecurityContext.class);
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getName()).thenReturn(userUUID);
+        SecurityContextHolder.setContext(securityContext);
+
+        User expectedUser = User.builder().userUUID(userUUID).build();
+        when(userRepository.findByUserUUID(userUUID)).thenReturn(Optional.of(expectedUser));
+
+        // Act
+        User result = authService.getCurrentUser();
+
+        // Assert
+        assertThat(result).isEqualTo(expectedUser);
+    }
+
+    @Test
+    @DisplayName("Get Current User: Not Found -> Throws Exception")
+    void getCurrentUser_NotFound_ThrowsException() {
+        // Arrange
+        String userUUID = "ghost-user";
+        Authentication authentication = mock(Authentication.class);
+        SecurityContext securityContext = mock(SecurityContext.class);
+
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getName()).thenReturn(userUUID);
+        SecurityContextHolder.setContext(securityContext);
+
+        when(userRepository.findByUserUUID(userUUID)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> authService.getCurrentUser())
+                .isInstanceOf(ApplicationException.class)
+                .hasMessageContaining(ErrorConstant.USER_NOT_FOUND.getMessage());
     }
 }

@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+@DisplayName("Area Service Unit Test")
 @ExtendWith(MockitoExtension.class)
 class AreaServiceImplTest {
 
@@ -114,8 +115,6 @@ class AreaServiceImplTest {
         verify(areaRepository, never()).save(any());
     }
 
-    // --- TEST DISABLE (Complex Logic) ---
-
     @Test
     @DisplayName("Disable Area: Should succeed when no relations exist")
     void disableArea_NoRelations_Success() {
@@ -162,8 +161,6 @@ class AreaServiceImplTest {
         // Verify: Đảm bảo KHÔNG lưu
         verify(areaRepository, never()).save(any());
     }
-
-    // --- TEST IMPORT ---
 
     @Test
     @DisplayName("Import Areas: Should skip if city exists")
