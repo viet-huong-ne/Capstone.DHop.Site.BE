@@ -316,7 +316,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số " + bookingId + " của bạn đã được nhóm nhảy chấp nhận")
                 .type(NotificationType.success)
-                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .link("/dance-crew-home?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_ACCEPTED)
                 .bookingId(bookingId)
                 .build();
@@ -528,6 +528,16 @@ public class NotificationMapper {
                 .link("/choreographers_home?tab=bookings&bookingId=" + bookingId)
                 .event(NotificationEventEnum.BOOKING_REMINDER)
                 .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest choreographerCheckIn(String userUUID) {
+        return NotificationRequest.builder()
+                .title("Biên đạo check-in thành công")
+                .message("Biên đạo check-in thành công")
+                .type(NotificationType.success)
+                .link("/profile?tab=bookings")
+                .userUUID(userUUID)
                 .build();
     }
 }
