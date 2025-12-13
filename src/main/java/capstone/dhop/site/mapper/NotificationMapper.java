@@ -9,6 +9,8 @@ import capstone.dhop.site.model.enums.NotificationType;
 import capstone.dhop.site.model.nosql.Notification;
 import org.springframework.stereotype.Component;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
+
 @Component
 public class NotificationMapper {
 
@@ -538,6 +540,7 @@ public class NotificationMapper {
                 .type(NotificationType.success)
                 .link("/profile?tab=bookings")
                 .userUUID(userUUID)
+                .event(CHECK_IN_COMPLETED)
                 .build();
     }
 }
