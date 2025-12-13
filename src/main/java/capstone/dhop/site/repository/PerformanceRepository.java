@@ -1,14 +1,14 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Performance;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.List;
-import java.util.Optional;
-
 public interface PerformanceRepository extends JpaRepository<Performance, Long> {
-    @Query("""
+    @Query(
+            """
             SELECT p FROM Performance p
             LEFT JOIN FETCH p.status
             LEFT JOIN FETCH p.dancer
@@ -20,7 +20,8 @@ public interface PerformanceRepository extends JpaRepository<Performance, Long> 
             """)
     Optional<Performance> findByPerformanceId(Long id);
 
-    @Query("""
+    @Query(
+            """
             SELECT p FROM Performance p
             LEFT JOIN FETCH p.status s
             LEFT JOIN FETCH p.dancer
@@ -32,7 +33,8 @@ public interface PerformanceRepository extends JpaRepository<Performance, Long> 
             """)
     List<Performance> findByChoreographerId(long id, String statusName);
 
-    @Query("""
+    @Query(
+            """
             SELECT p FROM Performance p
             LEFT JOIN FETCH p.status s
             LEFT JOIN FETCH p.choreographer
@@ -44,7 +46,8 @@ public interface PerformanceRepository extends JpaRepository<Performance, Long> 
             """)
     List<Performance> findByDancerId(long id, String statusName);
 
-    @Query("""
+    @Query(
+            """
             SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
             FROM Performance p
             WHERE p.id = :performanceId
@@ -52,20 +55,19 @@ public interface PerformanceRepository extends JpaRepository<Performance, Long> 
             """)
     boolean belongToChoreographer(long performanceId, long choreographerId);
 
-
-    @Query("""
+    @Query(
+            """
             SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
-            FROM Performance p 
+            FROM Performance p
             WHERE p.id = :performanceId AND p.dancer.id = :userDancerId
             """)
     boolean belongsToDancer(long performanceId, long userDancerId);
 
-    @Query("""
+    @Query(
+            """
             SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
-            FROM Performance p 
+            FROM Performance p
             WHERE p.id = :performanceId AND p.choreographer.id = :userChoreographerId
             """)
     boolean belongsToChoreographer(long performanceId, long userChoreographerId);
-
-
 }

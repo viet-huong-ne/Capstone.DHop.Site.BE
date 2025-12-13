@@ -5,6 +5,10 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,11 +17,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
     @Query("SELECT d FROM Dancer d WHERE d.user.id = :id")
@@ -75,23 +74,30 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     Optional<Dancer> findByUser(User user);
 
-    @Query("SELECT d FROM Dancer d LEFT JOIN d.user WHERE d.user.userUUID = :userUUID")
+    @Query(
+            """
+                    SELECT d FROM Dancer d
+                    LEFT JOIN FETCH d.user
+                    LEFT JOIN FETCH d.crewDanceGroups cd
+                    LEFT JOIN FETCH cd.status
+                    WHERE d.user.userUUID = :userUUID
+                    """)
     Optional<Dancer> findByUserUUID(String userUUID);
 
     @EntityGraph(
             attributePaths = {
-                    "user",
-                    "status",
-                    "profiles",
-                    "profiles.experiences",
-                    "profiles.videos",
-                    "profiles.images",
-                    "profiles.achievements",
-                    "areas",
-                    "danceTypes",
-                    "performances",
-                    "performances.videos",
-                    "performances.images"
+                "user",
+                "status",
+                "profiles",
+                "profiles.experiences",
+                "profiles.videos",
+                "profiles.images",
+                "profiles.achievements",
+                "areas",
+                "danceTypes",
+                "performances",
+                "performances.videos",
+                "performances.images"
             })
     @Query("SELECT d FROM Dancer d WHERE d.id = :id")
     Optional<Dancer> findByDancerId(Long id);
@@ -197,7 +203,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     List<Dancer> findAllDancerNotSynced();
 
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT d FROM Dancer d
             LEFT JOIN FETCH d.user u
             LEFT JOIN FETCH d.performances perf
@@ -217,5 +224,4 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             WHERE d.id IN :ids
             """)
     List<Dancer> findAllDancerById(@NotNull Set<Long> ids);
-
 }

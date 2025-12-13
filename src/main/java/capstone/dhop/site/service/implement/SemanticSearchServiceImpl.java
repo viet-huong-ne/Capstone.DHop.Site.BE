@@ -7,18 +7,17 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +28,6 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
     private final ChoreographyRepository choreographyRepository;
     private final DancerRepository dancerRepository;
 
-
     // Constants
     private static final String ENTITY_TYPE = "entityType";
     private static final String ENTITY_ID = "entityId";
@@ -38,10 +36,8 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
     private static final int TOP_K = 5;
     private static final double SIMILARITY_THRESHOLD = 0.5;
 
-    private static final String choreographerFilter =
-            String.format("%s == '%s'", ENTITY_TYPE, CHOREOGRAPHY);
-    private static final String dancerFilter =
-            String.format("%s == '%s'", ENTITY_TYPE, DANCER);
+    private static final String choreographerFilter = String.format("%s == '%s'", ENTITY_TYPE, CHOREOGRAPHY);
+    private static final String dancerFilter = String.format("%s == '%s'", ENTITY_TYPE, DANCER);
 
     @Override
     public List<ChoreographerChatResponse> retrieveChoreographer(String question) {
@@ -59,8 +55,7 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
                     .build();
 
             List<Document> documents = vectorStore.similaritySearch(request);
-            log.info("Found {} choreographer documents from vector store for query: '{}'",
-                    documents.size(), question);
+            log.info("Found {} choreographer documents from vector store for query: '{}'", documents.size(), question);
 
             if (documents.isEmpty()) {
                 return Collections.emptyList();
@@ -74,17 +69,14 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
                 return Collections.emptyList();
             }
 
-            List<Choreography> choreographers = choreographyRepository
-                    .findAllChoreographerByIds(choreographerIds)
-                    .stream()
-                    .filter(Objects::nonNull)
-                    .toList();
+            List<Choreography> choreographers =
+                    choreographyRepository.findAllChoreographerByIds(choreographerIds).stream()
+                            .filter(Objects::nonNull)
+                            .toList();
 
             log.info("Found {} choreographers from database", choreographers.size());
 
-            return choreographers.stream()
-                    .map(ChoreographerChatResponse::of)
-                    .toList();
+            return choreographers.stream().map(ChoreographerChatResponse::of).toList();
 
         } catch (Exception e) {
             log.error("Error retrieving choreographers for query: '{}'", question, e);
@@ -108,8 +100,7 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
                     .build();
 
             List<Document> documents = vectorStore.similaritySearch(request);
-            log.info("Found {} dancer documents from vector store for query: '{}'",
-                    documents.size(), query);
+            log.info("Found {} dancer documents from vector store for query: '{}'", documents.size(), query);
 
             if (documents.isEmpty()) {
                 return Collections.emptyList();
@@ -123,17 +114,13 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
                 return Collections.emptyList();
             }
 
-            List<Dancer> dancers = dancerRepository
-                    .findAllDancerById(dancerIds)
-                    .stream()
+            List<Dancer> dancers = dancerRepository.findAllDancerById(dancerIds).stream()
                     .filter(Objects::nonNull)
                     .toList();
 
             log.info("Found {} dancers from database", dancers.size());
 
-            return dancers.stream()
-                    .map(DanceChatResponse::of)
-                    .toList();
+            return dancers.stream().map(DanceChatResponse::of).toList();
 
         } catch (Exception e) {
             log.error("Error retrieving dancers for query: '{}'", query, e);
@@ -166,8 +153,7 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
 
         boolean isValid = expectedType.equals(entityType.toString());
         if (!isValid) {
-            log.debug("Document entityType mismatch: expected '{}', got '{}'",
-                    expectedType, entityType);
+            log.debug("Document entityType mismatch: expected '{}', got '{}'", expectedType, entityType);
         }
 
         return isValid;

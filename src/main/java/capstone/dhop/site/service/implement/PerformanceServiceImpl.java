@@ -14,15 +14,14 @@ import capstone.dhop.site.repository.PerformanceRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PerformanceService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
@@ -34,7 +33,7 @@ class PerformanceServiceImpl implements PerformanceService {
     private final PerformanceRepository performanceRepository;
     private final StatusHelperService statusHelperService;
 
-    private final static String PERFORMANCE_ACTIVE = "PERFORMANCE_ACTIVE";
+    private static final String PERFORMANCE_ACTIVE = "PERFORMANCE_ACTIVE";
 
     /**
      * Method for Dancer or Choreographer submit performance to Staff approve
@@ -72,10 +71,9 @@ class PerformanceServiceImpl implements PerformanceService {
 
     @Override
     public List<PerformanceResponse> getAllPerformanceOfChoreography(long choreographyId) {
-        List<Performance> performances = performanceRepository.findByChoreographerId(choreographyId, PERFORMANCE_ACTIVE);
-        return performances.stream()
-                .map(PerformanceMapper::from)
-                .toList();
+        List<Performance> performances =
+                performanceRepository.findByChoreographerId(choreographyId, PERFORMANCE_ACTIVE);
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 
     @Override
@@ -96,18 +94,13 @@ class PerformanceServiceImpl implements PerformanceService {
         performance.getImages().clear();
         performance.getVideos().clear();
 
-        performance.getImages().addAll(
-                request.getImages() != null ? new HashSet<>(request.getImages()) : Set.of()
-        );
-        performance.getVideos().addAll(
-                request.getVideos() != null ? new HashSet<>(request.getVideos()) : Set.of()
-        );
+        performance.getImages().addAll(request.getImages() != null ? new HashSet<>(request.getImages()) : Set.of());
+        performance.getVideos().addAll(request.getVideos() != null ? new HashSet<>(request.getVideos()) : Set.of());
 
         performanceRepository.save(performance);
 
         return CommonMapper.successResponse("Cập nhật thành công", null);
     }
-
 
     @Override
     public ResponseData flagPerformance(long id) {
@@ -140,12 +133,10 @@ class PerformanceServiceImpl implements PerformanceService {
         return CommonMapper.successResponse("Xóa thành công", null);
     }
 
-
     @Override
     public List<PerformanceResponse> getAllPerformanceOfDancer(long dancerId) {
         List<Performance> performances = performanceRepository.findByDancerId(dancerId, PERFORMANCE_ACTIVE);
-        return performances.stream()
-                .map(PerformanceMapper::from).toList();
+        return performances.stream().map(PerformanceMapper::from).toList();
     }
 
     private boolean userOwnsPerformance(User user, long performanceId) {
@@ -161,5 +152,4 @@ class PerformanceServiceImpl implements PerformanceService {
 
         return false;
     }
-
 }

@@ -47,13 +47,19 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         TrainingSession session = trainingSessionRepository
                 .findById(sessionId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SESSION_NOT_FOUND));
-        
+
         log.info("=== CHECK-IN PROCESS START ===");
-        log.info("Session ID: {}, User ID: {}, Booking ID: {}", sessionId, userId, session.getBooking().getId());
+        log.info(
+                "Session ID: {}, User ID: {}, Booking ID: {}",
+                sessionId,
+                userId,
+                session.getBooking().getId());
         log.info("Current Session Status: {}", session.getStatus().getStatusName());
-        log.info("Customer Checked: {}, Choreographer Checked: {}", 
-                session.getCustomerChecked(), session.getChoreographerChecked());
-        
+        log.info(
+                "Customer Checked: {}, Choreographer Checked: {}",
+                session.getCustomerChecked(),
+                session.getChoreographerChecked());
+
         // Xác định vai trò
         boolean isCustomer = session.getBooking().getCustomer().equals(user);
         boolean isChoreographer = session.getChoreography().getUser().equals(choreographer);
@@ -71,8 +77,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
             LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
 
-            log.info("Scheduled Time: {}, Current Time: {}, Check-in Window: {} - {}", 
-                    scheduledTime, now, checkInStart, checkInEnd);
+            log.info(
+                    "Scheduled Time: {}, Current Time: {}, Check-in Window: {} - {}",
+                    scheduledTime,
+                    now,
+                    checkInStart,
+                    checkInEnd);
 
             if (now.isBefore(checkInStart) || now.isAfter(checkInEnd)) {
                 throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
@@ -94,18 +104,42 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             }
             session.setChoreographerChecked(true);
             log.info("✅ Choreographer check-in completed");
+
+            // ====== LOGIC ĐẶC BIỆT CHO CHOREOGRAPHER BOOKING ======
+            // Khi biên đạo quét QR check-in của khách hàng → tự động chuyển status sang SUCCESSFUL
+            if (session.getBooking().getChoreography() != null) {
+                // Tự động coi customer đã check-in (vì biên đạo đã xác nhận có mặt khách hàng)
+                session.setCustomerChecked(true);
+
+                String oldStatus = session.getStatus().getStatusName();
+                session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
+                log.info(
+                        "🎉 Choreographer checked in customer's QR! Session status changed: {} → {} (Choreographer booking)",
+                        oldStatus,
+                        session.getStatus().getStatusName());
+                log.info("   → Customer automatically marked as checked-in by provider");
+            }
         }
 
-        // Nếu cả 2 đã check-in → chuyển status sang COMPLETED
-        if (Boolean.TRUE.equals(session.getCustomerChecked())
-                && Boolean.TRUE.equals(session.getChoreographerChecked())) {
-            String oldStatus = session.getStatus().getStatusName();
-            session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
-            log.info("🎉 Both users checked in! Session status changed: {} → {}", 
-                    oldStatus, session.getStatus().getStatusName());
-        } else {
-            log.info("⏳ Waiting for other user. Customer: {}, Choreographer: {}", 
-                    session.getCustomerChecked(), session.getChoreographerChecked());
+        // ====== LOGIC CHO DANCER BOOKING (vẫn cần cả 2 check-in) ======
+        // Chỉ áp dụng cho Dancer booking (không phải Choreographer booking)
+        if (session.getBooking().getChoreography() == null
+                && session.getBooking().getDancer() != null) {
+            // Dancer booking: vẫn cần cả 2 check-in
+            if (Boolean.TRUE.equals(session.getCustomerChecked())
+                    && Boolean.TRUE.equals(session.getChoreographerChecked())) {
+                String oldStatus = session.getStatus().getStatusName();
+                session.setStatus(statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL));
+                log.info(
+                        "🎉 Both users checked in! Session status changed: {} → {} (Dancer booking)",
+                        oldStatus,
+                        session.getStatus().getStatusName());
+            } else {
+                log.info(
+                        "⏳ Waiting for other user. Customer: {}, Choreographer: {} (Dancer booking)",
+                        session.getCustomerChecked(),
+                        session.getChoreographerChecked());
+            }
         }
 
         // Nếu booking thành công (tất cả sessions đã hoàn thành)
@@ -118,16 +152,20 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_COMPLETE));
                 // Persist trạng thái hoàn thành trước khi thực hiện payout
                 bookingRepository.save(booking);
-                log.info("🎊 All sessions completed! Booking status changed: {} → {}", 
-                        oldBookingStatus, booking.getStatus().getStatusName());
+                log.info(
+                        "🎊 All sessions completed! Booking status changed: {} → {}",
+                        oldBookingStatus,
+                        booking.getStatus().getStatusName());
                 log.info("Booking ID: {} is now COMPLETE", booking.getId());
                 // Thực hiện chuyển tiền cho choreographer (auto, không cần API confirm completion)
                 bookingPayoutService.payChoreographerForBooking(booking);
             }
         }
         trainingSessionRepository.save(session);
-        log.info("=== CHECK-IN PROCESS END === Session ID: {}, Final Status: {}", 
-                sessionId, session.getStatus().getStatusName());
+        log.info(
+                "=== CHECK-IN PROCESS END === Session ID: {}, Final Status: {}",
+                sessionId,
+                session.getStatus().getStatusName());
         return "Check in completed";
     }
 
@@ -140,30 +178,42 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         int successfulSessions = 0;
         int cancelledSessions = 0;
         int otherSessions = 0;
-        
+
         for (TrainingSession trainingSession : booking.getTrainingSessions()) {
             String sessionStatus = trainingSession.getStatus().getStatusName();
             // Bỏ qua các session đã bị hủy
             if (sessionStatus.equals(cancelledStatus.getStatusName())) {
                 cancelledSessions++;
-                log.info("   Session {} (No. {}) is CANCELLED, skipped", 
-                        trainingSession.getId(), trainingSession.getSessionNo());
+                log.info(
+                        "   Session {} (No. {}) is CANCELLED, skipped",
+                        trainingSession.getId(),
+                        trainingSession.getSessionNo());
                 continue;
             }
             if (sessionStatus.equals(status.getStatusName())) {
                 successfulSessions++;
-                log.info("   ✅ Session {} (No. {}) is SUCCESSFUL", 
-                        trainingSession.getId(), trainingSession.getSessionNo());
+                log.info(
+                        "   ✅ Session {} (No. {}) is SUCCESSFUL",
+                        trainingSession.getId(),
+                        trainingSession.getSessionNo());
             } else {
                 otherSessions++;
                 checkBookingSussessed = false;
-                log.info("   ⚠️  Session {} (No. {}) status: {} (not SUCCESSFUL)", 
-                        trainingSession.getId(), trainingSession.getSessionNo(), sessionStatus);
+                log.info(
+                        "   ⚠️  Session {} (No. {}) status: {} (not SUCCESSFUL)",
+                        trainingSession.getId(),
+                        trainingSession.getSessionNo(),
+                        sessionStatus);
             }
         }
-        
-        log.info("Booking {} session summary - Total: {}, Successful: {}, Cancelled: {}, Other: {}", 
-                booking.getId(), totalSessions, successfulSessions, cancelledSessions, otherSessions);
+
+        log.info(
+                "Booking {} session summary - Total: {}, Successful: {}, Cancelled: {}, Other: {}",
+                booking.getId(),
+                totalSessions,
+                successfulSessions,
+                cancelledSessions,
+                otherSessions);
         log.info("Booking {} is {} successful", booking.getId(), checkBookingSussessed ? "✅" : "❌ NOT");
         return checkBookingSussessed;
     }
@@ -255,10 +305,15 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         for (TrainingSession session : sessions) {
             log.info("--- Processing Session ID: {} ---", session.getId());
-            log.info("Session No: {}, Booking ID: {}", session.getSessionNo(), session.getBooking().getId());
+            log.info(
+                    "Session No: {}, Booking ID: {}",
+                    session.getSessionNo(),
+                    session.getBooking().getId());
             log.info("Current Status: {}", session.getStatus().getStatusName());
-            log.info("Customer Checked: {}, Choreographer Checked: {}", 
-                    session.getCustomerChecked(), session.getChoreographerChecked());
+            log.info(
+                    "Customer Checked: {}, Choreographer Checked: {}",
+                    session.getCustomerChecked(),
+                    session.getChoreographerChecked());
 
             // === Bỏ qua buổi bị cancel ===
             Status cancelled = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
@@ -271,7 +326,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             // === Bỏ qua buổi đã hoàn thành (đã check-in đủ) ===
             Status successful = statusHelperService.get(StatusEnum.SESSION_SUCCESSFUL);
             if (session.getStatus().getStatusName().equals(successful.getStatusName())) {
-                log.info("✅ Session {} is already SUCCESSFUL (both users checked in), skipping auto status update", 
+                log.info(
+                        "✅ Session {} is already SUCCESSFUL (both users checked in), skipping auto status update",
                         session.getId());
                 log.info("   This prevents status from being reset to STARTED");
                 updatedSessions.add(new TrainingSessionResponse().convertToTrainingSession(session));
@@ -289,8 +345,11 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             boolean customerChecked = Boolean.TRUE.equals(session.getCustomerChecked());
             boolean choreographerChecked = Boolean.TRUE.equals(session.getChoreographerChecked());
 
-            log.info("Session Time: {} - {} (Duration: {} minutes)", 
-                    startVN.toLocalDateTime(), endVN.toLocalDateTime(), session.getDurationMinutes());
+            log.info(
+                    "Session Time: {} - {} (Duration: {} minutes)",
+                    startVN.toLocalDateTime(),
+                    endVN.toLocalDateTime(),
+                    session.getDurationMinutes());
             log.info("Current Time (UTC): {}", now);
 
             String oldStatus = session.getStatus().getStatusName();
@@ -315,8 +374,10 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                     newStatus = session.getStatus().getStatusName();
                     log.info("❌ Session ended without check-in. Status updated: {} → {}", oldStatus, newStatus);
                 } else {
-                    log.info("ℹ️  Session ended. Check-in status - Customer: {}, Choreographer: {}", 
-                            customerChecked, choreographerChecked);
+                    log.info(
+                            "ℹ️  Session ended. Check-in status - Customer: {}, Choreographer: {}",
+                            customerChecked,
+                            choreographerChecked);
                     if (customerChecked || choreographerChecked) {
                         log.info("   ⚠️  Partial check-in detected but session not marked as SUCCESSFUL");
                     }
@@ -330,7 +391,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             trainingSessionRepository.save(session);
             TrainingSessionResponse response = new TrainingSessionResponse().convertToTrainingSession(session);
             updatedSessions.add(response);
-            
+
             log.info("Final Status for Session {}: {}", session.getId(), response.getStatusCode());
             log.info("--- End Session ID: {} ---", session.getId());
         }

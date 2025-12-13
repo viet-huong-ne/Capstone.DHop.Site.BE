@@ -110,6 +110,43 @@ public class BookingLimitServiceImpl implements BookingLimitService {
     }
 
     @Override
+    public Integer getMaxTeamSize(User user) {
+        Set<UserSubscription> activeSubscriptions = userSubscriptionRepository.getByUserId(user.getId());
+
+        if (activeSubscriptions == null || activeSubscriptions.isEmpty()) {
+            return null;
+        }
+
+        // Tìm MAX_TEAM_SIZE permission từ subscription active
+        // Ưu tiên VIP_MAX_TEAM_SIZE, nếu không có thì lấy BASE_MAX_TEAM_SIZE
+        Integer maxTeamSize = null;
+
+        for (UserSubscription userSub : activeSubscriptions) {
+            if (userSub.getSubscription() == null || userSub.getSubscription().getPermissions() == null) {
+                continue;
+            }
+
+            for (SubscriptionPermission permission : userSub.getSubscription().getPermissions()) {
+                String permissionName = permission.getPermission();
+
+                // Ưu tiên VIP_MAX_TEAM_SIZE
+                if (StatusConstant.Subscription.VIP_MAX_TEAM_SIZE.equals(permissionName)) {
+                    maxTeamSize = permission.getValue();
+                    break;
+                }
+                // Nếu chưa có VIP, lấy BASE_MAX_TEAM_SIZE
+                else if (StatusConstant.Subscription.BASE_MAX_TEAM_SIZE.equals(permissionName)) {
+                    if (maxTeamSize == null) {
+                        maxTeamSize = permission.getValue();
+                    }
+                }
+            }
+        }
+
+        return maxTeamSize;
+    }
+
+    @Override
     public BookingLimitInfo getBookingLimitInfo(User user) {
         long currentCount = getActiveBookingCount(user);
         Integer limit = getBookingLimit(user);

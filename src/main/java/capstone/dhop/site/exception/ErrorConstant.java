@@ -160,15 +160,23 @@ public enum ErrorConstant {
     YEAR_EXPERIENCE(400, "Số năm kinh nghiệm không được trống và lớn hơn bằng 0", HttpStatus.BAD_REQUEST),
     TEAM_SIZE_NOT_EMPTY(400, "Thành viên trong nhóm phải có ít nhất một thành viên", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_EMPTY(400, "Thể loại nhảy không được để trống và có ít nhất một thể loại", HttpStatus.BAD_REQUEST),
-    PERMISSION_DENIED(
+    PERMISSION_DENIED(403, "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này", HttpStatus.FORBIDDEN),
+    CREW_MEMBER_LIMIT_REQUIRES_SUBSCRIPTION(
             403,
-            "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
+            "Bạn cần mua gói đăng ký để tạo thêm thành viên. Gói cơ bản cho phép tối đa 15 thành viên, gói VIP cho phép tối đa 999 thành viên",
             HttpStatus.FORBIDDEN),
+    CREW_MEMBER_LIMIT_EXCEEDED(
+            400,
+            "Bạn đã đạt giới hạn số lượng thành viên cho phép. Vui lòng nâng cấp gói đăng ký để tạo thêm thành viên",
+            HttpStatus.BAD_REQUEST),
     PERFORMANCE_NOT_BLANK(400, "Mô tả không được trống", HttpStatus.BAD_REQUEST),
     PERFORMANCE_IMAGE_SIZE(400, "Yêu cầu ít nhất một bức ảnh", HttpStatus.BAD_REQUEST),
     PERFORMANCE_VIDEOS_SIZE(400, "Yêu cầu ít nhất một video", HttpStatus.BAD_REQUEST),
-    PERFORMANCE_UNAUTHORIZED(401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
-    USER_BAN(401, "Bạn đã bị cấm sử dụng nền tảng", HttpStatus.UNAUTHORIZED);
+    PERFORMANCE_UNAUTHORIZED(
+            401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
+    USER_BAN(401, "Bạn đã bị cấm sử dụng nền tảng", HttpStatus.UNAUTHORIZED),
+
+    ;
 
     private final int code;
     private final String message;
