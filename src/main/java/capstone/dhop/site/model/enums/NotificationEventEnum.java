@@ -34,6 +34,9 @@ public enum NotificationEventEnum {
     // Withdraw events
     WITHDRAW_COMPLETED("WITHDRAW_COMPLETED"),
     WITHDRAW_FAILED("WITHDRAW_FAILED"),
+
+    //CHECK IN
+    CHECK_IN_COMPLETED("CHECK_IN_COMPLETED"),
     ;
     private final String event;
 
