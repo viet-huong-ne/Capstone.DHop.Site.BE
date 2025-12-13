@@ -453,7 +453,7 @@ class DancerServiceImpl implements DancerService {
 
         // Chỉ lấy crew gốc (không gắn với booking) để user có thể chọn khi đặt đơn
         List<CrewDanceGroup> crewMembers = crewDanceGroupRepository
-                .findByDancerIdAndBookingIsNull(dancer.getId());
+                .findByDancerId(dancer.getId());
 
         return crewMembers.stream()
                 .map(crew -> CrewDanceGroupResponse.builder()

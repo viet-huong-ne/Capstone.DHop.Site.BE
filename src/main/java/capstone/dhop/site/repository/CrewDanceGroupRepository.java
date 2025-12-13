@@ -19,4 +19,12 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             AND c.booking IS NULL
             """)
     List<CrewDanceGroup> findByDancerIdAndBookingIsNull(@Param("dancerId") Long dancerId);
+
+    @Query("""
+            SELECT c FROM CrewDanceGroup c
+            LEFT JOIN FETCH c.status
+            WHERE c.dancer.id = :dancerId
+            AND c.originalCrew IS NULL
+            """)
+    List<CrewDanceGroup> findByDancerId(@Param("dancerId") Long dancerId);
 }
