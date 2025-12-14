@@ -81,16 +81,19 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         log.info("User Role - IsCustomer: {}, IsChoreographer: {}", isCustomer, isChoreographer);
 
-        // Validation: Check-in chỉ được phép trong khoảng ±30 phút quanh scheduledTime
+        // Validation: Check-in chỉ được phép trong khoảng -30 phút trước giờ bắt đầu và +30 phút sau giờ kết thúc
         if (session.getScheduledTime() != null) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             LocalDateTime scheduledTime = session.getScheduledTime();
             LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
-            LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
+            // Tính thời gian kết thúc = scheduledTime + durationMinutes, sau đó +30 phút
+            LocalDateTime sessionEndTime = scheduledTime.plusMinutes(session.getDurationMinutes());
+            LocalDateTime checkInEnd = sessionEndTime.plusMinutes(30);
 
             log.info(
-                    "Scheduled Time: {}, Current Time: {}, Check-in Window: {} - {}",
+                    "Scheduled Time: {}, End Time: {}, Current Time: {}, Check-in Window: {} - {}",
                     scheduledTime,
+                    sessionEndTime,
                     now,
                     checkInStart,
                     checkInEnd);
@@ -384,11 +387,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             }
 
             // Buổi đã kết thúc → ABSENT (chỉ nếu chưa có ai check-in)
-            if (now.isAfter(endInstant)) {
+            // Tính thời gian kết thúc check-in = endTime + 30 phút (nhất quán với logic check-in)
+            Instant checkInEndInstant = endVN.plusMinutes(30).toInstant();
+            
+            if (now.isAfter(checkInEndInstant)) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
                     newStatus = session.getStatus().getStatusName();
-                    log.info("❌ Session ended without check-in. Status updated: {} → {}", oldStatus, newStatus);
+                    log.info("❌ Session ended without check-in (after check-in window). Status updated: {} → {}", oldStatus, newStatus);
                 } else {
                     log.info(
                             "ℹ️  Session ended. Check-in status - Customer: {}, Choreographer: {}",
