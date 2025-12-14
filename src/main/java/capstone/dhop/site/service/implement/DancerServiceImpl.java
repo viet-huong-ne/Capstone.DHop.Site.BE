@@ -859,7 +859,7 @@ class DancerServiceImpl implements DancerService {
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,
                 customerUUID,
-                BOOKING_COMPLETED,
+                CHECK_IN_COMPLETED,
                 NotificationMapper.dancerCompletedWorkForCustomer(booking.getId(), customerUUID)));
 
         return DancerCompleteWorkResponse.builder()
