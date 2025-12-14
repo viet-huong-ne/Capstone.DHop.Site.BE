@@ -22,6 +22,8 @@ public class DancerDetailResponse {
 
     private String email;
 
+    private String phone;
+
     private String about;
 
     private String danceGroupName;
