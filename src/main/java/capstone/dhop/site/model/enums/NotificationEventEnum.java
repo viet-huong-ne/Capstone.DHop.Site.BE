@@ -37,7 +37,7 @@ public enum NotificationEventEnum {
 
     //CHECK IN
     CHECK_IN_COMPLETED("CHECK_IN_COMPLETED"),
-    ;
+    REFUND_BOOKING_INACTIVATED("REFUND_BOOKING_INACTIVATED"),;
     private final String event;
 
     /**
