@@ -54,6 +54,8 @@ public class DancerBookingResponse {
 
     private DancerResponse dancer;
 
+    private Integer rating;
+
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
 

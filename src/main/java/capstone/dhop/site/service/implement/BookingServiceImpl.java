@@ -1,12 +1,6 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
-
-import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
-import capstone.dhop.site.dto.request.booking.BookingExtraServiceRequest;
-import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
-import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
-import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
+import capstone.dhop.site.dto.request.booking.*;
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
@@ -19,20 +13,8 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
-import capstone.dhop.site.repository.PlatformWalletRepository;
 import capstone.dhop.site.service.interfaces.*;
-import capstone.dhop.site.service.interfaces.BookingLimitService;
-import capstone.dhop.site.service.interfaces.BookingPayoutService;
-import capstone.dhop.site.service.interfaces.PlatformFeeService;
-import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import capstone.dhop.site.util.DateTimeUtils;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,6 +22,18 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -71,6 +65,7 @@ class BookingServiceImpl implements BookingService {
     private final BookingLimitService bookingLimitService;
     private final UserUnavailableService userUnavailableService;
     private final TrainingSessionRepository trainingSessionRepository;
+    private final BookingFeedbackRepository bookingFeedbackRepository;
 
     @Override
     @Transactional
@@ -189,15 +184,15 @@ class BookingServiceImpl implements BookingService {
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<BookingResponse> responses = new ArrayList<>();
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
-        
+
         // Filter theo status nếu có
         if (status != null && !status.isEmpty()) {
             bookings = bookings.stream()
-                    .filter(b -> b.getStatus() != null 
+                    .filter(b -> b.getStatus() != null
                             && status.equals(b.getStatus().getStatusName()))
                     .collect(java.util.stream.Collectors.toList());
         }
-        
+
         List<Long> sessionIds = bookings.stream()
                 .flatMap(b -> b.getTrainingSessions().stream())
                 .map(TrainingSession::getId)
@@ -218,26 +213,26 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<Booking> bookings = bookingRepository.findByUserId(user.getId());
-        
+
         // Filter theo status nếu có
         if (status != null && !status.isEmpty()) {
             bookings = bookings.stream()
-                    .filter(b -> b.getStatus() != null 
+                    .filter(b -> b.getStatus() != null
                             && status.equals(b.getStatus().getStatusName()))
                     .collect(java.util.stream.Collectors.toList());
         }
-        
+
         // Apply pagination manually
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), bookings.size());
         List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
-        
+
         List<Long> sessionIds = pagedBookings.stream()
                 .flatMap(b -> b.getTrainingSessions().stream())
                 .map(TrainingSession::getId)
                 .toList();
         trainingSessionService.updateStatusTrainingSession(sessionIds);
-        
+
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             BookingResponse response = BookingResponse.convert(booking);
@@ -245,9 +240,9 @@ class BookingServiceImpl implements BookingService {
             response.setCanAcceptBooking(canAccept);
             responses.add(response);
         }
-        
+
         int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
-        
+
         return BookingPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
@@ -269,15 +264,15 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
-        
+
         // Filter theo status nếu có
         if (status != null && !status.isEmpty()) {
             bookings = bookings.stream()
-                    .filter(b -> b.getStatus() != null 
+                    .filter(b -> b.getStatus() != null
                             && status.equals(b.getStatus().getStatusName()))
-                    .collect(java.util.stream.Collectors.toList());
+                    .toList();
         }
-        
+
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
@@ -294,30 +289,47 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
-        
+
         // Filter theo status nếu có
         if (status != null && !status.isEmpty()) {
             bookings = bookings.stream()
-                    .filter(b -> b.getStatus() != null 
+                    .filter(b -> b.getStatus() != null
                             && status.equals(b.getStatus().getStatusName()))
-                    .collect(java.util.stream.Collectors.toList());
+                    .toList();
         }
-        
+
         // Apply pagination manually
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), bookings.size());
         List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
-        
+
+        List<Long> bookingIds = pagedBookings.stream()
+                .map(Booking::getId)
+                .toList();
+
+        Map<Long, BookingFeedback> feedbackMap = bookingFeedbackRepository
+                .findFeedbackByBookingIds(user.getId(), bookingIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        f -> f.getBooking().getId(),
+                        Function.identity()
+                ));
+
+
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            BookingFeedback feedback = feedbackMap.get(booking.getId());
+            if (feedback != null) {
+                resp.setRating(feedback.getRating());
+            }
             resp.setCanAcceptNewBooking(canAccept);
             resp.setCanAcceptBooking(canAccept);
             responses.add(resp);
         }
-        
+
         int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
-        
+
         return DancerBookingPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
@@ -1221,14 +1233,14 @@ class BookingServiceImpl implements BookingService {
     private boolean isCrewAssignedToBooking(Booking booking, CrewDanceGroup crew) {
         return booking.getCrewDanceGroups() != null
                 && booking.getCrewDanceGroups().stream()
-                        .anyMatch(bookingCrew -> (bookingCrew.getOriginalCrew() != null
-                                        && bookingCrew.getOriginalCrew().getId().equals(crew.getId()))
-                                || (bookingCrew.getOriginalCrew() == null
-                                        && bookingCrew.getDancerName().equals(crew.getDancerName())
-                                        && bookingCrew
-                                                .getDancer()
-                                                .getId()
-                                                .equals(crew.getDancer().getId())));
+                .anyMatch(bookingCrew -> (bookingCrew.getOriginalCrew() != null
+                        && bookingCrew.getOriginalCrew().getId().equals(crew.getId()))
+                        || (bookingCrew.getOriginalCrew() == null
+                        && bookingCrew.getDancerName().equals(crew.getDancerName())
+                        && bookingCrew
+                        .getDancer()
+                        .getId()
+                        .equals(crew.getDancer().getId())));
     }
 
     /**
