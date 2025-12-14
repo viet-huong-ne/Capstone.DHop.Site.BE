@@ -115,6 +115,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.bookingFeedbacks bf
                     LEFT JOIN FETCH bf.fromUser
+                    LEFT JOIN FETCH bf.toUser
+                    LEFT JOIN FETCH bf.status
                     WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
                     ORDER BY b.createdAt DESC
                     """)

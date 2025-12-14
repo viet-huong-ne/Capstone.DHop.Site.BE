@@ -11,7 +11,9 @@ import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.*;
 
@@ -55,6 +57,9 @@ public class DancerBookingResponse {
     private DancerResponse dancer;
 
     private Integer rating;
+
+    @Builder.Default
+    private List<BookingFeedbackResponse> feedbacks = new ArrayList<>();
 
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
