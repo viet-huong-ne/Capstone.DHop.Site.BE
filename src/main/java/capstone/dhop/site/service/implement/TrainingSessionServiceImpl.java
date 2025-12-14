@@ -131,7 +131,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 log.info("   → Customer automatically marked as checked-in by provider");
             }
             String customerUUID = session.getBooking().getCustomer().getUserUUID();
-            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID));
+            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID, session.getBooking().getId()));
         }
 
         // ====== LOGIC CHO DANCER BOOKING (vẫn cần cả 2 check-in) ======

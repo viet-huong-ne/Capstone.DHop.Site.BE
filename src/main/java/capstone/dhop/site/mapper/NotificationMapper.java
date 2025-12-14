@@ -533,7 +533,7 @@ public class NotificationMapper {
                 .build();
     }
 
-    public static NotificationRequest choreographerCheckIn(String userUUID) {
+    public static NotificationRequest choreographerCheckIn(String userUUID, Long bookingId) {
         return NotificationRequest.builder()
                 .title("Biên đạo check-in thành công")
                 .message("Biên đạo check-in thành công")
@@ -541,6 +541,7 @@ public class NotificationMapper {
                 .link("/profile?tab=bookings")
                 .userUUID(userUUID)
                 .event(CHECK_IN_COMPLETED)
+                .bookingId(bookingId)
                 .build();
     }
 }
