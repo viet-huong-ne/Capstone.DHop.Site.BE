@@ -6,6 +6,8 @@ services:
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: 1910
       POSTGRES_DB: appdb
+      TZ: "Asia/Ho_Chi_Minh"
+      PGTZ: "Asia/Ho_Chi_Minh"
     ports:
       - "5545:5432"
     volumes:
@@ -19,6 +21,7 @@ services:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: rootpass
       MONGO_INITDB_DATABASE: admin
+      TZ: Asia/Ho_Chi_Minh
     ports:
       - "27017:27017"
     volumes:
