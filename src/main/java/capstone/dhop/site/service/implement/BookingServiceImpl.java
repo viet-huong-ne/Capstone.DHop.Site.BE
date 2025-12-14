@@ -361,6 +361,58 @@ class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public DancerBookingPageResponse getDancerBookingsForCustomer(String status, Pageable pageable) {
+        User user = authService.getCurrentUser();
+        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
+
+        // Filter theo status nếu có
+        if (status != null && !status.isEmpty()) {
+            bookings = bookings.stream()
+                    .filter(b -> b.getStatus() != null
+                            && status.equals(b.getStatus().getStatusName()))
+                    .toList();
+        }
+
+        // Apply pagination manually
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), bookings.size());
+        List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
+
+        List<DancerBookingResponse> responses = new ArrayList<>();
+        for (Booking booking : pagedBookings) {
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            // Find feedback given by the customer (fromUser) for this booking
+            if (booking.getBookingFeedbacks() != null && !booking.getBookingFeedbacks().isEmpty()) {
+                Optional<BookingFeedback> customerFeedback = booking.getBookingFeedbacks().stream()
+                        .filter(f -> f.getFromUser() != null && f.getFromUser().getId().equals(user.getId()))
+                        .findFirst();
+                if (customerFeedback.isPresent()) {
+                    resp.setRating(customerFeedback.get().getRating());
+                }
+            }
+            boolean canAccept = false;
+            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                canAccept = bookingLimitService.canAcceptNewBooking(
+                        booking.getDancer().getUser());
+            }
+            resp.setCanAcceptNewBooking(canAccept);
+            resp.setCanAcceptBooking(canAccept);
+            responses.add(resp);
+        }
+
+        int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
+
+        return DancerBookingPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage(totalPages)
+                .totalElements(bookings.size())
+                .items(responses)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<DancerBookingScheduleResponse> getDancerBookingSchedulesForCustomer() {
         User user = authService.getCurrentUser();
         List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
