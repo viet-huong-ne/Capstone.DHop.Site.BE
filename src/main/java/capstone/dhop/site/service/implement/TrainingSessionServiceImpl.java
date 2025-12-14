@@ -6,11 +6,10 @@ import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.NotificationMapper;
-import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.TrainingSession;
-import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.NotificationEventEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
@@ -25,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
@@ -134,7 +134,7 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 log.info("   → Customer automatically marked as checked-in by provider");
             }
             String customerUUID = session.getBooking().getCustomer().getUserUUID();
-            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID));
+            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID, session.getBooking().getId()));
         }
 
         // ====== LOGIC CHO DANCER BOOKING (vẫn cần cả 2 check-in) ======
@@ -188,6 +188,39 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         return "Check in completed";
     }
 
+    @Override
+    public void checkCountTrainingSession(Long bookingId){
+        int count = 0;
+        Booking booking = bookingRepository.findBookingById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        for(TrainingSession t : booking.getTrainingSessions()){
+            if(t.getStatus().getStatusName().equals(StatusEnum.SESSION_CANCELLED.getName())){
+                count++;
+            }
+        }
+        if (count == booking.getTrainingSessions().size()) {
+            booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_INCOMPLETE));
+
+            Wallet customerWallet = booking.getCustomer().getWallet();
+            BigDecimal bookingPrice = booking.getPrice();
+
+            customerWallet.setBalance(customerWallet.getBalance().add(bookingPrice));
+            customerWallet.createTransaction(
+                    customerWallet,
+                    null,
+                    bookingPrice,
+                    WalletTransactionType.REFUND,
+                    "trả tiền booking bị huỷ",
+                    statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_RECEIVE));
+            bookingRepository.save(booking);
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    booking.getCustomer().getUserUUID(),
+                    NotificationEventEnum.REFUND_BOOKING_INACTIVATED,
+                    NotificationMapper.refundForBookingCancelled(booking.getId(),booking.getCustomer().getUserUUID())));
+        }
+    }
     private boolean checkBookingSussessed(Booking booking) {
         log.info("🔍 Checking if booking {} is successful (all sessions completed)", booking.getId());
         boolean checkBookingSussessed = true;

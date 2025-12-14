@@ -233,7 +233,6 @@ class BookingServiceImpl implements BookingService {
                 .map(TrainingSession::getId)
                 .toList();
         trainingSessionService.updateStatusTrainingSession(sessionIds);
-
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             BookingResponse response = BookingResponse.convert(booking);

@@ -89,8 +89,23 @@ class DancerController {
     }
 
     @GetMapping("/crew-members")
-    @Operation(summary = "Lấy danh sách tất cả crew members của dancer")
-    ResponseEntity<ResponseData> getAllCrewMembers() {
+    @Operation(summary = "Lấy danh sách tất cả crew members của dancer với pagination và filter status")
+    ResponseEntity<?> getAllCrewMembers(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer pageNo,
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) String sortBy) {
+        
+        // Nếu có pagination params thì trả về paginated response
+        if (pageNo != null || pageSize != null) {
+            int page = pageNo != null ? pageNo : 1;
+            int size = pageSize != null ? pageSize : 10;
+            Pageable pageable = createPageable(page, size, sortBy);
+            CrewDanceGroupPageResponse response = dancerService.getAllCrewMembers(status, pageable);
+            return ResponseEntity.ok(response);
+        }
+        
+        // Nếu không có pagination params thì trả về list như cũ (backward compatible)
         List<CrewDanceGroupResponse> responses = dancerService.getAllCrewMembers();
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
