@@ -66,4 +66,7 @@ public class ChoreographerRegisterRequest {
             @ErrorKey.Mapping(constraint = NotNull.class, error = ErrorConstant.YEAR_EXPERIENCE)
     })
     private Integer yearExperience;
+
+
+    private String address;
 }
