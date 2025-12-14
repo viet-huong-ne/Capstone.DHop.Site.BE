@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.BookingFeedBackMapper;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
@@ -347,6 +348,15 @@ class BookingServiceImpl implements BookingService {
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            
+            // Map feedbacks
+            if (booking.getBookingFeedbacks() != null && !booking.getBookingFeedbacks().isEmpty()) {
+                List<BookingFeedbackResponse> feedbackResponses = booking.getBookingFeedbacks().stream()
+                        .map(BookingFeedBackMapper::build)
+                        .toList();
+                resp.setFeedbacks(feedbackResponses);
+            }
+            
             boolean canAccept = false;
             if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
                 canAccept = bookingLimitService.canAcceptNewBooking(
@@ -381,8 +391,15 @@ class BookingServiceImpl implements BookingService {
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
-            // Find feedback given by the customer (fromUser) for this booking
+            
+            // Map all feedbacks for this booking
             if (booking.getBookingFeedbacks() != null && !booking.getBookingFeedbacks().isEmpty()) {
+                List<BookingFeedbackResponse> feedbackResponses = booking.getBookingFeedbacks().stream()
+                        .map(BookingFeedBackMapper::build)
+                        .toList();
+                resp.setFeedbacks(feedbackResponses);
+                
+                // Find feedback given by the customer (fromUser) for this booking to set rating
                 Optional<BookingFeedback> customerFeedback = booking.getBookingFeedbacks().stream()
                         .filter(f -> f.getFromUser() != null && f.getFromUser().getId().equals(user.getId()))
                         .findFirst();
@@ -390,6 +407,7 @@ class BookingServiceImpl implements BookingService {
                     resp.setRating(customerFeedback.get().getRating());
                 }
             }
+            
             boolean canAccept = false;
             if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
                 canAccept = bookingLimitService.canAcceptNewBooking(
