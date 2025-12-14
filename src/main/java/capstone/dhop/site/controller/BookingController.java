@@ -1,5 +1,7 @@
 package capstone.dhop.site.controller;
 
+import static org.springframework.data.domain.PageRequest.of;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
@@ -7,6 +9,7 @@ import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
+import capstone.dhop.site.dto.response.booking.BookingPageResponse;
 import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
@@ -21,7 +24,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -42,9 +49,36 @@ class BookingController {
     }
 
     @GetMapping("/choreographer")
-    @Operation(summary = "get all booking của choreographer")
-    public ResponseEntity<List<BookingResponse>> getChoreographyBookings() {
-        return ResponseEntity.ok(bookingService.getChoreographyBooking());
+    @Operation(summary = "get all booking của choreographer với pagination")
+    public ResponseEntity<BookingPageResponse> getChoreographyBookings(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        BookingPageResponse response = bookingService.getChoreographyBooking(status, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    private Pageable createPageable(int pageNo, int pageSize, String sortBy) {
+        int pageIndex = Math.max(0, pageNo - 1);
+        Sort sort = Sort.unsorted();
+
+        if (sortBy != null && !sortBy.isEmpty()) {
+            Pattern pattern = Pattern.compile("^([a-zA-Z0-9_.]+)(,)?(ASC|DESC)?$");
+            Matcher matcher = pattern.matcher(sortBy);
+
+            if (matcher.find()) {
+                String direction = matcher.group(3);
+                if ("ASC".equalsIgnoreCase(direction)) {
+                    sort = Sort.by(Sort.Direction.ASC, matcher.group(1));
+                } else if ("DESC".equalsIgnoreCase(direction)) {
+                    sort = Sort.by(Sort.Direction.DESC, matcher.group(1));
+                }
+            }
+        }
+
+        return of(pageIndex, pageSize, sort);
     }
 
     @GetMapping("/{bookingId}")

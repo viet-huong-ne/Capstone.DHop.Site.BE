@@ -6,21 +6,32 @@ import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
+import capstone.dhop.site.dto.response.booking.BookingPageResponse;
 import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingPageResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingScheduleResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.model.Booking;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 
 public interface BookingService {
     BookingResponse updateStatus(Long bookingId, String status);
 
     List<BookingResponse> getChoreographyBooking();
 
+    List<BookingResponse> getChoreographyBooking(String status);
+
+    BookingPageResponse getChoreographyBooking(String status, Pageable pageable);
+
     List<DancerBookingResponse> getDancerBooking();
+
+    List<DancerBookingResponse> getDancerBooking(String status);
+
+    DancerBookingPageResponse getDancerBooking(String status, Pageable pageable);
 
     List<DancerBookingResponse> getDancerBookingsForCustomer();
 

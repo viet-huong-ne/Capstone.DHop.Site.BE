@@ -5,6 +5,7 @@ import static org.springframework.data.domain.PageRequest.of;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
+import capstone.dhop.site.dto.response.booking.DancerBookingPageResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
 import capstone.dhop.site.dto.response.dancer.*;
 import capstone.dhop.site.model.Booking;
@@ -170,14 +171,15 @@ class DancerController {
     }
 
     @GetMapping("/bookings")
-    @Operation(summary = "Lấy tất cả booking của dancer hiện tại")
-    ResponseEntity<ResponseData> getAllBookingsOfDancer() {
-        List<DancerBookingResponse> responses = bookingService.getDancerBooking();
-        return ResponseEntity.ok(ResponseData.builder()
-                .code(null)
-                .message("Thành công lấy tất cả các đơn của nhóm nhảy hiện tại")
-                .result(responses)
-                .build());
+    @Operation(summary = "Lấy tất cả booking của dancer hiện tại với pagination")
+    ResponseEntity<DancerBookingPageResponse> getAllBookingsOfDancer(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        DancerBookingPageResponse response = bookingService.getDancerBooking(status, pageable);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/bookings/{bookingId}")

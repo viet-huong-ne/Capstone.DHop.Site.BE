@@ -5,7 +5,8 @@ public enum NotificationCategory {
     CHAT("CHAT", "Thông báo tin nhắn"),
     COMPLAIN("COMPLAIN", "Thông báo khiếu nại"),
     SUBSCRIPTION("SUBSCRIPTION", "Thông báo gói đăng ký"),
-    STAFF_APPROVAL("STAFF_APPROVAL", "Thông báo phê duyệt");
+    STAFF_APPROVAL("STAFF_APPROVAL", "Thông báo phê duyệt"),
+    BOOKING_CHOREOGRAPHER("BOOKING_CHOREOGRAPHER", "Thông báo về check in thành công");
 
     private final String code;
     private final String description;
@@ -34,6 +35,7 @@ public enum NotificationCategory {
             case STAFF_APPROVED, STAFF_REJECTED -> STAFF_APPROVAL;
             case WITHDRAW_COMPLETED -> null;
             case WITHDRAW_FAILED -> null;
+            case CHECK_IN_COMPLETED -> BOOKING_CHOREOGRAPHER;
         };
     }
 }

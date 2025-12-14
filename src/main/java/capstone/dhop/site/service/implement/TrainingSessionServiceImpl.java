@@ -2,9 +2,14 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.*;
+import capstone.dhop.site.mapper.NotificationMapper;
+import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.Status;
+import capstone.dhop.site.model.TrainingSession;
+import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
@@ -15,6 +20,11 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import capstone.dhop.site.util.DateTimeUtils;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
@@ -22,9 +32,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
 
 @Service
 @RequiredArgsConstructor
@@ -36,10 +45,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     private final StatusHelperService statusHelperService;
     private final BookingRepository bookingRepository;
     private final BookingPayoutService bookingPayoutService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     @Override
     public String checkIn(Long sessionId, Long userId) {
+        NotificationEvent event = null;
         User choreographer = authService.getCurrentUser();
         User user = userRepository
                 .findById(userId)
@@ -119,6 +130,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                         session.getStatus().getStatusName());
                 log.info("   → Customer automatically marked as checked-in by provider");
             }
+            String customerUUID = session.getBooking().getCustomer().getUserUUID();
+            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID));
         }
 
         // ====== LOGIC CHO DANCER BOOKING (vẫn cần cả 2 check-in) ======
@@ -166,6 +179,9 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 "=== CHECK-IN PROCESS END === Session ID: {}, Final Status: {}",
                 sessionId,
                 session.getStatus().getStatusName());
+        if (event != null) {
+            applicationEventPublisher.publishEvent(event);
+        }
         return "Check in completed";
     }
 

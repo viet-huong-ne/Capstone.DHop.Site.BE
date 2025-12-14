@@ -81,7 +81,7 @@ public enum ErrorConstant {
     COMPLAIN_LIMIT_EXCEEDED(
             400, "Bạn đã khiếu nại 2 lần cho booking này. Không thể khiếu nại thêm", HttpStatus.BAD_REQUEST),
     WITHDRAWAL_REQUEST_MIN_VALUE(400, "Số tiền rút tối thiểu là {value}", HttpStatus.BAD_REQUEST),
-    WITHDRAWAL_NOT_FOUND(400, "Không tìm thấy yêu cầu rút tiền", HttpStatus.BAD_REQUEST),
+    WITHDRAWAL_NOT_FOUND(404, "Không tìm thấy yêu cầu rút tiền", HttpStatus.NOT_FOUND),
     WITHDRAWAL_NOT_NOT_NULL(400, "Ghi chú rút tiền không được để trống", HttpStatus.BAD_REQUEST),
     CURRENT_BALANCE_NOT_ENOUGH(
             400, "Số dư hiện tại không đủ để rút, tối thiểu phải còn 300.000 VND", HttpStatus.BAD_REQUEST),

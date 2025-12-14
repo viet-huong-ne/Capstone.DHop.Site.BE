@@ -68,7 +68,7 @@ class WithdrawalServiceImpl implements WithdrawalService {
 
         return ResponseData.builder()
                 .code(200)
-                .message("Successfully submitted withdrawal request")
+                .message("Yêu cầu rút tiền đã được gửi thành công.")
                 .build();
     }
 
@@ -148,7 +148,7 @@ class WithdrawalServiceImpl implements WithdrawalService {
     @Override
     public List<WithdrawalResponse> getCurrentUserWithdrawal() {
         User user = authService.getCurrentUser();
-        List<Withdrawal> withdrawals = withdrawalRepository.findAllByUser(user.getId());
+        List<Withdrawal> withdrawals = withdrawalRepository.findAllByUser(user);
         return withdrawals.stream().map(WithdrawalMapper::build).toList();
     }
 }
