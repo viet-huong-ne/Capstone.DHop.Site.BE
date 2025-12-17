@@ -9,6 +9,8 @@ import capstone.dhop.site.model.enums.NotificationType;
 import capstone.dhop.site.model.nosql.Notification;
 import org.springframework.stereotype.Component;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
+
 @Component
 public class NotificationMapper {
 
@@ -130,7 +132,17 @@ public class NotificationMapper {
                 .bookingId(bookingId)
                 .build();
     }
-
+    public static NotificationRequest refundForBookingCancelled(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Trả tiền cho booking bị huỷ")
+                .userUUID(userUUID)
+                .message("Đơn đặt hàng mã số" + bookingId + " của bạn đã bị hủy. Và nhận lại tiền")
+                .type(NotificationType.info)
+                .link("/profile?tab=bookings")
+                .event(NotificationEventEnum.REFUND_BOOKING_INACTIVATED)
+                .bookingId(bookingId)
+                .build();
+    }
     public static NotificationRequest bookingAutoCancelledForCustomer(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị tự động hủy")
@@ -152,7 +164,7 @@ public class NotificationMapper {
                 .message("Đơn đặt hàng mã số " + bookingId
                         + " đã bị tự động hủy vì bạn chưa bắt đầu làm việc trong 16 tiếng kể từ khi chấp nhận đơn.")
                 .type(NotificationType.warning)
-                .link("/profile?tab=bookings")
+                .link("/dance-crew-home?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_CANCELLED)
                 .bookingId(bookingId)
                 .build();
@@ -198,7 +210,7 @@ public class NotificationMapper {
                 .message("Đơn #" + bookingId + " đã kích hoạt được " + hoursPassed
                         + " giờ, hãy chuyển sang trạng thái đang thực hiện.")
                 .type(NotificationType.warning)
-                .link("/profile?tab=bookings")
+                .link("/dance-crew-home?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_REMINDER)
                 .bookingId(bookingId)
                 .build();
@@ -301,7 +313,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Một khách hàng vừa đặt đơn số " + bookingId + " cho nhóm nhảy của bạn")
                 .type(NotificationType.info)
-                .link("/dancers/schedule?bookingId=" + bookingId)
+                .link("/dance-crew-home?tab=bookings")
                 .event(NotificationEventEnum.NEW_BOOKING)
                 .bookingId(bookingId)
                 .build();
@@ -316,7 +328,7 @@ public class NotificationMapper {
                 .userUUID(userUUID)
                 .message("Đơn đặt hàng mã số " + bookingId + " của bạn đã được nhóm nhảy chấp nhận")
                 .type(NotificationType.success)
-                .link("/profile?tab=bookings&bookingId=" + bookingId)
+                .link("/dance-crew-home?tab=bookings")
                 .event(NotificationEventEnum.BOOKING_ACCEPTED)
                 .bookingId(bookingId)
                 .build();
@@ -527,6 +539,18 @@ public class NotificationMapper {
                 .type(NotificationType.info)
                 .link("/choreographers_home?tab=bookings&bookingId=" + bookingId)
                 .event(NotificationEventEnum.BOOKING_REMINDER)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    public static NotificationRequest choreographerCheckIn(String userUUID, Long bookingId) {
+        return NotificationRequest.builder()
+                .title("Biên đạo check-in thành công")
+                .message("Biên đạo check-in thành công")
+                .type(NotificationType.success)
+                .link("/profile?tab=bookings")
+                .userUUID(userUUID)
+                .event(CHECK_IN_COMPLETED)
                 .bookingId(bookingId)
                 .build();
     }

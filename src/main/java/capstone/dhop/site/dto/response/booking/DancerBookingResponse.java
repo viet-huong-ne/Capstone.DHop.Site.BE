@@ -11,7 +11,9 @@ import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.*;
 
@@ -54,6 +56,11 @@ public class DancerBookingResponse {
 
     private DancerResponse dancer;
 
+    private Integer rating;
+
+    @Builder.Default
+    private List<BookingFeedbackResponse> feedbacks = new ArrayList<>();
+
     @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
 
@@ -64,6 +71,18 @@ public class DancerBookingResponse {
 
     // Alias to expose booking acceptance flag for FE
     private Boolean canAcceptBooking;
+
+    // ===========================
+    // Fields for Dancer Booking (Nhóm nhảy)
+    // ===========================
+    
+    private String eventType;
+    private String referenceLink;
+    private String danceGenre;
+    private String specificSong;
+    private Integer performanceDurationMinutes;
+    private String bookingType;
+    private String callTime; // Formatted as string
 
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
@@ -124,6 +143,14 @@ public class DancerBookingResponse {
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
+                // Dancer booking fields
+                .eventType(booking.getEventType())
+                .referenceLink(booking.getReferenceLink())
+                .danceGenre(booking.getDanceGenre())
+                .specificSong(booking.getSpecificSong())
+                .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
+                .bookingType(booking.getBookingType())
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
                 .build();
     }
 }

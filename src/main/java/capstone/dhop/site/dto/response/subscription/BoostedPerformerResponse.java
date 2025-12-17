@@ -13,6 +13,8 @@ public class BoostedPerformerResponse {
     private Long userId;
     private String userUuid;
     private Long performerId; // dancerId hoặc choreographerId
+    private Long danceId; // dancerId
+    private Long choreographerId; // choreographerId
     private RoleEnum role;
     private String displayName;
     private String avatarUrl;

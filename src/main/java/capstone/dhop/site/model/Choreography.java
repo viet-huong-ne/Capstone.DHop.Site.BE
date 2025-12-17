@@ -2,11 +2,12 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.auth.ChoreographerRegisterRequest;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import lombok.*;
 
 @Builder
 @AllArgsConstructor
@@ -24,6 +25,9 @@ public class Choreography extends AbstractBaseModel {
 
     @Column(name = "about")
     private String about;
+
+    @Column(name = "address")
+    private String address;
 
     @Column(name = "price", precision = 10, scale = 2)
     private BigDecimal price;
@@ -94,6 +98,7 @@ public class Choreography extends AbstractBaseModel {
         this.bankAccount = request.getBankAccount();
         this.identificationDocument = request.getIdentificationDocument();
         this.businessLicense = request.getBusinessLicense();
+        this.address = request.getAddress();
     }
 
     public void replaceAreas(Set<Area> newAreas) {

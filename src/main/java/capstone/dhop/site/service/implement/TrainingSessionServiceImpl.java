@@ -2,10 +2,14 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
+import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.NotificationEventEnum;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.TrainingSessionRepository;
 import capstone.dhop.site.repository.UserRepository;
@@ -15,6 +19,12 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import capstone.dhop.site.util.DateTimeUtils;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
@@ -22,9 +32,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
 
 @Service
 @RequiredArgsConstructor
@@ -36,10 +45,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     private final StatusHelperService statusHelperService;
     private final BookingRepository bookingRepository;
     private final BookingPayoutService bookingPayoutService;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     @Override
     public String checkIn(Long sessionId, Long userId) {
+        NotificationEvent event = null;
         User choreographer = authService.getCurrentUser();
         User user = userRepository
                 .findById(userId)
@@ -70,16 +81,19 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
 
         log.info("User Role - IsCustomer: {}, IsChoreographer: {}", isCustomer, isChoreographer);
 
-        // Validation: Check-in chỉ được phép trong khoảng ±30 phút quanh scheduledTime
+        // Validation: Check-in chỉ được phép trong khoảng -30 phút trước giờ bắt đầu và +30 phút sau giờ kết thúc
         if (session.getScheduledTime() != null) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             LocalDateTime scheduledTime = session.getScheduledTime();
             LocalDateTime checkInStart = scheduledTime.minusMinutes(30);
-            LocalDateTime checkInEnd = scheduledTime.plusMinutes(30);
+            // Tính thời gian kết thúc = scheduledTime + durationMinutes, sau đó +30 phút
+            LocalDateTime sessionEndTime = scheduledTime.plusMinutes(session.getDurationMinutes());
+            LocalDateTime checkInEnd = sessionEndTime.plusMinutes(30);
 
             log.info(
-                    "Scheduled Time: {}, Current Time: {}, Check-in Window: {} - {}",
+                    "Scheduled Time: {}, End Time: {}, Current Time: {}, Check-in Window: {} - {}",
                     scheduledTime,
+                    sessionEndTime,
                     now,
                     checkInStart,
                     checkInEnd);
@@ -119,6 +133,8 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                         session.getStatus().getStatusName());
                 log.info("   → Customer automatically marked as checked-in by provider");
             }
+            String customerUUID = session.getBooking().getCustomer().getUserUUID();
+            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID, session.getBooking().getId()));
         }
 
         // ====== LOGIC CHO DANCER BOOKING (vẫn cần cả 2 check-in) ======
@@ -166,9 +182,45 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 "=== CHECK-IN PROCESS END === Session ID: {}, Final Status: {}",
                 sessionId,
                 session.getStatus().getStatusName());
+        if (event != null) {
+            applicationEventPublisher.publishEvent(event);
+        }
         return "Check in completed";
     }
 
+    @Override
+    public void checkCountTrainingSession(Long bookingId){
+        int count = 0;
+        Booking booking = bookingRepository.findBookingById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        for(TrainingSession t : booking.getTrainingSessions()){
+            if(t.getStatus().getStatusName().equals(StatusEnum.SESSION_CANCELLED.getName())){
+                count++;
+            }
+        }
+        if (count == booking.getTrainingSessions().size()) {
+            booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_INCOMPLETE));
+
+            Wallet customerWallet = booking.getCustomer().getWallet();
+            BigDecimal bookingPrice = booking.getPrice();
+
+            customerWallet.setBalance(customerWallet.getBalance().add(bookingPrice));
+            customerWallet.createTransaction(
+                    customerWallet,
+                    null,
+                    bookingPrice,
+                    WalletTransactionType.REFUND,
+                    "trả tiền booking bị huỷ",
+                    statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_RECEIVE));
+            bookingRepository.save(booking);
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    booking.getCustomer().getUserUUID(),
+                    NotificationEventEnum.REFUND_BOOKING_INACTIVATED,
+                    NotificationMapper.refundForBookingCancelled(booking.getId(),booking.getCustomer().getUserUUID())));
+        }
+    }
     private boolean checkBookingSussessed(Booking booking) {
         log.info("🔍 Checking if booking {} is successful (all sessions completed)", booking.getId());
         boolean checkBookingSussessed = true;
@@ -368,11 +420,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             }
 
             // Buổi đã kết thúc → ABSENT (chỉ nếu chưa có ai check-in)
-            if (now.isAfter(endInstant)) {
+            // Tính thời gian kết thúc check-in = endTime + 30 phút (nhất quán với logic check-in)
+            Instant checkInEndInstant = endVN.plusMinutes(30).toInstant();
+            
+            if (now.isAfter(checkInEndInstant)) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
                     newStatus = session.getStatus().getStatusName();
-                    log.info("❌ Session ended without check-in. Status updated: {} → {}", oldStatus, newStatus);
+                    log.info("❌ Session ended without check-in (after check-in window). Status updated: {} → {}", oldStatus, newStatus);
                 } else {
                     log.info(
                             "ℹ️  Session ended. Check-in status - Customer: {}, Choreographer: {}",

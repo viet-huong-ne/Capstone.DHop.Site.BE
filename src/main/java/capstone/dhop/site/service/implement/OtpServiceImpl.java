@@ -26,11 +26,9 @@ class OtpServiceImpl implements OtpService {
     private static final SecureRandom secureRandom = new SecureRandom();
     private final OtpRepository otpRepository;
     private final PasswordEncoder passwordEncoder;
-    private final MailService mailService;
 
     @Override
     public String generateOTP(String email) {
-        // Tạo mã OTP 6 chữ số
         String otpCode = String.valueOf(100000 + secureRandom.nextInt(900000));
 
         otpRepository.deleteByEmail(email);

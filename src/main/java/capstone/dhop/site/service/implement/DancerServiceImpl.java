@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -451,10 +452,9 @@ class DancerServiceImpl implements DancerService {
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // Chỉ lấy crew gốc (không gắn với booking) để user có thể chọn khi đặt đơn
-        List<CrewDanceGroup> crewMembers = dancer.getCrewDanceGroups().stream()
-                .filter(crew -> crew.getBooking() == null)
-                .toList();
+        // Lấy tất cả crew members ở mọi trạng thái (kể cả đang trong booking)
+        List<CrewDanceGroup> crewMembers = crewDanceGroupRepository
+                .findByDancerId(dancer.getId());
 
         return crewMembers.stream()
                 .map(crew -> CrewDanceGroupResponse.builder()
@@ -469,6 +469,41 @@ class DancerServiceImpl implements DancerService {
                         .dancerId(crew.getDancer().getId())
                         .build())
                 .toList();
+    }
+
+    @Override
+    public CrewDanceGroupPageResponse getAllCrewMembers(String status, Pageable pageable) {
+
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        // Lấy crew members với pagination và filter status
+        Page<CrewDanceGroup> crewPage = crewDanceGroupRepository
+                .findByDancerIdAndStatus(dancer.getId(), status, pageable);
+
+        List<CrewDanceGroupResponse> items = crewPage.getContent().stream()
+                .map(crew -> CrewDanceGroupResponse.builder()
+                        .crewId(crew.getId())
+                        .dancerName(crew.getDancerName())
+                        .dancerStatus(
+                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                        .statusEnumName(
+                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+                        .sex(crew.isSex())
+                        .description(crew.getDescription())
+                        .dancerId(crew.getDancer().getId())
+                        .build())
+                .toList();
+
+        return CrewDanceGroupPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1) // Spring Data JPA uses 0-based page numbers
+                .pageSize(pageable.getPageSize())
+                .totalPage(crewPage.getTotalPages())
+                .totalElements(crewPage.getTotalElements())
+                .items(items)
+                .build();
     }
 
     @Override
@@ -783,14 +818,17 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
-        // Validation: Hoàn thành công việc chỉ được phép trong khoảng ±30 phút quanh startTime
-        if (booking.getStartTime() != null) {
+        // Validation: Hoàn thành công việc chỉ được phép trong khoảng -30 phút trước giờ bắt đầu và +30 phút sau giờ kết thúc
+        if (booking.getStartTime() != null && booking.getEndTime() != null) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             LocalDateTime startTime = booking.getStartTime()
                     .atZone(DateTimeUtils.VN_ZONE)
                     .toLocalDateTime();
+            LocalDateTime endTime = booking.getEndTime()
+                    .atZone(DateTimeUtils.VN_ZONE)
+                    .toLocalDateTime();
             LocalDateTime completeWorkStart = startTime.minusMinutes(30);
-            LocalDateTime completeWorkEnd = startTime.plusMinutes(30);
+            LocalDateTime completeWorkEnd = endTime.plusMinutes(30);
 
             if (now.isBefore(completeWorkStart) || now.isAfter(completeWorkEnd)) {
                 throw new ApplicationException(ErrorConstant.CHECK_IN_TIME_INVALID);
@@ -821,7 +859,7 @@ class DancerServiceImpl implements DancerService {
         applicationEventPublisher.publishEvent(new NotificationEvent(
                 this,
                 customerUUID,
-                BOOKING_COMPLETED,
+                CHECK_IN_COMPLETED,
                 NotificationMapper.dancerCompletedWorkForCustomer(booking.getId(), customerUUID)));
 
         return DancerCompleteWorkResponse.builder()
