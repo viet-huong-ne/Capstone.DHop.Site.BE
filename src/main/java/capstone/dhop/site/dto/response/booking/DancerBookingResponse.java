@@ -72,6 +72,18 @@ public class DancerBookingResponse {
     // Alias to expose booking acceptance flag for FE
     private Boolean canAcceptBooking;
 
+    // ===========================
+    // Fields for Dancer Booking (Nhóm nhảy)
+    // ===========================
+    
+    private String eventType;
+    private String referenceLink;
+    private String danceGenre;
+    private String specificSong;
+    private Integer performanceDurationMinutes;
+    private String bookingType;
+    private String callTime; // Formatted as string
+
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         if (booking.getCrewDanceGroups() != null) {
@@ -131,6 +143,14 @@ public class DancerBookingResponse {
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
+                // Dancer booking fields
+                .eventType(booking.getEventType())
+                .referenceLink(booking.getReferenceLink())
+                .danceGenre(booking.getDanceGenre())
+                .specificSong(booking.getSpecificSong())
+                .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
+                .bookingType(booking.getBookingType())
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
                 .build();
     }
 }

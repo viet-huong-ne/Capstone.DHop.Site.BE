@@ -574,6 +574,16 @@ class BookingServiceImpl implements BookingService {
                 .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
                 .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
+                // Dancer booking fields
+                .eventType(request.getEventType())
+                .referenceLink(request.getReferenceLink())
+                .danceGenre(request.getDanceGenre())
+                .specificSong(request.getSpecificSong())
+                .performanceDurationMinutes(request.getPerformanceDurationMinutes())
+                .bookingType(request.getBookingType())
+                .callTime(request.getCallTime() != null
+                        ? request.getCallTime().atZone(DateTimeUtils.VN_ZONE).toInstant()
+                        : null)
                 .build();
 
         // ====== Tính giá theo thời gian ======
@@ -667,6 +677,21 @@ class BookingServiceImpl implements BookingService {
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
+
+        // ====== Xử lý Desired Song Links (nếu có) ======
+        if (request.getDesiredSongLinks() != null && !request.getDesiredSongLinks().isEmpty()) {
+            Set<BookingDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
+            for (String songLink : request.getDesiredSongLinks()) {
+                if (songLink != null && !songLink.trim().isEmpty()) {
+                    BookingDesiredSongLink link = BookingDesiredSongLink.builder()
+                            .booking(booking)
+                            .songLink(songLink.trim())
+                            .build();
+                    desiredSongLinks.add(link);
+                }
+            }
+            booking.setBookingDesiredSongLinks(desiredSongLinks);
+        }
 
         // ====== Lưu booking ======
         Booking saved = bookingRepository.save(booking);
@@ -780,6 +805,15 @@ class BookingServiceImpl implements BookingService {
                 .choreography(choreography)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
+                // Choreographer booking fields
+                .choreographyGoal(request.getChoreographyGoal())
+                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                .scheduleType(request.getScheduleType())
+                .numberOfStudents(request.getNumberOfStudents())
+                .averageAge(request.getAverageAge())
+                .currentLevel(request.getCurrentLevel())
+                .studentGender(request.getStudentGender())
+                .locationType(request.getLocationType())
                 .build();
 
         BigDecimal trainingTotal = BigDecimal.ZERO;
@@ -900,6 +934,22 @@ class BookingServiceImpl implements BookingService {
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
+
+        // ====== Xử lý Desired Song Links (nếu có) ======
+        if (request.getDesiredSongLinks() != null && !request.getDesiredSongLinks().isEmpty()) {
+            Set<BookingDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
+            for (String songLink : request.getDesiredSongLinks()) {
+                if (songLink != null && !songLink.trim().isEmpty()) {
+                    BookingDesiredSongLink link = BookingDesiredSongLink.builder()
+                            .booking(booking)
+                            .songLink(songLink.trim())
+                            .build();
+                    desiredSongLinks.add(link);
+                }
+            }
+            booking.setBookingDesiredSongLinks(desiredSongLinks);
+        }
+
         Booking saved = bookingRepository.save(booking);
 
         String targetUserUUID = booking.getChoreography().getUser().getUserUUID();
