@@ -48,12 +48,11 @@ public class ChoreographyBookingRequest {
 
     @Schema(
             example = "EVENT_CHOREOGRAPHY",
-            description = "Mục tiêu: EVENT_CHOREOGRAPHY, BASIC_ADVANCED_LEARNING, COMPETITION_TRAINING, MV_CHOREOGRAPHY")
+            description =
+                    "Mục tiêu: EVENT_CHOREOGRAPHY, BASIC_ADVANCED_LEARNING, COMPETITION_TRAINING, MV_CHOREOGRAPHY")
     private String choreographyGoal;
 
-    @Schema(
-            example = "120",
-            description = "Thời lượng mỗi buổi tập: 60, 90, hoặc 120 phút")
+    @Schema(example = "120", description = "Thời lượng mỗi buổi tập: 60, 90, hoặc 120 phút")
     private Integer sessionDurationMinutes;
 
     @Schema(
@@ -61,14 +60,10 @@ public class ChoreographyBookingRequest {
             description = "Loại lịch học: FLEXIBLE_SCHEDULE (linh hoạt 1 tuần), URGENT_BOOKING")
     private String scheduleType;
 
-    @Schema(
-            example = "5",
-            description = "Số lượng học viên")
+    @Schema(example = "5", description = "Số lượng học viên")
     private Integer numberOfStudents;
 
-    @Schema(
-            example = "20",
-            description = "Độ tuổi trung bình của các học viên")
+    @Schema(example = "20", description = "Độ tuổi trung bình của các học viên")
     private Integer averageAge;
 
     @Schema(
@@ -76,9 +71,7 @@ public class ChoreographyBookingRequest {
             description = "Trình độ: BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)")
     private String currentLevel;
 
-    @Schema(
-            example = "BOTH",
-            description = "Giới tính: MALE, FEMALE, BOTH")
+    @Schema(example = "BOTH", description = "Giới tính: MALE, FEMALE, BOTH")
     private String studentGender;
 
     @Schema(

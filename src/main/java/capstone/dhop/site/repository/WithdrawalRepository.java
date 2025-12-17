@@ -31,7 +31,8 @@ public interface WithdrawalRepository extends JpaRepository<Withdrawal, Long> {
                     """)
     Optional<Withdrawal> findWithdrawalById(Long id);
 
-    @Query("""
+    @Query(
+            """
             SELECT w FROM Withdrawal w
             LEFT JOIN FETCH w.user u
             LEFT JOIN FETCH w.status

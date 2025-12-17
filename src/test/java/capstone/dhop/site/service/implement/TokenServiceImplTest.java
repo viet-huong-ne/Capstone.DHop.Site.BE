@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import capstone.dhop.site.dto.request.auth.IntrospectRequest;
 import capstone.dhop.site.dto.response.auth.IntrospectResponse;
 import capstone.dhop.site.dto.response.auth.TokenPairResponse;
@@ -12,6 +14,10 @@ import capstone.dhop.site.model.enums.PermissionEnum;
 import capstone.dhop.site.model.enums.RoleEnum;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
+import java.text.ParseException;
+import java.util.Collections;
+import java.util.Date;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,22 +26,16 @@ import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.text.ParseException;
-import java.util.Collections;
-import java.util.Date;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
-
-
 @DisplayName("Token Service Unit Test")
 @ExtendWith(MockitoExtension.class)
 class TokenServiceImplTest {
 
     @InjectMocks
     private TokenServiceImpl tokenService;
+
     private User testUser;
-    private static final String TEST_JWT_KEY = "test-secret-key-that-is-long-enough-for-hs512-algorithm-minimum-64-bytes";
+    private static final String TEST_JWT_KEY =
+            "test-secret-key-that-is-long-enough-for-hs512-algorithm-minimum-64-bytes";
     private static final long VALID_DURATION = 3600L; // 1 hour
     private static final long REFRESHABLE_DURATION = 86400L; // 24 hours
     private static final long RESET_DURATION = 1800L; // 30 minutes
@@ -176,8 +176,7 @@ class TokenServiceImplTest {
                 "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJ0ZXN0LXV1aWQiLCJpc3MiOiJkaG9wLnNpdGUiLCJleHAiOjk5OTk5OTk5OTksInR5cGUiOiJhY2Nlc3MifQ.invalid_signature";
 
         // When & Then
-        assertThrows(
-                ApplicationException.class, () -> tokenService.verifyToken(invalidToken, VALID_DURATION, false));
+        assertThrows(ApplicationException.class, () -> tokenService.verifyToken(invalidToken, VALID_DURATION, false));
     }
 
     @Test
@@ -269,9 +268,8 @@ class TokenServiceImplTest {
     @DisplayName("Bad Case: Introspect invalid token")
     void testIntrospectToken_InvalidToken() {
         // Given
-        IntrospectRequest request = IntrospectRequest.builder()
-                .token("invalid.token.here")
-                .build();
+        IntrospectRequest request =
+                IntrospectRequest.builder().token("invalid.token.here").build();
 
         // When
         IntrospectResponse result = tokenService.introspectToken(request);
@@ -320,7 +318,6 @@ class TokenServiceImplTest {
         assertNotNull(result);
         assertFalse(result.isValid()); // Refresh token should not be valid for introspection (expects access token)
     }
-
 
     // ==================== GENERATE RESET TOKEN TESTS ====================
 
@@ -484,7 +481,6 @@ class TokenServiceImplTest {
 
     // ==================== EDGE CASE TESTS ====================
 
-
     @Test
     @DisplayName("Edge Case: User with null roles")
     void testGenerateTokenPair_NullRoles() {
@@ -498,7 +494,6 @@ class TokenServiceImplTest {
         assertNotNull(response);
         assertNotNull(response.getAccessToken());
     }
-
 
     @Test
     @DisplayName("Edge Case: Token expiration time is in the future")

@@ -15,4 +15,3 @@ public class BookingPageResponse {
     private long totalElements;
     private List<BookingResponse> items;
 }
-

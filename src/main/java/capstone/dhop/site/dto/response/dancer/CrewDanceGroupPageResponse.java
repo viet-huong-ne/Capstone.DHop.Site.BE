@@ -15,4 +15,3 @@ public class CrewDanceGroupPageResponse {
     private long totalElements;
     private List<CrewDanceGroupResponse> items;
 }
-

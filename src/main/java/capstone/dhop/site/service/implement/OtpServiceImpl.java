@@ -4,7 +4,6 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.nosql.OTP;
 import capstone.dhop.site.repository.nosql.OtpRepository;
-import capstone.dhop.site.service.interfaces.MailService;
 import capstone.dhop.site.service.interfaces.OtpService;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.security.SecureRandom;

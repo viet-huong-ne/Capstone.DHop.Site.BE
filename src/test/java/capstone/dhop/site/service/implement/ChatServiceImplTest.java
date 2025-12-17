@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.dto.request.chat.ChatMessageRequest;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
 import capstone.dhop.site.event.NotificationEvent;
@@ -16,6 +20,8 @@ import capstone.dhop.site.repository.nosql.ChatRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.repository.nosql.SessionRepository;
 import com.corundumstudio.socketio.SocketIOServer;
+import java.time.Instant;
+import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,31 +35,31 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.time.Instant;
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Chat Service Unit Tests")
 class ChatServiceImplTest {
 
     @Mock
     private ConversationRepository conversationRepository;
+
     @Mock
     private ChatRepository chatRepository;
+
     @Mock
     private SocketIOServer socketIOServer;
+
     @Mock
     private UserRepository userRepository;
+
     @Mock
     private SessionRepository sessionRepository;
+
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
+
     @Mock
     private SecurityContext securityContext;
+
     @Mock
     private Authentication authentication;
 
@@ -465,4 +471,3 @@ class ChatServiceImplTest {
         verify(sessionRepository, times(1)).findAllByUserUUIDIn(anyList());
     }
 }
-

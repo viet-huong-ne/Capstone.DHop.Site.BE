@@ -365,9 +365,8 @@ class SubscriptionServiceImpl implements SubscriptionService {
 
         // Chỉ trả về ID tương ứng với role đã mua gói đẩy tin
         Long danceId = resolvedRole == RoleEnum.DANCER && dancer != null ? dancer.getId() : null;
-        Long choreographerId = resolvedRole == RoleEnum.CHOREOGRAPHY && choreography != null
-                ? choreography.getId()
-                : null;
+        Long choreographerId =
+                resolvedRole == RoleEnum.CHOREOGRAPHY && choreography != null ? choreography.getId() : null;
 
         return BoostedPerformerResponse.builder()
                 .userId(user.getId())

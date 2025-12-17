@@ -75,7 +75,7 @@ public class DancerBookingResponse {
     // ===========================
     // Fields for Dancer Booking (Nhóm nhảy)
     // ===========================
-    
+
     private String eventType;
     private String referenceLink;
     private String danceGenre;

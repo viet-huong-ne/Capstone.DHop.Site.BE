@@ -17,5 +17,6 @@ public interface TrainingSessionService {
     TrainingSessionResponse updateDateTime(@RequestParam Long trainingSessionId, @RequestParam LocalDateTime date);
 
     boolean checkDancerBookingAvailable(Long dancerId, Instant startTime, Instant endTime);
+
     void checkCountTrainingSession(Long bookingId);
 }

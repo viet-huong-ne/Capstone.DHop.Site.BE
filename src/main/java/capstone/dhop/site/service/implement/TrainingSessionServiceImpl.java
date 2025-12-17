@@ -1,5 +1,7 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
+
 import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.event.NotificationEvent;
@@ -19,11 +21,6 @@ import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import capstone.dhop.site.util.DateTimeUtils;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -32,8 +29,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -134,7 +133,12 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                 log.info("   → Customer automatically marked as checked-in by provider");
             }
             String customerUUID = session.getBooking().getCustomer().getUserUUID();
-            event = new NotificationEvent(this, customerUUID, CHECK_IN_COMPLETED, NotificationMapper.choreographerCheckIn(customerUUID, session.getBooking().getId()));
+            event = new NotificationEvent(
+                    this,
+                    customerUUID,
+                    CHECK_IN_COMPLETED,
+                    NotificationMapper.choreographerCheckIn(
+                            customerUUID, session.getBooking().getId()));
         }
 
         // ====== LOGIC CHO DANCER BOOKING (vẫn cần cả 2 check-in) ======
@@ -189,13 +193,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
     }
 
     @Override
-    public void checkCountTrainingSession(Long bookingId){
+    public void checkCountTrainingSession(Long bookingId) {
         int count = 0;
-        Booking booking = bookingRepository.findBookingById(bookingId)
+        Booking booking = bookingRepository
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        for(TrainingSession t : booking.getTrainingSessions()){
-            if(t.getStatus().getStatusName().equals(StatusEnum.SESSION_CANCELLED.getName())){
+        for (TrainingSession t : booking.getTrainingSessions()) {
+            if (t.getStatus().getStatusName().equals(StatusEnum.SESSION_CANCELLED.getName())) {
                 count++;
             }
         }
@@ -218,9 +223,11 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                     this,
                     booking.getCustomer().getUserUUID(),
                     NotificationEventEnum.REFUND_BOOKING_INACTIVATED,
-                    NotificationMapper.refundForBookingCancelled(booking.getId(),booking.getCustomer().getUserUUID())));
+                    NotificationMapper.refundForBookingCancelled(
+                            booking.getId(), booking.getCustomer().getUserUUID())));
         }
     }
+
     private boolean checkBookingSussessed(Booking booking) {
         log.info("🔍 Checking if booking {} is successful (all sessions completed)", booking.getId());
         boolean checkBookingSussessed = true;
@@ -422,12 +429,15 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
             // Buổi đã kết thúc → ABSENT (chỉ nếu chưa có ai check-in)
             // Tính thời gian kết thúc check-in = endTime + 30 phút (nhất quán với logic check-in)
             Instant checkInEndInstant = endVN.plusMinutes(30).toInstant();
-            
+
             if (now.isAfter(checkInEndInstant)) {
                 if (!customerChecked && !choreographerChecked) {
                     session.setStatus(statusHelperService.get(StatusEnum.SESSION_ABSENT));
                     newStatus = session.getStatus().getStatusName();
-                    log.info("❌ Session ended without check-in (after check-in window). Status updated: {} → {}", oldStatus, newStatus);
+                    log.info(
+                            "❌ Session ended without check-in (after check-in window). Status updated: {} → {}",
+                            oldStatus,
+                            newStatus);
                 } else {
                     log.info(
                             "ℹ️  Session ended. Check-in status - Customer: {}, Choreographer: {}",

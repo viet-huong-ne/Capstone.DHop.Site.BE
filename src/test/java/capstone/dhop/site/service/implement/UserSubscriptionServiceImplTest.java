@@ -1,5 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.payment.PaymentRequest;
@@ -16,6 +21,12 @@ import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.PaymentService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.service.interfaces.SubscriptionService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,18 +34,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
 
 @DisplayName("User Subscription Service Tests")
 @ExtendWith(MockitoExtension.class)
@@ -122,7 +121,6 @@ class UserSubscriptionServiceImplTest {
         testPlatformWallet.setBalance(BigDecimal.valueOf(10000.00));
     }
 
-
     @Test
     @DisplayName("Happy Case: User subscribe successfully")
     void testUserSubscribe_Success() {
@@ -145,14 +143,13 @@ class UserSubscriptionServiceImplTest {
     void testUserSubscribe_CorrectDates() {
         // Given
         when(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE)).thenReturn(activeStatus);
-        when(userSubscriptionRepository.save(any(UserSubscription.class)))
-                .thenAnswer(invocation -> {
-                    UserSubscription saved = invocation.getArgument(0);
-                    assertNotNull(saved.getFromDate());
-                    assertNotNull(saved.getToDate());
-                    assertTrue(saved.getToDate().isAfter(saved.getFromDate()));
-                    return saved;
-                });
+        when(userSubscriptionRepository.save(any(UserSubscription.class))).thenAnswer(invocation -> {
+            UserSubscription saved = invocation.getArgument(0);
+            assertNotNull(saved.getFromDate());
+            assertNotNull(saved.getToDate());
+            assertTrue(saved.getToDate().isAfter(saved.getFromDate()));
+            return saved;
+        });
 
         // When
         userSubscriptionService.userSubscribe(testUser, testSubscription);
@@ -173,7 +170,8 @@ class UserSubscriptionServiceImplTest {
         when(statusHelperService.get(StatusEnum.TRANSACTION_PAID)).thenReturn(paidStatus);
         when(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE)).thenReturn(activeStatus);
         when(platformWalletRepository.findPlatformWallet()).thenReturn(Optional.of(testPlatformWallet));
-        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString())).thenReturn(List.of());
+        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString()))
+                .thenReturn(List.of());
         when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
         when(userSubscriptionRepository.save(any(UserSubscription.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -231,8 +229,7 @@ class UserSubscriptionServiceImplTest {
 
         // When & Then
         ApplicationException exception = assertThrows(
-                ApplicationException.class,
-                () -> userSubscriptionService.checkoutUrlForSubscription(subscriptionId));
+                ApplicationException.class, () -> userSubscriptionService.checkoutUrlForSubscription(subscriptionId));
 
         assertEquals(ErrorConstant.SUBSCRIPTION_NOT_FOUND, exception.getErrorConstant());
         verify(walletRepository, never()).save(any(Wallet.class));
@@ -248,13 +245,13 @@ class UserSubscriptionServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(testUser);
         when(subscriptionService.getSubscription(subscriptionId)).thenReturn(Optional.of(testSubscription));
         when(statusHelperService.get(StatusEnum.TRANSACTION_PAID)).thenReturn(paidStatus);
-        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString())).thenReturn(List.of());
+        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString()))
+                .thenReturn(List.of());
         when(platformWalletRepository.findPlatformWallet()).thenReturn(Optional.empty());
 
         // When & Then
         ApplicationException exception = assertThrows(
-                ApplicationException.class,
-                () -> userSubscriptionService.checkoutUrlForSubscription(subscriptionId));
+                ApplicationException.class, () -> userSubscriptionService.checkoutUrlForSubscription(subscriptionId));
 
         assertEquals(ErrorConstant.PLATFORM_WALLET_NOT_FOUND, exception.getErrorConstant());
     }
@@ -410,7 +407,8 @@ class UserSubscriptionServiceImplTest {
         when(statusHelperService.get(StatusEnum.TRANSACTION_PAID)).thenReturn(paidStatus);
         when(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE)).thenReturn(activeStatus);
         when(platformWalletRepository.findPlatformWallet()).thenReturn(Optional.of(testPlatformWallet));
-        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString())).thenReturn(List.of());
+        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString()))
+                .thenReturn(List.of());
         when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
         when(userSubscriptionRepository.save(any(UserSubscription.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -422,7 +420,6 @@ class UserSubscriptionServiceImplTest {
         assertNotNull(result);
         assertEquals(200, result.getCode());
         assertEquals(0, BigDecimal.ZERO.compareTo(testWallet.getBalance()));
-
     }
 
     @Test
@@ -438,7 +435,8 @@ class UserSubscriptionServiceImplTest {
         when(statusHelperService.get(StatusEnum.TRANSACTION_PAID)).thenReturn(paidStatus);
         when(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE)).thenReturn(activeStatus);
         when(platformWalletRepository.findPlatformWallet()).thenReturn(Optional.of(testPlatformWallet));
-        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString())).thenReturn(List.of());
+        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString()))
+                .thenReturn(List.of());
         when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
         when(platformWalletRepository.save(any(PlatformWallet.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -449,9 +447,7 @@ class UserSubscriptionServiceImplTest {
         userSubscriptionService.checkoutUrlForSubscription(subscriptionId);
 
         // Then
-        assertEquals(
-                initialPlatformBalance.add(testSubscription.getPrice()),
-                testPlatformWallet.getBalance());
+        assertEquals(initialPlatformBalance.add(testSubscription.getPrice()), testPlatformWallet.getBalance());
         verify(platformWalletRepository, times(1)).save(testPlatformWallet);
     }
 
@@ -622,7 +618,8 @@ class UserSubscriptionServiceImplTest {
         when(statusHelperService.get(StatusEnum.TRANSACTION_PAID)).thenReturn(paidStatus);
         when(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE)).thenReturn(activeStatus);
         when(platformWalletRepository.findPlatformWallet()).thenReturn(Optional.of(testPlatformWallet));
-        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString())).thenReturn(List.of());
+        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString()))
+                .thenReturn(List.of());
         when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
         when(platformWalletRepository.save(any(PlatformWallet.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -651,7 +648,8 @@ class UserSubscriptionServiceImplTest {
         when(statusHelperService.get(StatusEnum.TRANSACTION_PAID)).thenReturn(paidStatus);
         when(statusHelperService.get(StatusEnum.USER_SUBSCRIPTION_ACTIVE)).thenReturn(activeStatus);
         when(platformWalletRepository.findPlatformWallet()).thenReturn(Optional.of(testPlatformWallet));
-        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString())).thenReturn(List.of());
+        when(userSubscriptionRepository.findByUserAndStatusName(any(), anyString()))
+                .thenReturn(List.of());
         when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
         when(userSubscriptionRepository.save(any(UserSubscription.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));

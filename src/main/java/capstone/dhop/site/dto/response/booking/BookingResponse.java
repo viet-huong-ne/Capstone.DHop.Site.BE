@@ -76,7 +76,7 @@ public class BookingResponse {
     private Boolean canAcceptBooking;
 
     // Fields for Dancer Booking (Nhóm nhảy)
-    
+
     private String eventType;
     private String referenceLink;
     private String danceGenre;
@@ -93,6 +93,7 @@ public class BookingResponse {
     private String currentLevel;
     private String studentGender;
     private String locationType;
+
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
@@ -216,11 +217,12 @@ public class BookingResponse {
                 .studentGender(booking.getStudentGender())
                 .locationType(booking.getLocationType())
                 // Desired song links
-                .desiredSongLinks(booking.getBookingDesiredSongLinks() != null
-                        ? booking.getBookingDesiredSongLinks().stream()
-                                .map(BookingDesiredSongLink::getSongLink)
-                                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
-                        : new LinkedHashSet<>())
+                .desiredSongLinks(
+                        booking.getBookingDesiredSongLinks() != null
+                                ? booking.getBookingDesiredSongLinks().stream()
+                                        .map(BookingDesiredSongLink::getSongLink)
+                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                                : new LinkedHashSet<>())
                 .build();
     }
 }

@@ -1,8 +1,14 @@
 package capstone.dhop.site.service.implement;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.RoleRepository;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,13 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Role Service Unit Tests")
@@ -206,8 +205,7 @@ class RoleServiceImplTest {
         when(roleRepository.findByName(RoleEnum.USER)).thenReturn(Optional.of(userRole));
         when(roleRepository.findByName(RoleEnum.STAFF)).thenReturn(Optional.of(staffRole));
         when(roleRepository.findByName(RoleEnum.DANCER)).thenReturn(Optional.of(dancerRole));
-        when(roleRepository.findByName(RoleEnum.CHOREOGRAPHY))
-                .thenReturn(Optional.of(choreographyRole));
+        when(roleRepository.findByName(RoleEnum.CHOREOGRAPHY)).thenReturn(Optional.of(choreographyRole));
 
         // Act & Assert
         for (RoleEnum roleEnum : RoleEnum.values()) {
@@ -260,14 +258,7 @@ class RoleServiceImplTest {
         createdRole.setId(40L);
         when(roleRepository.findByName(RoleEnum.CHOREOGRAPHY)).thenReturn(Optional.empty());
         when(roleRepository.save(any(Role.class))).thenReturn(createdRole);
-        when(roleRepository.findAll())
-                .thenReturn(
-                        List.of(
-                                adminRole,
-                                userRole,
-                                staffRole,
-                                dancerRole,
-                                createdRole));
+        when(roleRepository.findAll()).thenReturn(List.of(adminRole, userRole, staffRole, dancerRole, createdRole));
 
         // Act
         Role foundRole = roleService.findRoleByName(RoleEnum.CHOREOGRAPHY);
@@ -279,4 +270,3 @@ class RoleServiceImplTest {
         assertEquals(5, allRoles.size());
     }
 }
-

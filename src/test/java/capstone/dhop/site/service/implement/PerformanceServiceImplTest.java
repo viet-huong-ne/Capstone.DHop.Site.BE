@@ -33,11 +33,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("PerformanceServiceImpl Unit Tests")
 class PerformanceServiceImplTest {
 
-    @Mock private AuthService authService;
-    @Mock private PerformanceRepository performanceRepository;
-    @Mock private StatusHelperService statusHelperService;
+    @Mock
+    private AuthService authService;
 
-    @InjectMocks private PerformanceServiceImpl performanceService;
+    @Mock
+    private PerformanceRepository performanceRepository;
+
+    @Mock
+    private StatusHelperService statusHelperService;
+
+    @InjectMocks
+    private PerformanceServiceImpl performanceService;
 
     private User dancerUser;
     private User choreographerUser;
@@ -71,14 +77,11 @@ class PerformanceServiceImplTest {
         performanceFlaggedStatus.setId(3L);
 
         // Setup dancer
-        dancer = Dancer.builder()
-                .about("Professional dancer")
-                .build();
+        dancer = Dancer.builder().about("Professional dancer").build();
         dancer.setId(1L);
 
         // Setup choreography
-        choreography = Choreography.builder()
-                .build();
+        choreography = Choreography.builder().build();
         choreography.setId(2L);
 
         // Setup dancer user
@@ -133,8 +136,7 @@ class PerformanceServiceImplTest {
     void testSubmitPerformance_DancerRole_Success() {
         // Arrange
         when(authService.getCurrentUser()).thenReturn(dancerUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -153,8 +155,7 @@ class PerformanceServiceImplTest {
     void testSubmitPerformance_ChoreographyRole_Success() {
         // Arrange
         when(authService.getCurrentUser()).thenReturn(choreographerUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -171,8 +172,7 @@ class PerformanceServiceImplTest {
     void testSubmitPerformance_DancerRole_VerifyPerformanceData() {
         // Arrange
         when(authService.getCurrentUser()).thenReturn(dancerUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -192,8 +192,7 @@ class PerformanceServiceImplTest {
     void testSubmitPerformance_ChoreographyRole_VerifyPerformanceData() {
         // Arrange
         when(authService.getCurrentUser()).thenReturn(choreographerUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -218,8 +217,7 @@ class PerformanceServiceImplTest {
                 .build();
 
         when(authService.getCurrentUser()).thenReturn(dancerUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -244,8 +242,7 @@ class PerformanceServiceImplTest {
                 .build();
 
         when(authService.getCurrentUser()).thenReturn(dancerUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -269,8 +266,7 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -301,8 +297,7 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(choreographerUser);
         when(performanceRepository.belongsToChoreographer(performanceId, choreography.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(choreographyPerformance));
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(choreographyPerformance));
         when(performanceRepository.save(any(Performance.class))).thenReturn(choreographyPerformance);
 
         // Act
@@ -330,8 +325,7 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -360,8 +354,7 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -385,8 +378,7 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -417,11 +409,9 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(choreographerUser);
         when(performanceRepository.belongsToChoreographer(performanceId, choreography.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(choreographyPerformance));
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(choreographyPerformance));
         when(performanceRepository.save(any(Performance.class))).thenReturn(choreographyPerformance);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE))
-                .thenReturn(performanceInactiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE)).thenReturn(performanceInactiveStatus);
 
         // Act
         ResponseData result = performanceService.deletePerformance(performanceId);
@@ -439,10 +429,8 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE))
-                .thenReturn(performanceInactiveStatus);
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE)).thenReturn(performanceInactiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -452,7 +440,8 @@ class PerformanceServiceImplTest {
         ArgumentCaptor<Performance> performanceCaptor = ArgumentCaptor.forClass(Performance.class);
         verify(performanceRepository).save(performanceCaptor.capture());
         Performance savedPerformance = performanceCaptor.getValue();
-        assertEquals(performanceInactiveStatus.getId(), savedPerformance.getStatus().getId());
+        assertEquals(
+                performanceInactiveStatus.getId(), savedPerformance.getStatus().getId());
     }
 
     // ==================== flagPerformance() Happy Path Tests ====================
@@ -462,10 +451,8 @@ class PerformanceServiceImplTest {
     void testFlagPerformance_Success() {
         // Arrange
         long performanceId = 1L;
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED))
-                .thenReturn(performanceFlaggedStatus);
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED)).thenReturn(performanceFlaggedStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -483,10 +470,8 @@ class PerformanceServiceImplTest {
     void testFlagPerformance_SetStatusToFlagged() {
         // Arrange
         long performanceId = 1L;
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.of(performance));
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED))
-                .thenReturn(performanceFlaggedStatus);
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.of(performance));
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED)).thenReturn(performanceFlaggedStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -496,7 +481,8 @@ class PerformanceServiceImplTest {
         ArgumentCaptor<Performance> performanceCaptor = ArgumentCaptor.forClass(Performance.class);
         verify(performanceRepository).save(performanceCaptor.capture());
         Performance savedPerformance = performanceCaptor.getValue();
-        assertEquals(performanceFlaggedStatus.getId(), savedPerformance.getStatus().getId());
+        assertEquals(
+                performanceFlaggedStatus.getId(), savedPerformance.getStatus().getId());
     }
 
     // ==================== getPerformances() Happy Path Tests ====================
@@ -511,8 +497,7 @@ class PerformanceServiceImplTest {
                 .thenReturn(performanceList);
 
         // Act
-        List<PerformanceResponse> result =
-                performanceService.getAllPerformanceOfChoreography(choreographyId);
+        List<PerformanceResponse> result = performanceService.getAllPerformanceOfChoreography(choreographyId);
 
         // Assert
         assertNotNull(result);
@@ -529,8 +514,7 @@ class PerformanceServiceImplTest {
                 .thenReturn(List.of());
 
         // Act
-        List<PerformanceResponse> result =
-                performanceService.getAllPerformanceOfChoreography(choreographyId);
+        List<PerformanceResponse> result = performanceService.getAllPerformanceOfChoreography(choreographyId);
 
         // Assert
         assertNotNull(result);
@@ -588,8 +572,7 @@ class PerformanceServiceImplTest {
         regularUser.setRoles(Set.of(userRole));
 
         when(authService.getCurrentUser()).thenReturn(regularUser);
-        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE))
-                .thenReturn(performanceActiveStatus);
+        when(statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE)).thenReturn(performanceActiveStatus);
         when(performanceRepository.save(any(Performance.class))).thenReturn(performance);
 
         // Act
@@ -616,11 +599,11 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.empty());
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
+        assertThrows(
+                ApplicationException.class,
                 () -> performanceService.updatePerformance(performanceId, performanceRequest));
         verify(performanceRepository, times(1)).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
@@ -636,7 +619,8 @@ class PerformanceServiceImplTest {
                 .thenReturn(false);
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
+        assertThrows(
+                ApplicationException.class,
                 () -> performanceService.updatePerformance(performanceId, performanceRequest));
         verify(performanceRepository, never()).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
@@ -652,7 +636,8 @@ class PerformanceServiceImplTest {
                 .thenReturn(false);
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
+        assertThrows(
+                ApplicationException.class,
                 () -> performanceService.updatePerformance(performanceId, performanceRequest));
         verify(performanceRepository, never()).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
@@ -668,12 +653,10 @@ class PerformanceServiceImplTest {
         when(authService.getCurrentUser()).thenReturn(dancerUser);
         when(performanceRepository.belongsToDancer(performanceId, dancer.getId()))
                 .thenReturn(true);
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.empty());
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
-                () -> performanceService.deletePerformance(performanceId));
+        assertThrows(ApplicationException.class, () -> performanceService.deletePerformance(performanceId));
         verify(performanceRepository, times(1)).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
     }
@@ -688,8 +671,7 @@ class PerformanceServiceImplTest {
                 .thenReturn(false);
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
-                () -> performanceService.deletePerformance(performanceId));
+        assertThrows(ApplicationException.class, () -> performanceService.deletePerformance(performanceId));
         verify(performanceRepository, never()).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
     }
@@ -704,8 +686,7 @@ class PerformanceServiceImplTest {
                 .thenReturn(false);
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
-                () -> performanceService.deletePerformance(performanceId));
+        assertThrows(ApplicationException.class, () -> performanceService.deletePerformance(performanceId));
         verify(performanceRepository, never()).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
     }
@@ -717,14 +698,11 @@ class PerformanceServiceImplTest {
     void testFlagPerformance_PerformanceNotFound_ThrowException() {
         // Arrange
         long performanceId = 999L;
-        when(performanceRepository.findByPerformanceId(performanceId))
-                .thenReturn(Optional.empty());
+        when(performanceRepository.findByPerformanceId(performanceId)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(ApplicationException.class,
-                () -> performanceService.flagPerformance(performanceId));
+        assertThrows(ApplicationException.class, () -> performanceService.flagPerformance(performanceId));
         verify(performanceRepository, times(1)).findByPerformanceId(performanceId);
         verify(performanceRepository, never()).save(any());
     }
 }
-

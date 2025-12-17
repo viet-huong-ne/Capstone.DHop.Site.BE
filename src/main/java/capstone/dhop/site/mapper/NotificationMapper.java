@@ -1,5 +1,7 @@
 package capstone.dhop.site.mapper;
 
+import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
+
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
@@ -8,8 +10,6 @@ import capstone.dhop.site.model.enums.NotificationEventEnum;
 import capstone.dhop.site.model.enums.NotificationType;
 import capstone.dhop.site.model.nosql.Notification;
 import org.springframework.stereotype.Component;
-
-import static capstone.dhop.site.model.enums.NotificationEventEnum.CHECK_IN_COMPLETED;
 
 @Component
 public class NotificationMapper {
@@ -132,6 +132,7 @@ public class NotificationMapper {
                 .bookingId(bookingId)
                 .build();
     }
+
     public static NotificationRequest refundForBookingCancelled(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Trả tiền cho booking bị huỷ")
@@ -143,6 +144,7 @@ public class NotificationMapper {
                 .bookingId(bookingId)
                 .build();
     }
+
     public static NotificationRequest bookingAutoCancelledForCustomer(Long bookingId, String userUUID) {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị tự động hủy")
