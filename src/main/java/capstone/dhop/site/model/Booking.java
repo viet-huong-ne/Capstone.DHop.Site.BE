@@ -106,10 +106,14 @@ public class Booking extends AbstractBaseModel {
     // ===========================
 
     @Column(name = "event_type", length = 50)
-    private String eventType; // Loại hình sự kiện
+    private String eventType; // Loại hình sự kiện (deprecated - dùng eventTypeId)
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_type_id")
+    private EventType eventTypeRef; // Loại hình sự kiện (FK)
 
     @Column(name = "reference_link", columnDefinition = "TEXT")
-    private String referenceLink; // Link tham khảo
+    private String referenceLink; // Link tham khảo (deprecated - dùng bookingDesiredSongLinks)
 
     @Column(name = "dance_genre", length = 100)
     private String danceGenre; // Thể loại nhảy
@@ -121,7 +125,10 @@ public class Booking extends AbstractBaseModel {
     private Integer performanceDurationMinutes; // Thời lượng diễn (phút)
 
     @Column(name = "booking_type", length = 50)
-    private String bookingType; // Tính chất booking
+    private String bookingType; // Tính chất booking (deprecated - dùng bookingNature)
+
+    @Column(name = "booking_nature", length = 50)
+    private String bookingNature; // Tính chất booking: STANDARD, URGENT
 
     @Column(name = "call_time")
     private Instant callTime; // Giờ có mặt (Call Time)
@@ -131,26 +138,51 @@ public class Booking extends AbstractBaseModel {
     // ===========================
 
     @Column(name = "choreography_goal", length = 50)
-    private String choreographyGoal; // Mục tiêu
+    private String choreographyGoal; // Mục tiêu (deprecated - dùng goal)
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "goal_id")
+    private ChoreographerGoal goal; // Mục tiêu (FK)
+
+    @Column(name = "number_of_days")
+    private Integer numberOfDays; // Số ngày muốn tập
 
     @Column(name = "session_duration_minutes")
-    private Integer sessionDurationMinutes; // Thời lượng mỗi buổi (phút)
+    private Integer sessionDurationMinutes; // Thời lượng mỗi buổi (phút): 60, 90, 120
 
     @Column(name = "schedule_type", length = 50)
-    private String scheduleType; // Loại lịch học
+    private String scheduleType; // Loại lịch học (deprecated - dùng scheduleOption)
+
+    @Column(name = "schedule_option", length = 50)
+    private String scheduleOption; // Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT
 
     @Column(name = "number_of_students")
-    private Integer numberOfStudents; // Số lượng học viên
+    private Integer numberOfStudents; // Số lượng học viên (tổng)
+
+    @Column(name = "number_of_male_students")
+    @Builder.Default
+    private Integer numberOfMaleStudents = 0; // Số lượng học viên Nam
+
+    @Column(name = "number_of_female_students")
+    @Builder.Default
+    private Integer numberOfFemaleStudents = 0; // Số lượng học viên Nữ
 
     @Column(name = "average_age")
     private Integer averageAge; // Độ tuổi trung bình
 
     @Column(name = "current_level", length = 50)
-    private String currentLevel; // Trình độ hiện tại
+    private String currentLevel; // Trình độ hiện tại (deprecated - dùng studentLevel)
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_level_id")
+    private StudentLevel studentLevel; // Trình độ hiện tại (FK)
 
     @Column(name = "student_gender", length = 20)
-    private String studentGender; // Giới tính
+    private String studentGender; // Giới tính: MALE, FEMALE, BOTH
 
     @Column(name = "location_type", length = 50)
-    private String locationType; // Loại địa điểm
+    private String locationType; // Loại địa điểm (deprecated - dùng locationOption)
+
+    @Column(name = "location_option", length = 50)
+    private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT
 }
