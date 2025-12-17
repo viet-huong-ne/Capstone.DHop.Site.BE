@@ -73,6 +73,9 @@ public class User extends AbstractBaseModel {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Choreography choreography;
 
+    @Column(name = "fcm_token", columnDefinition = "TEXT")
+    private String token;
+
     @PrePersist
     public void prePersist() {
         if (userUUID == null) {
