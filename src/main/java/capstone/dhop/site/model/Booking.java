@@ -101,6 +101,10 @@ public class Booking extends AbstractBaseModel {
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<BookingDesiredSongLink> bookingDesiredSongLinks = new LinkedHashSet<>();
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "job_post_id")
+    private JobPost jobPost;
+
     // ===========================
     // FIELDS FOR NHÓM NHẢY (Dancer Booking)
     // ===========================
