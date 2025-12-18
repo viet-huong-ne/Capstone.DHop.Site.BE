@@ -95,7 +95,7 @@ class DancerController {
             @RequestParam(required = false) Integer pageNo,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) String sortBy) {
-        
+
         // Nếu có pagination params thì trả về paginated response
         if (pageNo != null || pageSize != null) {
             int page = pageNo != null ? pageNo : 1;
@@ -104,7 +104,7 @@ class DancerController {
             CrewDanceGroupPageResponse response = dancerService.getAllCrewMembers(status, pageable);
             return ResponseEntity.ok(response);
         }
-        
+
         // Nếu không có pagination params thì trả về list như cũ (backward compatible)
         List<CrewDanceGroupResponse> responses = dancerService.getAllCrewMembers();
         return ResponseEntity.ok(ResponseData.builder()

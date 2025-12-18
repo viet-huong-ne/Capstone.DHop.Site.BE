@@ -1,5 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.response.wallet.WalletTransactionResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -7,6 +12,12 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.WalletTransactionRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,18 +31,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class WalletTransactionServiceImplTest {
@@ -91,7 +90,6 @@ class WalletTransactionServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
     }
 
-
     @Test
     @DisplayName("Happy Case: Get wallet transaction history with valid pagination")
     void testGetWalletTransactionHistory_Success() {
@@ -105,7 +103,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -156,7 +154,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -184,7 +182,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -211,7 +209,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -236,7 +234,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -261,7 +259,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -285,7 +283,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(emptyPage);
 
         // When
@@ -312,7 +310,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -358,7 +356,7 @@ class WalletTransactionServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(testUserUUID);
         when(walletTransactionRepository.findAllByWallet_User_UserUUIDOrderByCreatedAtDesc(
-                eq(testUserUUID), any(Pageable.class)))
+                        eq(testUserUUID), any(Pageable.class)))
                 .thenReturn(transactionPage);
 
         // When
@@ -404,14 +402,17 @@ class WalletTransactionServiceImplTest {
     void testGetWalletTransactionHistoryById_NotFound() {
         // Given
         Long transactionId = 999L;
-        when(walletTransactionRepository.findByIdWithAllRelations(transactionId)).thenReturn(Optional.empty());
+        when(walletTransactionRepository.findByIdWithAllRelations(transactionId))
+                .thenReturn(Optional.empty());
 
         // When & Then
         ApplicationException exception = assertThrows(
                 ApplicationException.class,
                 () -> walletTransactionService.getWalletTransactionHistoryById(transactionId));
 
-        assertEquals(ErrorConstant.WALLET_TRANSACTION_NOT_FOUND.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.WALLET_TRANSACTION_NOT_FOUND.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(walletTransactionRepository, times(1)).findByIdWithAllRelations(transactionId);
     }
 
@@ -480,10 +481,11 @@ class WalletTransactionServiceImplTest {
 
         // When & Then
         ApplicationException exception = assertThrows(
-                ApplicationException.class,
-                () -> walletTransactionService.getWalletTransactionHistoryById(null));
+                ApplicationException.class, () -> walletTransactionService.getWalletTransactionHistoryById(null));
 
-        assertEquals(ErrorConstant.WALLET_TRANSACTION_NOT_FOUND.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.WALLET_TRANSACTION_NOT_FOUND.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(walletTransactionRepository, times(1)).findByIdWithAllRelations(null);
     }
 

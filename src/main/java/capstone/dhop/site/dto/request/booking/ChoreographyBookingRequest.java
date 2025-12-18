@@ -45,4 +45,42 @@ public class ChoreographyBookingRequest {
             example = "[{\"extraServiceId\": 1, \"quantity\": 1}]",
             description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
+
+    @Schema(
+            example = "EVENT_CHOREOGRAPHY",
+            description =
+                    "Mục tiêu: EVENT_CHOREOGRAPHY, BASIC_ADVANCED_LEARNING, COMPETITION_TRAINING, MV_CHOREOGRAPHY")
+    private String choreographyGoal;
+
+    @Schema(example = "120", description = "Thời lượng mỗi buổi tập: 60, 90, hoặc 120 phút")
+    private Integer sessionDurationMinutes;
+
+    @Schema(
+            example = "FLEXIBLE_SCHEDULE",
+            description = "Loại lịch học: FLEXIBLE_SCHEDULE (linh hoạt 1 tuần), URGENT_BOOKING")
+    private String scheduleType;
+
+    @Schema(example = "5", description = "Số lượng học viên")
+    private Integer numberOfStudents;
+
+    @Schema(example = "20", description = "Độ tuổi trung bình của các học viên")
+    private Integer averageAge;
+
+    @Schema(
+            example = "BEGINNER",
+            description = "Trình độ: BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)")
+    private String currentLevel;
+
+    @Schema(example = "BOTH", description = "Giới tính: MALE, FEMALE, BOTH")
+    private String studentGender;
+
+    @Schema(
+            example = "SELF_PROVIDED",
+            description = "Loại địa điểm: SELF_PROVIDED (tự ghi), CHOREOGRAPHER_RENT (nhờ biên đạo thuê)")
+    private String locationType;
+
+    @Schema(
+            example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]",
+            description = "Danh sách các link bài hát mong muốn (optional)")
+    private List<String> desiredSongLinks;
 }

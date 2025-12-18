@@ -1,5 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
@@ -12,6 +17,10 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.WithdrawalRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,26 +29,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-import java.math.BigDecimal;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @DisplayName("Withdrawal Service Unit Test")
 @ExtendWith(MockitoExtension.class)
 class WithdrawalServiceImplTest {
 
     @Mock
     private AuthService authService;
+
     @Mock
     private StatusHelperService statusHelperService;
+
     @Mock
     private WithdrawalRepository withdrawalRepository;
+
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
@@ -73,11 +75,10 @@ class WithdrawalServiceImplTest {
         assertThat(response.getMessage()).contains("Yêu cầu rút tiền đã được gửi thành công.");
 
         // Verify save được gọi đúng dữ liệu
-        verify(withdrawalRepository).save(argThat(w ->
-                w.getAmount().compareTo(new BigDecimal("500000")) == 0 &&
-                        w.getUser().equals(user) &&
-                        w.getStatus().equals(status)
-        ));
+        verify(withdrawalRepository)
+                .save(argThat(w -> w.getAmount().compareTo(new BigDecimal("500000")) == 0
+                        && w.getUser().equals(user)
+                        && w.getStatus().equals(status)));
     }
 
     @Test
@@ -134,10 +135,7 @@ class WithdrawalServiceImplTest {
         wallet.setBalance(new BigDecimal("1000000"));
         wallet.setTransactions(new HashSet<>()); // Set không có thứ tự
 
-        User targetUser = User.builder()
-                .userUUID("uuid-target")
-                .wallet(wallet)
-                .build();
+        User targetUser = User.builder().userUUID("uuid-target").wallet(wallet).build();
 
         // Withdrawal Request
         Withdrawal withdrawal = Withdrawal.builder()
@@ -203,9 +201,7 @@ class WithdrawalServiceImplTest {
         User admin = User.builder().name("Admin").build();
         User targetUser = User.builder().userUUID("uuid-target").build();
 
-        Withdrawal withdrawal = Withdrawal.builder()
-                .user(targetUser)
-                .build();
+        Withdrawal withdrawal = Withdrawal.builder().user(targetUser).build();
 
         Status failStatus = new Status();
 
@@ -233,10 +229,7 @@ class WithdrawalServiceImplTest {
         status.setId(1L);
         status.setStatusName("WITHDRAW_REQUEST");
 
-        User user = User.builder()
-                .name("Test User")
-                .email("test@mail.com")
-                .build();
+        User user = User.builder().name("Test User").email("test@mail.com").build();
         user.setId(99L);
 
         Withdrawal withdrawal = Withdrawal.builder()
@@ -263,11 +256,8 @@ class WithdrawalServiceImplTest {
     @DisplayName("Get My Withdrawal: Return list")
     void getCurrentUserWithdrawal_Success() {
         // 1. Tạo User bằng Builder (chưa có ID)
-        User user = User.builder()
-                .avatar("avatar.jpg")
-                .name("User")
-                .email("email")
-                .build();
+        User user =
+                User.builder().avatar("avatar.jpg").name("User").email("email").build();
 
         // 2. Set ID thủ công (vì ID nằm ở class cha)
         user.setId(99L);

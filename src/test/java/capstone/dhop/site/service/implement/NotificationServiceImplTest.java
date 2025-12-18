@@ -1,5 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
@@ -14,6 +19,10 @@ import capstone.dhop.site.model.nosql.Notification;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.nosql.NotificationRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,16 +33,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-
-import java.time.Instant;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceImplTest {
@@ -113,7 +112,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.createNotification(testRequest));
 
-        assertEquals(ErrorConstant.NOT_LOGIN.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOT_LOGIN.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).save(any(Notification.class));
     }
@@ -159,7 +160,6 @@ class NotificationServiceImplTest {
         verify(notificationRepository, times(1)).save(any(Notification.class));
     }
 
-
     @Test
     @DisplayName("Happy Case: Get notifications with pagination")
     void testGetNotifications_Success() {
@@ -194,7 +194,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.getNotifications(1, 10));
 
-        assertEquals(ErrorConstant.NOT_LOGIN.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOT_LOGIN.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).findAllByUserUUID(anyString(), any(Pageable.class));
     }
@@ -316,7 +318,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.markNotificationAsRead("some-id"));
 
-        assertEquals(ErrorConstant.NOT_LOGIN.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOT_LOGIN.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).findById(anyString());
     }
@@ -333,7 +337,9 @@ class NotificationServiceImplTest {
         ApplicationException exception = assertThrows(
                 ApplicationException.class, () -> notificationService.markNotificationAsRead(notificationId));
 
-        assertEquals(ErrorConstant.NOTIFICATION_NOT_FOUND.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOTIFICATION_NOT_FOUND.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(notificationRepository, times(1)).findById(notificationId);
         verify(notificationRepository, never()).save(any(Notification.class));
     }
@@ -380,7 +386,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.markAllNotificationAsRead());
 
-        assertEquals(ErrorConstant.NOT_LOGIN.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOT_LOGIN.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).findAllByUserUUID(anyString());
     }
@@ -428,7 +436,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.deleteNotification("some-id"));
 
-        assertEquals(ErrorConstant.NOT_LOGIN.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOT_LOGIN.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).findById(anyString());
     }
@@ -496,7 +506,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.deleteAllNotification());
 
-        assertEquals(ErrorConstant.NOT_LOGIN.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.NOT_LOGIN.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).deleteAllByUserUUID(anyString());
     }
@@ -508,7 +520,8 @@ class NotificationServiceImplTest {
     void testGetUnreadNotificationCount_Success() {
         // Given
         when(authService.getCurrentUser()).thenReturn(testUser);
-        when(notificationRepository.countByUserUUIDAndReadFalse("test-uuid-123")).thenReturn(5L);
+        when(notificationRepository.countByUserUUIDAndReadFalse("test-uuid-123"))
+                .thenReturn(5L);
 
         // When
         ResponseData result = notificationService.getUnreadNotificationCount();
@@ -530,7 +543,9 @@ class NotificationServiceImplTest {
         ApplicationException exception =
                 assertThrows(ApplicationException.class, () -> notificationService.getUnreadNotificationCount());
 
-        assertEquals(ErrorConstant.USER_NOT_FOUND.getMessage(), exception.getErrorConstant().getMessage());
+        assertEquals(
+                ErrorConstant.USER_NOT_FOUND.getMessage(),
+                exception.getErrorConstant().getMessage());
         verify(authService, times(1)).getCurrentUser();
         verify(notificationRepository, never()).countByUserUUIDAndReadFalse(anyString());
     }
@@ -540,7 +555,8 @@ class NotificationServiceImplTest {
     void testGetUnreadNotificationCount_Zero() {
         // Given
         when(authService.getCurrentUser()).thenReturn(testUser);
-        when(notificationRepository.countByUserUUIDAndReadFalse("test-uuid-123")).thenReturn(0L);
+        when(notificationRepository.countByUserUUIDAndReadFalse("test-uuid-123"))
+                .thenReturn(0L);
 
         // When
         ResponseData result = notificationService.getUnreadNotificationCount();

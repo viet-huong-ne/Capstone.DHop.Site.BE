@@ -1,15 +1,14 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.BookingFeedback;
+import java.util.List;
+import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.util.List;
-import java.util.Optional;
 
 public interface BookingFeedbackRepository extends JpaRepository<BookingFeedback, Long> {
 
@@ -50,23 +49,22 @@ public interface BookingFeedbackRepository extends JpaRepository<BookingFeedback
                     """)
     Page<BookingFeedback> findByToUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
 
-    @Query("""
+    @Query(
+            """
                 SELECT f FROM BookingFeedback f
                 WHERE f.toUser.id = :userId
-            
+
             """)
     List<BookingFeedback> findFeedbackOfChoreographer(@Param("userId") Long userId);
 
-    @Query("""
+    @Query(
+            """
                 SELECT f FROM BookingFeedback f
                 WHERE f.booking.id IN :bookingIds
                   AND f.toUser.id = :userId
             """)
     List<BookingFeedback> findFeedbackByBookingIds(
-            @Param("userId") Long userId,
-            @Param("bookingIds") List<Long> bookingIds
-    );
-
+            @Param("userId") Long userId, @Param("bookingIds") List<Long> bookingIds);
 
     @Override
     @Query(

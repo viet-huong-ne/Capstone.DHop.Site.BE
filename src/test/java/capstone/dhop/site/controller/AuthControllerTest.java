@@ -1,5 +1,11 @@
 package capstone.dhop.site.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
@@ -7,6 +13,8 @@ import capstone.dhop.site.dto.response.auth.ForgotPasswordResponse;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.service.interfaces.AuthService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,15 +24,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.math.BigDecimal;
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
 @DisplayName("Auth Controller Unit Test")
@@ -65,10 +64,8 @@ class AuthControllerTest {
     void register_Success() throws Exception {
         // Arrange
         RegisterRequest request = new RegisterRequest("new@mail.com", "Name", "DHopSite!@2025", RoleEnum.USER);
-        ResponseData response = ResponseData.builder()
-                .code(200)
-                .message("Register success")
-                .build();
+        ResponseData response =
+                ResponseData.builder().code(200).message("Register success").build();
 
         when(authService.register(any(RegisterRequest.class))).thenReturn(response);
 
@@ -146,7 +143,8 @@ class AuthControllerTest {
     @DisplayName("POST /auth/verify-reset-password - Success")
     void verifyForgotPasswordOtp_Success() throws Exception {
         OtpRequest request = new OtpRequest("mail", "otp");
-        ForgotPasswordResponse response = ForgotPasswordResponse.builder().resetToken("reset-token").build();
+        ForgotPasswordResponse response =
+                ForgotPasswordResponse.builder().resetToken("reset-token").build();
 
         when(authService.verifyForgotPasswordOtp(any(OtpRequest.class))).thenReturn(response);
 
@@ -165,7 +163,8 @@ class AuthControllerTest {
 
         ResponseData response = ResponseData.builder().message("Updated").build();
 
-        when(authService.dancerFillInformation(any(DancerRegisterRequest.class))).thenReturn(response);
+        when(authService.dancerFillInformation(any(DancerRegisterRequest.class)))
+                .thenReturn(response);
 
         // Act & Assert
         mockMvc.perform(post("/auth/dancer")
@@ -199,7 +198,8 @@ class AuthControllerTest {
 
         ResponseData response = ResponseData.builder().message("Updated").build();
 
-        when(authService.choreographerFillInformation(any(ChoreographerRegisterRequest.class))).thenReturn(response);
+        when(authService.choreographerFillInformation(any(ChoreographerRegisterRequest.class)))
+                .thenReturn(response);
 
         mockMvc.perform(post("/auth/choreographer")
                         .contentType(MediaType.APPLICATION_JSON)

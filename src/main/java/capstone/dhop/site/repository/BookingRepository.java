@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(
@@ -225,7 +224,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     void updateUpdatedAt(
             @org.springframework.data.repository.query.Param("bookingId") Long bookingId,
             @org.springframework.data.repository.query.Param("updatedAt") Instant updatedAt);
-    @Query("""
+
+    @Query(
+            """
     SELECT b
     FROM Booking b
     LEFT JOIN FETCH b.status
@@ -236,7 +237,5 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH ts.status
     WHERE  b.choreography IS NOT NULL
 """)
-    List<Booking> findChoreographerBooking(
-    );
-
+    List<Booking> findChoreographerBooking();
 }

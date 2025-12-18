@@ -1,5 +1,14 @@
 package capstone.dhop.site.controller;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalNoteRequest;
 import capstone.dhop.site.dto.request.withdrawal.WithdrawalRequest;
@@ -8,6 +17,8 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.service.interfaces.WithdrawalService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,37 +38,20 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-import java.util.List;
-
-import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 @WebMvcTest(WithdrawalController.class)
 @Import(WithdrawalControllerTest.TestSecurityConfig.class)
 @DisplayName("WithdrawalController Unit Tests")
 class WithdrawalControllerTest {
-
 
     @TestConfiguration
     @EnableMethodSecurity
     static class TestSecurityConfig {
         @Bean
         public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-            http
-                    .csrf(AbstractHttpConfigurer::disable)
-                    .authorizeHttpRequests(auth -> auth
-                            .anyRequest().authenticated()
-                    )
-                    .exceptionHandling(e -> e
-                            .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-                    );
+            http.csrf(AbstractHttpConfigurer::disable)
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(
+                            e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
             return http.build();
         }
     }
@@ -164,15 +158,13 @@ class WithdrawalControllerTest {
         verify(withdrawalService, never()).submitWithdrawalRequest(any());
     }
 
-
     @Test
     @DisplayName("getAllWithdrawals: 200 OK")
     @WithMockUser(roles = "STAFF")
     void testGetAllWithdrawals_Success() throws Exception {
         when(withdrawalService.getAllPendingWithdrawals()).thenReturn(List.of(withdrawalResponse));
 
-        mockMvc.perform(get("/withdrawals")
-                        .contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/withdrawals").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].withdrawalId").value(1L));
@@ -184,9 +176,7 @@ class WithdrawalControllerTest {
     void testApproveWithdrawal_Success() throws Exception {
         when(withdrawalService.approveWithdrawal(1L)).thenReturn(withdrawalResponse);
 
-        mockMvc.perform(patch("/withdrawals/approve/{id}", 1L)
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(patch("/withdrawals/approve/{id}", 1L).with(csrf()).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.withdrawalId").value(1L));
     }
@@ -198,9 +188,7 @@ class WithdrawalControllerTest {
         when(withdrawalService.approveWithdrawal(999L))
                 .thenThrow(new ApplicationException(ErrorConstant.WITHDRAWAL_NOT_FOUND));
 
-        mockMvc.perform(patch("/withdrawals/approve/{id}", 999L)
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(patch("/withdrawals/approve/{id}", 999L).with(csrf()).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound());
     }
 
@@ -208,9 +196,7 @@ class WithdrawalControllerTest {
     @DisplayName("approveWithdrawal: 403 Forbidden (DANCER)")
     @WithMockUser(roles = "DANCER")
     void testApproveWithdrawal_Forbidden() throws Exception {
-        mockMvc.perform(patch("/withdrawals/approve/{id}", 1L)
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(patch("/withdrawals/approve/{id}", 1L).with(csrf()).contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
 
@@ -232,7 +218,8 @@ class WithdrawalControllerTest {
     @DisplayName("denyWithdrawal: 400 Bad Request (Null Note)")
     @WithMockUser(roles = "STAFF")
     void testDenyWithdrawal_InvalidInput() throws Exception {
-        WithdrawalNoteRequest invalidNote = WithdrawalNoteRequest.builder().note(null).build();
+        WithdrawalNoteRequest invalidNote =
+                WithdrawalNoteRequest.builder().note(null).build();
 
         mockMvc.perform(patch("/withdrawals/deny/{id}", 1L)
                         .with(csrf())
@@ -255,15 +242,13 @@ class WithdrawalControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-
     @Test
     @DisplayName("getCurrentWithdrawals: 200 OK (Authenticated User)")
     @WithMockUser(roles = "DANCER")
     void testGetCurrentWithdrawals_Success() throws Exception {
         when(withdrawalService.getCurrentUserWithdrawal()).thenReturn(List.of(withdrawalResponse));
 
-        mockMvc.perform(get("/withdrawals/list")
-                        .contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/withdrawals/list").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
     }
@@ -271,8 +256,7 @@ class WithdrawalControllerTest {
     @Test
     @DisplayName("getCurrentWithdrawals: 401 Unauthorized")
     void testGetCurrentWithdrawals_Unauthorized() throws Exception {
-        mockMvc.perform(get("/withdrawals/list")
-                        .contentType(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/withdrawals/list").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
     }
 }

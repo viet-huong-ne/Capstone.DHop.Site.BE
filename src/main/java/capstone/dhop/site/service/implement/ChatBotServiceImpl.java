@@ -3,14 +3,13 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.response.chat_box.ChatBoxResponse;
 import capstone.dhop.site.service.interfaces.ChatBotService;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Map;
 
 @Service
 @Slf4j(topic = "Chat Bot Service")
@@ -36,10 +35,11 @@ class ChatBotServiceImpl implements ChatBotService {
      * Unified prompt: xác định intent VÀ trả lời trong 1 lần gọi AI
      * Giảm latency và cost từ 2 API calls xuống còn 1
      */
-    private static final String UNIFIED_PROMPT_TEMPLATE = """
+    private static final String UNIFIED_PROMPT_TEMPLATE =
+            """
             Bạn là AI Chatbot thân thiện và chuyên nghiệp của D-HOP,
             một nền tảng đặt lịch nhóm nhảy và biên đạo.
-            
+
             **Phân tích truy vấn của người dùng và xác định ý định:**
             - Nếu người dùng hỏi về BIÊN ĐẠO/CHOREOGRAPHER (ví dụ: "tìm biên đạo hip hop", "choreographer giỏi ở quận 1"),
                 trả về JSON: {{"intent": "CHOREOGRAPHER", "searchQuery": "<truy vấn tìm kiếm>"}}
@@ -47,14 +47,14 @@ class ChatBotServiceImpl implements ChatBotService {
                 trả về JSON: {{"intent": "DANCER", "searchQuery": "<truy vấn tìm kiếm>"}}
             - Nếu là câu hỏi CHUNG về dịch vụ/thông tin (ví dụ: "D-HOP là gì?", "giá cả như thế nào?"),
                 trả về JSON: {{"intent": "GENERAL", "response": "<câu trả lời ngắn gọn, thân thiện>"}}
-            
+
             **Lưu ý:**
             - Phản hồi PHẢI là JSON hợp lệ, không có text thừa
             - searchQuery nên là cụm từ ngắn gọn, tập trung vào thể loại nhảy, khu vực, yêu cầu cụ thể
             - response cho GENERAL phải ngắn gọn (2-3 câu), tự nhiên, và hữu ích
-            
+
             **Truy vấn người dùng:** {query}
-            
+
             **JSON response:**
             """;
 
@@ -150,16 +150,16 @@ class ChatBotServiceImpl implements ChatBotService {
                             RESPONSE_TYPE_GENERAL, "Xin lỗi, không thể tìm kiếm nhóm nhảy lúc này.", null);
                 }
             }
-            default -> new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL,
-                    result.response != null ? result.response : "Xin lỗi, tôi chưa hiểu câu hỏi của bạn.",
-                    null);
+            default ->
+                new ChatBoxResponse(
+                        RESPONSE_TYPE_GENERAL,
+                        result.response != null ? result.response : "Xin lỗi, tôi chưa hiểu câu hỏi của bạn.",
+                        null);
         };
     }
 
     /**
      * Internal class để hold intent parsing result
      */
-    private record IntentResult(String intent, String searchQuery, String response) {
-    }
+    private record IntentResult(String intent, String searchQuery, String response) {}
 }

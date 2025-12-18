@@ -15,4 +15,3 @@ public class DancerBookingPageResponse {
     private long totalElements;
     private List<DancerBookingResponse> items;
 }
-

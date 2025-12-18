@@ -28,7 +28,12 @@ public enum NotificationCategory {
     public static NotificationCategory fromEvent(NotificationEventEnum event) {
         if (event == null) return null;
         return switch (event) {
-            case NEW_BOOKING, BOOKING_ACCEPTED, BOOKING_CANCELLED, BOOKING_COMPLETED, BOOKING_REMINDER, REFUND_BOOKING_INACTIVATED -> BOOKING;
+            case NEW_BOOKING,
+                    BOOKING_ACCEPTED,
+                    BOOKING_CANCELLED,
+                    BOOKING_COMPLETED,
+                    BOOKING_REMINDER,
+                    REFUND_BOOKING_INACTIVATED -> BOOKING;
             case CHAT_MESSAGE -> CHAT;
             case COMPLAIN_CREATED, COMPLAIN_APPROVED, COMPLAIN_DENIED, COMPLAIN_COMPLETED -> COMPLAIN;
             case SUBSCRIPTION_PURCHASED, SUBSCRIPTION_EXPIRED, SUBSCRIPTION_RENEWED -> SUBSCRIPTION;

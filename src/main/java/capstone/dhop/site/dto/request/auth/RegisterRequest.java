@@ -18,7 +18,7 @@ public class RegisterRequest {
 
     @NotBlank
     @ErrorKey({
-            @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.EMAIL_NOT_NULL),
+        @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.EMAIL_NOT_NULL),
     })
     private String email;
 
@@ -29,8 +29,8 @@ public class RegisterRequest {
     @NotBlank
     @Size(min = 8)
     @ErrorKey({
-            @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK),
-            @ErrorKey.Mapping(constraint = Size.class, error = ErrorConstant.PASSWORD_LENGTH)
+        @ErrorKey.Mapping(constraint = NotBlank.class, error = ErrorConstant.PASSWORD_NOT_BLANK),
+        @ErrorKey.Mapping(constraint = Size.class, error = ErrorConstant.PASSWORD_LENGTH)
     })
     private String password;
 
