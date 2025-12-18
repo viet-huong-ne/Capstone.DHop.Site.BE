@@ -26,4 +26,3 @@ public class ChoreographerGoal extends AbstractBaseModel {
     @JoinColumn(name = "choreography_id", nullable = false)
     private Choreography choreography;
 }
-

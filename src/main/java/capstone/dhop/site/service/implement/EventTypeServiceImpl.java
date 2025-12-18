@@ -20,18 +20,14 @@ class EventTypeServiceImpl implements EventTypeService {
     @Transactional(readOnly = true)
     public List<EventTypeResponse> getAllEventTypes() {
         List<EventType> eventTypes = eventTypeRepository.findAllOrderByName();
-        return eventTypes.stream()
-                .map(this::convertToResponse)
-                .collect(java.util.stream.Collectors.toList());
+        return eventTypes.stream().map(this::convertToResponse).collect(java.util.stream.Collectors.toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<EventTypeResponse> getActiveEventTypes() {
         List<EventType> eventTypes = eventTypeRepository.findAllActive();
-        return eventTypes.stream()
-                .map(this::convertToResponse)
-                .collect(java.util.stream.Collectors.toList());
+        return eventTypes.stream().map(this::convertToResponse).collect(java.util.stream.Collectors.toList());
     }
 
     private EventTypeResponse convertToResponse(EventType eventType) {
@@ -43,4 +39,3 @@ class EventTypeServiceImpl implements EventTypeService {
                 .build();
     }
 }
-

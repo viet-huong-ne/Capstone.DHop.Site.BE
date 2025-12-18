@@ -23,5 +23,3 @@ public enum JobPostStatus {
         return null;
     }
 }
-
-

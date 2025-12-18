@@ -34,8 +34,7 @@ class ChoreographerGoalController {
 
     @PostMapping
     @Operation(summary = "Tạo mục tiêu mới")
-    public ResponseEntity<ChoreographerGoalResponse> createGoal(
-            @Valid @RequestBody ChoreographerGoalRequest request) {
+    public ResponseEntity<ChoreographerGoalResponse> createGoal(@Valid @RequestBody ChoreographerGoalRequest request) {
         ChoreographerGoalResponse response = choreographerGoalService.createGoal(request);
         return ResponseEntity.status(201).body(response);
     }
@@ -62,4 +61,3 @@ class ChoreographerGoalController {
         return ResponseEntity.ok().build();
     }
 }
-

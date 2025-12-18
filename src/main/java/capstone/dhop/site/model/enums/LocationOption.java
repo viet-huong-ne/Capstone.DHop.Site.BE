@@ -21,4 +21,3 @@ public enum LocationOption {
         return null;
     }
 }
-

@@ -19,4 +19,3 @@ public class ChoreographerGoalRequest {
     @Schema(example = "Dựng bài cho đám cưới, year end party", description = "Mô tả mục tiêu")
     private String description;
 }
-

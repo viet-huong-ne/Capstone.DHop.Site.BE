@@ -8,4 +8,3 @@ public interface EventTypeService {
 
     List<EventTypeResponse> getActiveEventTypes();
 }
-

@@ -13,6 +13,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.BookingFeedBackMapper;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
@@ -66,6 +67,7 @@ class BookingServiceImpl implements BookingService {
     private final UserUnavailableService userUnavailableService;
     private final TrainingSessionRepository trainingSessionRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
+    private final BookingGoalRepository bookingGoalRepository;
 
     @Override
     @Transactional
@@ -795,6 +797,22 @@ class BookingServiceImpl implements BookingService {
                 .findById(request.getAreaId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
+        // Get BookingGoal if goalId provided
+        BookingGoal goal = null;
+        if (request.getGoalId() != null) {
+            goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal is for CHOREOGRAPHER
+            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         Booking booking = Booking.builder()
                 .address(request.getLocation())
                 .detail(request.getDetail())
@@ -805,7 +823,8 @@ class BookingServiceImpl implements BookingService {
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
                 // Choreographer booking fields
-                .choreographyGoal(request.getChoreographyGoal())
+                .goal(goal) // Set goal từ goalId
+                .choreographyGoal(request.getChoreographyGoal()) // Deprecated - giữ để backward compatibility
                 .sessionDurationMinutes(request.getSessionDurationMinutes())
                 .scheduleType(request.getScheduleType())
                 .numberOfStudents(request.getNumberOfStudents())

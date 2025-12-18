@@ -26,4 +26,3 @@ public class StudentLevel extends AbstractBaseModel {
     @JoinColumn(name = "choreography_id", nullable = false)
     private Choreography choreography;
 }
-

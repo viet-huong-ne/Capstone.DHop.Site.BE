@@ -34,5 +34,3 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
             @Param("eventDateTo") LocalDate eventDateTo,
             Pageable pageable);
 }
-
-

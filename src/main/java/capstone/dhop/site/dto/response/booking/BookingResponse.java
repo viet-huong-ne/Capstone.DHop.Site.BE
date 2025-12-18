@@ -85,7 +85,10 @@ public class BookingResponse {
     private String bookingType;
     private String callTime; // Formatted as string
     // Fields for Choreographer Booking (Biên đạo)
-    private String choreographyGoal;
+    private String choreographyGoal; // Deprecated - dùng goal
+    private Long goalId; // ID của mục tiêu booking (FK to booking_goal)
+    private String goalName; // Tên mục tiêu (từ booking_goal)
+    private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
     private Integer sessionDurationMinutes;
     private String scheduleType;
     private Integer numberOfStudents;
@@ -208,7 +211,10 @@ public class BookingResponse {
                 .bookingType(booking.getBookingType())
                 .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
                 // Choreographer booking fields
-                .choreographyGoal(booking.getChoreographyGoal())
+                .choreographyGoal(booking.getChoreographyGoal()) // Deprecated
+                .goalId(booking.getGoal() != null ? booking.getGoal().getId() : null)
+                .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
+                .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 .sessionDurationMinutes(booking.getSessionDurationMinutes())
                 .scheduleType(booking.getScheduleType())
                 .numberOfStudents(booking.getNumberOfStudents())

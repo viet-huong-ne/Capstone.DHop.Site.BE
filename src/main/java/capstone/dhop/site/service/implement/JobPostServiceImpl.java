@@ -67,6 +67,7 @@ class JobPostServiceImpl implements JobPostService {
     private final JobApplicationRepository jobApplicationRepository;
     private final BookingRepository bookingRepository;
     private final AreaRepository areaRepository;
+    private final BookingGoalRepository bookingGoalRepository;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
     private final ApplicationEventPublisher eventPublisher;
@@ -98,6 +99,22 @@ class JobPostServiceImpl implements JobPostService {
             expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
         }
 
+        // Validate and get BookingGoal if goalId provided (for CHOREOGRAPHER)
+        BookingGoal goal = null;
+        if (request.getGoalId() != null) {
+            goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal is for CHOREOGRAPHER
+            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         // Build JobPost
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
@@ -114,9 +131,39 @@ class JobPostServiceImpl implements JobPostService {
                 .status(JobPostStatus.OPEN)
                 .expiresAt(expiresAt)
                 .postedBy(currentUser)
+                // DANCER-specific fields
+                .eventType(request.getEventType())
+                .referenceLink(request.getReferenceLink())
+                .danceGenre(request.getDanceGenre())
+                .specificSong(request.getSpecificSong())
+                .performanceDurationMinutes(request.getPerformanceDurationMinutes())
+                .bookingType(request.getBookingType())
+                .callTime(request.getCallTime())
+                .numberOfPeople(request.getNumberOfPeople())
+                // CHOREOGRAPHER-specific fields
+                .goal(goal)
+                .scheduleType(request.getScheduleType())
+                .numberOfStudents(request.getNumberOfStudents())
+                .averageAge(request.getAverageAge())
+                .currentLevel(request.getCurrentLevel())
+                .studentGender(request.getStudentGender())
+                .locationType(request.getLocationType())
                 .build();
 
         jobPost = jobPostRepository.save(jobPost);
+
+        // Save desired song links if provided
+        if (request.getDesiredSongLinks() != null && !request.getDesiredSongLinks().isEmpty()) {
+            for (String songLink : request.getDesiredSongLinks()) {
+                JobPostDesiredSongLink link = JobPostDesiredSongLink.builder()
+                        .jobPost(jobPost)
+                        .songLink(songLink)
+                        .build();
+                jobPost.getDesiredSongLinks().add(link);
+            }
+            jobPost = jobPostRepository.save(jobPost);
+        }
+
         log.info("Created job post {} by user {}", jobPost.getId(), currentUser.getId());
 
         return JobPostMapper.toResponse(jobPost);
@@ -172,6 +219,78 @@ class JobPostServiceImpl implements JobPostService {
         }
         if (request.getExpiresAt() != null) {
             jobPost.setExpiresAt(request.getExpiresAt());
+        }
+
+        // Update DANCER-specific fields
+        if (request.getEventType() != null) {
+            jobPost.setEventType(request.getEventType());
+        }
+        if (request.getReferenceLink() != null) {
+            jobPost.setReferenceLink(request.getReferenceLink());
+        }
+        if (request.getDanceGenre() != null) {
+            jobPost.setDanceGenre(request.getDanceGenre());
+        }
+        if (request.getSpecificSong() != null) {
+            jobPost.setSpecificSong(request.getSpecificSong());
+        }
+        if (request.getPerformanceDurationMinutes() != null) {
+            jobPost.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
+        }
+        if (request.getBookingType() != null) {
+            jobPost.setBookingType(request.getBookingType());
+        }
+        if (request.getCallTime() != null) {
+            jobPost.setCallTime(request.getCallTime());
+        }
+        if (request.getNumberOfPeople() != null) {
+            jobPost.setNumberOfPeople(request.getNumberOfPeople());
+        }
+
+        // Update CHOREOGRAPHER-specific fields
+        if (request.getGoalId() != null) {
+            BookingGoal goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+            jobPost.setGoal(goal);
+        }
+        if (request.getScheduleType() != null) {
+            jobPost.setScheduleType(request.getScheduleType());
+        }
+        if (request.getNumberOfStudents() != null) {
+            jobPost.setNumberOfStudents(request.getNumberOfStudents());
+        }
+        if (request.getAverageAge() != null) {
+            jobPost.setAverageAge(request.getAverageAge());
+        }
+        if (request.getCurrentLevel() != null) {
+            jobPost.setCurrentLevel(request.getCurrentLevel());
+        }
+        if (request.getStudentGender() != null) {
+            jobPost.setStudentGender(request.getStudentGender());
+        }
+        if (request.getLocationType() != null) {
+            jobPost.setLocationType(request.getLocationType());
+        }
+
+        // Update desired song links if provided
+        if (request.getDesiredSongLinks() != null) {
+            // Clear existing links
+            jobPost.getDesiredSongLinks().clear();
+            // Add new links
+            for (String songLink : request.getDesiredSongLinks()) {
+                JobPostDesiredSongLink link = JobPostDesiredSongLink.builder()
+                        .jobPost(jobPost)
+                        .songLink(songLink)
+                        .build();
+                jobPost.getDesiredSongLinks().add(link);
+            }
         }
 
         jobPost = jobPostRepository.save(jobPost);
@@ -660,36 +779,71 @@ class JobPostServiceImpl implements JobPostService {
                 .price(price)
                 .jobPost(jobPost);
 
-        // Set start/end time for dancer bookings
-        if (jobPost.getEventDate() != null && jobPost.getStartTime() != null) {
-            LocalDateTime startDateTime = jobPost.getEventDate().atTime(jobPost.getStartTime());
-            LocalDateTime endDateTime = jobPost.getEndTime() != null
-                    ? jobPost.getEventDate().atTime(jobPost.getEndTime())
-                    : startDateTime.plusHours(2);
-
-            if (jobPost.getEndTime() != null && jobPost.getEndTime().isBefore(jobPost.getStartTime())) {
-                endDateTime = jobPost.getEventDate().plusDays(1).atTime(jobPost.getEndTime());
-            }
-
-            builder.startTime(startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
-            builder.endTime(endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
-        }
-
-        // Link to provider
+        // Link to provider and set provider-specific fields
         if (jobPost.getProviderType() == JobProviderType.DANCER) {
             Dancer dancer = provider.getDancer();
             if (dancer != null) {
                 builder.dancer(dancer);
             }
+
+            // Map DANCER-specific fields from JobPost to Booking
+            builder.eventType(jobPost.getEventType())
+                    .referenceLink(jobPost.getReferenceLink())
+                    .danceGenre(jobPost.getDanceGenre())
+                    .specificSong(jobPost.getSpecificSong())
+                    .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
+                    .bookingType(jobPost.getBookingType())
+                    .callTime(jobPost.getCallTime())
+                    .numberOfTeamMember(jobPost.getNumberOfPeople());
+
+            // Set start/end time for dancer bookings
+            if (jobPost.getEventDate() != null && jobPost.getStartTime() != null) {
+                LocalDateTime startDateTime = jobPost.getEventDate().atTime(jobPost.getStartTime());
+                LocalDateTime endDateTime = jobPost.getEndTime() != null
+                        ? jobPost.getEventDate().atTime(jobPost.getEndTime())
+                        : startDateTime.plusHours(2);
+
+                if (jobPost.getEndTime() != null && jobPost.getEndTime().isBefore(jobPost.getStartTime())) {
+                    endDateTime = jobPost.getEventDate().plusDays(1).atTime(jobPost.getEndTime());
+                }
+
+                builder.startTime(startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
+                builder.endTime(endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
+            }
+
         } else if (jobPost.getProviderType() == JobProviderType.CHOREOGRAPHER) {
             Choreography choreography = provider.getChoreography();
             if (choreography != null) {
                 builder.choreography(choreography);
             }
+
+            // Map CHOREOGRAPHER-specific fields from JobPost to Booking
+            builder.goal(jobPost.getGoal())
+                    .sessionDurationMinutes(jobPost.getSessionDurationMinutes())
+                    .numberOfTrainingSessions(jobPost.getNumberOfSessions())
+                    .scheduleType(jobPost.getScheduleType())
+                    .numberOfStudents(jobPost.getNumberOfStudents())
+                    .averageAge(jobPost.getAverageAge())
+                    .currentLevel(jobPost.getCurrentLevel())
+                    .studentGender(jobPost.getStudentGender())
+                    .locationType(jobPost.getLocationType());
         }
 
         Booking booking = builder.build();
-        return bookingRepository.save(booking);
+        booking = bookingRepository.save(booking);
+
+        // Copy desired song links from JobPost to Booking
+        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+            for (JobPostDesiredSongLink jobLink : jobPost.getDesiredSongLinks()) {
+                BookingDesiredSongLink bookingLink = new BookingDesiredSongLink();
+                bookingLink.setBooking(booking);
+                bookingLink.setSongLink(jobLink.getSongLink());
+                booking.getBookingDesiredSongLinks().add(bookingLink);
+            }
+            booking = bookingRepository.save(booking);
+        }
+
+        return booking;
     }
 
     private void notifyApplicantsAboutUpdate(JobPost jobPost) {

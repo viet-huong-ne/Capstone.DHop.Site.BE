@@ -19,4 +19,3 @@ public class StudentLevelRequest {
     @Schema(example = "Học viên chưa có kinh nghiệm nhảy", description = "Mô tả trình độ")
     private String description;
 }
-
