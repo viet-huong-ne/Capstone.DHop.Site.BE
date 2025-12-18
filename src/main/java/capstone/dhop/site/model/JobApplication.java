@@ -2,6 +2,7 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.model.enums.JobApplicationStatus;
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import lombok.*;
 
 @Builder
@@ -23,6 +24,13 @@ public class JobApplication extends AbstractBaseModel {
 
     @Column(name = "cover_note", columnDefinition = "TEXT")
     private String coverNote;
+
+    /**
+     * Giá đề xuất của ứng viên.
+     * Nếu null, sử dụng expectedPrice của JobPost.
+     */
+    @Column(name = "proposed_price", precision = 38, scale = 2)
+    private BigDecimal proposedPrice;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)

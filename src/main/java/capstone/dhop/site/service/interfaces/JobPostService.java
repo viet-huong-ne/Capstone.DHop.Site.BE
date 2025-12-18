@@ -1,0 +1,141 @@
+package capstone.dhop.site.service.interfaces;
+
+import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
+import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
+import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
+import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
+import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
+import capstone.dhop.site.dto.response.booking.JobApplicationSummaryResponse;
+import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
+import capstone.dhop.site.dto.response.booking.JobPostPageResponse;
+import capstone.dhop.site.dto.response.booking.JobPostResponse;
+import java.util.List;
+import org.springframework.data.domain.Pageable;
+
+/**
+ * Service interface cho Job Posting flow.
+ * Quản lý việc đăng việc của khách hàng và ứng tuyển của provider (dancer/choreographer).
+ */
+public interface JobPostService {
+
+    // ===== Job Post Management (Customer) =====
+
+    /**
+     * Tạo Job Post mới.
+     *
+     * @param request thông tin job post
+     * @return JobPostResponse
+     */
+    JobPostResponse createJobPost(JobPostCreateRequest request);
+
+    /**
+     * Cập nhật Job Post (chỉ khi status = OPEN).
+     *
+     * @param jobPostId ID của job post
+     * @param request thông tin cần cập nhật
+     * @return JobPostResponse
+     */
+    JobPostResponse updateJobPost(Long jobPostId, JobPostUpdateRequest request);
+
+    /**
+     * Hủy Job Post (chuyển status sang CANCELLED).
+     *
+     * @param jobPostId ID của job post
+     * @return JobPostResponse
+     */
+    JobPostResponse cancelJobPost(Long jobPostId);
+
+    /**
+     * Lấy danh sách Job Post của customer hiện tại.
+     *
+     * @param status filter theo status (optional)
+     * @param pageable pagination
+     * @return JobPostPageResponse
+     */
+    JobPostPageResponse getMyJobPosts(String status, Pageable pageable);
+
+    /**
+     * Lấy chi tiết Job Post (bao gồm danh sách applications).
+     *
+     * @param jobPostId ID của job post
+     * @return JobPostDetailResponse
+     */
+    JobPostDetailResponse getJobPostDetail(Long jobPostId);
+
+    /**
+     * Lấy danh sách ứng viên của một Job Post.
+     *
+     * @param jobPostId ID của job post
+     * @return List<JobApplicationResponse>
+     */
+    List<JobApplicationResponse> getJobPostApplications(Long jobPostId);
+
+    /**
+     * Chấp nhận một ứng viên → Tạo Booking PENDING.
+     *
+     * @param jobPostId ID của job post
+     * @param applicationId ID của application
+     * @return AcceptApplicationResponse (bao gồm booking info)
+     */
+    AcceptApplicationResponse acceptApplication(Long jobPostId, Long applicationId);
+
+    /**
+     * Từ chối một ứng viên.
+     *
+     * @param jobPostId ID của job post
+     * @param applicationId ID của application
+     * @return JobApplicationResponse
+     */
+    JobApplicationResponse rejectApplication(Long jobPostId, Long applicationId);
+
+    // ===== Job Post Search (Provider) =====
+
+    /**
+     * Lấy danh sách Job Post đang mở (cho provider xem).
+     * Bao gồm check xem provider có thể apply không (dựa trên schedule).
+     *
+     * @param providerType filter theo loại provider (DANCER/CHOREOGRAPHER)
+     * @param areaId filter theo khu vực (optional)
+     * @param pageable pagination
+     * @return JobPostPageResponse
+     */
+    JobPostPageResponse getOpenJobPosts(String providerType, Long areaId, Pageable pageable);
+
+    /**
+     * Lấy chi tiết Job Post (cho provider xem).
+     *
+     * @param jobPostId ID của job post
+     * @return JobPostResponse (bao gồm canApply info)
+     */
+    JobPostResponse getJobPostForProvider(Long jobPostId);
+
+    // ===== Job Application (Provider) =====
+
+    /**
+     * Provider ứng tuyển vào Job Post.
+     *
+     * @param jobPostId ID của job post
+     * @param request thông tin ứng tuyển (coverNote, proposedPrice)
+     * @return JobApplicationResponse
+     */
+    JobApplicationResponse applyToJobPost(Long jobPostId, JobApplicationCreateRequest request);
+
+    /**
+     * Provider rút đơn ứng tuyển.
+     *
+     * @param applicationId ID của application
+     * @return JobApplicationResponse
+     */
+    JobApplicationResponse withdrawApplication(Long applicationId);
+
+    /**
+     * Lấy danh sách đơn ứng tuyển của provider hiện tại.
+     *
+     * @param status filter theo status (optional)
+     * @param pageable pagination
+     * @return JobApplicationPageResponse
+     */
+    JobApplicationPageResponse getMyApplications(String status, Pageable pageable);
+}
+
