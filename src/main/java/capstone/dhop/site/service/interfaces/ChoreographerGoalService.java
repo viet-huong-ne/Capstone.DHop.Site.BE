@@ -17,4 +17,3 @@ public interface ChoreographerGoalService {
 
     void toggleActive(Long id);
 }
-

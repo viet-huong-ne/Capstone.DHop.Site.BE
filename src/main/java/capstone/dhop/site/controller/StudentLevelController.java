@@ -34,8 +34,7 @@ class StudentLevelController {
 
     @PostMapping
     @Operation(summary = "Tạo trình độ mới")
-    public ResponseEntity<StudentLevelResponse> createLevel(
-            @Valid @RequestBody StudentLevelRequest request) {
+    public ResponseEntity<StudentLevelResponse> createLevel(@Valid @RequestBody StudentLevelRequest request) {
         StudentLevelResponse response = studentLevelService.createLevel(request);
         return ResponseEntity.status(201).body(response);
     }
@@ -62,4 +61,3 @@ class StudentLevelController {
         return ResponseEntity.ok().build();
     }
 }
-

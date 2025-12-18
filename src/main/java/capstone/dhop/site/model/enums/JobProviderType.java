@@ -21,5 +21,3 @@ public enum JobProviderType {
         return null;
     }
 }
-
-

@@ -34,9 +34,7 @@ class ChoreographerGoalServiceImpl implements ChoreographerGoalService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         List<ChoreographerGoal> goals = choreographerGoalRepository.findByChoreographyId(choreography.getId());
-        return goals.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        return goals.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
@@ -47,11 +45,8 @@ class ChoreographerGoalServiceImpl implements ChoreographerGoalService {
                 .findByUserId(currentUser.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        List<ChoreographerGoal> goals =
-                choreographerGoalRepository.findByChoreographyIdAndActive(choreography.getId());
-        return goals.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        List<ChoreographerGoal> goals = choreographerGoalRepository.findByChoreographyIdAndActive(choreography.getId());
+        return goals.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
@@ -132,4 +127,3 @@ class ChoreographerGoalServiceImpl implements ChoreographerGoalService {
                 .build();
     }
 }
-

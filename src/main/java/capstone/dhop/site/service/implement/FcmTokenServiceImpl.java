@@ -7,7 +7,6 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.FcmTokenService;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,7 +40,9 @@ class FcmTokenServiceImpl implements FcmTokenService {
             log.info("FCM token updated for user: {}", currentUser.getUserUUID());
         } else {
             // Check if token exists for another user (token reuse scenario)
-            User tokenForOtherUser = userRepository.findByFCMToken(token).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+            User tokenForOtherUser = userRepository
+                    .findByFCMToken(token)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
             if (tokenForOtherUser != null) {
                 // Remove old token association
                 tokenForOtherUser.setToken(null);

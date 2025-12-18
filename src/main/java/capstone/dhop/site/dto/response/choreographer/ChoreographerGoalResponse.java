@@ -15,4 +15,3 @@ public class ChoreographerGoalResponse {
     private String description;
     private Boolean isActive;
 }
-

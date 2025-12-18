@@ -69,9 +69,65 @@ public class JobPost extends AbstractBaseModel {
     @JoinColumn(name = "posted_by_user_id", nullable = false)
     private User postedBy;
 
+    // ===== DANCER-specific fields =====
+
+    @Column(name = "event_type", length = 50)
+    private String eventType;
+
+    @Column(name = "reference_link", length = 500)
+    private String referenceLink;
+
+    @Column(name = "dance_genre", length = 100)
+    private String danceGenre;
+
+    @Column(name = "specific_song", length = 255)
+    private String specificSong;
+
+    @Column(name = "performance_duration_minutes")
+    private Integer performanceDurationMinutes;
+
+    @Column(name = "booking_type", length = 50)
+    private String bookingType;
+
+    @Column(name = "call_time")
+    private Instant callTime;
+
+    @Column(name = "number_of_people")
+    private Integer numberOfPeople;
+
+    // ===== CHOREOGRAPHER-specific fields =====
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "goal_id")
+    private BookingGoal goal;
+
+    @Column(name = "schedule_type", length = 50)
+    private String scheduleType;
+
+    @Column(name = "number_of_students")
+    private Integer numberOfStudents;
+
+    @Column(name = "average_age")
+    private Integer averageAge;
+
+    @Column(name = "current_level", length = 100)
+    private String currentLevel;
+
+    @Column(name = "student_gender", length = 20)
+    private String studentGender;
+
+    @Column(name = "location_type", length = 50)
+    private String locationType;
+
+    // ===== Relationships =====
+
     @Builder.Default
     @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<JobApplication> applications = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<JobPostDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
 }
 
 

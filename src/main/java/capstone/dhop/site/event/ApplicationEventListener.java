@@ -1,7 +1,6 @@
 package capstone.dhop.site.event;
 
 import capstone.dhop.site.constant.StatusConstant;
-import capstone.dhop.site.dto.request.fcm.FirebaseNotificationRequest;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.nosql.Notification;

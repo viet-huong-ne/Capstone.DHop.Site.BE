@@ -46,6 +46,14 @@ public class JobPostMapper {
         int applicationCount =
                 jobPost.getApplications() != null ? jobPost.getApplications().size() : 0;
 
+        // Map desired song links
+        List<String> desiredSongLinks = null;
+        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+            desiredSongLinks = jobPost.getDesiredSongLinks().stream()
+                    .map(link -> link.getSongLink())
+                    .toList();
+        }
+
         return JobPostResponse.builder()
                 .id(jobPost.getId())
                 .title(jobPost.getTitle())
@@ -64,6 +72,27 @@ public class JobPostMapper {
                 .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
                 .postedBy(postedByResponse)
                 .applicationCount(applicationCount)
+                // DANCER-specific fields
+                .eventType(jobPost.getEventType())
+                .referenceLink(jobPost.getReferenceLink())
+                .danceGenre(jobPost.getDanceGenre())
+                .specificSong(jobPost.getSpecificSong())
+                .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
+                .bookingType(jobPost.getBookingType())
+                .callTime(jobPost.getCallTime() != null ? DateTimeUtils.format(jobPost.getCallTime()) : null)
+                .numberOfPeople(jobPost.getNumberOfPeople())
+                .desiredSongLinks(desiredSongLinks)
+                // CHOREOGRAPHER-specific fields
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
+                .scheduleType(jobPost.getScheduleType())
+                .numberOfStudents(jobPost.getNumberOfStudents())
+                .averageAge(jobPost.getAverageAge())
+                .currentLevel(jobPost.getCurrentLevel())
+                .studentGender(jobPost.getStudentGender())
+                .locationType(jobPost.getLocationType())
+                // Timestamps
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();
@@ -119,6 +148,14 @@ public class JobPostMapper {
             postedByResponse = UserMapper.buildUserResponse(jobPost.getPostedBy());
         }
 
+        // Map desired song links
+        List<String> desiredSongLinks = null;
+        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+            desiredSongLinks = jobPost.getDesiredSongLinks().stream()
+                    .map(link -> link.getSongLink())
+                    .toList();
+        }
+
         return JobPostDetailResponse.builder()
                 .id(jobPost.getId())
                 .title(jobPost.getTitle())
@@ -138,6 +175,27 @@ public class JobPostMapper {
                 .postedBy(postedByResponse)
                 .applications(applicationResponses)
                 .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
+                // DANCER-specific fields
+                .eventType(jobPost.getEventType())
+                .referenceLink(jobPost.getReferenceLink())
+                .danceGenre(jobPost.getDanceGenre())
+                .specificSong(jobPost.getSpecificSong())
+                .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
+                .bookingType(jobPost.getBookingType())
+                .callTime(jobPost.getCallTime() != null ? DateTimeUtils.format(jobPost.getCallTime()) : null)
+                .numberOfPeople(jobPost.getNumberOfPeople())
+                .desiredSongLinks(desiredSongLinks)
+                // CHOREOGRAPHER-specific fields
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
+                .scheduleType(jobPost.getScheduleType())
+                .numberOfStudents(jobPost.getNumberOfStudents())
+                .averageAge(jobPost.getAverageAge())
+                .currentLevel(jobPost.getCurrentLevel())
+                .studentGender(jobPost.getStudentGender())
+                .locationType(jobPost.getLocationType())
+                // Timestamps
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();

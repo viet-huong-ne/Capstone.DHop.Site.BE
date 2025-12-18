@@ -15,4 +15,3 @@ public class EventTypeResponse {
     private String description;
     private Boolean isActive;
 }
-

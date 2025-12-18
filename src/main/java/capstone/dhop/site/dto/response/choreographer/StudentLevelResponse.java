@@ -15,4 +15,3 @@ public class StudentLevelResponse {
     private String description;
     private Boolean isActive;
 }
-

@@ -146,7 +146,7 @@ public class Booking extends AbstractBaseModel {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "goal_id")
-    private ChoreographerGoal goal; // Mục tiêu (FK)
+    private BookingGoal goal; // Mục tiêu booking (FK to booking_goal - lookup table do nền tảng quản lý)
 
     @Column(name = "number_of_days")
     private Integer numberOfDays; // Số ngày muốn tập

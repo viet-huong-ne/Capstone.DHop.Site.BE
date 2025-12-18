@@ -2,7 +2,6 @@ package capstone.dhop.site.service.implement;
 
 import capstone.dhop.site.dto.request.fcm.FirebaseNotificationRequest;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
-import capstone.dhop.site.dto.request.notification.notification.NotificationResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.Booking;
@@ -26,13 +25,16 @@ class FcmServiceImpl implements FcmService {
     private final BookingRepository bookingRepository;
 
     @Override
-    public void sendNotificationToUser(String userUUID, capstone.dhop.site.model.nosql.Notification notificationRequest) {
+    public void sendNotificationToUser(
+            String userUUID, capstone.dhop.site.model.nosql.Notification notificationRequest) {
         try {
-            User user = userRepository.findByUserUUID(userUUID).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-//            if (tokens.isEmpty()) {
-//                log.warn("No FCM tokens found for user: {}", userUUID);
-//                return;
-//            }
+            User user = userRepository
+                    .findByUserUUID(userUUID)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+            //            if (tokens.isEmpty()) {
+            //                log.warn("No FCM tokens found for user: {}", userUUID);
+            //                return;
+            //            }
             String tokenStrings = user.getToken();
 
             if (tokenStrings.isEmpty() || tokenStrings.isBlank()) {
@@ -40,34 +42,34 @@ class FcmServiceImpl implements FcmService {
                 return;
             }
             FirebaseNotificationRequest request = response(notificationRequest);
-                    sendNotificationToToken(tokenStrings, request);
+            sendNotificationToToken(tokenStrings, request);
         } catch (Exception e) {
             log.error("Failed to send notification to user: {}", userUUID, e);
         }
     }
 
-//    @Override
-//    public void sendNotificationToUsers(List<String> userUUIDs, NotificationRequest notificationRequest) {
-//        try {
-//            List<String> allTokens = new ArrayList<>();
-//            for (String userUUID : userUUIDs) {
-//                List<FcmToken> tokens = fcmTokenRepository.findByUserUserUUID(userUUID);
-//                allTokens.addAll(tokens.stream()
-//                        .map(FcmToken::getToken)
-//                        .filter(token -> token != null && !token.trim().isEmpty())
-//                        .toList());
-//            }
-//
-//            if (allTokens.isEmpty()) {
-//                log.warn("No valid FCM tokens found for any of the users");
-//                return;
-//            }
-//
-//            sendNotificationToTokens(allTokens, notificationRequest);
-//        } catch (Exception e) {
-//            log.error("Failed to send notification to multiple users", e);
-//        }
-//    }
+    //    @Override
+    //    public void sendNotificationToUsers(List<String> userUUIDs, NotificationRequest notificationRequest) {
+    //        try {
+    //            List<String> allTokens = new ArrayList<>();
+    //            for (String userUUID : userUUIDs) {
+    //                List<FcmToken> tokens = fcmTokenRepository.findByUserUserUUID(userUUID);
+    //                allTokens.addAll(tokens.stream()
+    //                        .map(FcmToken::getToken)
+    //                        .filter(token -> token != null && !token.trim().isEmpty())
+    //                        .toList());
+    //            }
+    //
+    //            if (allTokens.isEmpty()) {
+    //                log.warn("No valid FCM tokens found for any of the users");
+    //                return;
+    //            }
+    //
+    //            sendNotificationToTokens(allTokens, notificationRequest);
+    //        } catch (Exception e) {
+    //            log.error("Failed to send notification to multiple users", e);
+    //        }
+    //    }
 
     @Override
     public void sendNotificationToToken(String token, FirebaseNotificationRequest notificationRequest) {
@@ -87,6 +89,7 @@ class FcmServiceImpl implements FcmService {
             log.error("Unexpected error sending FCM notification", e);
         }
     }
+
     private static FirebaseNotificationRequest response(capstone.dhop.site.model.nosql.Notification notification) {
         NotificationCategory category = NotificationCategory.fromEvent(notification.getEvent());
 
@@ -144,6 +147,7 @@ class FcmServiceImpl implements FcmService {
         // Không set các field không liên quan (sẽ là null và không xuất hiện trong JSON response)
         return builder.build();
     }
+
     @Override
     public void sendNotificationToTokens(String tokens, NotificationRequest notificationRequest) {
         if (tokens == null || tokens.isEmpty()) {
@@ -153,45 +157,48 @@ class FcmServiceImpl implements FcmService {
 
         try {
             // FCM allows sending to up to 500 tokens at once
-//            int batchSize = 500;
-//            for (int i = 0; i < tokens.size(); i += batchSize) {
-//                int end = Math.min(i + batchSize, tokens.size());
-//                List<String> batch = tokens.subList(i, end);
+            //            int batchSize = 500;
+            //            for (int i = 0; i < tokens.size(); i += batchSize) {
+            //                int end = Math.min(i + batchSize, tokens.size());
+            //                List<String> batch = tokens.subList(i, end);
 
-                Message message = Message.builder()
-                        .setNotification(Notification.builder()
-                                .setTitle(notificationRequest.getTitle())
-                                .setBody(notificationRequest.getMessage())
-                                .build())
-                        .putData("title", notificationRequest.getTitle())
-                        .putData("message", notificationRequest.getMessage())
-                        .putData("type", notificationRequest.getType() != null
-                                ? notificationRequest.getType().toString()
-                                : "")
-                        .putData("link", notificationRequest.getLink() != null
-                                ? notificationRequest.getLink()
-                                : "")
-                        .putData("event", notificationRequest.getEvent() != null
-                                ? notificationRequest.getEvent().toString()
-                                : "")
-                        .setToken(tokens)
-                        //.addAllTokens(batch)
-                        .build();
+            Message message = Message.builder()
+                    .setNotification(Notification.builder()
+                            .setTitle(notificationRequest.getTitle())
+                            .setBody(notificationRequest.getMessage())
+                            .build())
+                    .putData("title", notificationRequest.getTitle())
+                    .putData("message", notificationRequest.getMessage())
+                    .putData(
+                            "type",
+                            notificationRequest.getType() != null
+                                    ? notificationRequest.getType().toString()
+                                    : "")
+                    .putData("link", notificationRequest.getLink() != null ? notificationRequest.getLink() : "")
+                    .putData(
+                            "event",
+                            notificationRequest.getEvent() != null
+                                    ? notificationRequest.getEvent().toString()
+                                    : "")
+                    .setToken(tokens)
+                    // .addAllTokens(batch)
+                    .build();
 
-                String response = firebaseMessaging.send(message);
-                //log.info("Batch notification sent. Success: {}, Failure: {}", response.getSuccessCount(), response.getFailureCount());
+            String response = firebaseMessaging.send(message);
+            // log.info("Batch notification sent. Success: {}, Failure: {}", response.getSuccessCount(),
+            // response.getFailureCount());
 
-                // Handle failed tokens
-//                if (response.getFailureCount() > 0) {
-//                    List<SendResponse> responses = response.getResponses();
-//                    for (int j = 0; j < responses.size(); j++) {
-//                        if (!responses.get(j).isSuccessful()) {
-//                            String failedToken = batch.get(j);
-//                            handleFirebaseMessagingException(
-//                                    failedToken, responses.get(j).getException());
-//                        }
-//                    }
-//                }
+            // Handle failed tokens
+            //                if (response.getFailureCount() > 0) {
+            //                    List<SendResponse> responses = response.getResponses();
+            //                    for (int j = 0; j < responses.size(); j++) {
+            //                        if (!responses.get(j).isSuccessful()) {
+            //                            String failedToken = batch.get(j);
+            //                            handleFirebaseMessagingException(
+            //                                    failedToken, responses.get(j).getException());
+            //                        }
+            //                    }
+            //                }
         } catch (Exception e) {
             log.error("Failed to send batch FCM notification", e);
         }
@@ -227,21 +234,26 @@ class FcmServiceImpl implements FcmService {
             messageBuilder.putData("link", notificationRequest.getLink());
         }
 
-//        if (notificationRequest.getNotificationType() != null) {
-//            messageBuilder.putData("event", notificationRequest.getNotificationType().toString());
-//        }
+        //        if (notificationRequest.getNotificationType() != null) {
+        //            messageBuilder.putData("event", notificationRequest.getNotificationType().toString());
+        //        }
         if (notificationRequest.getNotificationType() != null) {
-            messageBuilder.putData("notificationType", notificationRequest.getNotificationType().toString());
+            messageBuilder.putData(
+                    "notificationType",
+                    notificationRequest.getNotificationType().toString());
         }
         if (notificationRequest.getBookingId() != null) {
-            messageBuilder.putData("bookingId", notificationRequest.getBookingId().toString());
+            messageBuilder.putData(
+                    "bookingId", notificationRequest.getBookingId().toString());
         }
 
         if (notificationRequest.getComplainId() != null) {
-            messageBuilder.putData("complainId", notificationRequest.getComplainId().toString());
+            messageBuilder.putData(
+                    "complainId", notificationRequest.getComplainId().toString());
         }
         if (notificationRequest.getConversationId() != null) {
-            messageBuilder.putData("conversationId", notificationRequest.getConversationId().toString());
+            messageBuilder.putData(
+                    "conversationId", notificationRequest.getConversationId().toString());
         }
 
         return messageBuilder.build();
@@ -252,13 +264,16 @@ class FcmServiceImpl implements FcmService {
         log.warn("Firebase messaging error for token. Code: {}, Message: {}", errorCode, e.getMessage());
 
         // Remove invalid tokens from database
-        if (errorCode != null && (errorCode.equals("invalid-argument")
-                || errorCode.equals("registration-token-not-registered")
-                || errorCode.equals("invalid-registration-token")
-                || errorCode.equals("messaging/invalid-registration-token")
-                || errorCode.equals("messaging/registration-token-not-registered"))) {
+        if (errorCode != null
+                && (errorCode.equals("invalid-argument")
+                        || errorCode.equals("registration-token-not-registered")
+                        || errorCode.equals("invalid-registration-token")
+                        || errorCode.equals("messaging/invalid-registration-token")
+                        || errorCode.equals("messaging/registration-token-not-registered"))) {
 
-            User userWithToken = userRepository.findByFCMToken(token).orElseThrow(() ->  new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+            User userWithToken = userRepository
+                    .findByFCMToken(token)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
             if (!userWithToken.getToken().isEmpty()) {
                 userWithToken.setToken(null);
                 userRepository.save(userWithToken);
