@@ -31,6 +31,8 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
             @Param("providerType") JobProviderType providerType,
             @Param("areaId") Long areaId,
             @Param("eventDateFrom") LocalDate eventDateFrom,
-            @Param("eventDateTo") LocalDate eventDateTo);
+            @Param("eventDateTo") LocalDate eventDateTo,
+            Pageable pageable);
 }
+
 

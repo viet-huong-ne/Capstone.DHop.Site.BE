@@ -1,0 +1,739 @@
+package capstone.dhop.site.service.implement;
+
+import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
+
+import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
+import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
+import capstone.dhop.site.dto.request.notification.NotificationRequest;
+import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
+import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
+import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
+import capstone.dhop.site.dto.response.booking.JobApplicationSummaryResponse;
+import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
+import capstone.dhop.site.dto.response.booking.JobPostPageResponse;
+import capstone.dhop.site.dto.response.booking.JobPostResponse;
+import capstone.dhop.site.event.NotificationEvent;
+import capstone.dhop.site.exception.ApplicationException;
+import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.JobApplicationMapper;
+import capstone.dhop.site.mapper.JobPostMapper;
+import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.JobApplicationStatus;
+import capstone.dhop.site.model.enums.JobPostStatus;
+import capstone.dhop.site.model.enums.JobProviderType;
+import capstone.dhop.site.model.enums.NotificationType;
+import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.*;
+import capstone.dhop.site.service.interfaces.AuthService;
+import capstone.dhop.site.service.interfaces.JobPostService;
+import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.util.DateTimeUtils;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.*;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Implementation của JobPostService.
+ * Xử lý logic cho Job Posting flow.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j(topic = "Job Post Service")
+class JobPostServiceImpl implements JobPostService {
+
+    private static final int DEFAULT_EXPIRY_DAYS = 7;
+
+    // Status codes blocking schedule
+    private static final Set<String> BLOCKING_STATUSES = Set.of(
+            StatusEnum.BOOKING_PENDING.getName(),
+            StatusEnum.BOOKING_ACTIVATE.getName(),
+            StatusEnum.BOOKING_IN_PROGRESS.getName(),
+            StatusEnum.BOOKING_WORK_DONE.getName());
+
+    private final JobPostRepository jobPostRepository;
+    private final JobApplicationRepository jobApplicationRepository;
+    private final BookingRepository bookingRepository;
+    private final AreaRepository areaRepository;
+    private final StatusHelperService statusHelperService;
+    private final AuthService authService;
+    private final ApplicationEventPublisher eventPublisher;
+
+    // ==================== JOB POST MANAGEMENT (Customer) ====================
+
+    @Override
+    @Transactional
+    public JobPostResponse createJobPost(JobPostCreateRequest request) {
+        User currentUser = authService.getCurrentUser();
+
+        // Validate provider type
+        JobProviderType providerType = JobProviderType.fromCode(request.getProviderType());
+        if (providerType == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Validate area if provided
+        Area area = null;
+        if (request.getAreaId() != null) {
+            area = areaRepository
+                    .findById(request.getAreaId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+        }
+
+        // Set default expiry if not provided
+        Instant expiresAt = request.getExpiresAt();
+        if (expiresAt == null) {
+            expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+        }
+
+        // Build JobPost
+        JobPost jobPost = JobPost.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .providerType(providerType)
+                .expectedPrice(request.getExpectedPrice())
+                .eventDate(request.getEventDate())
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .numberOfSessions(request.getNumberOfSessions())
+                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                .area(area)
+                .locationText(request.getLocationText())
+                .status(JobPostStatus.OPEN)
+                .expiresAt(expiresAt)
+                .postedBy(currentUser)
+                .build();
+
+        jobPost = jobPostRepository.save(jobPost);
+        log.info("Created job post {} by user {}", jobPost.getId(), currentUser.getId());
+
+        return JobPostMapper.toResponse(jobPost);
+    }
+
+    @Override
+    @Transactional
+    public JobPostResponse updateJobPost(Long jobPostId, JobPostUpdateRequest request) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        // Check ownership
+        validateOwnership(jobPost, currentUser);
+
+        // Check status
+        if (jobPost.getStatus() != JobPostStatus.OPEN) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_CANNOT_EDIT);
+        }
+
+        // Update fields if provided
+        if (request.getTitle() != null) {
+            jobPost.setTitle(request.getTitle());
+        }
+        if (request.getDescription() != null) {
+            jobPost.setDescription(request.getDescription());
+        }
+        if (request.getExpectedPrice() != null) {
+            jobPost.setExpectedPrice(request.getExpectedPrice());
+        }
+        if (request.getEventDate() != null) {
+            jobPost.setEventDate(request.getEventDate());
+        }
+        if (request.getStartTime() != null) {
+            jobPost.setStartTime(request.getStartTime());
+        }
+        if (request.getEndTime() != null) {
+            jobPost.setEndTime(request.getEndTime());
+        }
+        if (request.getNumberOfSessions() != null) {
+            jobPost.setNumberOfSessions(request.getNumberOfSessions());
+        }
+        if (request.getSessionDurationMinutes() != null) {
+            jobPost.setSessionDurationMinutes(request.getSessionDurationMinutes());
+        }
+        if (request.getAreaId() != null) {
+            Area area = areaRepository
+                    .findById(request.getAreaId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+            jobPost.setArea(area);
+        }
+        if (request.getLocationText() != null) {
+            jobPost.setLocationText(request.getLocationText());
+        }
+        if (request.getExpiresAt() != null) {
+            jobPost.setExpiresAt(request.getExpiresAt());
+        }
+
+        jobPost = jobPostRepository.save(jobPost);
+        log.info("Updated job post {}", jobPostId);
+
+        // Notify applicants about the update (optional)
+        notifyApplicantsAboutUpdate(jobPost);
+
+        return JobPostMapper.toResponse(jobPost);
+    }
+
+    @Override
+    @Transactional
+    public JobPostResponse cancelJobPost(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+
+        if (jobPost.getStatus() != JobPostStatus.OPEN) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_ALREADY_CLOSED);
+        }
+
+        jobPost.setStatus(JobPostStatus.CANCELLED);
+        jobPost = jobPostRepository.save(jobPost);
+        log.info("Cancelled job post {}", jobPostId);
+
+        // Notify all applicants
+        notifyApplicantsAboutCancellation(jobPost);
+
+        return JobPostMapper.toResponse(jobPost);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobPostPageResponse getMyJobPosts(String status, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        List<JobPostStatus> statuses = null;
+        if (status != null && !status.isEmpty()) {
+            JobPostStatus jobPostStatus = JobPostStatus.fromCode(status);
+            if (jobPostStatus != null) {
+                statuses = List.of(jobPostStatus);
+            }
+        }
+
+        Page<JobPost> page;
+        if (statuses != null) {
+            page = jobPostRepository.findByPostedByAndStatusIn(currentUser, statuses, pageable);
+        } else {
+            page = jobPostRepository.findByPostedByAndStatusIn(
+                    currentUser, Arrays.asList(JobPostStatus.values()), pageable);
+        }
+
+        List<JobPostResponse> items =
+                page.getContent().stream().map(JobPostMapper::toResponse).collect(Collectors.toList());
+
+        return JobPostPageResponse.builder()
+                .pageNo(page.getNumber() + 1)
+                .pageSize(page.getSize())
+                .totalPage(page.getTotalPages())
+                .totalElements((int) page.getTotalElements())
+                .items(items)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobPostDetailResponse getJobPostDetail(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+
+        List<JobApplicationResponse> applicationResponses = jobPost.getApplications().stream()
+                .map(JobApplicationMapper::toResponse)
+                .collect(Collectors.toList());
+
+        return JobPostMapper.toDetailResponse(jobPost, applicationResponses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobApplicationResponse> getJobPostApplications(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+
+        return jobApplicationRepository.findByJobPost(jobPost).stream()
+                .map(JobApplicationMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public AcceptApplicationResponse acceptApplication(Long jobPostId, Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+
+        if (jobPost.getStatus() != JobPostStatus.OPEN) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_NOT_OPEN);
+        }
+
+        // Check if already has accepted application
+        boolean hasAccepted = jobPost.getApplications().stream()
+                .anyMatch(app -> app.getStatus() == JobApplicationStatus.ACCEPTED);
+        if (hasAccepted) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_ALREADY_ACCEPTED);
+        }
+
+        JobApplication application = jobApplicationRepository
+                .findById(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Validate application belongs to this job post
+        if (!application.getJobPost().getId().equals(jobPostId)) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND);
+        }
+
+        if (application.getStatus() != JobApplicationStatus.APPLIED) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_INVALID_STATUS);
+        }
+
+        // Accept this application
+        application.setStatus(JobApplicationStatus.ACCEPTED);
+        jobApplicationRepository.save(application);
+
+        // Get effective price (proposed or expected)
+        BigDecimal effectivePrice = application.getProposedPrice() != null
+                ? application.getProposedPrice()
+                : jobPost.getExpectedPrice();
+
+        // Create Booking with PENDING status
+        Booking booking = createBookingFromJobPost(jobPost, application, effectivePrice);
+
+        log.info(
+                "Accepted application {} for job post {}, created booking {}",
+                applicationId,
+                jobPostId,
+                booking.getId());
+
+        // Notify provider
+        String providerUUID = application.getProviderUser().getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Bạn đã được chọn")
+                .userUUID(providerUUID)
+                .message("Bạn đã được chọn cho công việc: " + jobPost.getTitle() + ". Vui lòng chờ khách hàng thanh toán.")
+                .type(NotificationType.success)
+                .link("/profile?tab=bookings&bookingId=" + booking.getId())
+                .event(NEW_BOOKING)
+                .bookingId(booking.getId())
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, providerUUID, NEW_BOOKING, notificationRequest));
+
+        return AcceptApplicationResponse.builder()
+                .message("Đã chọn ứng viên. Vui lòng thanh toán để xác nhận booking.")
+                .booking(BookingResponse.convert(booking))
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse rejectApplication(Long jobPostId, Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+
+        JobApplication application = jobApplicationRepository
+                .findById(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        if (!application.getJobPost().getId().equals(jobPostId)) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND);
+        }
+
+        if (application.getStatus() != JobApplicationStatus.APPLIED) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_INVALID_STATUS);
+        }
+
+        application.setStatus(JobApplicationStatus.REJECTED);
+        application = jobApplicationRepository.save(application);
+
+        log.info("Rejected application {} for job post {}", applicationId, jobPostId);
+
+        // Notify provider
+        String providerUUID = application.getProviderUser().getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Đơn ứng tuyển bị từ chối")
+                .userUUID(providerUUID)
+                .message("Đơn ứng tuyển của bạn cho công việc: " + jobPost.getTitle() + " đã bị từ chối")
+                .type(NotificationType.warning)
+                .link("/profile?tab=applications")
+                .event(BOOKING_CANCELLED)
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, providerUUID, BOOKING_CANCELLED, notificationRequest));
+
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    // ==================== JOB POST SEARCH (Provider) ====================
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobPostPageResponse getOpenJobPosts(String providerType, Long areaId, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        JobProviderType type = providerType != null ? JobProviderType.fromCode(providerType) : null;
+
+        List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
+                JobPostStatus.OPEN, type, areaId, null, null, pageable);
+
+        // Check canApply for each job post
+        List<JobPostResponse> items = new ArrayList<>();
+        for (JobPost jobPost : allJobPosts) {
+            boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+
+            JobPostResponse response = JobPostMapper.toResponseWithApplyInfo(
+                    jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+            items.add(response);
+        }
+
+        // Manual pagination
+        int total = items.size();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), total);
+        List<JobPostResponse> pagedItems = start < total ? items.subList(start, end) : new ArrayList<>();
+
+        return JobPostPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
+                .totalElements(total)
+                .items(pagedItems)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobPostResponse getJobPostForProvider(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+
+        return JobPostMapper.toResponseWithApplyInfo(
+                jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+    }
+
+    // ==================== JOB APPLICATION (Provider) ====================
+
+    @Override
+    @Transactional
+    public JobApplicationResponse applyToJobPost(Long jobPostId, JobApplicationCreateRequest request) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        // Check job is open
+        if (jobPost.getStatus() != JobPostStatus.OPEN) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_NOT_OPEN);
+        }
+
+        // Check not expired
+        if (jobPost.getExpiresAt() != null && jobPost.getExpiresAt().isBefore(Instant.now())) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_EXPIRED);
+        }
+
+        // Check provider type match
+        validateProviderTypeMatch(jobPost.getProviderType(), currentUser);
+
+        // Check not already applied
+        if (hasAlreadyApplied(jobPost, currentUser)) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_ALREADY_EXISTS);
+        }
+
+        // Check schedule conflict
+        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        if (conflictResult.hasConflict) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_SCHEDULE_CONFLICT);
+        }
+
+        // Create application
+        JobApplication application = JobApplication.builder()
+                .jobPost(jobPost)
+                .providerUser(currentUser)
+                .coverNote(request.getCoverNote())
+                .proposedPrice(request.getProposedPrice())
+                .status(JobApplicationStatus.APPLIED)
+                .build();
+
+        application = jobApplicationRepository.save(application);
+        log.info("User {} applied to job post {}", currentUser.getId(), jobPostId);
+
+        // Notify customer
+        String customerUUID = jobPost.getPostedBy().getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Có ứng viên mới")
+                .userUUID(customerUUID)
+                .message("Có ứng viên mới ứng tuyển vào công việc: " + jobPost.getTitle())
+                .type(NotificationType.info)
+                .link("/profile?tab=jobs&jobPostId=" + jobPostId)
+                .event(NEW_BOOKING)
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, customerUUID, NEW_BOOKING, notificationRequest));
+
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse withdrawApplication(Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findById(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Check ownership
+        if (!application.getProviderUser().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_OWNER);
+        }
+
+        if (application.getStatus() != JobApplicationStatus.APPLIED) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_INVALID_STATUS);
+        }
+
+        application.setStatus(JobApplicationStatus.WITHDRAWN);
+        application = jobApplicationRepository.save(application);
+        log.info("User {} withdrew application {}", currentUser.getId(), applicationId);
+
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobApplicationPageResponse getMyApplications(String status, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        List<JobApplication> allApplications;
+        if (status != null && !status.isEmpty()) {
+            JobApplicationStatus appStatus = JobApplicationStatus.fromCode(status);
+            if (appStatus != null) {
+                allApplications = jobApplicationRepository.findByProviderUserAndStatusIn(currentUser, List.of(appStatus));
+            } else {
+                allApplications = jobApplicationRepository.findByProviderUser(currentUser);
+            }
+        } else {
+            allApplications = jobApplicationRepository.findByProviderUser(currentUser);
+        }
+
+        // Manual pagination
+        int total = allApplications.size();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), total);
+        List<JobApplication> pagedApps = start < total ? allApplications.subList(start, end) : new ArrayList<>();
+
+        List<JobApplicationSummaryResponse> items = pagedApps.stream()
+                .map(JobApplicationMapper::toSummaryResponse)
+                .collect(Collectors.toList());
+
+        return JobApplicationPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
+                .totalElements(total)
+                .items(items)
+                .build();
+    }
+
+    // ==================== PRIVATE HELPER METHODS ====================
+
+    private JobPost getJobPostOrThrow(Long jobPostId) {
+        return jobPostRepository
+                .findById(jobPostId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_POST_NOT_FOUND));
+    }
+
+    private void validateOwnership(JobPost jobPost, User user) {
+        if (!jobPost.getPostedBy().getId().equals(user.getId())) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_NOT_OWNER);
+        }
+    }
+
+    private void validateProviderTypeMatch(JobProviderType requiredType, User user) {
+        if (requiredType == JobProviderType.DANCER) {
+            if (user.getDancer() == null) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+        } else if (requiredType == JobProviderType.CHOREOGRAPHER) {
+            if (user.getChoreography() == null) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+        }
+    }
+
+    private boolean hasAlreadyApplied(JobPost jobPost, User user) {
+        return jobApplicationRepository.findByJobPostAndProviderUser(jobPost, user).isPresent();
+    }
+
+    private ScheduleConflictResult checkScheduleConflict(JobPost jobPost, User user) {
+        // Get job post schedule
+        LocalDate eventDate = jobPost.getEventDate();
+        LocalTime startTime = jobPost.getStartTime();
+        LocalTime endTime = jobPost.getEndTime();
+
+        if (eventDate == null || startTime == null || endTime == null) {
+            // No schedule defined, no conflict
+            return new ScheduleConflictResult(false, null);
+        }
+
+        // Convert to Instant
+        LocalDateTime startDateTime = eventDate.atTime(startTime);
+        LocalDateTime endDateTime = eventDate.atTime(endTime);
+
+        // Handle overnight
+        if (endTime.isBefore(startTime)) {
+            endDateTime = eventDate.plusDays(1).atTime(endTime);
+        }
+
+        Instant jobStart = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant jobEnd = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+
+        // Check against user's existing bookings
+        List<Booking> userBookings = getUserActiveBookings(user);
+
+        for (Booking booking : userBookings) {
+            Instant bookingStart = booking.getStartTime();
+            Instant bookingEnd = booking.getEndTime();
+
+            if (bookingStart != null && bookingEnd != null) {
+                // Check overlap
+                boolean overlap = jobStart.isBefore(bookingEnd) && jobEnd.isAfter(bookingStart);
+                if (overlap) {
+                    String reason = String.format(
+                            "Bạn đã có booking vào %s (%s - %s)",
+                            DateTimeUtils.format(bookingStart),
+                            DateTimeUtils.format(bookingStart),
+                            DateTimeUtils.format(bookingEnd));
+                    return new ScheduleConflictResult(true, reason);
+                }
+            }
+        }
+
+        return new ScheduleConflictResult(false, null);
+    }
+
+    private List<Booking> getUserActiveBookings(User user) {
+        List<Booking> result = new ArrayList<>();
+
+        // Check dancer bookings
+        if (user.getDancer() != null) {
+            List<Booking> dancerBookings = bookingRepository.findByDancerUserId(user.getId());
+            result.addAll(dancerBookings.stream()
+                    .filter(b -> BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
+                    .toList());
+        }
+
+        // Check choreographer bookings
+        if (user.getChoreography() != null) {
+            List<Booking> choreographerBookings = bookingRepository.findByUserId(user.getId());
+            result.addAll(choreographerBookings.stream()
+                    .filter(b -> BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
+                    .toList());
+        }
+
+        return result;
+    }
+
+    private Booking createBookingFromJobPost(JobPost jobPost, JobApplication application, BigDecimal price) {
+        User customer = jobPost.getPostedBy();
+        User provider = application.getProviderUser();
+
+        Booking.BookingBuilder builder = Booking.builder()
+                .customer(customer)
+                .area(jobPost.getArea())
+                .address(jobPost.getLocationText())
+                .detail(jobPost.getDescription())
+                .bookingDate(Instant.now())
+                .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                .price(price)
+                .jobPost(jobPost);
+
+        // Set start/end time for dancer bookings
+        if (jobPost.getEventDate() != null && jobPost.getStartTime() != null) {
+            LocalDateTime startDateTime = jobPost.getEventDate().atTime(jobPost.getStartTime());
+            LocalDateTime endDateTime = jobPost.getEndTime() != null
+                    ? jobPost.getEventDate().atTime(jobPost.getEndTime())
+                    : startDateTime.plusHours(2);
+
+            if (jobPost.getEndTime() != null && jobPost.getEndTime().isBefore(jobPost.getStartTime())) {
+                endDateTime = jobPost.getEventDate().plusDays(1).atTime(jobPost.getEndTime());
+            }
+
+            builder.startTime(startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
+            builder.endTime(endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
+        }
+
+        // Link to provider
+        if (jobPost.getProviderType() == JobProviderType.DANCER) {
+            Dancer dancer = provider.getDancer();
+            if (dancer != null) {
+                builder.dancer(dancer);
+            }
+        } else if (jobPost.getProviderType() == JobProviderType.CHOREOGRAPHER) {
+            Choreography choreography = provider.getChoreography();
+            if (choreography != null) {
+                builder.choreography(choreography);
+            }
+        }
+
+        Booking booking = builder.build();
+        return bookingRepository.save(booking);
+    }
+
+    private void notifyApplicantsAboutUpdate(JobPost jobPost) {
+        for (JobApplication app : jobPost.getApplications()) {
+            if (app.getStatus() == JobApplicationStatus.APPLIED) {
+                String userUUID = app.getProviderUser().getUserUUID();
+                NotificationRequest notificationRequest = NotificationRequest.builder()
+                        .title("Công việc đã được cập nhật")
+                        .userUUID(userUUID)
+                        .message("Công việc bạn đã ứng tuyển đã được cập nhật: " + jobPost.getTitle())
+                        .type(NotificationType.info)
+                        .link("/jobs/" + jobPost.getId())
+                        .event(BOOKING_ACCEPTED)
+                        .build();
+                eventPublisher.publishEvent(new NotificationEvent(this, userUUID, BOOKING_ACCEPTED, notificationRequest));
+            }
+        }
+    }
+
+    private void notifyApplicantsAboutCancellation(JobPost jobPost) {
+        for (JobApplication app : jobPost.getApplications()) {
+            if (app.getStatus() == JobApplicationStatus.APPLIED) {
+                String userUUID = app.getProviderUser().getUserUUID();
+                NotificationRequest notificationRequest = NotificationRequest.builder()
+                        .title("Công việc đã bị hủy")
+                        .userUUID(userUUID)
+                        .message("Công việc bạn đã ứng tuyển đã bị hủy: " + jobPost.getTitle())
+                        .type(NotificationType.warning)
+                        .link("/profile?tab=applications")
+                        .event(BOOKING_CANCELLED)
+                        .build();
+                eventPublisher.publishEvent(new NotificationEvent(this, userUUID, BOOKING_CANCELLED, notificationRequest));
+            }
+        }
+    }
+
+    // Helper class for schedule conflict result
+    private static class ScheduleConflictResult {
+        boolean hasConflict;
+        String reason;
+
+        ScheduleConflictResult(boolean hasConflict, String reason) {
+            this.hasConflict = hasConflict;
+            this.reason = reason;
+        }
+    }
+}

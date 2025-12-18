@@ -110,9 +110,9 @@ public enum ErrorConstant {
     TRAINING_SESSION_TOO_SOON(
             400, "Buổi tập phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn.", HttpStatus.BAD_REQUEST),
     CAN_NOT_MODIFIED_DATE(400, "Bạn không thể cập nhật giờ tập vì đơn hàng đã được xác nhận", HttpStatus.BAD_REQUEST),
-    PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND),
+    PERFORMANCE_NOT_FOUND(404, "không tìm thấy", HttpStatus.NOT_FOUND),
     AREA_IN_USE(409, "Khu vực đang được sử dụng", HttpStatus.CONFLICT),
-    DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT),
+    DANCE_TYPE_EXISTS(409, "Thể loại nhảy đã tồn tại", HttpStatus.CONFLICT),
     CREW_MEMBER_NOT_NULL(400, "Thành viên không được để trống", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_CREW_MEMBERS(400, "Nhóm nhảy không đủ số lượng thành viên cần thiết", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_AVAILABLE_CREW_MEMBERS(
@@ -127,9 +127,9 @@ public enum ErrorConstant {
     RATING_REQUIRED(400, "Rating là bắt buộc", HttpStatus.BAD_REQUEST),
     BOOKING_STATUS_INVALID(400, "Trạng thái của đơn đang không hợp lệ", HttpStatus.BAD_REQUEST),
     CREW_SCHEDULE_CONFLICT(409, "Thành viên crew đã có lịch diễn trùng thời gian", HttpStatus.CONFLICT),
-    NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
-    NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
-    NAME_NOT_NULL(403, "Tên không được để trống", HttpStatus.FORBIDDEN),
+    NOTIFICATION_NOT_FOUND(404, "Không tìm thấy thông báo", HttpStatus.NOT_FOUND),
+    NOT_LOGIN(401, "Tài khoản chưa đăng nhập vào hệ thống", HttpStatus.UNAUTHORIZED),
+    NAME_NOT_NULL(403, "Tên không được để trống", HttpStatus.FORBIDDEN),
     INAPPROPRIATE_CONTENT(400, "Nội dung không phù hợp", HttpStatus.BAD_REQUEST),
     MIN_WITHDRAW_AMOUNT(400, "Số tiền rút tối thiểu là 300.000", HttpStatus.BAD_REQUEST),
     WITHDRAW_EXCEED_BALANCE(400, "Số tiền rút vượt quá số dư khả dụng", HttpStatus.BAD_REQUEST),
@@ -157,14 +157,14 @@ public enum ErrorConstant {
     LOCATION_IS_NOT_NULL(400, "Vui lòng nhập địa chỉ buổi tập.", HttpStatus.BAD_REQUEST),
     BOOKING_ACTIVATION_EXPIRED(
             400, "Đã quá 48 tiếng kể từ khi booking được kích hoạt. Booking đã bị hủy", HttpStatus.BAD_REQUEST),
-    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
+    SYSTEM_VALUE_NOT_FOUND(404, "Không tìm thấy cài đặt", HttpStatus.NOT_FOUND),
     DANCE_TYPE_IN_USE(400, "Thể loại nhảy đang được sử dụng", HttpStatus.BAD_REQUEST),
     YEAR_EXPERIENCE(400, "Số năm kinh nghiệm không được trống và lớn hơn bằng 0", HttpStatus.BAD_REQUEST),
     TEAM_SIZE_NOT_EMPTY(400, "Thành viên trong nhóm phải có ít nhất một thành viên", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_EMPTY(400, "Thể loại nhảy không được để trống và có ít nhất một thể loại", HttpStatus.BAD_REQUEST),
     PERMISSION_DENIED(
             403,
-            "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
+            "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
             HttpStatus.FORBIDDEN),
     CREW_MEMBER_LIMIT_REQUIRES_SUBSCRIPTION(
             403,
@@ -174,12 +174,29 @@ public enum ErrorConstant {
             400,
             "Bạn đã đạt giới hạn số lượng thành viên cho phép. Vui lòng nâng cấp gói đăng ký để tạo thêm thành viên",
             HttpStatus.BAD_REQUEST),
-    PERFORMANCE_NOT_BLANK(400, "Mô tả không được trống", HttpStatus.BAD_REQUEST),
-    PERFORMANCE_IMAGE_SIZE(400, "Yêu cầu ít nhất một bức ảnh", HttpStatus.BAD_REQUEST),
-    PERFORMANCE_VIDEOS_SIZE(400, "Yêu cầu ít nhất một video", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_NOT_BLANK(400, "Mô tả không được trống", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_IMAGE_SIZE(400, "Yêu cầu ít nhất một bức ảnh", HttpStatus.BAD_REQUEST),
+    PERFORMANCE_VIDEOS_SIZE(400, "Yêu cầu ít nhất một video", HttpStatus.BAD_REQUEST),
     PERFORMANCE_UNAUTHORIZED(
-            401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
-    USER_BAN(401, "Bạn đã bị cấm sử dụng nền tảng", HttpStatus.UNAUTHORIZED),
+            401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
+    USER_BAN(401, "Bạn đã bị cấm sử dụng nền tảng", HttpStatus.UNAUTHORIZED),
+
+    // ===== Job Posting Errors =====
+    JOB_POST_NOT_FOUND(404, "Không tìm thấy công việc", HttpStatus.NOT_FOUND),
+    JOB_POST_NOT_OPEN(400, "Công việc không còn mở để ứng tuyển", HttpStatus.BAD_REQUEST),
+    JOB_POST_EXPIRED(400, "Công việc đã hết hạn", HttpStatus.BAD_REQUEST),
+    JOB_POST_ALREADY_CLOSED(400, "Công việc đã đóng", HttpStatus.BAD_REQUEST),
+    JOB_POST_CANNOT_EDIT(400, "Chỉ có thể chỉnh sửa công việc khi đang mở", HttpStatus.BAD_REQUEST),
+    JOB_POST_CANNOT_DELETE(400, "Không thể xóa công việc vì đã có ứng viên được chọn", HttpStatus.BAD_REQUEST),
+    JOB_POST_NOT_OWNER(403, "Bạn không có quyền thao tác với công việc này", HttpStatus.FORBIDDEN),
+    JOB_APPLICATION_NOT_FOUND(404, "Không tìm thấy đơn ứng tuyển", HttpStatus.NOT_FOUND),
+    JOB_APPLICATION_ALREADY_EXISTS(400, "Bạn đã ứng tuyển công việc này rồi", HttpStatus.BAD_REQUEST),
+    JOB_APPLICATION_SCHEDULE_CONFLICT(
+            400, "Bạn đã có booking trong thời gian này, không thể ứng tuyển", HttpStatus.BAD_REQUEST),
+    JOB_APPLICATION_NOT_OWNER(403, "Bạn không có quyền thao tác với đơn ứng tuyển này", HttpStatus.FORBIDDEN),
+    JOB_APPLICATION_ALREADY_ACCEPTED(400, "Đã có ứng viên được chọn cho công việc này", HttpStatus.BAD_REQUEST),
+    JOB_APPLICATION_INVALID_STATUS(400, "Trạng thái đơn ứng tuyển không hợp lệ", HttpStatus.BAD_REQUEST),
+    PROVIDER_TYPE_MISMATCH(400, "Loại provider không phù hợp với công việc này", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;
