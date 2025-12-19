@@ -89,6 +89,9 @@ public class JobPostMapper {
                 .scheduleType(jobPost.getScheduleType())
                 .numberOfStudents(jobPost.getNumberOfStudents())
                 .averageAge(jobPost.getAverageAge())
+                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelName(
+                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())
@@ -192,6 +195,9 @@ public class JobPostMapper {
                 .scheduleType(jobPost.getScheduleType())
                 .numberOfStudents(jobPost.getNumberOfStudents())
                 .averageAge(jobPost.getAverageAge())
+                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelName(
+                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())

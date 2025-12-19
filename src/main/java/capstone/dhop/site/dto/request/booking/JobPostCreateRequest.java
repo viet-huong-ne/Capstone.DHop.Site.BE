@@ -111,6 +111,11 @@ public class JobPostCreateRequest {
     @Schema(description = "Độ tuổi trung bình (cho CHOREOGRAPHER)", example = "20")
     private Integer averageAge;
 
+    @Schema(
+            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active",
+            example = "3")
+    private Long studentLevelId;
+
     @Schema(description = "Trình độ hiện tại (cho CHOREOGRAPHER)", example = "BEGINNER")
     private String currentLevel;
 

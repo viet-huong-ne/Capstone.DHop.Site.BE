@@ -3,10 +3,13 @@ package capstone.dhop.site.service.interfaces;
 import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
 import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
 import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.DancerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.DancerJobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
-import capstone.dhop.site.dto.response.booking.JobApplicationSummaryResponse;
 import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
 import capstone.dhop.site.dto.response.booking.JobPostPageResponse;
 import capstone.dhop.site.dto.response.booking.JobPostResponse;
@@ -28,6 +31,8 @@ public interface JobPostService {
      * @return JobPostResponse
      */
     JobPostResponse createJobPost(JobPostCreateRequest request);
+    JobPostResponse createDancerJobPost(DancerJobPostCreateRequest request);
+    JobPostResponse createChoreographerJobPost(ChoreographerJobPostCreateRequest request);
 
     /**
      * Cập nhật Job Post (chỉ khi status = OPEN).
@@ -37,6 +42,8 @@ public interface JobPostService {
      * @return JobPostResponse
      */
     JobPostResponse updateJobPost(Long jobPostId, JobPostUpdateRequest request);
+    JobPostResponse updateDancerJobPost(Long jobPostId, DancerJobPostUpdateRequest request);
+    JobPostResponse updateChoreographerJobPost(Long jobPostId, ChoreographerJobPostUpdateRequest request);
 
     /**
      * Hủy Job Post (chuyển status sang CANCELLED).

@@ -93,6 +93,7 @@ public enum ErrorConstant {
     TRAINING_SESSION_NOT_NULL(400, "Buổi tập không được để trống", HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_NOT_FOUND(400, "Không tìm thấy buổi tập", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_FOUND(404, "Không tìm thấy thể loại nhảy", HttpStatus.NOT_FOUND),
+    STUDENT_LEVEL_NOT_FOUND(404, "Không tìm thấy trình độ học viên", HttpStatus.NOT_FOUND),
     STAFF_ALREADY_EXIST(400, "Email nhân viên này đã tồn tại", HttpStatus.BAD_REQUEST),
     WALLET_TRANSACTION_NOT_FOUND(404, "Không tìm thấy giao dịch ví", HttpStatus.NOT_FOUND),
     STAFF_WALLET_NOT_FOUND(404, "Không tìm thấy ví của staff", HttpStatus.NOT_FOUND),

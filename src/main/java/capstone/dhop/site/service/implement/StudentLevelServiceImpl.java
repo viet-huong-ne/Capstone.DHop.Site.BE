@@ -4,11 +4,8 @@ import capstone.dhop.site.dto.request.choreographer.StudentLevelRequest;
 import capstone.dhop.site.dto.response.choreographer.StudentLevelResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
-import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.StudentLevel;
-import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.StudentLevelRepository;
-import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.StudentLevelService;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,46 +19,28 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j(topic = "Student Level Service")
 class StudentLevelServiceImpl implements StudentLevelService {
     private final StudentLevelRepository studentLevelRepository;
-    private final ChoreographyRepository choreographyRepository;
-    private final AuthService authService;
 
     @Override
     @Transactional(readOnly = true)
     public List<StudentLevelResponse> getAllLevels() {
-        var currentUser = authService.getCurrentUser();
-        Choreography choreography = choreographyRepository
-                .findByUserId(currentUser.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
-        List<StudentLevel> levels = studentLevelRepository.findByChoreographyId(choreography.getId());
+        List<StudentLevel> levels = studentLevelRepository.findAllOrdered();
         return levels.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<StudentLevelResponse> getActiveLevels() {
-        var currentUser = authService.getCurrentUser();
-        Choreography choreography = choreographyRepository
-                .findByUserId(currentUser.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
-        List<StudentLevel> levels = studentLevelRepository.findByChoreographyIdAndActive(choreography.getId());
+        List<StudentLevel> levels = studentLevelRepository.findActive();
         return levels.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
     @Transactional
     public StudentLevelResponse createLevel(StudentLevelRequest request) {
-        var currentUser = authService.getCurrentUser();
-        Choreography choreography = choreographyRepository
-                .findByUserId(currentUser.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
         StudentLevel level = StudentLevel.builder()
                 .name(request.getName())
                 .description(request.getDescription())
                 .isActive(true)
-                .choreography(choreography)
                 .build();
 
         StudentLevel saved = studentLevelRepository.save(level);
@@ -71,14 +50,9 @@ class StudentLevelServiceImpl implements StudentLevelService {
     @Override
     @Transactional
     public StudentLevelResponse updateLevel(Long id, StudentLevelRequest request) {
-        var currentUser = authService.getCurrentUser();
-        Choreography choreography = choreographyRepository
-                .findByUserId(currentUser.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
         StudentLevel level = studentLevelRepository
-                .findByIdAndChoreographyId(id, choreography.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
 
         level.setName(request.getName());
         level.setDescription(request.getDescription());
@@ -90,29 +64,18 @@ class StudentLevelServiceImpl implements StudentLevelService {
     @Override
     @Transactional
     public void deleteLevel(Long id) {
-        var currentUser = authService.getCurrentUser();
-        Choreography choreography = choreographyRepository
-                .findByUserId(currentUser.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
         StudentLevel level = studentLevelRepository
-                .findByIdAndChoreographyId(id, choreography.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
         studentLevelRepository.delete(level);
     }
 
     @Override
     @Transactional
     public void toggleActive(Long id) {
-        var currentUser = authService.getCurrentUser();
-        Choreography choreography = choreographyRepository
-                .findByUserId(currentUser.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
-
         StudentLevel level = studentLevelRepository
-                .findByIdAndChoreographyId(id, choreography.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                .findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
 
         level.setIsActive(!level.getIsActive());
         studentLevelRepository.save(level);

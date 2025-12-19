@@ -68,6 +68,7 @@ class BookingServiceImpl implements BookingService {
     private final TrainingSessionRepository trainingSessionRepository;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final BookingGoalRepository bookingGoalRepository;
+    private final StudentLevelRepository studentLevelRepository;
 
     @Override
     @Transactional
@@ -813,6 +814,16 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        StudentLevel studentLevel = null;
+        if (request.getStudentLevelId() != null) {
+            studentLevel = studentLevelRepository
+                    .findById(request.getStudentLevelId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+            if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         Booking booking = Booking.builder()
                 .address(request.getLocation())
                 .detail(request.getDetail())
@@ -829,7 +840,8 @@ class BookingServiceImpl implements BookingService {
                 .scheduleType(request.getScheduleType())
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
-                .currentLevel(request.getCurrentLevel())
+                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
+                .studentLevel(studentLevel)
                 .studentGender(request.getStudentGender())
                 .locationType(request.getLocationType())
                 .build();

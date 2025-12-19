@@ -3,9 +3,11 @@ package capstone.dhop.site.controller;
 import static org.springframework.data.domain.PageRequest.of;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
-import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
-import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.*;
+import capstone.dhop.site.dto.request.booking.DancerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.DancerJobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
@@ -101,6 +103,37 @@ class JobPostController {
                         .build());
     }
 
+    @PostMapping("/dancers")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Tạo Job Post mới cho DANCER",
+            description = "Form chuyên biệt cho thuê dancer. providerType mặc định = DANCER.")
+    public ResponseEntity<ResponseData> createDancerJobPost(@Valid @RequestBody DancerJobPostCreateRequest request) {
+        JobPostResponse response = jobPostService.createDancerJobPost(request);
+        return ResponseEntity.status(201)
+                .body(ResponseData.builder()
+                        .code(201)
+                        .message("Tạo công việc thành công")
+                        .result(response)
+                        .build());
+    }
+
+    @PostMapping("/choreographers")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Tạo Job Post mới cho CHOREOGRAPHER",
+            description = "Form chuyên biệt cho thuê biên đạo. providerType mặc định = CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> createChoreographerJobPost(
+            @Valid @RequestBody ChoreographerJobPostCreateRequest request) {
+        JobPostResponse response = jobPostService.createChoreographerJobPost(request);
+        return ResponseEntity.status(201)
+                .body(ResponseData.builder()
+                        .code(201)
+                        .message("Tạo công việc thành công")
+                        .result(response)
+                        .build());
+    }
+
     @PutMapping("/{jobPostId}")
     @PreAuthorize("hasRole('USER')")
     @Operation(
@@ -124,6 +157,36 @@ class JobPostController {
             @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
             @Valid @RequestBody JobPostUpdateRequest request) {
         JobPostResponse response = jobPostService.updateJobPost(jobPostId, request);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Cập nhật công việc thành công")
+                .result(response)
+                .build());
+    }
+
+    @PutMapping("/dancers/{jobPostId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Cập nhật Job Post DANCER", description = "Chỉ áp dụng cho job providerType = DANCER.")
+    public ResponseEntity<ResponseData> updateDancerJobPost(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
+            @Valid @RequestBody DancerJobPostUpdateRequest request) {
+        JobPostResponse response = jobPostService.updateDancerJobPost(jobPostId, request);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Cập nhật công việc thành công")
+                .result(response)
+                .build());
+    }
+
+    @PutMapping("/choreographers/{jobPostId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Cập nhật Job Post CHOREOGRAPHER",
+            description = "Chỉ áp dụng cho job providerType = CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> updateChoreographerJobPost(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
+            @Valid @RequestBody ChoreographerJobPostUpdateRequest request) {
+        JobPostResponse response = jobPostService.updateChoreographerJobPost(jobPostId, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Cập nhật công việc thành công")
