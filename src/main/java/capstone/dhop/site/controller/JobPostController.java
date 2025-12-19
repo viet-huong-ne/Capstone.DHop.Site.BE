@@ -53,56 +53,6 @@ class JobPostController {
 
     // ==================== CUSTOMER APIs ====================
 
-    @PostMapping
-    @PreAuthorize("hasRole('USER')")
-    @Operation(
-            summary = "Tạo Job Post mới",
-            description =
-                    """
-            Customer tạo một Job Post để tuyển dancer hoặc choreographer.
-
-            **Các field bắt buộc:**
-            - `title`: Tiêu đề công việc
-            - `providerType`: DANCER hoặc CHOREOGRAPHER
-            - `expectedPrice`: Giá đề xuất (VND)
-
-            **Các field optional:**
-            - `description`: Mô tả chi tiết
-            - `eventDate`, `startTime`, `endTime`: Lịch diễn (cho DANCER)
-            - `numberOfSessions`, `sessionDurationMinutes`: Số buổi tập (cho CHOREOGRAPHER)
-            - `areaId`, `locationText`: Địa điểm
-            - `expiresAt`: Thời gian hết hạn (mặc định 7 ngày)
-
-            **Example Request:**
-            ```json
-            {
-              "title": "Cần thuê nhóm nhảy cho đám cưới",
-              "description": "Cần nhóm 5 người, biểu diễn 3 bài",
-              "providerType": "DANCER",
-              "expectedPrice": 5000000,
-              "eventDate": "2025-01-15",
-              "startTime": "18:00:00",
-              "endTime": "20:00:00",
-              "areaId": 1,
-              "locationText": "123 Đường ABC, Quận 1"
-            }
-            ```
-            """)
-    @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Tạo thành công"),
-        @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ"),
-        @ApiResponse(responseCode = "401", description = "Chưa xác thực")
-    })
-    public ResponseEntity<ResponseData> createJobPost(@Valid @RequestBody JobPostCreateRequest request) {
-        JobPostResponse response = jobPostService.createJobPost(request);
-        return ResponseEntity.status(201)
-                .body(ResponseData.builder()
-                        .code(201)
-                        .message("Tạo công việc thành công")
-                        .result(response)
-                        .build());
-    }
-
     @PostMapping("/dancers")
     @PreAuthorize("hasRole('USER')")
     @Operation(
@@ -132,36 +82,6 @@ class JobPostController {
                         .message("Tạo công việc thành công")
                         .result(response)
                         .build());
-    }
-
-    @PutMapping("/{jobPostId}")
-    @PreAuthorize("hasRole('USER')")
-    @Operation(
-            summary = "Cập nhật Job Post",
-            description =
-                    """
-            Cập nhật thông tin Job Post. Chỉ có thể cập nhật khi status = OPEN.
-
-            **Lưu ý:**
-            - Chỉ owner mới có quyền cập nhật
-            - Không thể thay đổi `providerType`
-            - Các ứng viên đã apply sẽ được thông báo về thay đổi
-            """)
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
-        @ApiResponse(responseCode = "400", description = "Không thể cập nhật (status không phải OPEN)"),
-        @ApiResponse(responseCode = "403", description = "Không có quyền"),
-        @ApiResponse(responseCode = "404", description = "Không tìm thấy job post")
-    })
-    public ResponseEntity<ResponseData> updateJobPost(
-            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
-            @Valid @RequestBody JobPostUpdateRequest request) {
-        JobPostResponse response = jobPostService.updateJobPost(jobPostId, request);
-        return ResponseEntity.ok(ResponseData.builder()
-                .code(200)
-                .message("Cập nhật công việc thành công")
-                .result(response)
-                .build());
     }
 
     @PutMapping("/dancers/{jobPostId}")
