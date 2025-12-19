@@ -2,9 +2,7 @@ package capstone.dhop.site.service.implement;
 
 import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
-import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
-import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
-import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.*;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
@@ -68,6 +66,7 @@ class JobPostServiceImpl implements JobPostService {
     private final BookingRepository bookingRepository;
     private final AreaRepository areaRepository;
     private final BookingGoalRepository bookingGoalRepository;
+    private final StudentLevelRepository studentLevelRepository;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
     private final ApplicationEventPublisher eventPublisher;
@@ -115,6 +114,19 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        StudentLevel studentLevel = null;
+        if (request.getStudentLevelId() != null) {
+            studentLevel = studentLevelRepository
+                    .findById(request.getStudentLevelId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+            if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+            if (providerType != JobProviderType.CHOREOGRAPHER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+        }
+
         // Build JobPost
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
@@ -145,7 +157,8 @@ class JobPostServiceImpl implements JobPostService {
                 .scheduleType(request.getScheduleType())
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
-                .currentLevel(request.getCurrentLevel())
+                .studentLevel(studentLevel)
+                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
                 .studentGender(request.getStudentGender())
                 .locationType(request.getLocationType())
                 .build();
@@ -167,6 +180,58 @@ class JobPostServiceImpl implements JobPostService {
         log.info("Created job post {} by user {}", jobPost.getId(), currentUser.getId());
 
         return JobPostMapper.toResponse(jobPost);
+    }
+
+    @Override
+    @Transactional
+    public JobPostResponse createDancerJobPost(DancerJobPostCreateRequest request) {
+        JobPostCreateRequest mapped = JobPostCreateRequest.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .providerType(JobProviderType.DANCER.name())
+                .expectedPrice(request.getExpectedPrice())
+                .eventDate(request.getEventDate())
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .areaId(request.getAreaId())
+                .locationText(request.getLocationText())
+                .expiresAt(request.getExpiresAt())
+                .eventType(request.getEventType())
+                .referenceLink(request.getReferenceLink())
+                .danceGenre(request.getDanceGenre())
+                .specificSong(request.getSpecificSong())
+                .performanceDurationMinutes(request.getPerformanceDurationMinutes())
+                .bookingType(request.getBookingType())
+                .callTime(request.getCallTime())
+                .numberOfPeople(request.getNumberOfPeople())
+                .desiredSongLinks(request.getDesiredSongLinks())
+                .build();
+        return createJobPost(mapped);
+    }
+
+    @Override
+    @Transactional
+    public JobPostResponse createChoreographerJobPost(ChoreographerJobPostCreateRequest request) {
+        JobPostCreateRequest mapped = JobPostCreateRequest.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .providerType(JobProviderType.CHOREOGRAPHER.name())
+                .expectedPrice(request.getExpectedPrice())
+                .numberOfSessions(request.getNumberOfSessions())
+                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                .areaId(request.getAreaId())
+                .locationText(request.getLocationText())
+                .expiresAt(request.getExpiresAt())
+                .goalId(request.getGoalId())
+                .scheduleType(request.getScheduleType())
+                .numberOfStudents(request.getNumberOfStudents())
+                .averageAge(request.getAverageAge())
+                .studentLevelId(request.getStudentLevelId())
+                .currentLevel(request.getCurrentLevel())
+                .studentGender(request.getStudentGender())
+                .locationType(request.getLocationType())
+                .build();
+        return createJobPost(mapped);
     }
 
     @Override
@@ -269,6 +334,19 @@ class JobPostServiceImpl implements JobPostService {
         if (request.getAverageAge() != null) {
             jobPost.setAverageAge(request.getAverageAge());
         }
+        if (request.getStudentLevelId() != null) {
+            StudentLevel studentLevel = studentLevelRepository
+                    .findById(request.getStudentLevelId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+            if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+            if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            jobPost.setStudentLevel(studentLevel);
+            jobPost.setCurrentLevel(studentLevel.getName());
+        }
         if (request.getCurrentLevel() != null) {
             jobPost.setCurrentLevel(request.getCurrentLevel());
         }
@@ -300,6 +378,64 @@ class JobPostServiceImpl implements JobPostService {
         notifyApplicantsAboutUpdate(jobPost);
 
         return JobPostMapper.toResponse(jobPost);
+    }
+
+    @Override
+    @Transactional
+    public JobPostResponse updateDancerJobPost(Long jobPostId, DancerJobPostUpdateRequest request) {
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+        if (jobPost.getProviderType() != JobProviderType.DANCER) {
+            throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+        }
+        JobPostUpdateRequest mapped = JobPostUpdateRequest.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .expectedPrice(request.getExpectedPrice())
+                .eventDate(request.getEventDate())
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .areaId(request.getAreaId())
+                .locationText(request.getLocationText())
+                .expiresAt(request.getExpiresAt())
+                .eventType(request.getEventType())
+                .referenceLink(request.getReferenceLink())
+                .danceGenre(request.getDanceGenre())
+                .specificSong(request.getSpecificSong())
+                .performanceDurationMinutes(request.getPerformanceDurationMinutes())
+                .bookingType(request.getBookingType())
+                .callTime(request.getCallTime())
+                .numberOfPeople(request.getNumberOfPeople())
+                .desiredSongLinks(request.getDesiredSongLinks())
+                .build();
+        return updateJobPost(jobPostId, mapped);
+    }
+
+    @Override
+    @Transactional
+    public JobPostResponse updateChoreographerJobPost(Long jobPostId, ChoreographerJobPostUpdateRequest request) {
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+        if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+            throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+        }
+        JobPostUpdateRequest mapped = JobPostUpdateRequest.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .expectedPrice(request.getExpectedPrice())
+                .numberOfSessions(request.getNumberOfSessions())
+                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                .areaId(request.getAreaId())
+                .locationText(request.getLocationText())
+                .expiresAt(request.getExpiresAt())
+                .goalId(request.getGoalId())
+                .scheduleType(request.getScheduleType())
+                .numberOfStudents(request.getNumberOfStudents())
+                .averageAge(request.getAverageAge())
+                .studentLevelId(request.getStudentLevelId())
+                .currentLevel(request.getCurrentLevel())
+                .studentGender(request.getStudentGender())
+                .locationType(request.getLocationType())
+                .build();
+        return updateJobPost(jobPostId, mapped);
     }
 
     @Override
@@ -824,7 +960,9 @@ class JobPostServiceImpl implements JobPostService {
                     .scheduleType(jobPost.getScheduleType())
                     .numberOfStudents(jobPost.getNumberOfStudents())
                     .averageAge(jobPost.getAverageAge())
-                    .currentLevel(jobPost.getCurrentLevel())
+                    .studentLevel(jobPost.getStudentLevel())
+                    .currentLevel(
+                            jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
                     .studentGender(jobPost.getStudentGender())
                     .locationType(jobPost.getLocationType());
         }

@@ -72,8 +72,14 @@ public class ChoreographyBookingRequest {
     private Integer averageAge;
 
     @Schema(
+            example = "3",
+            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active")
+    private Long studentLevelId;
+
+    @Schema(
             example = "BEGINNER",
-            description = "Trình độ: BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)")
+            description =
+                    "Trình độ text (deprecated - ưu tiên gửi studentLevelId). BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)")
     private String currentLevel;
 
     @Schema(example = "BOTH", description = "Giới tính: MALE, FEMALE, BOTH")

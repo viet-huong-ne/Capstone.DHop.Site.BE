@@ -113,6 +113,10 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "current_level", length = 100)
     private String currentLevel;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_level_id")
+    private StudentLevel studentLevel;
+
     @Column(name = "student_gender", length = 20)
     private String studentGender;
 

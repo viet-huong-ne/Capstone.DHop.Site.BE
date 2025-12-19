@@ -12,7 +12,7 @@ import lombok.*;
 @Table(name = "student_level")
 public class StudentLevel extends AbstractBaseModel {
 
-    @Column(name = "name", nullable = false)
+    @Column(name = "name", nullable = false, unique = true)
     private String name;
 
     @Column(name = "description", columnDefinition = "TEXT")
@@ -21,8 +21,4 @@ public class StudentLevel extends AbstractBaseModel {
     @Column(name = "is_active")
     @Builder.Default
     private Boolean isActive = true;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "choreography_id", nullable = false)
-    private Choreography choreography;
 }
