@@ -76,13 +76,18 @@ public class DancerBookingResponse {
     // Fields for Dancer Booking (Nhóm nhảy)
     // ===========================
 
-    private String eventType;
+    private Long eventTypeId; // ID của loại hình sự kiện (FK to event_type)
+    private String eventTypeName; // Tên loại hình sự kiện (từ event_type)
+    private String eventTypeDescription; // Mô tả loại hình sự kiện (từ event_type)
     private String referenceLink;
     private String danceGenre;
     private String specificSong;
     private Integer performanceDurationMinutes;
-    private String bookingType;
+    private String bookingNature; // Tính chất booking: STANDARD, URGENT
     private String callTime; // Formatted as string
+
+    @Builder.Default
+    private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
@@ -144,13 +149,22 @@ public class DancerBookingResponse {
                 .crewDanceGroups(crewResponses)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 // Dancer booking fields
-                .eventType(booking.getEventType())
+                .eventTypeId(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getId() : null)
+                .eventTypeName(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getName() : null)
+                .eventTypeDescription(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getDescription() : null)
                 .referenceLink(booking.getReferenceLink())
                 .danceGenre(booking.getDanceGenre())
                 .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
-                .bookingType(booking.getBookingType())
+                .bookingNature(booking.getBookingNature())
                 .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
+                // Desired song links
+                .desiredSongLinks(
+                        booking.getBookingDesiredSongLinks() != null
+                                ? booking.getBookingDesiredSongLinks().stream()
+                                        .map(capstone.dhop.site.model.BookingDesiredSongLink::getSongLink)
+                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                                : new LinkedHashSet<>())
                 .build();
     }
 }

@@ -60,10 +60,9 @@ public class DancerBookingCreateRequest {
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 
     @Schema(
-            example = "EVENT_PERFORMANCE",
-            description =
-                    "Loại hình sự kiện: EVENT_PERFORMANCE, MV_VIDEO, BACKUP_DANCER, INTERACTIVE_DANCE, BATTLE_COMPETITION")
-    private String eventType;
+            example = "1",
+            description = "ID của loại hình sự kiện (FK to event_type). Lấy danh sách từ GET /event-types/active")
+    private Long eventTypeId;
 
     @Schema(example = "https://www.youtube.com/watch?v=example", description = "Link tham khảo cho phong cách nhảy")
     private String referenceLink;
@@ -78,9 +77,9 @@ public class DancerBookingCreateRequest {
     private Integer performanceDurationMinutes;
 
     @Schema(
-            example = "STANDARD_BOOKING",
-            description = "Tính chất booking: STANDARD_BOOKING (đặt trước >24h), URGENT_BOOKING")
-    private String bookingType;
+            example = "STANDARD",
+            description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
+    private String bookingNature;
 
     @Schema(
             description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-ddTHH:mm:ss)",
