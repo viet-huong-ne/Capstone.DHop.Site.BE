@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import capstone.dhop.site.model.enums.JobProviderType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -9,21 +10,21 @@ import lombok.*;
 @Getter
 @Setter
 @Entity
-@Table(name = "choreographer_goal")
-public class ChoreographerGoal extends AbstractBaseModel {
+@Table(name = "booking_goal")
+public class BookingGoal extends AbstractBaseModel {
 
-    @Column(name = "name", nullable = false)
+    @Column(name = "name", nullable = false, unique = true, length = 255)
     private String name;
 
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "provider_type", nullable = false, length = 20)
+    private JobProviderType providerType;
+
     @Column(name = "is_active")
     @Builder.Default
     private Boolean isActive = true;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "choreography_id", nullable = false)
-    private Choreography choreography;
 }
 

@@ -17,4 +17,3 @@ public interface StudentLevelService {
 
     void toggleActive(Long id);
 }
-

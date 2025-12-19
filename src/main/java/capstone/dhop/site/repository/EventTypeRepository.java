@@ -13,4 +13,3 @@ public interface EventTypeRepository extends JpaRepository<EventType, Long> {
     @Query("SELECT e FROM EventType e ORDER BY e.name ASC")
     List<EventType> findAllOrderByName();
 }
-

@@ -4,8 +4,6 @@ import capstone.dhop.site.dto.request.fcm.FirebaseNotificationRequest;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.model.nosql.Notification;
 
-import java.util.List;
-
 public interface FcmService {
     /**
      * Send push notification to a single user by userUUID
@@ -15,7 +13,7 @@ public interface FcmService {
     /**
      * Send push notification to multiple users
      */
-    //void sendNotificationToUsers(List<String> userUUIDs, NotificationRequest notificationRequest);
+    // void sendNotificationToUsers(List<String> userUUIDs, NotificationRequest notificationRequest);
 
     /**
      * Send push notification to a single FCM token
@@ -27,4 +25,3 @@ public interface FcmService {
      */
     void sendNotificationToTokens(String tokens, NotificationRequest notificationRequest);
 }
-

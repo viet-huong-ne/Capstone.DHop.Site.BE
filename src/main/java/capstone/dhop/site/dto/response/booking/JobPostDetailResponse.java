@@ -76,6 +76,64 @@ public class JobPostDetailResponse {
     @Schema(description = "Số lượng ứng viên", example = "5")
     private Integer applicationCount;
 
+    // ===== DANCER-specific fields =====
+
+    @Schema(description = "Loại sự kiện (DANCER)", example = "WEDDING_PERFORMANCE")
+    private String eventType;
+
+    @Schema(description = "Link tham khảo (DANCER)", example = "https://youtube.com/watch?v=example")
+    private String referenceLink;
+
+    @Schema(description = "Thể loại nhảy (DANCER)", example = "Hip-hop")
+    private String danceGenre;
+
+    @Schema(description = "Bài hát cụ thể (DANCER)", example = "Shape of You - Ed Sheeran")
+    private String specificSong;
+
+    @Schema(description = "Thời lượng biểu diễn phút (DANCER)", example = "30")
+    private Integer performanceDurationMinutes;
+
+    @Schema(description = "Loại booking (DANCER)", example = "STANDARD_BOOKING")
+    private String bookingType;
+
+    @Schema(description = "Giờ có mặt (DANCER)", example = "2025-01-15T13:00:00Z")
+    private String callTime;
+
+    @Schema(description = "Số lượng thành viên (DANCER)", example = "5")
+    private Integer numberOfPeople;
+
+    @Schema(description = "Danh sách link bài hát mong muốn (DANCER)")
+    private List<String> desiredSongLinks;
+
+    // ===== CHOREOGRAPHER-specific fields =====
+
+    @Schema(description = "ID mục tiêu (CHOREOGRAPHER)", example = "1")
+    private Long goalId;
+
+    @Schema(description = "Tên mục tiêu (CHOREOGRAPHER)", example = "EVENT_CHOREOGRAPHY")
+    private String goalName;
+
+    @Schema(description = "Mô tả mục tiêu (CHOREOGRAPHER)", example = "Dựng bài cho sự kiện")
+    private String goalDescription;
+
+    @Schema(description = "Loại lịch trình (CHOREOGRAPHER)", example = "FLEXIBLE")
+    private String scheduleType;
+
+    @Schema(description = "Số lượng học viên (CHOREOGRAPHER)", example = "15")
+    private Integer numberOfStudents;
+
+    @Schema(description = "Độ tuổi trung bình (CHOREOGRAPHER)", example = "20")
+    private Integer averageAge;
+
+    @Schema(description = "Trình độ hiện tại (CHOREOGRAPHER)", example = "BEGINNER")
+    private String currentLevel;
+
+    @Schema(description = "Giới tính học viên (CHOREOGRAPHER)", example = "MIXED")
+    private String studentGender;
+
+    @Schema(description = "Loại địa điểm (CHOREOGRAPHER)", example = "STUDIO")
+    private String locationType;
+
     // ===== Timestamps =====
 
     @Schema(description = "Thời gian tạo")

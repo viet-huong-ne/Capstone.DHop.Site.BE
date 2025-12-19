@@ -73,7 +73,7 @@ class NotificationServiceImpl implements NotificationService {
                 .read(false)
                 .createdAt(Instant.now())
                 .build();
-       return notificationRepository.save(notification);
+        return notificationRepository.save(notification);
     }
 
     @Override

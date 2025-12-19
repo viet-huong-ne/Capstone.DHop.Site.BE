@@ -21,4 +21,3 @@ public enum BookingNature {
         return null;
     }
 }
-

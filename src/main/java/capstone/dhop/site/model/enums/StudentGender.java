@@ -22,4 +22,3 @@ public enum StudentGender {
         return null;
     }
 }
-

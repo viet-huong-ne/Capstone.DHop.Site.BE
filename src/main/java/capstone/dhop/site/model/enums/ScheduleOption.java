@@ -22,4 +22,3 @@ public enum ScheduleOption {
         return null;
     }
 }
-

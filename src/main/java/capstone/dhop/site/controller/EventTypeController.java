@@ -28,4 +28,3 @@ class EventTypeController {
         return ResponseEntity.ok(eventTypeService.getActiveEventTypes());
     }
 }
-

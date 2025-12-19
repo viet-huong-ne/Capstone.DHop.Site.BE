@@ -34,9 +34,7 @@ class StudentLevelServiceImpl implements StudentLevelService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         List<StudentLevel> levels = studentLevelRepository.findByChoreographyId(choreography.getId());
-        return levels.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        return levels.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
@@ -48,9 +46,7 @@ class StudentLevelServiceImpl implements StudentLevelService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
         List<StudentLevel> levels = studentLevelRepository.findByChoreographyIdAndActive(choreography.getId());
-        return levels.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        return levels.stream().map(this::convertToResponse).collect(Collectors.toList());
     }
 
     @Override
@@ -131,4 +127,3 @@ class StudentLevelServiceImpl implements StudentLevelService {
                 .build();
     }
 }
-

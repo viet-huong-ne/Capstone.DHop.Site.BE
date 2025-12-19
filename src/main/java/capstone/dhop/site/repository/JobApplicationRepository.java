@@ -18,5 +18,3 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     Optional<JobApplication> findByJobPostAndProviderUser(JobPost jobPost, User providerUser);
 }
-
-
