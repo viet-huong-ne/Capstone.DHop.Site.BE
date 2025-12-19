@@ -69,6 +69,7 @@ class BookingServiceImpl implements BookingService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final BookingGoalRepository bookingGoalRepository;
     private final StudentLevelRepository studentLevelRepository;
+    private final EventTypeRepository eventTypeRepository;
 
     @Override
     @Transactional
@@ -454,6 +455,26 @@ class BookingServiceImpl implements BookingService {
                 .findById(request.getAreaId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
+        // Get EventType if eventTypeId provided
+        EventType eventType = null;
+        if (request.getEventTypeId() != null) {
+            eventType = eventTypeRepository
+                    .findById(request.getEventTypeId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EVENT_TYPE_NOT_FOUND));
+            // Validate eventType is active
+            if (!eventType.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
+        // Validation: bookingNature should be STANDARD or URGENT if provided
+        if (request.getBookingNature() != null) {
+            String bookingNature = request.getBookingNature().toUpperCase();
+            if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         // ====== Validation: bookingDate + time không trong quá khứ, và khoảng thời gian hợp lệ ======
         java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
         java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
@@ -573,12 +594,12 @@ class BookingServiceImpl implements BookingService {
                 .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
                 // Dancer booking fields
-                .eventType(request.getEventType())
+                .eventTypeRef(eventType) // Set eventTypeRef từ eventTypeId
                 .referenceLink(request.getReferenceLink())
                 .danceGenre(request.getDanceGenre())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType(request.getBookingType())
+                .bookingNature(request.getBookingNature()) // Set bookingNature
                 .callTime(
                         request.getCallTime() != null
                                 ? request.getCallTime()
@@ -694,7 +715,6 @@ class BookingServiceImpl implements BookingService {
             }
             booking.setBookingDesiredSongLinks(desiredSongLinks);
         }
-
         // ====== Lưu booking ======
         Booking saved = bookingRepository.save(booking);
 
@@ -814,14 +834,34 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Get StudentLevel if studentLevelId provided
         StudentLevel studentLevel = null;
         if (request.getStudentLevelId() != null) {
             studentLevel = studentLevelRepository
                     .findById(request.getStudentLevelId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
-            if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
+            // Validate studentLevel is active
+            if (!studentLevel.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.STUDENT_LEVEL_INVALID);
+            }
+        }
+
+        // Validation: numberOfStudents should equal numberOfMaleStudents + numberOfFemaleStudents if both are provided
+        if (request.getNumberOfStudents() != null
+                && request.getNumberOfMaleStudents() != null
+                && request.getNumberOfFemaleStudents() != null) {
+            Integer totalGenderStudents = request.getNumberOfMaleStudents() + request.getNumberOfFemaleStudents();
+            if (!totalGenderStudents.equals(request.getNumberOfStudents())) {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
+        }
+
+        // Validation: numberOfMaleStudents and numberOfFemaleStudents should not be negative
+        if (request.getNumberOfMaleStudents() != null && request.getNumberOfMaleStudents() < 0) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+        if (request.getNumberOfFemaleStudents() != null && request.getNumberOfFemaleStudents() < 0) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
         }
 
         Booking booking = Booking.builder()
@@ -836,14 +876,17 @@ class BookingServiceImpl implements BookingService {
                 // Choreographer booking fields
                 .goal(goal) // Set goal từ goalId
                 .choreographyGoal(request.getChoreographyGoal()) // Deprecated - giữ để backward compatibility
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
-                .scheduleType(request.getScheduleType())
+                .scheduleOption(request.getScheduleOption())
                 .numberOfStudents(request.getNumberOfStudents())
+                .numberOfDays(request.getTrainingSessionRequests().size())
+                .numberOfMaleStudents(request.getNumberOfMaleStudents())
+                .numberOfFemaleStudents(request.getNumberOfFemaleStudents())
                 .averageAge(request.getAverageAge())
-                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
-                .studentLevel(studentLevel)
+                .currentLevel(request.getCurrentLevel())
+                .studentLevel(studentLevel) // Set studentLevel từ studentLevelId
                 .studentGender(request.getStudentGender())
-                .locationType(request.getLocationType())
+                .locationOption(request.getLocationOption())
+                .bookingNature(request.getBookingNature())
                 .build();
 
         BigDecimal trainingTotal = BigDecimal.ZERO;

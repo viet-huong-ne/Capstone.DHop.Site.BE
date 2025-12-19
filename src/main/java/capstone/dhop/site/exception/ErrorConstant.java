@@ -198,6 +198,9 @@ public enum ErrorConstant {
     JOB_APPLICATION_ALREADY_ACCEPTED(400, "Đã có ứng viên được chọn cho công việc này", HttpStatus.BAD_REQUEST),
     JOB_APPLICATION_INVALID_STATUS(400, "Trạng thái đơn ứng tuyển không hợp lệ", HttpStatus.BAD_REQUEST),
     PROVIDER_TYPE_MISMATCH(400, "Loại provider không phù hợp với công việc này", HttpStatus.BAD_REQUEST),
+    STUDENT_LEVEL_DONT_MATCH_CHOREO(400, "Biên đạo không biên cho người có trình độ này", HttpStatus.BAD_REQUEST),
+    STUDENT_LEVEL_INVALID(400,"Biên đạo không còn biên cho trình độ này nữa", HttpStatus.BAD_REQUEST),
+    EVENT_TYPE_NOT_FOUND(400, "Không tìm thấy loại sự kiện", HttpStatus.NOT_FOUND),
     ;
 
     private final int code;

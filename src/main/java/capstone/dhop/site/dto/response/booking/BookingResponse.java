@@ -82,7 +82,7 @@ public class BookingResponse {
     private String danceGenre;
     private String specificSong;
     private Integer performanceDurationMinutes;
-    private String bookingType;
+    private String bookingNature;
     private String callTime; // Formatted as string
     // Fields for Choreographer Booking (Biên đạo)
     private String choreographyGoal; // Deprecated - dùng goal
@@ -90,13 +90,18 @@ public class BookingResponse {
     private String goalName; // Tên mục tiêu (từ booking_goal)
     private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
     private Integer sessionDurationMinutes;
-    private String scheduleType;
+    private String scheduleOption; // Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT
     private Integer numberOfStudents;
+    private Integer numberOfDays; // Số ngày muốn tập
+    private Integer numberOfMaleStudents; // Số lượng học viên Nam
+    private Integer numberOfFemaleStudents; // Số lượng học viên Nữ
     private Integer averageAge;
     private String currentLevel;
+    private Long studentLevelId; // ID của trình độ học viên (FK to student_level)
+    private String studentLevelName; // Tên trình độ học viên (từ student_level)
+    private String studentLevelDescription; // Mô tả trình độ học viên (từ student_level)
     private String studentGender;
-    private String locationType;
-
+    private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
@@ -208,7 +213,7 @@ public class BookingResponse {
                 .danceGenre(booking.getDanceGenre())
                 .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
-                .bookingType(booking.getBookingType())
+                .bookingNature(booking.getBookingNature())
                 .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
                 // Choreographer booking fields
                 .choreographyGoal(booking.getChoreographyGoal()) // Deprecated
@@ -216,12 +221,18 @@ public class BookingResponse {
                 .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 .sessionDurationMinutes(booking.getSessionDurationMinutes())
-                .scheduleType(booking.getScheduleType())
+                .scheduleOption(booking.getScheduleOption())
                 .numberOfStudents(booking.getNumberOfStudents())
+                .numberOfDays(booking.getNumberOfDays())
+                .numberOfMaleStudents(booking.getNumberOfMaleStudents())
+                .numberOfFemaleStudents(booking.getNumberOfFemaleStudents())
                 .averageAge(booking.getAverageAge())
                 .currentLevel(booking.getCurrentLevel())
+                .studentLevelId(booking.getStudentLevel() != null ? booking.getStudentLevel().getId() : null)
+                .studentLevelName(booking.getStudentLevel() != null ? booking.getStudentLevel().getName() : null)
+                .studentLevelDescription(booking.getStudentLevel() != null ? booking.getStudentLevel().getDescription() : null)
                 .studentGender(booking.getStudentGender())
-                .locationType(booking.getLocationType())
+                .locationOption(booking.getLocationOption())
                 // Desired song links
                 .desiredSongLinks(
                         booking.getBookingDesiredSongLinks() != null
