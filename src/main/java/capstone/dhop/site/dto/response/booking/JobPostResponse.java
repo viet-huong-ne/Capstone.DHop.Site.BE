@@ -129,6 +129,12 @@ public class JobPostResponse {
     @Schema(description = "Độ tuổi trung bình (CHOREOGRAPHER)", example = "20")
     private Integer averageAge;
 
+    @Schema(description = "ID trình độ học viên (CHOREOGRAPHER)", example = "3")
+    private Long studentLevelId;
+
+    @Schema(description = "Tên trình độ học viên (CHOREOGRAPHER)", example = "BEGINNER")
+    private String studentLevelName;
+
     @Schema(description = "Trình độ hiện tại (CHOREOGRAPHER)", example = "BEGINNER")
     private String currentLevel;
 

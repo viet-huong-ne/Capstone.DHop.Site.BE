@@ -3,9 +3,11 @@ package capstone.dhop.site.controller;
 import static org.springframework.data.domain.PageRequest.of;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
-import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
-import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.*;
+import capstone.dhop.site.dto.request.booking.DancerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.DancerJobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
@@ -51,48 +53,13 @@ class JobPostController {
 
     // ==================== CUSTOMER APIs ====================
 
-    @PostMapping
+    @PostMapping("/dancers")
     @PreAuthorize("hasRole('USER')")
     @Operation(
-            summary = "Tạo Job Post mới",
-            description =
-                    """
-            Customer tạo một Job Post để tuyển dancer hoặc choreographer.
-
-            **Các field bắt buộc:**
-            - `title`: Tiêu đề công việc
-            - `providerType`: DANCER hoặc CHOREOGRAPHER
-            - `expectedPrice`: Giá đề xuất (VND)
-
-            **Các field optional:**
-            - `description`: Mô tả chi tiết
-            - `eventDate`, `startTime`, `endTime`: Lịch diễn (cho DANCER)
-            - `numberOfSessions`, `sessionDurationMinutes`: Số buổi tập (cho CHOREOGRAPHER)
-            - `areaId`, `locationText`: Địa điểm
-            - `expiresAt`: Thời gian hết hạn (mặc định 7 ngày)
-
-            **Example Request:**
-            ```json
-            {
-              "title": "Cần thuê nhóm nhảy cho đám cưới",
-              "description": "Cần nhóm 5 người, biểu diễn 3 bài",
-              "providerType": "DANCER",
-              "expectedPrice": 5000000,
-              "eventDate": "2025-01-15",
-              "startTime": "18:00:00",
-              "endTime": "20:00:00",
-              "areaId": 1,
-              "locationText": "123 Đường ABC, Quận 1"
-            }
-            ```
-            """)
-    @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Tạo thành công"),
-        @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ"),
-        @ApiResponse(responseCode = "401", description = "Chưa xác thực")
-    })
-    public ResponseEntity<ResponseData> createJobPost(@Valid @RequestBody JobPostCreateRequest request) {
-        JobPostResponse response = jobPostService.createJobPost(request);
+            summary = "Tạo Job Post mới cho DANCER",
+            description = "Form chuyên biệt cho thuê dancer. providerType mặc định = DANCER.")
+    public ResponseEntity<ResponseData> createDancerJobPost(@Valid @RequestBody DancerJobPostCreateRequest request) {
+        JobPostResponse response = jobPostService.createDancerJobPost(request);
         return ResponseEntity.status(201)
                 .body(ResponseData.builder()
                         .code(201)
@@ -101,29 +68,45 @@ class JobPostController {
                         .build());
     }
 
-    @PutMapping("/{jobPostId}")
+    @PostMapping("/choreographers")
     @PreAuthorize("hasRole('USER')")
     @Operation(
-            summary = "Cập nhật Job Post",
-            description =
-                    """
-            Cập nhật thông tin Job Post. Chỉ có thể cập nhật khi status = OPEN.
+            summary = "Tạo Job Post mới cho CHOREOGRAPHER",
+            description = "Form chuyên biệt cho thuê biên đạo. providerType mặc định = CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> createChoreographerJobPost(
+            @Valid @RequestBody ChoreographerJobPostCreateRequest request) {
+        JobPostResponse response = jobPostService.createChoreographerJobPost(request);
+        return ResponseEntity.status(201)
+                .body(ResponseData.builder()
+                        .code(201)
+                        .message("Tạo công việc thành công")
+                        .result(response)
+                        .build());
+    }
 
-            **Lưu ý:**
-            - Chỉ owner mới có quyền cập nhật
-            - Không thể thay đổi `providerType`
-            - Các ứng viên đã apply sẽ được thông báo về thay đổi
-            """)
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
-        @ApiResponse(responseCode = "400", description = "Không thể cập nhật (status không phải OPEN)"),
-        @ApiResponse(responseCode = "403", description = "Không có quyền"),
-        @ApiResponse(responseCode = "404", description = "Không tìm thấy job post")
-    })
-    public ResponseEntity<ResponseData> updateJobPost(
+    @PutMapping("/dancers/{jobPostId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(summary = "Cập nhật Job Post DANCER", description = "Chỉ áp dụng cho job providerType = DANCER.")
+    public ResponseEntity<ResponseData> updateDancerJobPost(
             @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
-            @Valid @RequestBody JobPostUpdateRequest request) {
-        JobPostResponse response = jobPostService.updateJobPost(jobPostId, request);
+            @Valid @RequestBody DancerJobPostUpdateRequest request) {
+        JobPostResponse response = jobPostService.updateDancerJobPost(jobPostId, request);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Cập nhật công việc thành công")
+                .result(response)
+                .build());
+    }
+
+    @PutMapping("/choreographers/{jobPostId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Cập nhật Job Post CHOREOGRAPHER",
+            description = "Chỉ áp dụng cho job providerType = CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> updateChoreographerJobPost(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
+            @Valid @RequestBody ChoreographerJobPostUpdateRequest request) {
+        JobPostResponse response = jobPostService.updateChoreographerJobPost(jobPostId, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Cập nhật công việc thành công")

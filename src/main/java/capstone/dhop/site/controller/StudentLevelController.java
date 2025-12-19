@@ -14,33 +14,35 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/choreographer/student-levels")
+@RequestMapping("/student-levels")
 @Tag(name = "Student Level Controller")
-@PreAuthorize("hasRole('CHOREOGRAPHY')")
 class StudentLevelController {
     private final StudentLevelService studentLevelService;
 
     @GetMapping
-    @Operation(summary = "Lấy tất cả trình độ học viên của biên đạo")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @Operation(summary = "Lấy tất cả trình độ học viên (platform-managed)")
     public ResponseEntity<List<StudentLevelResponse>> getAllLevels() {
         return ResponseEntity.ok(studentLevelService.getAllLevels());
     }
 
     @GetMapping("/active")
-    @Operation(summary = "Lấy các trình độ đang active")
+    @Operation(summary = "Lấy các trình độ đang active (public)")
     public ResponseEntity<List<StudentLevelResponse>> getActiveLevels() {
         return ResponseEntity.ok(studentLevelService.getActiveLevels());
     }
 
     @PostMapping
-    @Operation(summary = "Tạo trình độ mới")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @Operation(summary = "Tạo trình độ mới (platform-managed)")
     public ResponseEntity<StudentLevelResponse> createLevel(@Valid @RequestBody StudentLevelRequest request) {
         StudentLevelResponse response = studentLevelService.createLevel(request);
         return ResponseEntity.status(201).body(response);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Cập nhật trình độ")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @Operation(summary = "Cập nhật trình độ (platform-managed)")
     public ResponseEntity<StudentLevelResponse> updateLevel(
             @PathVariable Long id, @Valid @RequestBody StudentLevelRequest request) {
         StudentLevelResponse response = studentLevelService.updateLevel(id, request);
@@ -48,14 +50,16 @@ class StudentLevelController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Xóa trình độ")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @Operation(summary = "Xóa trình độ (platform-managed)")
     public ResponseEntity<Void> deleteLevel(@PathVariable Long id) {
         studentLevelService.deleteLevel(id);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/toggle-active")
-    @Operation(summary = "Bật/tắt trạng thái active của trình độ")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
+    @Operation(summary = "Bật/tắt trạng thái active của trình độ (platform-managed)")
     public ResponseEntity<Void> toggleActive(@PathVariable Long id) {
         studentLevelService.toggleActive(id);
         return ResponseEntity.ok().build();
