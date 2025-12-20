@@ -665,14 +665,23 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public JobPostPageResponse getOpenJobPosts(String providerType, Long areaId, Pageable pageable) {
-        User currentUser = authService.getCurrentUser();
+        // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        User currentUser = null;
+        try {
+            currentUser = authService.getCurrentUser();
+        } catch (Exception e) {
+            // User chưa đăng nhập, currentUser = null
+            log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
+        }
 
         JobProviderType type = providerType != null ? JobProviderType.fromCode(providerType) : null;
 
+        // Repository trả về List (không phải Page), nên cần paginate thủ công
+        // Nhưng trước tiên cần lấy tất cả để có total count chính xác
         List<JobPost> allJobPosts =
-                jobPostRepository.searchOpenJobsForProvider(JobPostStatus.OPEN, type, areaId, null, null, pageable);
+                jobPostRepository.searchOpenJobsForProvider(JobPostStatus.OPEN, type, areaId, null, null, null);
 
-        // Check canApply for each job post
+        // Check canApply for each job post và convert to response
         List<JobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : allJobPosts) {
             boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
@@ -680,10 +689,12 @@ class JobPostServiceImpl implements JobPostService {
 
             JobPostResponse response = JobPostMapper.toResponseWithApplyInfo(
                     jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
-            items.add(response);
+            if (response != null) {
+                items.add(response);
+            }
         }
 
-        // Manual pagination
+        // Manual pagination sau khi đã convert tất cả
         int total = items.size();
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), total);
@@ -971,6 +982,10 @@ class JobPostServiceImpl implements JobPostService {
     }
 
     private boolean hasAlreadyApplied(JobPost jobPost, User user) {
+        // Nếu user chưa đăng nhập, không thể đã apply
+        if (user == null) {
+            return false;
+        }
         return jobApplicationRepository
                 .findByJobPostAndProviderUser(jobPost, user)
                 .isPresent();
@@ -1137,6 +1152,11 @@ class JobPostServiceImpl implements JobPostService {
 
     private List<Booking> getUserActiveBookings(User user) {
         List<Booking> result = new ArrayList<>();
+
+        // Nếu user chưa đăng nhập, không có bookings nào
+        if (user == null) {
+            return result;
+        }
 
         // Check dancer bookings
         if (user.getDancer() != null) {
@@ -1650,10 +1670,19 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public DancerJobPostPageResponse getOpenDancerJobPosts(Long areaId, Pageable pageable) {
-        User currentUser = authService.getCurrentUser();
+        // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        User currentUser = null;
+        try {
+            currentUser = authService.getCurrentUser();
+        } catch (Exception e) {
+            // User chưa đăng nhập, currentUser = null
+            log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
+        }
 
+        // Repository method trả về List, không phải Page, nên cần lấy tất cả rồi paginate thủ công
+        // Không truyền pageable vào repository vì nó không hỗ trợ pagination đúng cách
         List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
-                JobPostStatus.OPEN, JobProviderType.DANCER, areaId, null, null, pageable);
+                JobPostStatus.OPEN, JobProviderType.DANCER, areaId, null, null, null);
 
         List<DancerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : allJobPosts) {
@@ -1667,6 +1696,7 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Paginate sau khi đã convert tất cả
         int total = items.size();
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), total);
@@ -1684,10 +1714,19 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public ChoreographerJobPostPageResponse getOpenChoreographerJobPosts(Long areaId, Pageable pageable) {
-        User currentUser = authService.getCurrentUser();
+        // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        User currentUser = null;
+        try {
+            currentUser = authService.getCurrentUser();
+        } catch (Exception e) {
+            // User chưa đăng nhập, currentUser = null
+            log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
+        }
 
+        // Repository method trả về List, không phải Page, nên cần lấy tất cả rồi paginate thủ công
+        // Không truyền pageable vào repository vì nó không hỗ trợ pagination đúng cách
         List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
-                JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, null, null, pageable);
+                JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, null, null, null);
 
         List<ChoreographerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : allJobPosts) {
@@ -1701,6 +1740,7 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Paginate sau khi đã convert tất cả
         int total = items.size();
         int start = (int) pageable.getOffset();
         int end = Math.min(start + pageable.getPageSize(), total);
@@ -1718,7 +1758,15 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public DancerJobPostResponse getDancerJobPostForProvider(Long jobPostId) {
-        User currentUser = authService.getCurrentUser();
+        // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        User currentUser = null;
+        try {
+            currentUser = authService.getCurrentUser();
+        } catch (Exception e) {
+            // User chưa đăng nhập, currentUser = null
+            log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
+        }
+
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         if (jobPost.getProviderType() != JobProviderType.DANCER) {
@@ -1735,7 +1783,15 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public ChoreographerJobPostResponse getChoreographerJobPostForProvider(Long jobPostId) {
-        User currentUser = authService.getCurrentUser();
+        // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        User currentUser = null;
+        try {
+            currentUser = authService.getCurrentUser();
+        } catch (Exception e) {
+            // User chưa đăng nhập, currentUser = null
+            log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
+        }
+
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {

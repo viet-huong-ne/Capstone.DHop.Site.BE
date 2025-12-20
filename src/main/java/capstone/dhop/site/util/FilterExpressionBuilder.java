@@ -1,11 +1,10 @@
 package capstone.dhop.site.util;
 
 import capstone.dhop.site.dto.request.chat_box.SearchCriteria;
-import lombok.extern.slf4j.Slf4j;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class FilterExpressionBuilder {
@@ -24,10 +23,10 @@ public class FilterExpressionBuilder {
 
         List<String> filters = new ArrayList<>();
 
-
         // Filter theo entityType (DANCER hoặc CHOREOGRAPHY)
         if (criteria.entityType() != null && !criteria.entityType().trim().isEmpty()) {
-            filters.add(String.format("%s == '%s'", ENTITY_TYPE, criteria.entityType().trim()));
+            filters.add(String.format(
+                    "%s == '%s'", ENTITY_TYPE, criteria.entityType().trim()));
         }
 
         // NOTE: danceType and area filtering is handled by semantic search through content text
@@ -36,8 +35,7 @@ public class FilterExpressionBuilder {
 
         // Filter theo price range
         if (criteria.minPrice() != null && criteria.maxPrice() != null) {
-            filters.add(String.format("%s >= %s && %s <= %s",
-                    PRICE, criteria.minPrice(), PRICE, criteria.maxPrice()));
+            filters.add(String.format("%s >= %s && %s <= %s", PRICE, criteria.minPrice(), PRICE, criteria.maxPrice()));
         } else if (criteria.minPrice() != null) {
             filters.add(String.format("%s >= %s", PRICE, criteria.minPrice()));
         } else if (criteria.maxPrice() != null) {
@@ -90,8 +88,8 @@ public class FilterExpressionBuilder {
         // Validate price range
         if (criteria.minPrice() != null && criteria.maxPrice() != null) {
             if (criteria.minPrice().compareTo(criteria.maxPrice()) > 0) {
-                log.warn("Invalid price range: minPrice ({}) > maxPrice ({})",
-                        criteria.minPrice(), criteria.maxPrice());
+                log.warn(
+                        "Invalid price range: minPrice ({}) > maxPrice ({})", criteria.minPrice(), criteria.maxPrice());
                 return false;
             }
         }
