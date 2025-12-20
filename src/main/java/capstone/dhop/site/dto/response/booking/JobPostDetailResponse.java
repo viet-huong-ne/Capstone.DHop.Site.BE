@@ -96,9 +96,6 @@ public class JobPostDetailResponse {
     @Schema(description = "Loại booking (DANCER)", example = "STANDARD_BOOKING")
     private String bookingType;
 
-    @Schema(description = "Giờ có mặt (DANCER)", example = "2025-01-15T13:00:00Z")
-    private String callTime;
-
     @Schema(description = "Số lượng thành viên (DANCER)", example = "5")
     private Integer numberOfPeople;
 

@@ -6,12 +6,7 @@ import capstone.dhop.site.dto.request.booking.*;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
-import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
-import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
-import capstone.dhop.site.dto.response.booking.JobApplicationSummaryResponse;
-import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
-import capstone.dhop.site.dto.response.booking.JobPostPageResponse;
-import capstone.dhop.site.dto.response.booking.JobPostResponse;
+import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -149,12 +144,13 @@ class JobPostServiceImpl implements JobPostService {
                 .danceGenre(request.getDanceGenre())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType(request.getBookingType())
-                .callTime(request.getCallTime())
+                .bookingType(providerType == JobProviderType.DANCER 
+                        ? (request.getBookingType() != null ? request.getBookingType() : "STANDARD_BOOKING")
+                        : request.getBookingType()) // Mặc định STANDARD cho DANCER job post
+                // callTime đã bị bỏ khỏi job post
                 .numberOfPeople(request.getNumberOfPeople())
                 // CHOREOGRAPHER-specific fields
                 .goal(goal)
-                .scheduleType(request.getScheduleType())
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
                 .studentLevel(studentLevel)
@@ -201,8 +197,7 @@ class JobPostServiceImpl implements JobPostService {
                 .danceGenre(request.getDanceGenre())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType(request.getBookingType())
-                .callTime(request.getCallTime())
+                .bookingType("STANDARD_BOOKING") // Mặc định STANDARD cho job post DANCER
                 .numberOfPeople(request.getNumberOfPeople())
                 .desiredSongLinks(request.getDesiredSongLinks())
                 .build();
@@ -223,7 +218,6 @@ class JobPostServiceImpl implements JobPostService {
                 .locationText(request.getLocationText())
                 .expiresAt(request.getExpiresAt())
                 .goalId(request.getGoalId())
-                .scheduleType(request.getScheduleType())
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
                 .studentLevelId(request.getStudentLevelId())
@@ -302,12 +296,8 @@ class JobPostServiceImpl implements JobPostService {
         if (request.getPerformanceDurationMinutes() != null) {
             jobPost.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
         }
-        if (request.getBookingType() != null) {
-            jobPost.setBookingType(request.getBookingType());
-        }
-        if (request.getCallTime() != null) {
-            jobPost.setCallTime(request.getCallTime());
-        }
+        // bookingType luôn là STANDARD_BOOKING cho job post DANCER, không cần update
+        // callTime đã bị bỏ, không cần update
         if (request.getNumberOfPeople() != null) {
             jobPost.setNumberOfPeople(request.getNumberOfPeople());
         }
@@ -324,9 +314,6 @@ class JobPostServiceImpl implements JobPostService {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
             jobPost.setGoal(goal);
-        }
-        if (request.getScheduleType() != null) {
-            jobPost.setScheduleType(request.getScheduleType());
         }
         if (request.getNumberOfStudents() != null) {
             jobPost.setNumberOfStudents(request.getNumberOfStudents());
@@ -402,8 +389,7 @@ class JobPostServiceImpl implements JobPostService {
                 .danceGenre(request.getDanceGenre())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType(request.getBookingType())
-                .callTime(request.getCallTime())
+                .bookingType("STANDARD_BOOKING") // Mặc định STANDARD cho job post DANCER
                 .numberOfPeople(request.getNumberOfPeople())
                 .desiredSongLinks(request.getDesiredSongLinks())
                 .build();
@@ -427,7 +413,6 @@ class JobPostServiceImpl implements JobPostService {
                 .locationText(request.getLocationText())
                 .expiresAt(request.getExpiresAt())
                 .goalId(request.getGoalId())
-                .scheduleType(request.getScheduleType())
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
                 .studentLevelId(request.getStudentLevelId())
@@ -928,8 +913,8 @@ class JobPostServiceImpl implements JobPostService {
                     .danceGenre(jobPost.getDanceGenre())
                     .specificSong(jobPost.getSpecificSong())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
-                    .bookingType(jobPost.getBookingType())
-                    .callTime(jobPost.getCallTime())
+                    .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
+                    // callTime đã bị bỏ khỏi job post
                     .numberOfTeamMember(jobPost.getNumberOfPeople());
 
             // Set start/end time for dancer bookings
@@ -957,7 +942,6 @@ class JobPostServiceImpl implements JobPostService {
             builder.goal(jobPost.getGoal())
                     .sessionDurationMinutes(jobPost.getSessionDurationMinutes())
                     .numberOfTrainingSessions(jobPost.getNumberOfSessions())
-                    .scheduleType(jobPost.getScheduleType())
                     .numberOfStudents(jobPost.getNumberOfStudents())
                     .averageAge(jobPost.getAverageAge())
                     .studentLevel(jobPost.getStudentLevel())
@@ -1027,5 +1011,161 @@ class JobPostServiceImpl implements JobPostService {
             this.hasConflict = hasConflict;
             this.reason = reason;
         }
+    }
+
+    // ==================== NEW METHODS WITH SEPARATED RESPONSES ====================
+
+    @Override
+    @Transactional
+    public DancerJobPostResponse createDancerJobPostV2(DancerJobPostCreateRequest request) {
+        JobPostResponse oldResponse = createDancerJobPost(request);
+        JobPost jobPost = getJobPostOrThrow(oldResponse.getId());
+        return JobPostMapper.toDancerResponse(jobPost);
+    }
+
+    @Override
+    @Transactional
+    public ChoreographerJobPostResponse createChoreographerJobPostV2(ChoreographerJobPostCreateRequest request) {
+        JobPostResponse oldResponse = createChoreographerJobPost(request);
+        JobPost jobPost = getJobPostOrThrow(oldResponse.getId());
+        return JobPostMapper.toChoreographerResponse(jobPost);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DancerJobPostDetailResponse getDancerJobPostDetail(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+        if (jobPost.getProviderType() != JobProviderType.DANCER) {
+            throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+        }
+
+        List<JobApplicationResponse> applicationResponses = jobPost.getApplications().stream()
+                .map(JobApplicationMapper::toResponse)
+                .collect(Collectors.toList());
+
+        return JobPostMapper.toDancerDetailResponse(jobPost, applicationResponses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChoreographerJobPostDetailResponse getChoreographerJobPostDetail(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        validateOwnership(jobPost, currentUser);
+        if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+            throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+        }
+
+        List<JobApplicationResponse> applicationResponses = jobPost.getApplications().stream()
+                .map(JobApplicationMapper::toResponse)
+                .collect(Collectors.toList());
+
+        return JobPostMapper.toChoreographerDetailResponse(jobPost, applicationResponses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DancerJobPostPageResponse getOpenDancerJobPosts(Long areaId, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
+                JobPostStatus.OPEN, JobProviderType.DANCER, areaId, null, null, pageable);
+
+        List<DancerJobPostResponse> items = new ArrayList<>();
+        for (JobPost jobPost : allJobPosts) {
+            boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+
+            DancerJobPostResponse response = JobPostMapper.toDancerResponseWithApplyInfo(
+                    jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+            if (response != null) {
+                items.add(response);
+            }
+        }
+
+        int total = items.size();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), total);
+        List<DancerJobPostResponse> pagedItems = start < total ? items.subList(start, end) : new ArrayList<>();
+
+        return DancerJobPostPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
+                .totalElements(total)
+                .items(pagedItems)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChoreographerJobPostPageResponse getOpenChoreographerJobPosts(Long areaId, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
+                JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, null, null, pageable);
+
+        List<ChoreographerJobPostResponse> items = new ArrayList<>();
+        for (JobPost jobPost : allJobPosts) {
+            boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+
+            ChoreographerJobPostResponse response = JobPostMapper.toChoreographerResponseWithApplyInfo(
+                    jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+            if (response != null) {
+                items.add(response);
+            }
+        }
+
+        int total = items.size();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), total);
+        List<ChoreographerJobPostResponse> pagedItems = start < total ? items.subList(start, end) : new ArrayList<>();
+
+        return ChoreographerJobPostPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
+                .totalElements(total)
+                .items(pagedItems)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DancerJobPostResponse getDancerJobPostForProvider(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        if (jobPost.getProviderType() != JobProviderType.DANCER) {
+            throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+        }
+
+        boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+
+        return JobPostMapper.toDancerResponseWithApplyInfo(
+                jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChoreographerJobPostResponse getChoreographerJobPostForProvider(Long jobPostId) {
+        User currentUser = authService.getCurrentUser();
+        JobPost jobPost = getJobPostOrThrow(jobPostId);
+
+        if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+            throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+        }
+
+        boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+
+        return JobPostMapper.toChoreographerResponseWithApplyInfo(
+                jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
     }
 }

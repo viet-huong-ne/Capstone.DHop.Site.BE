@@ -10,9 +10,7 @@ import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
-import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
-import capstone.dhop.site.dto.response.booking.JobPostPageResponse;
-import capstone.dhop.site.dto.response.booking.JobPostResponse;
+import capstone.dhop.site.dto.response.booking.*;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 
@@ -144,5 +142,73 @@ public interface JobPostService {
      * @return JobApplicationPageResponse
      */
     JobApplicationPageResponse getMyApplications(String status, Pageable pageable);
+
+    // ===== NEW METHODS WITH SEPARATED RESPONSES =====
+
+    /**
+     * Tạo Job Post mới cho DANCER (trả về DancerJobPostResponse).
+     *
+     * @param request thông tin job post
+     * @return DancerJobPostResponse
+     */
+    DancerJobPostResponse createDancerJobPostV2(DancerJobPostCreateRequest request);
+
+    /**
+     * Tạo Job Post mới cho CHOREOGRAPHER (trả về ChoreographerJobPostResponse).
+     *
+     * @param request thông tin job post
+     * @return ChoreographerJobPostResponse
+     */
+    ChoreographerJobPostResponse createChoreographerJobPostV2(ChoreographerJobPostCreateRequest request);
+
+    /**
+     * Lấy chi tiết Job Post DANCER (bao gồm danh sách applications).
+     *
+     * @param jobPostId ID của job post
+     * @return DancerJobPostDetailResponse
+     */
+    DancerJobPostDetailResponse getDancerJobPostDetail(Long jobPostId);
+
+    /**
+     * Lấy chi tiết Job Post CHOREOGRAPHER (bao gồm danh sách applications).
+     *
+     * @param jobPostId ID của job post
+     * @return ChoreographerJobPostDetailResponse
+     */
+    ChoreographerJobPostDetailResponse getChoreographerJobPostDetail(Long jobPostId);
+
+    /**
+     * Lấy danh sách Job Post DANCER đang mở (cho provider xem).
+     *
+     * @param areaId filter theo khu vực (optional)
+     * @param pageable pagination
+     * @return DancerJobPostPageResponse
+     */
+    DancerJobPostPageResponse getOpenDancerJobPosts(Long areaId, Pageable pageable);
+
+    /**
+     * Lấy danh sách Job Post CHOREOGRAPHER đang mở (cho provider xem).
+     *
+     * @param areaId filter theo khu vực (optional)
+     * @param pageable pagination
+     * @return ChoreographerJobPostPageResponse
+     */
+    ChoreographerJobPostPageResponse getOpenChoreographerJobPosts(Long areaId, Pageable pageable);
+
+    /**
+     * Lấy chi tiết Job Post DANCER (cho provider xem).
+     *
+     * @param jobPostId ID của job post
+     * @return DancerJobPostResponse (bao gồm canApply info)
+     */
+    DancerJobPostResponse getDancerJobPostForProvider(Long jobPostId);
+
+    /**
+     * Lấy chi tiết Job Post CHOREOGRAPHER (cho provider xem).
+     *
+     * @param jobPostId ID của job post
+     * @return ChoreographerJobPostResponse (bao gồm canApply info)
+     */
+    ChoreographerJobPostResponse getChoreographerJobPostForProvider(Long jobPostId);
 }
 

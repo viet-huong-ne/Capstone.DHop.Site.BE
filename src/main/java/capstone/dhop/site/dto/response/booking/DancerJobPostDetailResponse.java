@@ -1,0 +1,102 @@
+package capstone.dhop.site.dto.response.booking;
+
+import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.user.UserResponse;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import lombok.*;
+
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "Response chi tiết cho Job Post DANCER (bao gồm danh sách ứng viên)")
+public class DancerJobPostDetailResponse {
+
+    // ===== THÔNG TIN CƠ BẢN =====
+    @Schema(description = "ID của job post", example = "1")
+    private Long id;
+
+    @Schema(description = "Tiêu đề công việc", example = "Cần thuê nhóm nhảy cho đám cưới")
+    private String title;
+
+    @Schema(description = "Mô tả chi tiết")
+    private String description;
+
+    @Schema(description = "Loại provider", example = "DANCER")
+    private String providerType;
+
+    @Schema(description = "Giá đề xuất của khách hàng", example = "5000000")
+    private BigDecimal expectedPrice;
+
+    // ===== LỊCH TRÌNH (DANCER) =====
+    @Schema(description = "Ngày diễn ra sự kiện")
+    private LocalDate eventDate;
+
+    @Schema(description = "Giờ bắt đầu")
+    private LocalTime startTime;
+
+    @Schema(description = "Giờ kết thúc")
+    private LocalTime endTime;
+
+    // ===== ĐỊA ĐIỂM =====
+    @Schema(description = "Thông tin khu vực")
+    private AreaResponse area;
+
+    @Schema(description = "Địa chỉ chi tiết")
+    private String locationText;
+
+    // ===== TRẠNG THÁI & METADATA =====
+    @Schema(description = "Trạng thái job", example = "OPEN")
+    private String status;
+
+    @Schema(description = "Thời gian hết hạn")
+    private String expiresAt;
+
+    @Schema(description = "Thông tin người đăng")
+    private UserResponse postedBy;
+
+    // ===== APPLICATIONS =====
+    @Schema(description = "Danh sách ứng viên")
+    private List<JobApplicationResponse> applications;
+
+    @Schema(description = "Số lượng ứng viên", example = "5")
+    private Integer applicationCount;
+
+    // ===== FIELDS RIÊNG CHO DANCER =====
+    @Schema(description = "Loại sự kiện", example = "WEDDING_PERFORMANCE")
+    private String eventType;
+
+    @Schema(description = "Link tham khảo", example = "https://youtube.com/watch?v=example")
+    private String referenceLink;
+
+    @Schema(description = "Thể loại nhảy", example = "Hip-hop")
+    private String danceGenre;
+
+    @Schema(description = "Bài hát cụ thể", example = "Shape of You - Ed Sheeran")
+    private String specificSong;
+
+    @Schema(description = "Thời lượng biểu diễn phút", example = "30")
+    private Integer performanceDurationMinutes;
+
+    @Schema(description = "Loại booking (mặc định STANDARD_BOOKING cho job post)", example = "STANDARD_BOOKING")
+    private String bookingType;
+
+    @Schema(description = "Số lượng thành viên", example = "5")
+    private Integer numberOfPeople;
+
+    @Schema(description = "Danh sách link bài hát mong muốn")
+    private List<String> desiredSongLinks;
+
+    // ===== TIMESTAMPS =====
+    @Schema(description = "Thời gian tạo")
+    private String createdAt;
+
+    @Schema(description = "Thời gian cập nhật")
+    private String updatedAt;
+}
+

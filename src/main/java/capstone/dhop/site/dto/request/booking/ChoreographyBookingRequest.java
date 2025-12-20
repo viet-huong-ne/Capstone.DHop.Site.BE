@@ -86,10 +86,6 @@ public class ChoreographyBookingRequest {
     private List<String> desiredSongLinks;
 
     @Schema(
-            example = "FLEXIBLE_WEEK",
-            description = "Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT")
-    private String scheduleOption;
-    @Schema(
             example = "STANDARD",
             description = "Loại lịch học: STANDARD, URGENT")
     private String bookingNature;

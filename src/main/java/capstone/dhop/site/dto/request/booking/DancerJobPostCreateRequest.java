@@ -79,12 +79,6 @@ public class DancerJobPostCreateRequest {
     @Schema(description = "Thời lượng biểu diễn (phút, cho DANCER)", example = "30")
     private Integer performanceDurationMinutes;
 
-    @Schema(description = "Loại booking (cho DANCER)", example = "STANDARD_BOOKING", allowableValues = {"STANDARD_BOOKING", "URGENT_BOOKING"})
-    private String bookingType;
-
-    @Schema(description = "Giờ có mặt trước giờ diễn (ISO-8601, cho DANCER)", example = "2025-01-15T13:00:00Z")
-    private Instant callTime;
-
     @Schema(description = "Số lượng thành viên nhóm cần thuê (cho DANCER)", example = "5")
     private Integer numberOfPeople;
 

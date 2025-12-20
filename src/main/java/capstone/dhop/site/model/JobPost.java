@@ -89,9 +89,6 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "booking_type", length = 50)
     private String bookingType;
 
-    @Column(name = "call_time")
-    private Instant callTime;
-
     @Column(name = "number_of_people")
     private Integer numberOfPeople;
 

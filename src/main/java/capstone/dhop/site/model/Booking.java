@@ -155,10 +155,9 @@ public class Booking extends AbstractBaseModel {
     private Integer sessionDurationMinutes; // Thời lượng mỗi buổi (phút): 60, 90, 120
 
     @Column(name = "schedule_type", length = 50)
-    private String scheduleType; // Loại lịch học (deprecated - dùng scheduleOption)
+    private String scheduleType; // Loại lịch học (deprecated - không còn sử dụng)
 
-    @Column(name = "schedule_option", length = 50)
-    private String scheduleOption; // Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT
+    // scheduleOption đã bị xóa - column schedule_option trong DB cần được xóa bằng migration script
 
     @Column(name = "number_of_students")
     private Integer numberOfStudents; // Số lượng học viên (tổng)

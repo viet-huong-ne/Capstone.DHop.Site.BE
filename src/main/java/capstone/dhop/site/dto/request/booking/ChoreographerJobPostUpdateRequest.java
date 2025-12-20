@@ -55,9 +55,6 @@ public class ChoreographerJobPostUpdateRequest {
     @Schema(description = "ID mục tiêu booking (cho CHOREOGRAPHER). Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER", example = "1")
     private Long goalId;
 
-    @Schema(description = "Loại lịch trình (cho CHOREOGRAPHER)", example = "FLEXIBLE")
-    private String scheduleType;
-
     @Schema(description = "Số lượng học viên (cho CHOREOGRAPHER)", example = "15")
     private Integer numberOfStudents;
 

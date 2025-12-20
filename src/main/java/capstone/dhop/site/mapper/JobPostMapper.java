@@ -1,10 +1,10 @@
 package capstone.dhop.site.mapper;
 
 import capstone.dhop.site.dto.response.area.AreaResponse;
-import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
-import capstone.dhop.site.dto.response.booking.JobPostResponse;
+import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.JobPost;
+import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -79,7 +79,7 @@ public class JobPostMapper {
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                 .bookingType(jobPost.getBookingType())
-                .callTime(jobPost.getCallTime() != null ? DateTimeUtils.format(jobPost.getCallTime()) : null)
+                // callTime đã bị bỏ khỏi job post
                 .numberOfPeople(jobPost.getNumberOfPeople())
                 .desiredSongLinks(desiredSongLinks)
                 // CHOREOGRAPHER-specific fields
@@ -185,7 +185,7 @@ public class JobPostMapper {
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                 .bookingType(jobPost.getBookingType())
-                .callTime(jobPost.getCallTime() != null ? DateTimeUtils.format(jobPost.getCallTime()) : null)
+                // callTime đã bị bỏ khỏi job post
                 .numberOfPeople(jobPost.getNumberOfPeople())
                 .desiredSongLinks(desiredSongLinks)
                 // CHOREOGRAPHER-specific fields
@@ -202,6 +202,294 @@ public class JobPostMapper {
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())
                 // Timestamps
+                .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
+                .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
+                .build();
+    }
+
+    // ==================== NEW METHODS FOR SEPARATED RESPONSES ====================
+
+    /**
+     * Convert JobPost entity sang DancerJobPostResponse DTO.
+     *
+     * @param jobPost entity
+     * @return DancerJobPostResponse DTO
+     */
+    public static DancerJobPostResponse toDancerResponse(JobPost jobPost) {
+        if (jobPost == null || jobPost.getProviderType() != JobProviderType.DANCER) {
+            return null;
+        }
+
+        AreaResponse areaResponse = null;
+        if (jobPost.getArea() != null) {
+            areaResponse = AreaResponse.builder()
+                    .id(jobPost.getArea().getId())
+                    .city(jobPost.getArea().getCity())
+                    .ward(jobPost.getArea().getWard())
+                    .build();
+        }
+
+        UserResponse postedByResponse = null;
+        if (jobPost.getPostedBy() != null) {
+            postedByResponse = UserMapper.buildUserResponse(jobPost.getPostedBy());
+        }
+
+        int applicationCount =
+                jobPost.getApplications() != null ? jobPost.getApplications().size() : 0;
+
+        List<String> desiredSongLinks = null;
+        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+            desiredSongLinks = jobPost.getDesiredSongLinks().stream()
+                    .map(link -> link.getSongLink())
+                    .toList();
+        }
+
+        return DancerJobPostResponse.builder()
+                .id(jobPost.getId())
+                .title(jobPost.getTitle())
+                .description(jobPost.getDescription())
+                .providerType("DANCER")
+                .expectedPrice(jobPost.getExpectedPrice())
+                .eventDate(jobPost.getEventDate())
+                .startTime(jobPost.getStartTime())
+                .endTime(jobPost.getEndTime())
+                .area(areaResponse)
+                .locationText(jobPost.getLocationText())
+                .status(jobPost.getStatus() != null ? jobPost.getStatus().name() : null)
+                .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
+                .postedBy(postedByResponse)
+                .applicationCount(applicationCount)
+                .eventType(jobPost.getEventType())
+                .referenceLink(jobPost.getReferenceLink())
+                .danceGenre(jobPost.getDanceGenre())
+                .specificSong(jobPost.getSpecificSong())
+                .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
+                .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
+                // callTime đã bị bỏ khỏi Dancer job post
+                .numberOfPeople(jobPost.getNumberOfPeople())
+                .desiredSongLinks(desiredSongLinks)
+                .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
+                .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
+                .build();
+    }
+
+    /**
+     * Convert JobPost entity sang DancerJobPostResponse DTO với thông tin canApply cho provider.
+     *
+     * @param jobPost entity
+     * @param canApply provider có thể apply không
+     * @param conflictReason lý do không thể apply (nếu có)
+     * @param alreadyApplied provider đã apply chưa
+     * @return DancerJobPostResponse DTO
+     */
+    public static DancerJobPostResponse toDancerResponseWithApplyInfo(
+            JobPost jobPost, boolean canApply, String conflictReason, boolean alreadyApplied) {
+        DancerJobPostResponse response = toDancerResponse(jobPost);
+        if (response != null) {
+            response.setCanApply(canApply);
+            response.setConflictReason(conflictReason);
+            response.setAlreadyApplied(alreadyApplied);
+        }
+        return response;
+    }
+
+    /**
+     * Convert JobPost entity sang ChoreographerJobPostResponse DTO.
+     *
+     * @param jobPost entity
+     * @return ChoreographerJobPostResponse DTO
+     */
+    public static ChoreographerJobPostResponse toChoreographerResponse(JobPost jobPost) {
+        if (jobPost == null || jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+            return null;
+        }
+
+        AreaResponse areaResponse = null;
+        if (jobPost.getArea() != null) {
+            areaResponse = AreaResponse.builder()
+                    .id(jobPost.getArea().getId())
+                    .city(jobPost.getArea().getCity())
+                    .ward(jobPost.getArea().getWard())
+                    .build();
+        }
+
+        UserResponse postedByResponse = null;
+        if (jobPost.getPostedBy() != null) {
+            postedByResponse = UserMapper.buildUserResponse(jobPost.getPostedBy());
+        }
+
+        int applicationCount =
+                jobPost.getApplications() != null ? jobPost.getApplications().size() : 0;
+
+        return ChoreographerJobPostResponse.builder()
+                .id(jobPost.getId())
+                .title(jobPost.getTitle())
+                .description(jobPost.getDescription())
+                .providerType("CHOREOGRAPHER")
+                .expectedPrice(jobPost.getExpectedPrice())
+                .numberOfSessions(jobPost.getNumberOfSessions())
+                .sessionDurationMinutes(jobPost.getSessionDurationMinutes())
+                .area(areaResponse)
+                .locationText(jobPost.getLocationText())
+                .status(jobPost.getStatus() != null ? jobPost.getStatus().name() : null)
+                .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
+                .postedBy(postedByResponse)
+                .applicationCount(applicationCount)
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
+                .numberOfStudents(jobPost.getNumberOfStudents())
+                .averageAge(jobPost.getAverageAge())
+                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelName(
+                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                .currentLevel(jobPost.getCurrentLevel())
+                .studentGender(jobPost.getStudentGender())
+                .locationType(jobPost.getLocationType())
+                .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
+                .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
+                .build();
+    }
+
+    /**
+     * Convert JobPost entity sang ChoreographerJobPostResponse DTO với thông tin canApply cho provider.
+     *
+     * @param jobPost entity
+     * @param canApply provider có thể apply không
+     * @param conflictReason lý do không thể apply (nếu có)
+     * @param alreadyApplied provider đã apply chưa
+     * @return ChoreographerJobPostResponse DTO
+     */
+    public static ChoreographerJobPostResponse toChoreographerResponseWithApplyInfo(
+            JobPost jobPost, boolean canApply, String conflictReason, boolean alreadyApplied) {
+        ChoreographerJobPostResponse response = toChoreographerResponse(jobPost);
+        if (response != null) {
+            response.setCanApply(canApply);
+            response.setConflictReason(conflictReason);
+            response.setAlreadyApplied(alreadyApplied);
+        }
+        return response;
+    }
+
+    /**
+     * Convert JobPost entity sang DancerJobPostDetailResponse DTO (bao gồm danh sách applications).
+     *
+     * @param jobPost entity
+     * @param applicationResponses danh sách application responses
+     * @return DancerJobPostDetailResponse DTO
+     */
+    public static DancerJobPostDetailResponse toDancerDetailResponse(
+            JobPost jobPost,
+            List<JobApplicationResponse> applicationResponses) {
+        if (jobPost == null || jobPost.getProviderType() != JobProviderType.DANCER) {
+            return null;
+        }
+
+        AreaResponse areaResponse = null;
+        if (jobPost.getArea() != null) {
+            areaResponse = AreaResponse.builder()
+                    .id(jobPost.getArea().getId())
+                    .city(jobPost.getArea().getCity())
+                    .ward(jobPost.getArea().getWard())
+                    .build();
+        }
+
+        UserResponse postedByResponse = null;
+        if (jobPost.getPostedBy() != null) {
+            postedByResponse = UserMapper.buildUserResponse(jobPost.getPostedBy());
+        }
+
+        List<String> desiredSongLinks = null;
+        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+            desiredSongLinks = jobPost.getDesiredSongLinks().stream()
+                    .map(link -> link.getSongLink())
+                    .toList();
+        }
+
+        return DancerJobPostDetailResponse.builder()
+                .id(jobPost.getId())
+                .title(jobPost.getTitle())
+                .description(jobPost.getDescription())
+                .providerType("DANCER")
+                .expectedPrice(jobPost.getExpectedPrice())
+                .eventDate(jobPost.getEventDate())
+                .startTime(jobPost.getStartTime())
+                .endTime(jobPost.getEndTime())
+                .area(areaResponse)
+                .locationText(jobPost.getLocationText())
+                .status(jobPost.getStatus() != null ? jobPost.getStatus().name() : null)
+                .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
+                .postedBy(postedByResponse)
+                .applications(applicationResponses)
+                .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
+                .eventType(jobPost.getEventType())
+                .referenceLink(jobPost.getReferenceLink())
+                .danceGenre(jobPost.getDanceGenre())
+                .specificSong(jobPost.getSpecificSong())
+                .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
+                .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
+                // callTime đã bị bỏ khỏi Dancer job post
+                .numberOfPeople(jobPost.getNumberOfPeople())
+                .desiredSongLinks(desiredSongLinks)
+                .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
+                .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
+                .build();
+    }
+
+    /**
+     * Convert JobPost entity sang ChoreographerJobPostDetailResponse DTO (bao gồm danh sách applications).
+     *
+     * @param jobPost entity
+     * @param applicationResponses danh sách application responses
+     * @return ChoreographerJobPostDetailResponse DTO
+     */
+    public static ChoreographerJobPostDetailResponse toChoreographerDetailResponse(
+            JobPost jobPost,
+            List<JobApplicationResponse> applicationResponses) {
+        if (jobPost == null || jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+            return null;
+        }
+
+        AreaResponse areaResponse = null;
+        if (jobPost.getArea() != null) {
+            areaResponse = AreaResponse.builder()
+                    .id(jobPost.getArea().getId())
+                    .city(jobPost.getArea().getCity())
+                    .ward(jobPost.getArea().getWard())
+                    .build();
+        }
+
+        UserResponse postedByResponse = null;
+        if (jobPost.getPostedBy() != null) {
+            postedByResponse = UserMapper.buildUserResponse(jobPost.getPostedBy());
+        }
+
+        return ChoreographerJobPostDetailResponse.builder()
+                .id(jobPost.getId())
+                .title(jobPost.getTitle())
+                .description(jobPost.getDescription())
+                .providerType("CHOREOGRAPHER")
+                .expectedPrice(jobPost.getExpectedPrice())
+                .numberOfSessions(jobPost.getNumberOfSessions())
+                .sessionDurationMinutes(jobPost.getSessionDurationMinutes())
+                .area(areaResponse)
+                .locationText(jobPost.getLocationText())
+                .status(jobPost.getStatus() != null ? jobPost.getStatus().name() : null)
+                .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
+                .postedBy(postedByResponse)
+                .applications(applicationResponses)
+                .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
+                .numberOfStudents(jobPost.getNumberOfStudents())
+                .averageAge(jobPost.getAverageAge())
+                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelName(
+                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                .currentLevel(jobPost.getCurrentLevel())
+                .studentGender(jobPost.getStudentGender())
+                .locationType(jobPost.getLocationType())
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();
