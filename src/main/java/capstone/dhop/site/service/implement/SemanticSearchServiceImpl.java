@@ -7,17 +7,18 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -33,8 +34,8 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
     private static final String ENTITY_ID = "entityId";
     private static final String CHOREOGRAPHY = "CHOREOGRAPHY";
     private static final String DANCER = "DANCER";
-    private static final int TOP_K = 5;
-    private static final double SIMILARITY_THRESHOLD = 0.5;
+    private static final int TOP_K = 10;
+    private static final double SIMILARITY_THRESHOLD = 0.45;
 
     private static final String choreographerFilter = String.format("%s == '%s'", ENTITY_TYPE, CHOREOGRAPHY);
     private static final String dancerFilter = String.format("%s == '%s'", ENTITY_TYPE, DANCER);
