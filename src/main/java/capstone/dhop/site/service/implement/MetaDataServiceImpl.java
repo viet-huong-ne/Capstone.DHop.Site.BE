@@ -17,7 +17,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -217,9 +216,8 @@ class MetaDataServiceImpl implements MetaDataService {
 
         // Dance types (very important)
         if (dancer.getDanceTypes() != null && !dancer.getDanceTypes().isEmpty()) {
-            String danceTypes = dancer.getDanceTypes().stream()
-                    .map(DanceType::getType)
-                    .collect(Collectors.joining(", "));
+            String danceTypes =
+                    dancer.getDanceTypes().stream().map(DanceType::getType).collect(Collectors.joining(", "));
             content.append(String.format("Chuyên các thể loại: %s. ", danceTypes));
             content.append(String.format("Sở trường: %s. ", danceTypes));
         }
@@ -257,9 +255,7 @@ class MetaDataServiceImpl implements MetaDataService {
 
         // Areas
         if (dancer.getAreas() != null && !dancer.getAreas().isEmpty()) {
-            String areas = dancer.getAreas().stream()
-                    .map(Area::getWard)
-                    .collect(Collectors.joining(", "));
+            String areas = dancer.getAreas().stream().map(Area::getWard).collect(Collectors.joining(", "));
             content.append(String.format("Hoạt động tại %s. ", areas));
             content.append(String.format("Nhận việc ở khu vực %s. ", areas));
         }
@@ -290,9 +286,8 @@ class MetaDataServiceImpl implements MetaDataService {
 
         // Dance types
         if (choreo.getDanceTypes() != null && !choreo.getDanceTypes().isEmpty()) {
-            String danceTypes = choreo.getDanceTypes().stream()
-                    .map(DanceType::getType)
-                    .collect(Collectors.joining(", "));
+            String danceTypes =
+                    choreo.getDanceTypes().stream().map(DanceType::getType).collect(Collectors.joining(", "));
             content.append(String.format("Sở trường thể loại: %s. ", danceTypes));
             content.append(String.format("Chuyên môn: %s. ", danceTypes));
         }
@@ -319,9 +314,7 @@ class MetaDataServiceImpl implements MetaDataService {
 
         // Areas
         if (choreo.getAreas() != null && !choreo.getAreas().isEmpty()) {
-            String areas = choreo.getAreas().stream()
-                    .map(Area::getWard)
-                    .collect(Collectors.joining(", "));
+            String areas = choreo.getAreas().stream().map(Area::getWard).collect(Collectors.joining(", "));
             content.append(String.format("Nhận việc tại %s. ", areas));
             content.append(String.format("Hoạt động ở khu vực %s. ", areas));
         }
@@ -352,16 +345,13 @@ class MetaDataServiceImpl implements MetaDataService {
         }
 
         if (dancer.getDanceTypes() != null && !dancer.getDanceTypes().isEmpty()) {
-            String danceTypes = dancer.getDanceTypes().stream()
-                    .map(DanceType::getType)
-                    .collect(Collectors.joining(","));
+            String danceTypes =
+                    dancer.getDanceTypes().stream().map(DanceType::getType).collect(Collectors.joining(","));
             metadata.put(DANCE_TYPES, danceTypes);
         }
 
         if (dancer.getAreas() != null && !dancer.getAreas().isEmpty()) {
-            String areas = dancer.getAreas().stream()
-                    .map(Area::getWard)
-                    .collect(Collectors.joining(","));
+            String areas = dancer.getAreas().stream().map(Area::getWard).collect(Collectors.joining(","));
             metadata.put(AREAS, areas);
         }
 
@@ -390,16 +380,13 @@ class MetaDataServiceImpl implements MetaDataService {
         }
 
         if (choreo.getDanceTypes() != null && !choreo.getDanceTypes().isEmpty()) {
-            String danceTypes = choreo.getDanceTypes().stream()
-                    .map(DanceType::getType)
-                    .collect(Collectors.joining(","));
+            String danceTypes =
+                    choreo.getDanceTypes().stream().map(DanceType::getType).collect(Collectors.joining(","));
             metadata.put(DANCE_TYPES, danceTypes);
         }
 
         if (choreo.getAreas() != null && !choreo.getAreas().isEmpty()) {
-            String areas = choreo.getAreas().stream()
-                    .map(Area::getWard)
-                    .collect(Collectors.joining(","));
+            String areas = choreo.getAreas().stream().map(Area::getWard).collect(Collectors.joining(","));
             metadata.put(AREAS, areas);
         }
         return metadata;
@@ -439,6 +426,4 @@ class MetaDataServiceImpl implements MetaDataService {
             return "tiết kiệm";
         }
     }
-
-
 }

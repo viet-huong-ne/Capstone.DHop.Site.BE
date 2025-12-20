@@ -41,15 +41,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.text.ParseException;
-import java.util.HashSet;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @DisplayName("Auth Service Unit Test")
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
@@ -317,8 +308,7 @@ class AuthServiceImplTest {
     @DisplayName("Register: Success for Choreographer Role")
     void register_ChoreographerRole_Success() {
         // Arrange
-        RegisterRequest request =
-                new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.CHOREOGRAPHY);
+        RegisterRequest request = new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.CHOREOGRAPHY);
 
         // Mock các dependency phụ
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());

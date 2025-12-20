@@ -32,10 +32,12 @@ public class GlobalHandlerException {
     ResponseEntity<ResponseError> handleBusinessException(ApplicationException ex) {
         ErrorConstant errorConstant = ex.getErrorConstant();
         log.error("{}", ex.toString());
+        // Sử dụng message từ exception (có thể đã được override với thông tin chi tiết)
+        String message = ex.getMessage() != null ? ex.getMessage() : errorConstant.getMessage();
         return ResponseEntity.status(errorConstant.getStatus())
                 .body(ResponseError.builder()
                         .code(errorConstant.getCode())
-                        .message(errorConstant.getMessage())
+                        .message(message)
                         .build());
     }
 

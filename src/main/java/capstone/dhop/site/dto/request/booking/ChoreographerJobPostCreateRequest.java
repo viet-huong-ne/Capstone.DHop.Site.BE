@@ -35,11 +35,13 @@ import lombok.Setter;
  *   <li>Customer thanh toán → Booking ACTIVATED</li>
  * </ol>
  */
-@Schema(description = """
+@Schema(
+        description =
+                """
         Request body để tạo Job Post mới cho CHOREOGRAPHER.
-        
+
         **Dành cho:** USER (Customer) - Khách hàng đăng tin tìm biên đạo viên
-        
+
         **Mục đích:** Tạo job post để tìm biên đạo viên phù hợp, các biên đạo viên sẽ apply vào job này.
         """)
 public class ChoreographerJobPostCreateRequest {
@@ -54,40 +56,44 @@ public class ChoreographerJobPostCreateRequest {
     @Size(max = 5000, message = "Mô tả không được vượt quá 5000 ký tự")
     @Schema(
             description = "Mô tả chi tiết công việc (tối đa 5000 ký tự)",
-            example = "Nhóm 15 học viên, độ tuổi 18-25, muốn học K-pop dance cơ bản. Có thể sắp xếp lịch linh hoạt theo biên đạo.")
+            example =
+                    "Nhóm 15 học viên, độ tuổi 18-25, muốn học K-pop dance cơ bản. Có thể sắp xếp lịch linh hoạt theo biên đạo.")
     private String description;
 
     @NotNull(message = "Giá đề xuất không được để trống")
     @DecimalMin(value = "0", message = "Giá đề xuất phải lớn hơn hoặc bằng 0")
     @Schema(
-            description = "Giá đề xuất của khách hàng (VND, bắt buộc). Đây là giá tham khảo, provider có thể đề xuất giá khác khi apply.",
+            description =
+                    "Giá đề xuất của khách hàng (VND, bắt buộc). Đây là giá tham khảo, provider có thể đề xuất giá khác khi apply.",
             example = "5000000")
     private BigDecimal expectedPrice;
 
     // ===== Schedule & location =====
 
     @Schema(
-            description = "Số buổi tập dự kiến (ví dụ: 10 buổi, 12 buổi). Nếu có trainingSessionRequests thì sẽ tự động tính từ số lượng sessions.",
+            description =
+                    "Số buổi tập dự kiến (ví dụ: 10 buổi, 12 buổi). Nếu có trainingSessionRequests thì sẽ tự động tính từ số lượng sessions.",
             example = "10")
     private Integer numberOfSessions;
 
     @Schema(
-            description = """
+            description =
+                    """
             Danh sách các buổi tập dự kiến với ngày giờ cụ thể (optional).
-            
+
             **Nếu có:**
             - Sẽ tự động tính numberOfSessions từ số lượng sessions trong danh sách
             - Mỗi session cần có: durationMinutes (tối thiểu 30 phút) và scheduledTime (format: yyyy-MM-ddTHH:mm:ss)
             - scheduledTime phải là thời gian trong tương lai
             - Khách hàng tự quyết định thời lượng mỗi buổi tập (tối thiểu 30 phút)
-            
+
             **Nếu không có:**
             - Biên đạo sẽ đề xuất lịch sau khi apply
             - Cần điền numberOfSessions
-            
-            **Lưu ý:** Không còn field sessionDurationMinutes ở job post level. 
+
+            **Lưu ý:** Không còn field sessionDurationMinutes ở job post level.
             Khách hàng tự quyết định durationMinutes cho từng session trong trainingSessionRequests.
-            
+
             **Ví dụ:**
             ```json
             [
@@ -102,29 +108,27 @@ public class ChoreographerJobPostCreateRequest {
             ]
             ```
             """,
-            example = "[{\"durationMinutes\": 60, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 90, \"scheduledTime\": \"2025-12-17T09:00:00\"}]")
+            example =
+                    "[{\"durationMinutes\": 60, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 90, \"scheduledTime\": \"2025-12-17T09:00:00\"}]")
     private List<capstone.dhop.site.dto.request.training.TrainingSessionRequest> trainingSessionRequests;
 
-    @Schema(
-            description = "ID khu vực (lấy từ GET /areas). Bắt buộc.",
-            example = "1")
+    @Schema(description = "ID khu vực (lấy từ GET /areas). Bắt buộc.", example = "1")
     private Long areaId;
 
-    @Schema(
-            description = "Địa chỉ chi tiết nơi tập",
-            example = "123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM")
+    @Schema(description = "Địa chỉ chi tiết nơi tập", example = "123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM")
     private String locationText;
 
     // ===== Expiration =====
 
     @Schema(
-            description = """
+            description =
+                    """
             Thời gian hết hạn job post (ISO-8601 format với timezone UTC).
-            
+
             **Format:** yyyy-MM-ddTHH:mm:ssZ (ví dụ: 2025-02-08T00:00:00Z)
-            
+
             **Mặc định:** Nếu không set, sẽ tự động set = 7 ngày kể từ thời điểm tạo job post.
-            
+
             **Lưu ý:** Sau khi hết hạn, job post sẽ tự động chuyển sang status EXPIRED.
             """,
             example = "2025-02-08T00:00:00Z")
@@ -138,36 +142,35 @@ public class ChoreographerJobPostCreateRequest {
     private List<Long> danceTypeIds;
 
     @Schema(
-            description = "ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER). Ví dụ: 1 = Tiệc cưới, 2 = Sự kiện công ty, 3 = Học tập",
+            description =
+                    "ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER). Ví dụ: 1 = Tiệc cưới, 2 = Sự kiện công ty, 3 = Học tập",
             example = "1")
     private Long goalId;
 
-    @Schema(
-            description = "Số lượng học viên trong nhóm",
-            example = "15")
+    @Schema(description = "Số lượng học viên trong nhóm", example = "15")
     private Integer numberOfStudents;
 
-    @Schema(
-            description = "Độ tuổi trung bình của học viên",
-            example = "20")
+    @Schema(description = "Độ tuổi trung bình của học viên", example = "20")
     private Integer averageAge;
 
     @Schema(
-            description = """
+            description =
+                    """
             ID trình độ học viên (lấy từ GET /student-levels/active).
-            
+
             **Lưu ý:** currentLevel sẽ tự động lấy từ studentLevel.getName() khi có studentLevelId.
             FE không cần và không thể gửi currentLevel trong payload.
-            
+
             **Ví dụ:** 1 = Cơ bản, 2 = Trung bình, 3 = Nâng cao
             """,
             example = "1")
     private Long studentLevelId;
 
     @Schema(
-            description = """
+            description =
+                    """
             Giới tính học viên trong nhóm.
-            
+
             **Các giá trị:**
             - `MALE`: Chỉ học viên nam
             - `FEMALE`: Chỉ học viên nữ

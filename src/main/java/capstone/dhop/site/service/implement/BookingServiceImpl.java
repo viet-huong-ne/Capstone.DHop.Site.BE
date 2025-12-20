@@ -140,7 +140,9 @@ class BookingServiceImpl implements BookingService {
                     }
 
                     // Validation theo bookingNature
-                    String bookingNature = booking.getBookingNature() != null ? booking.getBookingNature().toUpperCase() : null;
+                    String bookingNature = booking.getBookingNature() != null
+                            ? booking.getBookingNature().toUpperCase()
+                            : null;
                     if (bookingNature != null) {
                         if ("URGENT".equals(bookingNature)) {
                             // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
@@ -167,13 +169,16 @@ class BookingServiceImpl implements BookingService {
                     }
                 }
             }
-            
+
             // Validation cho dancer booking: Kiểm tra theo bookingNature
             if (booking.getDancer() != null && booking.getStartTime() != null) {
                 LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-                LocalDateTime startTime = booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
-                String bookingNature = booking.getBookingNature() != null ? booking.getBookingNature().toUpperCase() : null;
-                
+                LocalDateTime startTime =
+                        booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
+                String bookingNature = booking.getBookingNature() != null
+                        ? booking.getBookingNature().toUpperCase()
+                        : null;
+
                 if (bookingNature != null) {
                     if ("URGENT".equals(bookingNature)) {
                         // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
@@ -1005,12 +1010,12 @@ class BookingServiceImpl implements BookingService {
                     .toList();
 
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-            
+
             // Validation theo bookingNature cho buổi tập đầu tiên
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
                 LocalDateTime firstSessionTime = firstSession.getScheduledTime();
-                
+
                 if (bookingNature != null) {
                     if ("URGENT".equals(bookingNature)) {
                         // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
@@ -1036,17 +1041,18 @@ class BookingServiceImpl implements BookingService {
                     }
                 }
             }
-            
+
             // Validation: Kiểm tra khoảng cách giữa các buổi tập không quá 1 tuần
             for (int i = 0; i < sortedRequests.size() - 1; i++) {
                 LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
                 LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
-                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime).toDays();
+                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime)
+                        .toDays();
                 if (daysBetween > 7) {
                     throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
                 }
             }
-            
+
             for (TrainingSessionRequest req : sortedRequests) {
 
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
@@ -1080,12 +1086,13 @@ class BookingServiceImpl implements BookingService {
                         calculatedCount);
             }
             booking.setNumberOfTrainingSessions(actualSessionCount);
-            
+
             // Set performance_date từ training session đầu tiên (sớm nhất)
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
                 if (firstSession.getScheduledTime() != null) {
-                    LocalDate performanceDate = firstSession.getScheduledTime()
+                    LocalDate performanceDate = firstSession
+                            .getScheduledTime()
                             .atZone(DateTimeUtils.VN_ZONE)
                             .toLocalDate();
                     booking.setPerformanceDate(performanceDate);
@@ -1325,13 +1332,15 @@ class BookingServiceImpl implements BookingService {
                     .toList();
 
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-            String bookingNature = request.getBookingNature() != null ? request.getBookingNature().toUpperCase() : null;
-            
+            String bookingNature = request.getBookingNature() != null
+                    ? request.getBookingNature().toUpperCase()
+                    : null;
+
             // Validation theo bookingNature cho buổi tập đầu tiên
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
                 LocalDateTime firstSessionTime = firstSession.getScheduledTime();
-                
+
                 if (bookingNature != null) {
                     if ("URGENT".equals(bookingNature)) {
                         // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
@@ -1357,12 +1366,13 @@ class BookingServiceImpl implements BookingService {
                     }
                 }
             }
-            
+
             // Validation: Kiểm tra khoảng cách giữa các buổi tập không quá 1 tuần
             for (int i = 0; i < sortedRequests.size() - 1; i++) {
                 LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
                 LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
-                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime).toDays();
+                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime)
+                        .toDays();
                 if (daysBetween > 7) {
                     throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
                 }
@@ -1419,7 +1429,7 @@ class BookingServiceImpl implements BookingService {
             }
         }
         trainingTotal = trainingTotal.add(serviceTotal);
-        
+
         // ====== Tính thêm 50% nếu booking URGENT ======
         BigDecimal finalTotalPrice = trainingTotal;
         if (request.getBookingNature() != null && "URGENT".equals(request.getBookingNature())) {
@@ -1457,8 +1467,9 @@ class BookingServiceImpl implements BookingService {
 
         // Validation theo bookingNature
         LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-        String bookingNature = request.getBookingNature() != null ? request.getBookingNature().toUpperCase() : null;
-        
+        String bookingNature =
+                request.getBookingNature() != null ? request.getBookingNature().toUpperCase() : null;
+
         if (bookingNature != null) {
             if ("URGENT".equals(bookingNature)) {
                 // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn

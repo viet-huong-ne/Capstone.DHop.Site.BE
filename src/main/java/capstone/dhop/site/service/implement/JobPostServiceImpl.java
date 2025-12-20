@@ -7,6 +7,7 @@ import capstone.dhop.site.dto.request.notification.NotificationRequest;
 import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.ScheduleConflictDetail;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -14,7 +15,6 @@ import capstone.dhop.site.mapper.JobApplicationMapper;
 import capstone.dhop.site.mapper.JobPostMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.JobApplicationStatus;
-import java.util.Comparator;
 import capstone.dhop.site.model.enums.JobPostStatus;
 import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.model.enums.NotificationType;
@@ -30,6 +30,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,12 +51,12 @@ class JobPostServiceImpl implements JobPostService {
 
     private static final int DEFAULT_EXPIRY_DAYS = 7;
 
-    // Status codes blocking schedule
-    private static final Set<String> BLOCKING_STATUSES = Set.of(
-            StatusEnum.BOOKING_PENDING.getName(),
-            StatusEnum.BOOKING_ACTIVATE.getName(),
-            StatusEnum.BOOKING_IN_PROGRESS.getName(),
-            StatusEnum.BOOKING_WORK_DONE.getName());
+    // Status codes blocking schedule (chỉ check các booking đang thực sự làm việc)
+    private static final Set<String> BLOCKING_STATUSES =
+            Set.of(StatusEnum.BOOKING_ACTIVATE.getName(), StatusEnum.BOOKING_IN_PROGRESS.getName());
+
+    // Buffer time giữa các buổi tập (30 phút)
+    private static final int SESSION_BUFFER_MINUTES = 30;
 
     private final JobPostRepository jobPostRepository;
     private final JobApplicationRepository jobApplicationRepository;
@@ -739,7 +740,20 @@ class JobPostServiceImpl implements JobPostService {
         // Check schedule conflict
         ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
         if (conflictResult.hasConflict) {
-            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_SCHEDULE_CONFLICT);
+            // Throw exception với message chi tiết từ conflict result
+            // Message sẽ chứa thông tin đầy đủ để FE hiển thị cho người dùng
+            String detailedMessage = conflictResult.reason != null
+                    ? conflictResult.reason
+                    : ErrorConstant.JOB_APPLICATION_SCHEDULE_CONFLICT.getMessage();
+
+            // Tạo exception với message chi tiết
+            ApplicationException exception = new ApplicationException(ErrorConstant.JOB_APPLICATION_SCHEDULE_CONFLICT) {
+                @Override
+                public String getMessage() {
+                    return detailedMessage;
+                }
+            };
+            throw exception;
         }
 
         // Create application
@@ -832,8 +846,8 @@ class JobPostServiceImpl implements JobPostService {
 
     @Override
     @Transactional(readOnly = true)
-    public capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse getMyAppliedJobPostsForChoreographer(
-            String status, Pageable pageable) {
+    public capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse
+            getMyAppliedJobPostsForChoreographer(String status, Pageable pageable) {
         User currentUser = authService.getCurrentUser();
 
         // Validate user is a choreographer
@@ -856,8 +870,8 @@ class JobPostServiceImpl implements JobPostService {
 
         // Filter only CHOREOGRAPHER job posts
         List<JobApplication> choreographerApplications = allApplications.stream()
-                .filter(app -> app.getJobPost() != null
-                        && app.getJobPost().getProviderType() == JobProviderType.CHOREOGRAPHER)
+                .filter(app ->
+                        app.getJobPost() != null && app.getJobPost().getProviderType() == JobProviderType.CHOREOGRAPHER)
                 .toList();
 
         // Manual pagination
@@ -907,8 +921,7 @@ class JobPostServiceImpl implements JobPostService {
 
         // Filter only DANCER job posts
         List<JobApplication> dancerApplications = allApplications.stream()
-                .filter(app -> app.getJobPost() != null
-                        && app.getJobPost().getProviderType() == JobProviderType.DANCER)
+                .filter(app -> app.getJobPost() != null && app.getJobPost().getProviderType() == JobProviderType.DANCER)
                 .toList();
 
         // Manual pagination
@@ -964,45 +977,157 @@ class JobPostServiceImpl implements JobPostService {
     }
 
     private ScheduleConflictResult checkScheduleConflict(JobPost jobPost, User user) {
-        // Get job post schedule
-        LocalDate eventDate = jobPost.getEventDate();
-        LocalTime startTime = jobPost.getStartTime();
-        LocalTime endTime = jobPost.getEndTime();
+        // Validate không được đặt trong quá khứ
+        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
 
-        if (eventDate == null || startTime == null || endTime == null) {
-            // No schedule defined, no conflict
-            return new ScheduleConflictResult(false, null);
+        // Check cho DANCER job post (dùng eventDate + startTime/endTime)
+        if (jobPost.getProviderType() == JobProviderType.DANCER) {
+            LocalDate eventDate = jobPost.getEventDate();
+            LocalTime startTime = jobPost.getStartTime();
+            LocalTime endTime = jobPost.getEndTime();
+
+            if (eventDate == null || startTime == null || endTime == null) {
+                // No schedule defined, no conflict
+                return new ScheduleConflictResult(false, null);
+            }
+
+            // Validate không được đặt trong quá khứ
+            LocalDateTime startDateTime = eventDate.atTime(startTime);
+            if (startDateTime.isBefore(now)) {
+                String reason = "Không thể đặt lịch trong quá khứ";
+                return new ScheduleConflictResult(true, reason);
+            }
+
+            // Convert to Instant
+            LocalDateTime endDateTime = eventDate.atTime(endTime);
+            if (endTime.isBefore(startTime)) {
+                endDateTime = eventDate.plusDays(1).atTime(endTime);
+            }
+
+            Instant jobStart = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+            Instant jobEnd = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+
+            // Check against user's existing bookings
+            List<Booking> userBookings = getUserActiveBookings(user);
+
+            for (Booking booking : userBookings) {
+                Instant bookingStart = booking.getStartTime();
+                Instant bookingEnd = booking.getEndTime();
+
+                if (bookingStart != null && bookingEnd != null) {
+                    // Check overlap với buffer time
+                    Instant bookingEndWithBuffer = bookingEnd.plusSeconds(SESSION_BUFFER_MINUTES * 60);
+                    Instant jobStartWithBuffer = jobStart.minusSeconds(SESSION_BUFFER_MINUTES * 60);
+
+                    boolean overlap = jobStartWithBuffer.isBefore(bookingEndWithBuffer) && jobEnd.isAfter(bookingStart);
+                    if (overlap) {
+                        String reason = String.format(
+                                "Bạn đã có booking #%d vào %s (%s - %s)",
+                                booking.getId(),
+                                DateTimeUtils.format(bookingStart),
+                                DateTimeUtils.format(bookingStart),
+                                DateTimeUtils.format(bookingEnd));
+
+                        ScheduleConflictDetail detail = ScheduleConflictDetail.builder()
+                                .bookingId(booking.getId())
+                                .bookingStatus(booking.getStatus().getStatusName())
+                                .conflictStartTime(DateTimeUtils.format(bookingStart))
+                                .conflictEndTime(DateTimeUtils.format(bookingEnd))
+                                .conflictMessage(reason)
+                                .build();
+
+                        return new ScheduleConflictResult(true, reason, detail);
+                    }
+                }
+            }
         }
+        // Check cho CHOREOGRAPHER job post (dùng training sessions)
+        else if (jobPost.getProviderType() == JobProviderType.CHOREOGRAPHER) {
+            if (jobPost.getTrainingSessions() == null
+                    || jobPost.getTrainingSessions().isEmpty()) {
+                // No training sessions defined, no conflict
+                return new ScheduleConflictResult(false, null);
+            }
 
-        // Convert to Instant
-        LocalDateTime startDateTime = eventDate.atTime(startTime);
-        LocalDateTime endDateTime = eventDate.atTime(endTime);
+            // Validate không được đặt trong quá khứ
+            for (JobPostTrainingSession jobSession : jobPost.getTrainingSessions()) {
+                if (jobSession.getScheduledTime() != null) {
+                    if (jobSession.getScheduledTime().isBefore(now)) {
+                        String reason = String.format(
+                                "Không thể đặt buổi tập vào quá khứ: %s",
+                                DateTimeUtils.format(jobSession
+                                        .getScheduledTime()
+                                        .atZone(DateTimeUtils.VN_ZONE)
+                                        .toInstant()));
+                        return new ScheduleConflictResult(true, reason);
+                    }
+                }
+            }
 
-        // Handle overnight
-        if (endTime.isBefore(startTime)) {
-            endDateTime = eventDate.plusDays(1).atTime(endTime);
-        }
+            // Check conflict với training sessions của existing bookings
+            List<Booking> userBookings = getUserActiveBookings(user);
 
-        Instant jobStart = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-        Instant jobEnd = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+            for (JobPostTrainingSession jobSession : jobPost.getTrainingSessions()) {
+                if (jobSession.getScheduledTime() == null || jobSession.getDurationMinutes() == null) {
+                    continue;
+                }
 
-        // Check against user's existing bookings
-        List<Booking> userBookings = getUserActiveBookings(user);
+                LocalDateTime sessionStart = jobSession.getScheduledTime();
+                LocalDateTime sessionEnd = sessionStart.plusMinutes(jobSession.getDurationMinutes());
+                Instant sessionStartInstant =
+                        sessionStart.atZone(DateTimeUtils.VN_ZONE).toInstant();
+                Instant sessionEndInstant =
+                        sessionEnd.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
-        for (Booking booking : userBookings) {
-            Instant bookingStart = booking.getStartTime();
-            Instant bookingEnd = booking.getEndTime();
+                // Check với training sessions của các bookings
+                for (Booking booking : userBookings) {
+                    if (booking.getTrainingSessions() == null
+                            || booking.getTrainingSessions().isEmpty()) {
+                        continue;
+                    }
 
-            if (bookingStart != null && bookingEnd != null) {
-                // Check overlap
-                boolean overlap = jobStart.isBefore(bookingEnd) && jobEnd.isAfter(bookingStart);
-                if (overlap) {
-                    String reason = String.format(
-                            "Bạn đã có booking vào %s (%s - %s)",
-                            DateTimeUtils.format(bookingStart),
-                            DateTimeUtils.format(bookingStart),
-                            DateTimeUtils.format(bookingEnd));
-                    return new ScheduleConflictResult(true, reason);
+                    for (TrainingSession bookingSession : booking.getTrainingSessions()) {
+                        if (bookingSession.getScheduledTime() == null || bookingSession.getDurationMinutes() == null) {
+                            continue;
+                        }
+
+                        LocalDateTime bookingSessionStart = bookingSession.getScheduledTime();
+                        LocalDateTime bookingSessionEnd =
+                                bookingSessionStart.plusMinutes(bookingSession.getDurationMinutes());
+                        Instant bookingSessionStartInstant = bookingSessionStart
+                                .atZone(DateTimeUtils.VN_ZONE)
+                                .toInstant();
+                        Instant bookingSessionEndInstant =
+                                bookingSessionEnd.atZone(DateTimeUtils.VN_ZONE).toInstant();
+
+                        // Check overlap với buffer time
+                        Instant bookingSessionEndWithBuffer =
+                                bookingSessionEndInstant.plusSeconds(SESSION_BUFFER_MINUTES * 60);
+                        Instant sessionStartWithBuffer = sessionStartInstant.minusSeconds(SESSION_BUFFER_MINUTES * 60);
+
+                        boolean overlap = sessionStartWithBuffer.isBefore(bookingSessionEndWithBuffer)
+                                && sessionEndInstant.isAfter(bookingSessionStartInstant);
+
+                        if (overlap) {
+                            String reason = String.format(
+                                    "Bạn đã có buổi tập trong booking #%d vào %s (%s - %s). Không thể ứng tuyển vào job post này.",
+                                    booking.getId(),
+                                    DateTimeUtils.format(bookingSessionStartInstant),
+                                    DateTimeUtils.format(bookingSessionStartInstant),
+                                    DateTimeUtils.format(bookingSessionEndInstant));
+
+                            ScheduleConflictDetail detail = ScheduleConflictDetail.builder()
+                                    .bookingId(booking.getId())
+                                    .bookingStatus(booking.getStatus().getStatusName())
+                                    .conflictStartTime(DateTimeUtils.format(bookingSessionStartInstant))
+                                    .conflictEndTime(DateTimeUtils.format(bookingSessionEndInstant))
+                                    .sessionInfo(String.format("Buổi tập số %d", bookingSession.getSessionNo()))
+                                    .conflictMessage(reason)
+                                    .build();
+
+                            return new ScheduleConflictResult(true, reason, detail);
+                        }
+                    }
                 }
             }
         }
@@ -1118,12 +1243,12 @@ class JobPostServiceImpl implements JobPostService {
             if (choreography != null) {
                 Set<TrainingSession> trainingSessions = new LinkedHashSet<>();
                 int sessionNo = 1;
-                
+
                 // Sort by scheduledTime to maintain order
                 List<JobPostTrainingSession> sortedJobSessions = jobPost.getTrainingSessions().stream()
                         .sorted(Comparator.comparing(JobPostTrainingSession::getScheduledTime))
                         .toList();
-                
+
                 for (JobPostTrainingSession jobSession : sortedJobSessions) {
                     TrainingSession trainingSession = TrainingSession.builder()
                             .scheduledTime(jobSession.getScheduledTime())
@@ -1137,22 +1262,23 @@ class JobPostServiceImpl implements JobPostService {
                             .build();
                     trainingSessions.add(trainingSession);
                 }
-                
+
                 booking.setTrainingSessions(trainingSessions);
                 // Update numberOfTrainingSessions to match actual count
                 booking.setNumberOfTrainingSessions(trainingSessions.size());
-                
+
                 // Set performance_date từ training session đầu tiên (sớm nhất)
                 if (!sortedJobSessions.isEmpty()) {
                     JobPostTrainingSession firstSession = sortedJobSessions.get(0);
                     if (firstSession.getScheduledTime() != null) {
-                        LocalDate performanceDate = firstSession.getScheduledTime()
+                        LocalDate performanceDate = firstSession
+                                .getScheduledTime()
                                 .atZone(DateTimeUtils.VN_ZONE)
                                 .toLocalDate();
                         booking.setPerformanceDate(performanceDate);
                     }
                 }
-                
+
                 booking = bookingRepository.save(booking);
             }
         }
@@ -1213,9 +1339,19 @@ class JobPostServiceImpl implements JobPostService {
         boolean hasConflict;
         String reason;
 
+        @SuppressWarnings("unused")
+        ScheduleConflictDetail conflictDetail; // Thông tin chi tiết conflict (có thể dùng trong tương lai)
+
         ScheduleConflictResult(boolean hasConflict, String reason) {
             this.hasConflict = hasConflict;
             this.reason = reason;
+            this.conflictDetail = null;
+        }
+
+        ScheduleConflictResult(boolean hasConflict, String reason, ScheduleConflictDetail conflictDetail) {
+            this.hasConflict = hasConflict;
+            this.reason = reason;
+            this.conflictDetail = conflictDetail;
         }
     }
 
@@ -1384,14 +1520,17 @@ class JobPostServiceImpl implements JobPostService {
 
         // Validate training sessions if provided
         Integer calculatedNumberOfSessions = request.getNumberOfSessions();
-        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+        if (request.getTrainingSessionRequests() != null
+                && !request.getTrainingSessionRequests().isEmpty()) {
             // Nếu có training sessions, tính numberOfSessions từ số lượng sessions
             calculatedNumberOfSessions = request.getTrainingSessionRequests().size();
-            
+
             // Validate: scheduledTime không được trong quá khứ
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-            for (capstone.dhop.site.dto.request.training.TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
-                if (sessionReq.getScheduledTime() != null && sessionReq.getScheduledTime().isBefore(now)) {
+            for (capstone.dhop.site.dto.request.training.TrainingSessionRequest sessionReq :
+                    request.getTrainingSessionRequests()) {
+                if (sessionReq.getScheduledTime() != null
+                        && sessionReq.getScheduledTime().isBefore(now)) {
                     throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
                 }
             }
@@ -1449,10 +1588,12 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // Save training sessions if provided
-        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+        if (request.getTrainingSessionRequests() != null
+                && !request.getTrainingSessionRequests().isEmpty()) {
             Set<JobPostTrainingSession> trainingSessions = new LinkedHashSet<>();
             int order = 1;
-            for (capstone.dhop.site.dto.request.training.TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
+            for (capstone.dhop.site.dto.request.training.TrainingSessionRequest sessionReq :
+                    request.getTrainingSessionRequests()) {
                 JobPostTrainingSession jobPostSession = JobPostTrainingSession.builder()
                         .jobPost(jobPost)
                         .scheduledTime(sessionReq.getScheduledTime())

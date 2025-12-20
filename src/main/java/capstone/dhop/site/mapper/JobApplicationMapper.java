@@ -117,13 +117,15 @@ public class JobApplicationMapper {
      * @param application entity
      * @return ChoreographerAppliedJobPostResponse DTO
      */
-    public static capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostResponse toChoreographerAppliedResponse(JobApplication application) {
+    public static capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostResponse
+            toChoreographerAppliedResponse(JobApplication application) {
         if (application == null) {
             return null;
         }
 
         JobPost jobPost = application.getJobPost();
-        if (jobPost == null || jobPost.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.CHOREOGRAPHER) {
+        if (jobPost == null
+                || jobPost.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.CHOREOGRAPHER) {
             return null;
         }
 
@@ -153,7 +155,8 @@ public class JobApplicationMapper {
      * @param application entity
      * @return DancerAppliedJobPostResponse DTO
      */
-    public static capstone.dhop.site.dto.response.booking.DancerAppliedJobPostResponse toDancerAppliedResponse(JobApplication application) {
+    public static capstone.dhop.site.dto.response.booking.DancerAppliedJobPostResponse toDancerAppliedResponse(
+            JobApplication application) {
         if (application == null) {
             return null;
         }

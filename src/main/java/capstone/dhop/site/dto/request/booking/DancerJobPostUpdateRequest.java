@@ -35,9 +35,7 @@ public class DancerJobPostUpdateRequest {
     private String description;
 
     @DecimalMin(value = "0", message = "Giá đề xuất phải lớn hơn hoặc bằng 0")
-    @Schema(
-            description = "Giá đề xuất của khách hàng (VND, optional - chỉ gửi nếu muốn cập nhật)",
-            example = "5500000")
+    @Schema(description = "Giá đề xuất của khách hàng (VND, optional - chỉ gửi nếu muốn cập nhật)", example = "5500000")
     private BigDecimal expectedPrice;
 
     // ===== Schedule fields =====
@@ -67,9 +65,10 @@ public class DancerJobPostUpdateRequest {
     // ===== DANCER-specific fields =====
 
     @Schema(
-            description = """
+            description =
+                    """
             ID mục tiêu booking (lấy từ GET /booking-goals/active?providerType=DANCER).
-            
+
             **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
             """,
             example = "1")

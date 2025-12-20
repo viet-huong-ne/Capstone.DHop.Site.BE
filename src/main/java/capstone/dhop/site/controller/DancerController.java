@@ -37,7 +37,26 @@ class DancerController {
     private final BookingLimitService bookingLimitService;
 
     @PatchMapping("/profile")
-    @Operation(summary = "Update dancer profile")
+    @Operation(
+            summary = "Cập nhật profile nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+
+            Nhóm nhảy cập nhật thông tin profile công khai (bio, performances, achievements, experiences).
+
+            **Request Body:**
+            Gửi `UserUpdateProfile` với:
+            - `bio`: Tiểu sử/giới thiệu về nhóm nhảy (optional)
+            - `performances`: Thông tin các buổi biểu diễn (optional)
+            - `achievements`: Danh sách thành tích (optional)
+            - `experiences`: Danh sách kinh nghiệm (optional)
+
+            **Response:**
+            Trả về `ResponseData` với message "Thành công".
+
+            **Mục đích:** Cập nhật thông tin profile để hiển thị cho khách hàng xem khi tìm kiếm.
+            """)
     ResponseEntity<ResponseData> updateProfile(@RequestBody UserUpdateProfile request) {
         dancerService.dancerUpdateProfile(request);
         return ResponseEntity.ok(
@@ -45,7 +64,32 @@ class DancerController {
     }
 
     @PatchMapping("/information")
-    @Operation(summary = "Update dancer personal information")
+    @Operation(
+            summary = "Cập nhật thông tin cá nhân nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+
+            Nhóm nhảy cập nhật thông tin cá nhân và dịch vụ (tên, giá, kinh nghiệm, ngân hàng, etc.).
+
+            **Request Body:**
+            Gửi `DancerUpdateRequest` với:
+            - `danceGroupName`: Tên nhóm nhảy (optional)
+            - `name`: Tên người đại diện (optional)
+            - `avatar`: Link ảnh đại diện (optional)
+            - `phone`: Số điện thoại (optional)
+            - `price`: Giá dịch vụ (VND) (optional)
+            - `yearExperience`: Số năm kinh nghiệm (optional)
+            - `bankAccount`: Số tài khoản ngân hàng (optional)
+            - `teamSize`: Số lượng thành viên (optional)
+            - `danceType`: Danh sách ID thể loại nhảy (optional)
+            - `area`: Danh sách ID khu vực phục vụ (optional)
+
+            **Response:**
+            Trả về `ResponseData` với message "Thành công".
+
+            **Mục đích:** Cập nhật thông tin dịch vụ và liên hệ để khách hàng có thể tìm và đặt booking.
+            """)
     ResponseEntity<ResponseData> updatePersonalInformation(@RequestBody DancerUpdateRequest request) {
         dancerService.dancerUpdateInformation(request);
         return ResponseEntity.ok(
@@ -58,28 +102,28 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Nhóm nhảy chấp nhận booking đang ở trạng thái PENDING.
-            
+
             **Request Body:**
             Gửi `DancerSetStatusBookingRequest` với:
             - `bookingId`: ID của booking cần accept (bắt buộc)
             - `statusName`: Phải là "BOOKING_ACCEPTED" (bắt buộc)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền accept
             - ✅ Booking phải ở trạng thái `BOOKING_PENDING`
             - ✅ Hệ thống sẽ kiểm tra booking limit trước khi accept
-            
+
             **Response:**
             Trả về `ResponseData` với message "Thành công".
-            
+
             **Luồng sau khi accept:**
             1. ✅ Booking chuyển sang status = ACCEPTED
             2. ✅ Customer nhận notification "Booking đã được chấp nhận"
             3. ✅ Customer có thể thanh toán để activate booking
             4. ✅ Sau khi thanh toán → Booking ACTIVATE
-            
+
             **Lưu ý:** Nếu vượt quá booking limit, sẽ báo lỗi và không thể accept.
             """)
     ResponseEntity<ResponseData> applyBookingForDancer(@RequestBody DancerSetStatusBookingRequest request) {
@@ -94,26 +138,26 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Nhóm nhảy từ chối booking đang ở trạng thái PENDING.
-            
+
             **Request Body:**
             Gửi `DancerSetStatusBookingRequest` với:
             - `bookingId`: ID của booking cần reject (bắt buộc)
             - `statusName`: Phải là "BOOKING_REJECTED" (bắt buộc)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền reject
             - ✅ Booking phải ở trạng thái `BOOKING_PENDING`
-            
+
             **Response:**
             Trả về `ResponseData` với message "Thành công".
-            
+
             **Luồng sau khi reject:**
             1. ✅ Booking chuyển sang status = REJECTED
             2. ✅ Customer nhận notification "Booking đã bị từ chối"
             3. ✅ Booking không thể được activate nữa
-            
+
             **Lưu ý:** Sau khi reject, customer cần tạo booking mới nếu muốn đặt lại.
             """)
     ResponseEntity<ResponseData> rejectBookingForDancer(@RequestBody DancerSetStatusBookingRequest request) {
@@ -128,25 +172,25 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Nhóm nhảy xác nhận đã bắt đầu thực hiện công việc (show).
-            
+
             **Request Body:**
             Gửi `DancerSetStatusBookingRequest` với:
             - `bookingId`: ID của booking (bắt buộc)
             - `statusName`: Phải là "BOOKING_WORK_STARTED" hoặc status tương ứng (bắt buộc)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền start work
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` (đã thanh toán)
-            
+
             **Response:**
             Trả về `ResponseData` với message "Thành công".
-            
+
             **Luồng sau khi start work:**
             1. ✅ Booking chuyển sang status = WORK_STARTED (hoặc tương ứng)
             2. ✅ Customer có thể được thông báo "Nhóm nhảy đã bắt đầu"
-            
+
             **Mục đích:** Track tiến độ thực hiện công việc.
             """)
     ResponseEntity<ResponseData> startWorkBookingForDancer(@RequestBody DancerSetStatusBookingRequest request) {
@@ -157,7 +201,30 @@ class DancerController {
 
     // Crew CRUD
     @PostMapping("/crew-members")
-    @Operation(summary = "Tạo crew member mới")
+    @Operation(
+            summary = "Tạo thành viên mới cho nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+
+            Nhóm nhảy thêm thành viên mới vào danh sách crew members.
+
+            **Request Body:**
+            Gửi `CrewMemberCreateRequest` với:
+            - `dancerName`: Tên thành viên (bắt buộc)
+            - `sex`: Giới tính - true = Nam, false = Nữ (bắt buộc)
+            - `description`: Mô tả chi tiết về thành viên (optional)
+
+            **Response:**
+            Trả về `ResponseData` với message "Tạo thành viên thành công" (status 201).
+
+            **Mục đích:**
+            - Quản lý danh sách thành viên trong nhóm
+            - Phân công thành viên cho các booking
+            - Hiển thị thông tin thành viên cho khách hàng
+
+            **Lưu ý:** Thành viên mới sẽ có status = DANCE_CREW_ACTIVE mặc định.
+            """)
     ResponseEntity<ResponseData> createCrewMember(@RequestBody CrewMemberCreateRequest request) {
         dancerService.createCrewMember(request);
         return ResponseEntity.status(201)
@@ -168,7 +235,29 @@ class DancerController {
     }
 
     @GetMapping("/crew-members")
-    @Operation(summary = "Lấy danh sách tất cả crew members của dancer với pagination và filter status")
+    @Operation(
+            summary = "Lấy danh sách thành viên nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+
+            Nhóm nhảy xem danh sách tất cả thành viên của mình với pagination và filter.
+
+            **Query Parameters:**
+            - `status`: Filter theo trạng thái (optional)
+              - `DANCE_CREW_ACTIVE`: Thành viên đang hoạt động
+              - `DANCE_CREW_INACTIVE`: Thành viên không hoạt động
+              - `DANCE_CREW_WORK`: Thành viên đang làm việc
+            - `pageNo`: Số trang (optional, mặc định: 1 nếu có pagination)
+            - `pageSize`: Số items mỗi trang (optional, mặc định: 10 nếu có pagination)
+            - `sortBy`: Sort field và direction (optional, ví dụ: "createdAt,DESC")
+
+            **Response:**
+            - **Nếu có pagination params:** Trả về `CrewDanceGroupPageResponse` với pagination
+            - **Nếu không có pagination params:** Trả về `ResponseData` với danh sách `CrewDanceGroupResponse` (backward compatible)
+
+            **Mục đích:** Quản lý danh sách thành viên, xem thông tin và trạng thái của từng thành viên.
+            """)
     ResponseEntity<?> getAllCrewMembers(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer pageNo,
@@ -194,7 +283,31 @@ class DancerController {
     }
 
     @GetMapping("/crew-members/{crewId}")
-    @Operation(summary = "Lấy thông tin crew member theo ID")
+    @Operation(
+            summary = "Lấy thông tin chi tiết thành viên theo ID (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy - Owner của crew member)
+
+            Nhóm nhảy xem thông tin chi tiết của một thành viên cụ thể.
+
+            **Path Parameters:**
+            - `crewId`: ID của thành viên cần xem (bắt buộc)
+
+            **Quyền truy cập:**
+            - ✅ Chỉ owner (nhóm nhảy của thành viên) mới có quyền xem
+            - ❌ Không thể xem thành viên của nhóm nhảy khác
+
+            **Response:**
+            Trả về `CrewDanceGroupResponse` với:
+            - `id`: ID thành viên
+            - `dancerName`: Tên thành viên
+            - `sex`: Giới tính
+            - `description`: Mô tả
+            - `status`: Trạng thái (ACTIVE, INACTIVE, WORK)
+
+            **Mục đích:** Xem chi tiết thông tin thành viên để quản lý hoặc cập nhật.
+            """)
     ResponseEntity<ResponseData> getCrewMemberById(@PathVariable Long crewId) {
         CrewDanceGroupResponse response = dancerService.getCrewMemberById(crewId);
         return ResponseEntity.ok(ResponseData.builder()
@@ -205,7 +318,33 @@ class DancerController {
     }
 
     @PutMapping("/crew-members")
-    @Operation(summary = "Cập nhật thông tin crew member")
+    @Operation(
+            summary = "Cập nhật thông tin thành viên (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy - Owner của crew member)
+
+            Nhóm nhảy cập nhật thông tin của một thành viên.
+
+            **Request Body:**
+            Gửi `CrewMemberUpdateRequest` với:
+            - `crewId`: ID của thành viên cần cập nhật (bắt buộc)
+            - `dancerName`: Tên thành viên (optional)
+            - `sex`: Giới tính - true = Nam, false = Nữ (optional)
+            - `description`: Mô tả chi tiết (optional)
+            - `status`: Trạng thái (optional)
+              - `DANCE_CREW_ACTIVE`: Đang hoạt động
+              - `DANCE_CREW_INACTIVE`: Không hoạt động
+              - `DANCE_CREW_WORK`: Đang làm việc
+
+            **Quyền truy cập:**
+            - ✅ Chỉ owner (nhóm nhảy của thành viên) mới có quyền cập nhật
+
+            **Response:**
+            Trả về `CrewDanceGroupResponse` với thông tin thành viên đã được cập nhật.
+
+            **Mục đích:** Cập nhật thông tin hoặc thay đổi trạng thái thành viên.
+            """)
     ResponseEntity<ResponseData> updateCrewMember(@RequestBody CrewMemberUpdateRequest request) {
         CrewDanceGroupResponse response = dancerService.updateCrewMember(request);
         return ResponseEntity.ok(ResponseData.builder()
@@ -216,7 +355,29 @@ class DancerController {
     }
 
     @DeleteMapping("/crew-members")
-    @Operation(summary = "Xóa crew member")
+    @Operation(
+            summary = "Xóa thành viên khỏi nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy - Owner của crew member)
+
+            Nhóm nhảy xóa một thành viên khỏi danh sách.
+
+            **Request Body:**
+            Gửi `CrewMemberDeleteRequest` với:
+            - `crewId`: ID của thành viên cần xóa (bắt buộc)
+
+            **Quyền truy cập:**
+            - ✅ Chỉ owner (nhóm nhảy của thành viên) mới có quyền xóa
+
+            **Response:**
+            Trả về `ResponseData` với message "Xóa thành công".
+
+            **Lưu ý:**
+            - Thành viên sẽ bị xóa khỏi danh sách
+            - Nếu thành viên đang được phân công cho booking, cần kiểm tra trước khi xóa
+            - Hành động này không thể hoàn tác
+            """)
     ResponseEntity<ResponseData> deleteCrewMember(@RequestBody CrewMemberDeleteRequest request) {
         dancerService.deleteCrewMember(request);
         return ResponseEntity.ok(
@@ -224,7 +385,33 @@ class DancerController {
     }
 
     @GetMapping("/schedule")
-    @Operation(summary = "Lấy lịch diễn của dancer trong khoảng thời gian")
+    @Operation(
+            summary = "Lấy lịch diễn của nhóm nhảy trong khoảng thời gian",
+            description =
+                    """
+            **Roles:** PUBLIC (Ai cũng có thể xem)
+
+            Xem lịch diễn của một nhóm nhảy trong khoảng thời gian cụ thể.
+
+            **Query Parameters:**
+            - `dancerId`: ID của nhóm nhảy (bắt buộc)
+            - `startTime`: Ngày bắt đầu (format: yyyy-MM-dd) (bắt buộc)
+            - `endTime`: Ngày kết thúc (format: yyyy-MM-dd) (bắt buộc)
+
+            **Response:**
+            Trả về danh sách `DancerScheduleResponse` với:
+            - Thông tin các booking trong khoảng thời gian
+            - Ngày giờ diễn (performanceDate, startTime, endTime)
+            - Trạng thái booking
+            - Thông tin customer
+
+            **Mục đích:**
+            - Khách hàng xem lịch trình của nhóm nhảy để tránh conflict khi đặt booking
+            - Nhóm nhảy xem lịch trình của mình
+            - Hiển thị lịch trình trên profile/public page
+
+            **Lưu ý:** Chỉ hiển thị các booking đã được accept/activate, không hiển thị booking pending hoặc rejected.
+            """)
     ResponseEntity<ResponseData> getDancerSchedule(
             @RequestParam Long dancerId,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startTime,
@@ -243,29 +430,29 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Nhóm nhảy xác nhận đã hoàn thành công việc (show đã diễn ra xong).
-            
+
             **Request Body:**
             Gửi `DancerCompleteWorkRequest` với:
             - `bookingId`: ID của booking đã hoàn thành (bắt buộc)
             - Các thông tin khác (nếu có)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền complete
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` hoặc `BOOKING_WORK_STARTED`
-            
+
             **Response:**
             Trả về `DancerCompleteWorkResponse` với:
             - Booking đã được cập nhật status = `BOOKING_COMPLETED` (hoặc tương ứng)
             - Thông tin booking đã hoàn thành
-            
+
             **Luồng sau khi complete:**
             1. ✅ Booking chuyển sang status = COMPLETED
             2. ✅ Customer nhận notification "Công việc đã hoàn thành"
             3. ✅ Customer có thể xác nhận và đánh giá qua POST /booking/confirm-completion
             4. ✅ Nhóm nhảy có thể nhận payout (nếu có logic payout)
-            
+
             **Mục đích:** Đánh dấu công việc đã hoàn thành, chờ customer xác nhận và đánh giá.
             """)
     ResponseEntity<ResponseData> completeWork(@RequestBody DancerCompleteWorkRequest request) {
@@ -283,32 +470,32 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Nhóm nhảy phân công các thành viên (crew members) cho booking cụ thể.
-            
+
             **Path Parameters:**
             - `bookingId`: ID của booking cần phân công (bắt buộc)
-            
+
             **Request Body:**
             Gửi `AssignMembersRequest` với:
             - `crewIds`: Danh sách ID các thành viên muốn phân công (bắt buộc)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền phân công
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` (đã thanh toán)
             - ✅ Các crew members phải thuộc về nhóm nhảy này
             - ✅ Số lượng members phải khớp với `numberOfPeople` của booking
-            
+
             **Response:**
             Trả về `DancerSetStatusBookingResponse` với:
             - Booking đã được cập nhật danh sách thành viên
             - Thông tin các thành viên đã được phân công
-            
-            **Mục đích:** 
+
+            **Mục đích:**
             - Xác định ai sẽ tham gia show
             - Quản lý lịch trình của từng thành viên
             - Tính toán phân chia công việc
-            
+
             **Lưu ý:** Có thể cập nhật lại danh sách thành viên nếu cần (trước khi show diễn ra).
             """)
     ResponseEntity<ResponseData> assignMembersToBooking(
@@ -331,9 +518,9 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy)
-            
+
             Nhóm nhảy xem danh sách tất cả các booking DANCER của mình với phân trang và filter.
-            
+
             **Query Parameters:**
             - `status`: Filter theo trạng thái booking (optional)
               - `BOOKING_PENDING`: Booking đang chờ accept/reject
@@ -344,13 +531,13 @@ class DancerController {
             - `pageNo`: Số trang (mặc định: 1)
             - `pageSize`: Số items mỗi trang (mặc định: 10)
             - `sortBy`: Sort field và direction (ví dụ: "createdAt,DESC", "performanceDate,ASC")
-            
+
             **Response:**
             Trả về `DancerBookingPageResponse` với:
             - Danh sách booking DANCER của nhóm nhảy hiện tại
             - Thông tin pagination (pageNo, pageSize, totalPage, totalElements)
             - Mỗi booking bao gồm: thông tin customer, ngày giờ diễn (performanceDate, startTime, endTime), giá, trạng thái, etc.
-            
+
             **Mục đích:** Giúp nhóm nhảy quản lý tất cả booking, filter theo trạng thái, và xem lịch trình.
             """)
     ResponseEntity<DancerBookingPageResponse> getAllBookingsOfDancer(
@@ -369,16 +556,16 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Nhóm nhảy xem thông tin chi tiết đầy đủ của một booking DANCER.
-            
+
             **Path Parameters:**
             - `bookingId`: ID của booking cần xem (bắt buộc)
-            
+
             **Quyền truy cập:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền xem
             - ❌ Không thể xem booking của nhóm nhảy khác
-            
+
             **Response:**
             Trả về `DancerBookingResponse` với đầy đủ thông tin:
             - **Thông tin cơ bản:** ID, address, detail
@@ -389,7 +576,7 @@ class DancerController {
             - **Thành viên:** crewDanceGroups (danh sách members đã phân công)
             - **Dịch vụ:** bookingExtraServices
             - **Flags:** canAcceptNewBooking, canAcceptBooking (dựa trên booking limit)
-            
+
             **Mục đích:** Xem chi tiết booking để quản lý, theo dõi tiến độ, hoặc xác nhận thông tin.
             """)
     ResponseEntity<ResponseData> getBookingDancerByBookingId(@PathVariable Long bookingId) {
@@ -414,7 +601,32 @@ class DancerController {
     }
 
     @GetMapping("/{dancerId}")
-    @Operation(summary = "Lấy thông tin chi tiết dancer theo ID")
+    @Operation(
+            summary = "Lấy thông tin chi tiết nhóm nhảy theo ID",
+            description =
+                    """
+            **Roles:** PUBLIC (Ai cũng có thể xem)
+
+            Xem thông tin chi tiết công khai của một nhóm nhảy.
+
+            **Path Parameters:**
+            - `dancerId`: ID của nhóm nhảy cần xem (bắt buộc)
+
+            **Response:**
+            Trả về `DancerDetailResponse` với:
+            - **Thông tin cơ bản:** ID, tên nhóm, avatar, bio
+            - **Dịch vụ:** Giá, số năm kinh nghiệm, teamSize
+            - **Thể loại:** Danh sách dance types
+            - **Khu vực:** Danh sách areas phục vụ
+            - **Thành viên:** Danh sách crew members
+            - **Đánh giá:** Rating trung bình, số lượng feedbacks
+            - **Liên hệ:** Phone, bankAccount
+
+            **Mục đích:**
+            - Khách hàng xem thông tin nhóm nhảy trước khi đặt booking
+            - Hiển thị trên trang tìm kiếm/profile
+            - Xem đánh giá và thành tích
+            """)
     ResponseEntity<ResponseData> getDancerById(@PathVariable Long dancerId) {
         DancerDetailResponse response = dancerService.getDancerById(dancerId);
         return ResponseEntity.ok(ResponseData.builder()
@@ -425,7 +637,32 @@ class DancerController {
     }
 
     @GetMapping("/{dancerId}/feedbacks")
-    @Operation(summary = "Get dancer feedbacks with pagination by dancerId")
+    @Operation(
+            summary = "Lấy danh sách đánh giá của nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** PUBLIC (Ai cũng có thể xem)
+
+            Xem danh sách đánh giá (feedbacks) của một nhóm nhảy với pagination.
+
+            **Path Parameters:**
+            - `dancerId`: ID của nhóm nhảy (bắt buộc)
+
+            **Query Parameters:**
+            - `pageNo`: Số trang (mặc định: 1)
+            - `pageSize`: Số items mỗi trang (mặc định: 10)
+            - `sortBy`: Sort field và direction (optional, ví dụ: "createdAt,DESC")
+
+            **Response:**
+            Trả về `DancerFeedbackPageResponse` với:
+            - Danh sách feedbacks (rating, comment, customer info, createdAt)
+            - Thông tin pagination (pageNo, pageSize, totalPage, totalElements)
+
+            **Mục đích:**
+            - Khách hàng xem đánh giá của nhóm nhảy trước khi đặt booking
+            - Hiển thị trên profile/public page
+            - Xem feedbacks để đánh giá chất lượng dịch vụ
+            """)
     public ResponseEntity<DancerFeedbackPageResponse> getDancerFeedbacks(
             @PathVariable Long dancerId,
             @RequestParam(defaultValue = "1") int pageNo,
@@ -458,6 +695,31 @@ class DancerController {
     }
 
     @PostMapping("/resubmit")
+    @Operation(
+            summary = "Gửi lại đơn đăng ký nhóm nhảy (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy có đơn bị từ chối)
+
+            Nhóm nhảy gửi lại đơn đăng ký sau khi bị từ chối hoặc muốn cập nhật thông tin.
+
+            **Request Body:**
+            Không cần request body.
+
+            **Điều kiện:**
+            - ✅ Nhóm nhảy phải có đơn đăng ký trước đó
+            - ✅ Đơn trước đó phải ở trạng thái DENY hoặc muốn cập nhật
+
+            **Response:**
+            Trả về `ResponseData` với message "Thành công".
+
+            **Luồng sau khi resubmit:**
+            1. ✅ Đơn đăng ký mới được tạo với status = PENDING_APPROVAL
+            2. ✅ Admin sẽ được thông báo để duyệt đơn
+            3. ✅ Sau khi được duyệt → Status = ACTIVE
+
+            **Mục đích:** Cho phép nhóm nhảy gửi lại đơn sau khi bị từ chối hoặc cập nhật thông tin.
+            """)
     ResponseEntity<ResponseData> resubmitApplication() {
         return ResponseEntity.ok(dancerService.resubmitDancerApplication());
     }

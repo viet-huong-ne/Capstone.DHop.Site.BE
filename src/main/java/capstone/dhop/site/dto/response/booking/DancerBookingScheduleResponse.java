@@ -18,20 +18,23 @@ public class DancerBookingScheduleResponse {
     private Long bookingId;
     private String dancerName;
     private String address;
+
     @Schema(description = "Ngày đặt đơn (thời gian tạo booking)", example = "2025-01-15T10:30:00Z")
     private String bookingDate; // Ngày đặt đơn (thời gian tạo booking)
-    
+
     @Schema(
-            description = """
+            description =
+                    """
             Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
-            
+
             **Lưu ý:** Field này khác với `bookingDate` (ngày đặt đơn)
             """,
             example = "2025-12-15")
     private String performanceDate; // Ngày diễn ra sự kiện/show
-    
+
     @Schema(description = "Thời gian bắt đầu diễn", example = "2025-12-15T14:00:00Z")
     private String startTime; // Thời gian bắt đầu
+
     private String endTime; // Thời gian kết thúc
     private String statusCode;
     private String statusName;
@@ -51,9 +54,10 @@ public class DancerBookingScheduleResponse {
                             booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
                     .address(booking.getAddress())
                     .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
-                    .performanceDate(booking.getPerformanceDate() != null 
-                            ? booking.getPerformanceDate().toString() 
-                            : null)
+                    .performanceDate(
+                            booking.getPerformanceDate() != null
+                                    ? booking.getPerformanceDate().toString()
+                                    : null)
                     .startTime(DateTimeUtils.format(booking.getStartTime()))
                     .endTime(DateTimeUtils.format(booking.getEndTime()))
                     .statusCode(

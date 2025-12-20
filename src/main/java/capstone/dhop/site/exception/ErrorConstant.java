@@ -164,9 +164,7 @@ public enum ErrorConstant {
     TEAM_SIZE_NOT_EMPTY(400, "Thành viên trong nhóm phải có ít nhất một thành viên", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_NOT_EMPTY(400, "Thể loại nhảy không được để trống và có ít nhất một thể loại", HttpStatus.BAD_REQUEST),
     PERMISSION_DENIED(
-            403,
-            "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này",
-            HttpStatus.FORBIDDEN),
+            403, "Bạn chưa mua gói dịch vụ VIP, nên không được phép sử dụng tính năng này", HttpStatus.FORBIDDEN),
     CREW_MEMBER_LIMIT_REQUIRES_SUBSCRIPTION(
             403,
             "Bạn cần mua gói đăng ký để tạo thêm thành viên. Gói cơ bản cho phép tối đa 15 thành viên, gói VIP cho phép tối đa 999 thành viên",
@@ -178,8 +176,7 @@ public enum ErrorConstant {
     PERFORMANCE_NOT_BLANK(400, "Mô tả không được trống", HttpStatus.BAD_REQUEST),
     PERFORMANCE_IMAGE_SIZE(400, "Yêu cầu ít nhất một bức ảnh", HttpStatus.BAD_REQUEST),
     PERFORMANCE_VIDEOS_SIZE(400, "Yêu cầu ít nhất một video", HttpStatus.BAD_REQUEST),
-    PERFORMANCE_UNAUTHORIZED(
-            401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
+    PERFORMANCE_UNAUTHORIZED(401, "Bạn không có quyền chỉnh sửa nội dung của người khác", HttpStatus.UNAUTHORIZED),
     USER_BAN(401, "Bạn đã bị cấm sử dụng nền tảng", HttpStatus.UNAUTHORIZED),
 
     // ===== Job Posting Errors =====
@@ -193,7 +190,9 @@ public enum ErrorConstant {
     JOB_APPLICATION_NOT_FOUND(404, "Không tìm thấy đơn ứng tuyển", HttpStatus.NOT_FOUND),
     JOB_APPLICATION_ALREADY_EXISTS(400, "Bạn đã ứng tuyển công việc này rồi", HttpStatus.BAD_REQUEST),
     JOB_APPLICATION_SCHEDULE_CONFLICT(
-            400, "Bạn đã có booking trong thời gian này, không thể ứng tuyển", HttpStatus.BAD_REQUEST),
+            400,
+            "Bạn đã có booking/buổi tập trong thời gian này, không thể ứng tuyển. Chi tiết: {conflictDetail}",
+            HttpStatus.BAD_REQUEST),
     JOB_APPLICATION_NOT_OWNER(403, "Bạn không có quyền thao tác với đơn ứng tuyển này", HttpStatus.FORBIDDEN),
     JOB_APPLICATION_ALREADY_ACCEPTED(400, "Đã có ứng viên được chọn cho công việc này", HttpStatus.BAD_REQUEST),
     JOB_APPLICATION_INVALID_STATUS(400, "Trạng thái đơn ứng tuyển không hợp lệ", HttpStatus.BAD_REQUEST),
@@ -204,7 +203,8 @@ public enum ErrorConstant {
     FCM_TOKEN_IS_NULL(400, "FCM token không được trống", HttpStatus.BAD_REQUEST),
     AGE_MIN_SIZE(400, "Tuổi không hợp lệ. Vui lòng nhập tuổi hợp lệ.", HttpStatus.BAD_REQUEST),
     AGE_NOT_BLANK(400, "Tuổi không được để trống.", HttpStatus.BAD_REQUEST),
-    GENDER_NOT_BLANK(400, "Giới tính không được để trống.", HttpStatus.BAD_REQUEST), AVATAR_NOT_NULL(400, "Vui lòng tải lên ảnh đại diện.", HttpStatus.BAD_REQUEST),
+    GENDER_NOT_BLANK(400, "Giới tính không được để trống.", HttpStatus.BAD_REQUEST),
+    AVATAR_NOT_NULL(400, "Vui lòng tải lên ảnh đại diện.", HttpStatus.BAD_REQUEST),
     BUSINESS_LICENSE_NOT_BLANK(400, "Vui lòng cung cấp giấy phép kinh doanh.", HttpStatus.BAD_REQUEST),
     IDENTIFICATION_DOCUMENT_NOT_BLANK(400, "Vui lòng cung cấp giấy tờ định danh.", HttpStatus.BAD_REQUEST),
     IDENTIFICATION_CODE_NOT_BLANK(400, "Vui lòng nhập số CCCD.", HttpStatus.BAD_REQUEST),
@@ -212,12 +212,18 @@ public enum ErrorConstant {
     ADDRESS_NOT_BLANK(400, "Vui lòng nhập địa chỉ.", HttpStatus.BAD_REQUEST),
     NICK_NAME_NOT_NULL(400, "Vui lòng nhập biệt danh.", HttpStatus.BAD_REQUEST),
     IDENTIFICATION_CODE_MUST_BE_NUMBER(400, "Vui lòng nhập CCCD chỉ gồm chữ số.", HttpStatus.BAD_REQUEST),
-    TRAINING_SESSION_TOO_SOON_STANDARD(400, "Buổi tập phải diễn ra sau ít nhất 1 tuần kể từ thời điểm đặt đơn với đặt lịch tiêu chuẩn.", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_TOO_SOON_STANDARD(
+            400,
+            "Buổi tập phải diễn ra sau ít nhất 1 tuần kể từ thời điểm đặt đơn với đặt lịch tiêu chuẩn.",
+            HttpStatus.BAD_REQUEST),
     TRAINING_SESSION_URGENT_MIN(400, "Buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng", HttpStatus.BAD_REQUEST),
-    TRAINING_SESSION_URGENT_MAX(400, "Buôit tập không được đặt bắt đầu quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_URGENT_MAX(
+            400, "Buôit tập không được đặt bắt đầu quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
     SHOW_URGENT_MIN(400, "Buổi biểu diễn phải bắt đầu sau ít nhất 16 tiếng", HttpStatus.BAD_REQUEST),
-    SHOW_STANDARD_MIN(400, "Buổi biểu diễn phải bắt đầu sau ít nhất 1 tuần với đặt lịch tiêu chuẩn", HttpStatus.BAD_REQUEST),
-    SHOW_URGENT_MAX(400, "Buôi biểu diễn không đuọc đặt sau quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
+    SHOW_STANDARD_MIN(
+            400, "Buổi biểu diễn phải bắt đầu sau ít nhất 1 tuần với đặt lịch tiêu chuẩn", HttpStatus.BAD_REQUEST),
+    SHOW_URGENT_MAX(
+            400, "Buôi biểu diễn không đuọc đặt sau quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

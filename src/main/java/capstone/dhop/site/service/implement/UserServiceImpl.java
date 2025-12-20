@@ -310,7 +310,9 @@ class UserServiceImpl implements UserService {
 
     @Override
     public User getUserByUUID(String uuid) {
-        User user = userRepository.findByUserUUID(uuid).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User user = userRepository
+                .findByUserUUID(uuid)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
         return user;
     }
 

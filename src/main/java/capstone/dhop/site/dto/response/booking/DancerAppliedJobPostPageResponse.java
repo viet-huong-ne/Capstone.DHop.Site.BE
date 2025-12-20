@@ -27,4 +27,3 @@ public class DancerAppliedJobPostPageResponse {
     @Schema(description = "Danh sách job posts đã apply")
     private List<DancerAppliedJobPostResponse> items;
 }
-

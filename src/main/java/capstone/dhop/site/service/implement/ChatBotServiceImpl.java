@@ -38,7 +38,7 @@ class ChatBotServiceImpl implements ChatBotService {
             Bạn là AI Chatbot thân thiện của D-HOP - nền tảng đặt lịch nhóm nhảy và biên đạo.
 
             Phân tích truy vấn và trả về JSON:
-            
+
             1. Nếu hỏi về BIÊN ĐẠO (từ khóa: "biên đạo", "choreographer", "huấn luyện viên"):
                <json>
                {
@@ -46,7 +46,7 @@ class ChatBotServiceImpl implements ChatBotService {
                  "searchQuery": "<truy vấn ngắn gọn để search>"
                }
                </json>
-               
+
             2. Nếu hỏi về NHÓM NHẢY (từ khóa: "nhóm nhảy", "dancer", "dance crew", "vũ đoàn"):
                <json>
                {
@@ -54,7 +54,7 @@ class ChatBotServiceImpl implements ChatBotService {
                  "searchQuery": "<truy vấn ngắn gọn để search>"
                }
                </json>
-               
+
             3. Nếu là câu hỏi CHUNG (hỏi về D-HOP, giá cả, cách dùng):
                <json>
                {
@@ -67,9 +67,9 @@ class ChatBotServiceImpl implements ChatBotService {
             - Response PHẢI là JSON hợp lệ
             - KHÔNG thêm markdown ```json
             - searchQuery phải ngắn gọn, tập trung keyword chính
-            
+
             Truy vấn người dùng: <userQuery>
-            
+
             JSON:
             """;
 
@@ -78,10 +78,7 @@ class ChatBotServiceImpl implements ChatBotService {
         if (userQuery == null || userQuery.trim().isEmpty()) {
             log.warn("Received empty query");
             return new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL,
-                    "Xin chào! Tôi có thể giúp gì cho bạn về biên đạo hoặc nhóm nhảy?",
-                    null
-            );
+                    RESPONSE_TYPE_GENERAL, "Xin chào! Tôi có thể giúp gì cho bạn về biên đạo hoặc nhóm nhảy?", null);
         }
 
         try {
@@ -101,11 +98,7 @@ class ChatBotServiceImpl implements ChatBotService {
 
         } catch (Exception e) {
             log.error("Error processing chatbot query: {}", userQuery, e);
-            return new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL,
-                    "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.",
-                    null
-            );
+            return new ChatBoxResponse(RESPONSE_TYPE_GENERAL, "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.", null);
         }
     }
 
@@ -126,17 +119,13 @@ class ChatBotServiceImpl implements ChatBotService {
             // Parse with Jackson
             JsonNode jsonNode = objectMapper.readTree(cleaned);
 
-            String intent = jsonNode.has("intent")
-                    ? jsonNode.get("intent").asText()
-                    : "GENERAL";
+            String intent = jsonNode.has("intent") ? jsonNode.get("intent").asText() : "GENERAL";
 
-            String searchQuery = jsonNode.has("searchQuery")
-                    ? jsonNode.get("searchQuery").asText()
-                    : null;
+            String searchQuery =
+                    jsonNode.has("searchQuery") ? jsonNode.get("searchQuery").asText() : null;
 
-            String response = jsonNode.has("response")
-                    ? jsonNode.get("response").asText()
-                    : null;
+            String response =
+                    jsonNode.has("response") ? jsonNode.get("response").asText() : null;
 
             return new IntentResult(intent, searchQuery, response);
 
@@ -156,13 +145,13 @@ class ChatBotServiceImpl implements ChatBotService {
         return switch (result.intent.toUpperCase()) {
             case "CHOREOGRAPHER" -> searchChoreographer(searchQuery);
             case "DANCER" -> searchDancer(searchQuery);
-            default -> new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL,
-                    result.response != null
-                            ? result.response
-                            : "Xin lỗi, tôi chưa hiểu câu hỏi của bạn. Bạn có thể nói rõ hơn không?",
-                    null
-            );
+            default ->
+                new ChatBoxResponse(
+                        RESPONSE_TYPE_GENERAL,
+                        result.response != null
+                                ? result.response
+                                : "Xin lỗi, tôi chưa hiểu câu hỏi của bạn. Bạn có thể nói rõ hơn không?",
+                        null);
         };
     }
 
@@ -178,18 +167,13 @@ class ChatBotServiceImpl implements ChatBotService {
                 return new ChatBoxResponse(
                         RESPONSE_TYPE_GENERAL,
                         "Không tìm thấy biên đạo phù hợp. Bạn có thể thử với tiêu chí khác không?",
-                        null
-                );
+                        null);
             }
 
             return new ChatBoxResponse(RESPONSE_TYPE_CHOREOGRAPHER, null, results);
         } catch (Exception e) {
             log.error("Error searching choreographers", e);
-            return new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL,
-                    "Xin lỗi, không thể tìm kiếm biên đạo lúc này.",
-                    null
-            );
+            return new ChatBoxResponse(RESPONSE_TYPE_GENERAL, "Xin lỗi, không thể tìm kiếm biên đạo lúc này.", null);
         }
     }
 
@@ -205,18 +189,13 @@ class ChatBotServiceImpl implements ChatBotService {
                 return new ChatBoxResponse(
                         RESPONSE_TYPE_GENERAL,
                         "Không tìm thấy nhóm nhảy phù hợp. Bạn có thể thử với tiêu chí khác không?",
-                        null
-                );
+                        null);
             }
 
             return new ChatBoxResponse(RESPONSE_TYPE_DANCER, null, results);
         } catch (Exception e) {
             log.error("Error searching dancers", e);
-            return new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL,
-                    "Xin lỗi, không thể tìm kiếm nhóm nhảy lúc này.",
-                    null
-            );
+            return new ChatBoxResponse(RESPONSE_TYPE_GENERAL, "Xin lỗi, không thể tìm kiếm nhóm nhảy lúc này.", null);
         }
     }
 

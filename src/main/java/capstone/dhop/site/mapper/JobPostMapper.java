@@ -455,13 +455,15 @@ public class JobPostMapper {
                                             }
                                             return 0;
                                         })
-                                        .map(session -> capstone.dhop.site.dto.response.training.TrainingSessionResponse.builder()
-                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
-                                                .durationMinutes(session.getDurationMinutes())
-                                                .endTime(DateTimeUtils.format(
-                                                        session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
-                                                .sessionNo(session.getSessionOrder())
-                                                .build())
+                                        .map(session ->
+                                                capstone.dhop.site.dto.response.training.TrainingSessionResponse
+                                                        .builder()
+                                                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                        .durationMinutes(session.getDurationMinutes())
+                                                        .endTime(DateTimeUtils.format(session.getScheduledTime()
+                                                                .plusMinutes(session.getDurationMinutes())))
+                                                        .sessionNo(session.getSessionOrder())
+                                                        .build())
                                         .toList()
                                 : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
@@ -665,13 +667,15 @@ public class JobPostMapper {
                                             }
                                             return 0;
                                         })
-                                        .map(session -> capstone.dhop.site.dto.response.training.TrainingSessionResponse.builder()
-                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
-                                                .durationMinutes(session.getDurationMinutes())
-                                                .endTime(DateTimeUtils.format(
-                                                        session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
-                                                .sessionNo(session.getSessionOrder())
-                                                .build())
+                                        .map(session ->
+                                                capstone.dhop.site.dto.response.training.TrainingSessionResponse
+                                                        .builder()
+                                                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                        .durationMinutes(session.getDurationMinutes())
+                                                        .endTime(DateTimeUtils.format(session.getScheduledTime()
+                                                                .plusMinutes(session.getDurationMinutes())))
+                                                        .sessionNo(session.getSessionOrder())
+                                                        .build())
                                         .toList()
                                 : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))

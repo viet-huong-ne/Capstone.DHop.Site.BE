@@ -60,32 +60,31 @@ class BookingController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Biên đạo viên - Owner của booking)
-            
+
             Biên đạo viên cập nhật trạng thái booking CHOREOGRAPHER của mình.
-            
+
             **Query Parameters:**
             - `bookingId`: ID của booking cần cập nhật (bắt buộc)
             - `statusName`: Tên trạng thái mới (bắt buộc)
-            
+
             **Các trạng thái có thể set:**
             - `BOOKING_ACCEPTED`: Chấp nhận booking (từ PENDING → ACCEPTED)
             - `BOOKING_REJECTED`: Từ chối booking (từ PENDING → REJECTED)
             - `BOOKING_ACTIVATE`: Kích hoạt booking sau khi customer thanh toán (từ ACCEPTED → ACTIVATE)
             - `BOOKING_COMPLETED`: Hoàn thành công việc (từ ACTIVATE → COMPLETED)
-            
+
             **Điều kiện:**
             - Chỉ owner (biên đạo viên của booking) mới có quyền cập nhật
             - Phải tuân theo flow trạng thái hợp lệ
             - Khi accept booking, hệ thống sẽ kiểm tra booking limit
-            
+
             **Response:**
             Trả về `BookingResponse` với booking đã được cập nhật trạng thái.
-            
+
             **Lưu ý:** Customer sẽ nhận được notification khi trạng thái thay đổi.
             """)
     public ResponseEntity<BookingResponse> bookingStatus(
-            @RequestParam Long bookingId, 
-            @RequestParam String statusName) {
+            @RequestParam Long bookingId, @RequestParam String statusName) {
         BookingResponse response = bookingService.updateStatus(bookingId, statusName);
         return ResponseEntity.ok(response);
     }
@@ -97,9 +96,9 @@ class BookingController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Biên đạo viên)
-            
+
             Biên đạo viên xem danh sách tất cả các booking CHOREOGRAPHER của mình với phân trang và filter.
-            
+
             **Query Parameters:**
             - `status`: Filter theo trạng thái booking (optional)
               - `BOOKING_PENDING`: Booking đang chờ accept/reject
@@ -110,13 +109,13 @@ class BookingController {
             - `pageNo`: Số trang (mặc định: 1)
             - `pageSize`: Số items mỗi trang (mặc định: 10)
             - `sortBy`: Sort field và direction (ví dụ: "createdAt,DESC", "performanceDate,ASC")
-            
+
             **Response:**
             Trả về `BookingPageResponse` với:
             - Danh sách booking CHOREOGRAPHER của biên đạo viên hiện tại
             - Thông tin pagination (pageNo, pageSize, totalPage, totalElements)
             - Mỗi booking bao gồm: thông tin customer, lịch tập (trainingSessions), giá, trạng thái, performanceDate, etc.
-            
+
             **Mục đích:** Giúp biên đạo viên quản lý tất cả booking của mình, filter theo trạng thái, và xem lịch trình.
             """)
     public ResponseEntity<BookingPageResponse> getChoreographyBookings(
@@ -156,17 +155,17 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer), CHOREOGRAPHER, DANCER
-            
+
             Lấy thông tin chi tiết đầy đủ của một booking.
-            
+
             **Path Parameters:**
             - `bookingId`: ID của booking cần xem (bắt buộc)
-            
+
             **Quyền truy cập:**
             - **Customer (USER):** Có thể xem booking mà mình là customer
             - **Provider (CHOREOGRAPHER/DANCER):** Có thể xem booking mà mình là provider
             - **Admin:** Có thể xem tất cả booking
-            
+
             **Response:**
             Trả về `BookingResponse` với đầy đủ thông tin:
             - **Thông tin cơ bản:** ID, jobPostId (nếu từ job post), address, detail
@@ -178,7 +177,7 @@ class BookingController {
             - **Dịch vụ:** bookingExtraServices, crewDanceGroups
             - **Đánh giá:** bookingFeedbacks
             - **Flags:** canAcceptNewBooking, canAcceptBooking (dựa trên booking limit)
-            
+
             **Mục đích:** Xem chi tiết booking để quản lý, theo dõi tiến độ, hoặc xác nhận thông tin.
             """)
     public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
@@ -210,9 +209,9 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer)
-            
+
             Khách hàng xem danh sách tất cả các booking DANCER (nhóm nhảy) mà mình đã đặt với phân trang và filter.
-            
+
             **Query Parameters:**
             - `status`: Filter theo trạng thái booking (optional)
               - `BOOKING_PENDING`: Booking đang chờ nhóm nhảy accept/reject
@@ -223,13 +222,13 @@ class BookingController {
             - `pageNo`: Số trang (mặc định: 1)
             - `pageSize`: Số items mỗi trang (mặc định: 10)
             - `sortBy`: Sort field và direction (ví dụ: "createdAt,DESC", "performanceDate,ASC")
-            
+
             **Response:**
             Trả về `DancerBookingPageResponse` với:
             - Danh sách booking DANCER của khách hàng hiện tại
             - Thông tin pagination (pageNo, pageSize, totalPage, totalElements)
             - Mỗi booking bao gồm: thông tin nhóm nhảy, ngày giờ diễn (performanceDate, startTime, endTime), giá, trạng thái, etc.
-            
+
             **Mục đích:** Giúp customer quản lý tất cả booking nhóm nhảy, filter theo trạng thái, và xem lịch trình.
             """)
     public ResponseEntity<DancerBookingPageResponse> getDancerBookingsForCustomer(
@@ -249,9 +248,9 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer)
-            
+
             Khách hàng xem lịch trình (schedule) của tất cả các booking DANCER mà mình đã đặt.
-            
+
             **Response:**
             Trả về danh sách `DancerBookingScheduleResponse` (không phân trang) với thông tin:
             - `bookingId`: ID của booking
@@ -263,12 +262,12 @@ class BookingController {
             - `endTime`: Giờ kết thúc diễn
             - `statusCode`, `statusName`: Trạng thái booking
             - `detail`: Mô tả chi tiết
-            
-            **Mục đích:** 
+
+            **Mục đích:**
             - Giúp customer quản lý lịch trình tất cả booking nhóm nhảy
             - Tránh conflict khi đặt booking mới (kiểm tra trùng lịch)
             - Xem nhanh lịch trình sắp tới
-            
+
             **Lưu ý:** Danh sách được sắp xếp theo startTime (từ sớm nhất đến muộn nhất).
             """)
     public ResponseEntity<List<DancerBookingScheduleResponse>> getDancerBookingSchedules() {
@@ -282,12 +281,12 @@ class BookingController {
             description =
                     """
             **Roles:** ADMIN (Chỉ dành cho admin)
-            
+
             Admin xem danh sách tất cả các booking trong hệ thống.
-            
+
             **Query Parameters:**
             - `bookingId`: Filter theo booking ID cụ thể (optional)
-            
+
             **Lưu ý:** Chỉ admin mới có quyền truy cập API này.
             """)
     public ResponseEntity<List<BookingResponse>> getAllBookings(@RequestParam(required = false) Long bookingId) {
@@ -301,28 +300,28 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer)
-            
+
             Khách hàng tính tổng giá booking CHOREOGRAPHER trước khi tạo booking thực tế.
-            
+
             **Request Body:**
             Gửi `ChoreographyBookingRequest` với đầy đủ thông tin booking:
             - `choreographerId`: ID biên đạo viên
             - `trainingSessionRequests`: Danh sách các buổi tập với durationMinutes và scheduledTime
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (nếu có)
             - `goalId`, `numberOfStudents`, `studentLevelId`, etc.
-            
+
             **Response:**
             Trả về `TotalPriceResponse` với:
             - `totalPrice`: Tổng giá booking (VND) - bao gồm giá training sessions + extra services + platform fee
             - `trainingSessions`: Chi tiết giá từng buổi tập
             - `extraServices`: Chi tiết giá dịch vụ thêm
             - `breakdown`: Phân tích chi tiết (nếu có)
-            
-            **Mục đích:** 
+
+            **Mục đích:**
             - Giúp customer biết giá trước khi quyết định tạo booking
             - So sánh giá giữa các biên đạo viên
             - Tính toán ngân sách
-            
+
             **Lưu ý:** API này chỉ tính giá, không tạo booking. Để tạo booking thực tế, sử dụng POST /booking/choreographer.
             """)
     public ResponseEntity<TotalPriceResponse> getChoreographerBookingTotalPrice(
@@ -337,9 +336,9 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer)
-            
+
             Khách hàng tính tổng giá booking DANCER trước khi tạo booking thực tế.
-            
+
             **Request Body:**
             Gửi `DancerBookingPriceRequest` với đầy đủ thông tin booking:
             - `dancerId`: ID nhóm nhảy
@@ -349,17 +348,17 @@ class BookingController {
             - `performanceDurationMinutes`: Thời lượng diễn (phút)
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (nếu có)
             - `goalId`, `danceTypeIds`, etc.
-            
+
             **Response:**
             Trả về `TotalPriceResponse` với:
             - `totalPrice`: Tổng giá booking (VND) - bao gồm giá base + extra services + platform fee
             - `breakdown`: Phân tích chi tiết (nếu có)
-            
-            **Mục đích:** 
+
+            **Mục đích:**
             - Giúp customer biết giá trước khi quyết định tạo booking
             - So sánh giá giữa các nhóm nhảy
             - Tính toán ngân sách
-            
+
             **Lưu ý:** API này chỉ tính giá, không tạo booking. Để tạo booking thực tế, sử dụng POST /booking/dancers.
             """)
     public ResponseEntity<TotalPriceResponse> getDancerBookingTotalPrice(
@@ -374,9 +373,9 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer)
-            
+
             Khách hàng tạo booking trực tiếp với biên đạo viên (không qua Job Post flow).
-            
+
             **Request Body:**
             Gửi `ChoreographyBookingRequest` với đầy đủ thông tin:
             - `choreographerId`: ID biên đạo viên muốn thuê (bắt buộc)
@@ -392,14 +391,14 @@ class BookingController {
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `desiredSongLinks`: Danh sách link bài hát mong muốn (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
-            
+
             **Response:**
             Trả về `BookingResponse` với booking vừa tạo:
             - Status = `BOOKING_PENDING` (chờ biên đạo accept/reject)
             - `performanceDate`: Ngày diễn (từ training session đầu tiên)
             - `trainingSessions`: Danh sách các buổi tập đã tạo
             - `price`: Tổng giá booking
-            
+
             **Luồng sau khi tạo:**
             1. ✅ Booking được tạo với status = PENDING
             2. ✅ Biên đạo viên nhận notification "Có booking mới"
@@ -407,7 +406,7 @@ class BookingController {
             4. ✅ Customer thanh toán → Booking chuyển sang ACTIVATE
             5. ✅ Biên đạo thực hiện các buổi tập
             6. ✅ Customer xác nhận hoàn thành → Booking COMPLETED
-            
+
             **Validation:**
             - Training sessions không được trùng lịch với booking khác của biên đạo
             - ScheduledTime phải trong tương lai
@@ -427,9 +426,9 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer)
-            
+
             Khách hàng tạo booking trực tiếp với nhóm nhảy (không qua Job Post flow).
-            
+
             **Request Body:**
             Gửi `DancerBookingCreateRequest` với đầy đủ thông tin:
             - `dancerId`: ID nhóm nhảy muốn thuê (bắt buộc)
@@ -449,7 +448,7 @@ class BookingController {
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
             - `callTime`: Giờ có mặt trước giờ diễn (optional)
-            
+
             **Response:**
             Trả về `DancerBookingCreateResponse` với booking vừa tạo:
             - Status = `BOOKING_PENDING` (chờ nhóm nhảy accept/reject)
@@ -458,7 +457,7 @@ class BookingController {
             - `startTime`, `endTime`: Giờ bắt đầu và kết thúc diễn
             - `price`: Tổng giá booking
             - `crewDanceGroups`: Danh sách thành viên được phân công (nếu có)
-            
+
             **Luồng sau khi tạo:**
             1. ✅ Booking được tạo với status = PENDING
             2. ✅ Nhóm nhảy nhận notification "Có booking mới"
@@ -467,7 +466,7 @@ class BookingController {
             5. ✅ Nhóm nhảy phân công members qua PUT /dancers/bookings/{bookingId}/assign-members
             6. ✅ Nhóm nhảy thực hiện show
             7. ✅ Customer xác nhận hoàn thành → Booking COMPLETED
-            
+
             **Validation:**
             - `bookingDate` + `startTime` không được trong quá khứ
             - `endTime` phải sau `startTime`
@@ -488,28 +487,28 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer - Owner của booking)
-            
+
             Khách hàng hủy booking khi booking đang ở trạng thái PENDING (chưa được provider accept).
-            
+
             **Query Parameters:**
             - `bookingId`: ID của booking cần hủy (bắt buộc)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (customer tạo booking) mới có quyền hủy
             - ✅ Chỉ hủy được khi status = `BOOKING_PENDING` (chưa được provider accept)
             - ❌ Không thể hủy khi status = `BOOKING_ACCEPTED`, `BOOKING_ACTIVATE`, `BOOKING_COMPLETED`
-            
+
             **Response:**
             Trả về `BookingCancelResponse` với:
             - Booking đã được cập nhật status = `BOOKING_CANCELLED`
             - Thông tin booking đã hủy
-            
+
             **Luồng sau khi hủy:**
             1. ✅ Booking chuyển sang status = CANCELLED
             2. ✅ Provider (nhóm nhảy/biên đạo) nhận notification "Booking đã bị hủy"
             3. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
-            
-            **Lưu ý:** 
+
+            **Lưu ý:**
             - Sau khi hủy, booking không thể được khôi phục
             - Nếu muốn đặt lại, customer cần tạo booking mới
             - Provider sẽ thấy booking này trong danh sách với status CANCELLED
@@ -525,27 +524,27 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer), CHOREOGRAPHER, DANCER
-            
+
             Tạo QR code để xác nhận hoàn thành công việc. QR code này chứa thông tin booking và có thể được quét để verify.
-            
+
             **Path Parameters:**
             - `bookingId`: ID của booking cần tạo QR code (bắt buộc)
-            
+
             **Quyền truy cập:**
             - **Customer:** Có thể tạo QR code cho booking của mình
             - **Provider (CHOREOGRAPHER/DANCER):** Có thể tạo QR code cho booking của mình
-            
+
             **Response:**
             Trả về `BookingQrCodeResponse` với:
             - `qrCode`: Mã QR code (string) - có thể là base64 hoặc URL
             - `bookingId`: ID của booking
             - `expiresAt`: Thời gian hết hạn của QR code (format: ISO-8601)
-            
-            **Mục đích:** 
+
+            **Mục đích:**
             - Provider quét QR code để xác nhận đã hoàn thành công việc
             - Customer có thể quét để verify booking đã được thực hiện
             - Sử dụng cho check-in/check-out tại sự kiện
-            
+
             **Lưu ý:** QR code có thời gian hết hạn để đảm bảo bảo mật.
             """)
     public ResponseEntity<ResponseData> generateQrCodeForWorkCompletion(@PathVariable Long bookingId) {
@@ -564,34 +563,34 @@ class BookingController {
             description =
                     """
             **Roles:** USER (Customer - Owner của booking)
-            
+
             Khách hàng xác nhận booking đã hoàn thành và đánh giá provider (rating + comment).
-            
+
             **Request Body:**
             Gửi `BookingConfirmCompletionRequest` với:
             - `bookingId`: ID của booking cần xác nhận (bắt buộc)
             - `rating`: Điểm đánh giá (1-5 sao) (bắt buộc)
             - `comment`: Nhận xét về provider (optional, tối đa 2000 ký tự)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (customer tạo booking) mới có quyền xác nhận
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` hoặc `BOOKING_COMPLETED`
             - ❌ Không thể xác nhận khi booking = PENDING, ACCEPTED, hoặc CANCELLED
-            
+
             **Response:**
             Trả về `BookingConfirmCompletionResponse` với:
             - Booking đã được cập nhật status = `BOOKING_COMPLETED`
             - Rating và comment đã được lưu vào `BookingFeedback`
             - Provider được thông báo "Booking đã hoàn thành"
-            
+
             **Luồng sau khi xác nhận:**
             1. ✅ Booking chuyển sang status = COMPLETED
             2. ✅ Rating và comment được lưu
             3. ✅ Provider nhận notification "Booking đã hoàn thành" kèm feedback
             4. ✅ Provider có thể xem feedback trong profile
             5. ✅ Hệ thống tính toán rating trung bình cho provider
-            
-            **Lưu ý:** 
+
+            **Lưu ý:**
             - Sau khi xác nhận, booking không thể chỉnh sửa feedback
             - Rating và comment sẽ hiển thị công khai trên profile của provider
             - Provider sẽ nhận được payout (nếu có logic payout)

@@ -34,11 +34,13 @@ import org.jetbrains.annotations.NotNull;
  */
 @Getter
 @Builder
-@Schema(description = """
+@Schema(
+        description =
+                """
         Request body để tạo booking CHOREOGRAPHER trực tiếp.
-        
+
         **Dành cho:** USER (Customer) - Khách hàng đặt dịch vụ biên đạo trực tiếp
-        
+
         **Mục đích:** Tạo booking với biên đạo viên cụ thể, bao gồm lịch tập, mục tiêu, và dịch vụ bổ sung.
         """)
 public class ChoreographyBookingRequest {
@@ -91,9 +93,10 @@ public class ChoreographyBookingRequest {
 
     @Schema(
             example = "3",
-            description = """
+            description =
+                    """
             ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active.
-            
+
             **Lưu ý:** currentLevel sẽ tự động lấy từ studentLevel.getName() khi có studentLevelId.
             FE không cần và không thể gửi currentLevel trong payload.
             """)

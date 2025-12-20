@@ -37,11 +37,13 @@ import lombok.Getter;
  */
 @Getter
 @Builder
-@Schema(description = """
+@Schema(
+        description =
+                """
         Request body để tạo booking DANCER trực tiếp.
-        
+
         **Dành cho:** USER (Customer) - Khách hàng đặt dịch vụ nhóm nhảy trực tiếp
-        
+
         **Mục đích:** Tạo booking với nhóm nhảy cụ thể, bao gồm ngày giờ biểu diễn, mục tiêu, và dịch vụ bổ sung.
         """)
 public class DancerBookingCreateRequest {
@@ -79,10 +81,11 @@ public class DancerBookingCreateRequest {
 
     @NotNull(message = "Ngày diễn không được để trống")
     @Schema(
-            description = """
+            description =
+                    """
             Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
-            
-            **Lưu ý:** 
+
+            **Lưu ý:**
             - Field này sẽ được lưu vào `performanceDate` trong booking
             - Phải là ngày trong tương lai
             - Kết hợp với `startTime` và `endTime` để tạo thời gian diễn cụ thể
@@ -110,9 +113,10 @@ public class DancerBookingCreateRequest {
     @Positive(message = "Event Type ID phải là số dương")
     @Schema(
             example = "1",
-            description = """
+            description =
+                    """
             ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=DANCER).
-            
+
             **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
             """)
     private Long goalId;

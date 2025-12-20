@@ -33,9 +33,10 @@ public class DancerBookingCreateResponse {
     private String bookingDate;
 
     @Schema(
-            description = """
+            description =
+                    """
             Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
-            
+
             **Lưu ý:**
             - Lấy từ `bookingDate` trong request
             - Field này khác với `bookingDate` (ngày đặt đơn)
@@ -125,9 +126,10 @@ public class DancerBookingCreateResponse {
                 .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
-                .performanceDate(booking.getPerformanceDate() != null 
-                        ? booking.getPerformanceDate().toString() 
-                        : null)
+                .performanceDate(
+                        booking.getPerformanceDate() != null
+                                ? booking.getPerformanceDate().toString()
+                                : null)
                 .detail(booking.getDetail())
                 .startTime(DateTimeUtils.format(booking.getStartTime()))
                 .endTime(DateTimeUtils.format(booking.getEndTime()))

@@ -22,7 +22,10 @@ public class ChoreographerAppliedJobPostResponse {
     @Schema(description = "Giá đề xuất của ứng viên (nếu có)", example = "6000000")
     private BigDecimal proposedPrice;
 
-    @Schema(description = "Trạng thái application", example = "APPLIED", allowableValues = {"APPLIED", "ACCEPTED", "REJECTED", "WITHDRAWN"})
+    @Schema(
+            description = "Trạng thái application",
+            example = "APPLIED",
+            allowableValues = {"APPLIED", "ACCEPTED", "REJECTED", "WITHDRAWN"})
     private String applicationStatus;
 
     @Schema(
@@ -39,4 +42,3 @@ public class ChoreographerAppliedJobPostResponse {
     @Schema(description = "Thông tin đầy đủ của job post")
     private ChoreographerJobPostResponse jobPost;
 }
-
