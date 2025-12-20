@@ -26,6 +26,7 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -344,7 +345,7 @@ public class TestController {
     @Operation(summary = "Tạo choreographer booking mẫu để test")
     @Transactional
     public ResponseEntity<TestResponse> createChoreographerBooking(
-            @RequestBody CreateChoreographerBookingRequest request) {
+            @Valid @RequestBody CreateChoreographerBookingRequest request) {
         Choreography choreography = choreographyRepository
                 .findByUserId(request.getChoreographerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
@@ -398,7 +399,7 @@ public class TestController {
     @PostMapping("/create-dancer-booking")
     @Operation(summary = "Tạo dancer booking mẫu để test")
     @Transactional
-    public ResponseEntity<TestResponse> createDancerBooking(@RequestBody CreateDancerBookingRequest request) {
+    public ResponseEntity<TestResponse> createDancerBooking(@Valid @RequestBody CreateDancerBookingRequest request) {
         Dancer dancer = dancerRepository
                 .findByUserId(request.getDancerId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));

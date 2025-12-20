@@ -33,8 +33,10 @@ class DanceTypeServiceImpl implements DanceTypeService {
 
     @Override
     public void importDanceType(List<DanceType> danceTypes) {
+        Status activeStatus = statusHelperService.get(DANCE_TYPE_ACTIVE);
         for (DanceType danceType : danceTypes) {
             if (!danceTypeRepository.existsByTypeIgnoreCase(danceType.getType())) {
+                danceType.setStatus(activeStatus);
                 danceTypeRepository.save(danceType);
                 log.info("Added dance type: {}", danceType.getType());
             } else {

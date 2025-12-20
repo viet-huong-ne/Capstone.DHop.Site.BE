@@ -686,7 +686,6 @@ class BookingServiceImpl implements BookingService {
                 .numberOfTeamMember(request.getNumberOfPeople())
                 // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
                 .goal(goal) // Set goal từ goalId
-                // Dancer booking fields
                 .referenceLink(request.getReferenceLink())
                 .danceTypes(danceTypes) // Set danceTypes từ danceTypeIds
                 .specificSong(request.getSpecificSong())
@@ -982,14 +981,11 @@ class BookingServiceImpl implements BookingService {
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
                 // Choreographer booking fields
                 .goal(goal) // Set goal từ goalId
-                // choreographyGoal đã bị deprecated và xóa, dùng goal thay thế
                 .numberOfStudents(request.getNumberOfStudents())
                 .numberOfDays(request.getTrainingSessionRequests().size())
                 .numberOfMaleStudents(request.getNumberOfMaleStudents())
                 .numberOfFemaleStudents(request.getNumberOfFemaleStudents())
                 .averageAge(request.getAverageAge())
-                // Tự động lấy currentLevel từ studentLevel.getName() nếu có studentLevelId, không thì dùng từ request
-                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
                 .studentLevel(studentLevel) // Set studentLevel từ studentLevelId
                 .studentGender(request.getStudentGender())
                 .locationOption(request.getLocationOption())

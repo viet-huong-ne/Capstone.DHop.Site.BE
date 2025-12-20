@@ -2,7 +2,11 @@ package capstone.dhop.site.dto.request.booking;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -43,16 +47,20 @@ import lombok.Getter;
 public class DancerBookingCreateRequest {
 
     @NotNull(message = "Dancer ID không được để trống")
+    @Positive(message = "Dancer ID phải là số dương")
     @Schema(example = "16", description = "ID của dancer/nhóm nhảy")
     private Long dancerId;
 
     @NotNull(message = "Area ID không được để trống")
+    @Positive(message = "Area ID phải là số dương")
     @Schema(example = "37", description = "ID của khu vực (phường)")
     private Long areaId;
 
+    @Size(max = 500, message = "Địa điểm không được vượt quá 500 ký tự")
     @Schema(example = "Sân khấu trung tâm thành phố Hồ Chí Minh", description = "Địa điểm cụ thể nơi show nhảy diễn ra")
     private String location;
 
+    @Size(max = 2000, message = "Mô tả chi tiết không được vượt quá 2000 ký tự")
     @Schema(
             example = "Cần nhóm nhảy cho sự kiện khai trương cửa hàng thời trang, yêu cầu biểu diễn 2 tiếng",
             description = "Mô tả chi tiết về yêu cầu booking")
@@ -62,9 +70,10 @@ public class DancerBookingCreateRequest {
             example = "[42, 43, 44]",
             description =
                     "Danh sách ID của các thành viên nhóm nhảy muốn chọn (optional - nếu không gửi, hệ thống sẽ tự động chọn)")
-    private List<Long> crewId;
+    private List<@Positive(message = "Crew ID phải là số dương") Long> crewId;
 
     @NotNull(message = "Số lượng thành viên không được để trống")
+    @Positive(message = "Số lượng thành viên phải lớn hơn 0")
     @Schema(example = "3", description = "Số lượng thành viên cần thuê (phải > 0)")
     private Integer numberOfPeople;
 
@@ -83,11 +92,13 @@ public class DancerBookingCreateRequest {
     @JsonFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
+    @Valid
     @Schema(
             example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
             description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 
+    @Positive(message = "Event Type ID phải là số dương")
     @Schema(
             example = "1",
             description = """
@@ -97,20 +108,24 @@ public class DancerBookingCreateRequest {
             """)
     private Long goalId;
 
+    @Size(max = 1000, message = "Link tham khảo không được vượt quá 1000 ký tự")
     @Schema(example = "https://www.youtube.com/watch?v=example", description = "Link tham khảo cho phong cách nhảy")
     private String referenceLink;
 
     @Schema(
             example = "[1, 2, 3]",
             description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types")
-    private List<Long> danceTypeIds;
+    private List<@Positive(message = "Dance Type ID phải là số dương") Long> danceTypeIds;
 
+    @Size(max = 500, message = "Tên bài hát không được vượt quá 500 ký tự")
     @Schema(example = "Shape of You - Ed Sheeran", description = "Bài hát cụ thể muốn nhảy")
     private String specificSong;
 
+    @Positive(message = "Thời lượng diễn phải là số dương (phút)")
     @Schema(example = "30", description = "Thời lượng diễn tính bằng phút (ví dụ: 30)")
     private Integer performanceDurationMinutes;
 
+    @Pattern(regexp = "^(STANDARD|URGENT)$", message = "Tính chất booking chỉ được là STANDARD hoặc URGENT")
     @Schema(example = "STANDARD", description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
     private String bookingNature;
 
@@ -123,5 +138,5 @@ public class DancerBookingCreateRequest {
     @Schema(
             example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]",
             description = "Danh sách các link bài hát mong muốn (optional)")
-    private List<String> desiredSongLinks;
+    private List<@Size(max = 1000, message = "Link bài hát không được vượt quá 1000 ký tự") String> desiredSongLinks;
 }
