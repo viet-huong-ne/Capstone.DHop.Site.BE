@@ -9,11 +9,7 @@ import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerJobPostUpdateRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
-import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
-import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
-import capstone.dhop.site.dto.response.booking.JobPostDetailResponse;
-import capstone.dhop.site.dto.response.booking.JobPostPageResponse;
-import capstone.dhop.site.dto.response.booking.JobPostResponse;
+import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.service.interfaces.JobPostService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -466,6 +462,137 @@ class JobPostController {
                     String sortBy) {
         Pageable pageable = createPageable(pageNo, pageSize, sortBy);
         JobApplicationPageResponse response = jobPostService.getMyApplications(status, pageable);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    // ==================== NEW APIs WITH SEPARATED RESPONSES ====================
+
+    @PostMapping("/v2/dancers")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Tạo Job Post mới cho DANCER (V2 - Response riêng)",
+            description = "Trả về DancerJobPostResponse với chỉ các field liên quan đến DANCER.")
+    public ResponseEntity<ResponseData> createDancerJobPostV2(@Valid @RequestBody DancerJobPostCreateRequest request) {
+        DancerJobPostResponse response = jobPostService.createDancerJobPostV2(request);
+        return ResponseEntity.status(201)
+                .body(ResponseData.builder()
+                        .code(201)
+                        .message("Tạo công việc thành công")
+                        .result(response)
+                        .build());
+    }
+
+    @PostMapping("/v2/choreographers")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Tạo Job Post mới cho CHOREOGRAPHER (V2 - Response riêng)",
+            description = "Trả về ChoreographerJobPostResponse với chỉ các field liên quan đến CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> createChoreographerJobPostV2(
+            @Valid @RequestBody ChoreographerJobPostCreateRequest request) {
+        ChoreographerJobPostResponse response = jobPostService.createChoreographerJobPostV2(request);
+        return ResponseEntity.status(201)
+                .body(ResponseData.builder()
+                        .code(201)
+                        .message("Tạo công việc thành công")
+                        .result(response)
+                        .build());
+    }
+
+    @GetMapping("/v2/dancers/{jobPostId}/detail")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Lấy chi tiết Job Post DANCER (V2 - Response riêng)",
+            description = "Trả về DancerJobPostDetailResponse với chỉ các field liên quan đến DANCER.")
+    public ResponseEntity<ResponseData> getDancerJobPostDetailV2(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId) {
+        DancerJobPostDetailResponse response = jobPostService.getDancerJobPostDetail(jobPostId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/v2/choreographers/{jobPostId}/detail")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Lấy chi tiết Job Post CHOREOGRAPHER (V2 - Response riêng)",
+            description = "Trả về ChoreographerJobPostDetailResponse với chỉ các field liên quan đến CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> getChoreographerJobPostDetailV2(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId) {
+        ChoreographerJobPostDetailResponse response = jobPostService.getChoreographerJobPostDetail(jobPostId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/v2/dancers")
+    @Operation(
+            summary = "Lấy danh sách Job Post DANCER đang mở (V2 - Response riêng)",
+            description = "Trả về DancerJobPostPageResponse với chỉ các field liên quan đến DANCER.")
+    public ResponseEntity<ResponseData> getOpenDancerJobPostsV2(
+            @Parameter(description = "ID khu vực", example = "1") @RequestParam(required = false) Long areaId,
+            @Parameter(description = "Số trang", example = "1") @RequestParam(defaultValue = "1") int pageNo,
+            @Parameter(description = "Số items mỗi trang", example = "10") @RequestParam(defaultValue = "10")
+                    int pageSize,
+            @Parameter(description = "Sort by field", example = "createdAt,DESC") @RequestParam(required = false)
+                    String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        DancerJobPostPageResponse response = jobPostService.getOpenDancerJobPosts(areaId, pageable);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/v2/choreographers")
+    @Operation(
+            summary = "Lấy danh sách Job Post CHOREOGRAPHER đang mở (V2 - Response riêng)",
+            description = "Trả về ChoreographerJobPostPageResponse với chỉ các field liên quan đến CHOREOGRAPHER.")
+    public ResponseEntity<ResponseData> getOpenChoreographerJobPostsV2(
+            @Parameter(description = "ID khu vực", example = "1") @RequestParam(required = false) Long areaId,
+            @Parameter(description = "Số trang", example = "1") @RequestParam(defaultValue = "1") int pageNo,
+            @Parameter(description = "Số items mỗi trang", example = "10") @RequestParam(defaultValue = "10")
+                    int pageSize,
+            @Parameter(description = "Sort by field", example = "createdAt,DESC") @RequestParam(required = false)
+                    String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        ChoreographerJobPostPageResponse response = jobPostService.getOpenChoreographerJobPosts(areaId, pageable);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/v2/dancers/{jobPostId}")
+    @Operation(
+            summary = "Lấy chi tiết Job Post DANCER cho Provider (V2 - Response riêng)",
+            description = "Trả về DancerJobPostResponse với canApply info.")
+    public ResponseEntity<ResponseData> getDancerJobPostForProviderV2(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId) {
+        DancerJobPostResponse response = jobPostService.getDancerJobPostForProvider(jobPostId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/v2/choreographers/{jobPostId}")
+    @Operation(
+            summary = "Lấy chi tiết Job Post CHOREOGRAPHER cho Provider (V2 - Response riêng)",
+            description = "Trả về ChoreographerJobPostResponse với canApply info.")
+    public ResponseEntity<ResponseData> getChoreographerJobPostForProviderV2(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId) {
+        ChoreographerJobPostResponse response = jobPostService.getChoreographerJobPostForProvider(jobPostId);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Thành công")

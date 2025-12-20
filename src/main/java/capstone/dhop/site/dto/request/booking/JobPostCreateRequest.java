@@ -88,9 +88,6 @@ public class JobPostCreateRequest {
     @Schema(description = "Loại booking (cho DANCER)", example = "STANDARD_BOOKING", allowableValues = {"STANDARD_BOOKING", "URGENT_BOOKING"})
     private String bookingType;
 
-    @Schema(description = "Giờ có mặt trước giờ diễn (ISO-8601, cho DANCER)", example = "2025-01-15T13:00:00Z")
-    private Instant callTime;
-
     @Schema(description = "Số lượng thành viên nhóm cần thuê (cho DANCER)", example = "5")
     private Integer numberOfPeople;
 
@@ -101,9 +98,6 @@ public class JobPostCreateRequest {
 
     @Schema(description = "ID mục tiêu booking (cho CHOREOGRAPHER). Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER", example = "1")
     private Long goalId;
-
-    @Schema(description = "Loại lịch trình (cho CHOREOGRAPHER)", example = "FLEXIBLE")
-    private String scheduleType;
 
     @Schema(description = "Số lượng học viên (cho CHOREOGRAPHER)", example = "15")
     private Integer numberOfStudents;

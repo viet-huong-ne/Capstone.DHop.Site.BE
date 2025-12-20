@@ -876,7 +876,6 @@ class BookingServiceImpl implements BookingService {
                 // Choreographer booking fields
                 .goal(goal) // Set goal từ goalId
                 .choreographyGoal(request.getChoreographyGoal()) // Deprecated - giữ để backward compatibility
-                .scheduleOption(request.getScheduleOption())
                 .numberOfStudents(request.getNumberOfStudents())
                 .numberOfDays(request.getTrainingSessionRequests().size())
                 .numberOfMaleStudents(request.getNumberOfMaleStudents())

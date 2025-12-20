@@ -92,7 +92,6 @@ public class BookingResponse {
     private String goalName; // Tên mục tiêu (từ booking_goal)
     private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
     private Integer sessionDurationMinutes;
-    private String scheduleOption; // Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT
     private Integer numberOfStudents;
     private Integer numberOfDays; // Số ngày muốn tập
     private Integer numberOfMaleStudents; // Số lượng học viên Nam
@@ -224,7 +223,6 @@ public class BookingResponse {
                 .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 .sessionDurationMinutes(booking.getSessionDurationMinutes())
-                .scheduleOption(booking.getScheduleOption())
                 .numberOfStudents(booking.getNumberOfStudents())
                 .numberOfDays(booking.getNumberOfDays())
                 .numberOfMaleStudents(booking.getNumberOfMaleStudents())
