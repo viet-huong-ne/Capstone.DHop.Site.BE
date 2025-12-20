@@ -18,6 +18,4 @@ public interface ConversationRepository extends MongoRepository<Conversation, St
     @Query("{'report' :  true}")
     List<Conversation> findAllByReport();
 
-    @Query("{'participants.userUUID' :  ?0, 'report' :  true}")
-    Optional<Conversation> findConversationByUserUUID(String userUUID);
 }
