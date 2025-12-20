@@ -3,8 +3,12 @@ package capstone.dhop.site.service.implement;
 import capstone.dhop.site.dto.response.chat_box.ChatBoxResponse;
 import capstone.dhop.site.service.interfaces.ChatBotService;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -12,50 +16,61 @@ import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j(topic = "Chat Bot Service")
 class ChatBotServiceImpl implements ChatBotService {
+
     private final ChatClient chatClient;
     private final SemanticSearchService semanticSearchService;
+    private final ObjectMapper objectMapper;
 
-    // Constants
-    private static final String INTENT_CHOREOGRAPHER = "CHOREOGRAPHER";
-    private static final String INTENT_DANCER = "DANCER";
-    private static final String INTENT_GENERAL = "GENERAL";
-
+    // Response types
     private static final String RESPONSE_TYPE_CHOREOGRAPHER = "choreographer";
     private static final String RESPONSE_TYPE_DANCER = "dancer";
     private static final String RESPONSE_TYPE_GENERAL = "general";
 
-    ChatBotServiceImpl(ChatClient.Builder chatClient, SemanticSearchService semanticSearchService) {
-        this.chatClient = chatClient.build();
-        this.semanticSearchService = semanticSearchService;
-    }
-
     /**
-     * Unified prompt: xác định intent VÀ trả lời trong 1 lần gọi AI
-     * Giảm latency và cost từ 2 API calls xuống còn 1
+     * Unified prompt - Spring AI StringTemplate format
+     * Use <query> instead of {query}
      */
-    private static final String UNIFIED_PROMPT_TEMPLATE =
+    private static final String UNIFIED_PROMPT =
             """
-            Bạn là AI Chatbot thân thiện và chuyên nghiệp của D-HOP,
-            một nền tảng đặt lịch nhóm nhảy và biên đạo.
+            Bạn là AI Chatbot thân thiện của D-HOP - nền tảng đặt lịch nhóm nhảy và biên đạo.
 
-            **Phân tích truy vấn của người dùng và xác định ý định:**
-            - Nếu người dùng hỏi về BIÊN ĐẠO/CHOREOGRAPHER (ví dụ: "tìm biên đạo hip hop", "choreographer giỏi ở quận 1"),
-                trả về JSON: {{"intent": "CHOREOGRAPHER", "searchQuery": "<truy vấn tìm kiếm>"}}
-            - Nếu người dùng hỏi về NHÓM NHẢY/DANCER (ví dụ: "tìm nhóm nhảy breakdance", "dancer có kinh nghiệm"),
-                trả về JSON: {{"intent": "DANCER", "searchQuery": "<truy vấn tìm kiếm>"}}
-            - Nếu là câu hỏi CHUNG về dịch vụ/thông tin (ví dụ: "D-HOP là gì?", "giá cả như thế nào?"),
-                trả về JSON: {{"intent": "GENERAL", "response": "<câu trả lời ngắn gọn, thân thiện>"}}
+            Phân tích truy vấn và trả về JSON:
+            
+            1. Nếu hỏi về BIÊN ĐẠO (từ khóa: "biên đạo", "choreographer", "huấn luyện viên"):
+               <json>
+               {
+                 "intent": "CHOREOGRAPHER",
+                 "searchQuery": "<truy vấn ngắn gọn để search>"
+               }
+               </json>
+               
+            2. Nếu hỏi về NHÓM NHẢY (từ khóa: "nhóm nhảy", "dancer", "dance crew", "vũ đoàn"):
+               <json>
+               {
+                 "intent": "DANCER",
+                 "searchQuery": "<truy vấn ngắn gọn để search>"
+               }
+               </json>
+               
+            3. Nếu là câu hỏi CHUNG (hỏi về D-HOP, giá cả, cách dùng):
+               <json>
+               {
+                 "intent": "GENERAL",
+                 "response": "<câu trả lời ngắn gọn 2-3 câu>"
+               }
+               </json>
 
-            **Lưu ý:**
-            - Phản hồi PHẢI là JSON hợp lệ, không có text thừa
-            - searchQuery nên là cụm từ ngắn gọn, tập trung vào thể loại nhảy, khu vực, yêu cầu cụ thể
-            - response cho GENERAL phải ngắn gọn (2-3 câu), tự nhiên, và hữu ích
-
-            **Truy vấn người dùng:** {query}
-
-            **JSON response:**
+            QUAN TRỌNG:
+            - Response PHẢI là JSON hợp lệ
+            - KHÔNG thêm markdown ```json
+            - searchQuery phải ngắn gọn, tập trung keyword chính
+            
+            Truy vấn người dùng: <userQuery>
+            
+            JSON:
             """;
 
     @Override
@@ -63,62 +78,73 @@ class ChatBotServiceImpl implements ChatBotService {
         if (userQuery == null || userQuery.trim().isEmpty()) {
             log.warn("Received empty query");
             return new ChatBoxResponse(
-                    RESPONSE_TYPE_GENERAL, "Xin chào! Tôi có thể giúp gì cho bạn về biên đạo hoặc nhóm nhảy?", null);
+                    RESPONSE_TYPE_GENERAL,
+                    "Xin chào! Tôi có thể giúp gì cho bạn về biên đạo hoặc nhóm nhảy?",
+                    null
+            );
         }
 
         try {
-            // Gọi AI 1 lần duy nhất với unified prompt
-            PromptTemplate template = new PromptTemplate(UNIFIED_PROMPT_TEMPLATE);
-            Prompt prompt = template.create(Map.of("query", userQuery));
+            // Use PromptTemplate with Spring AI format
+            PromptTemplate template = new PromptTemplate(UNIFIED_PROMPT);
+            Prompt prompt = template.create(Map.of("userQuery", userQuery));
 
             String aiResponse = chatClient.prompt(prompt).call().content();
-            log.debug("AI unified response: {}", aiResponse);
+            log.debug("AI response: {}", aiResponse);
 
-            // Parse JSON response
+            // Parse intent result
             IntentResult intentResult = parseIntentResult(aiResponse);
             log.info("Detected intent: {} for query: '{}'", intentResult.intent, userQuery);
 
+            // Process based on intent
             return processIntent(intentResult, userQuery);
 
         } catch (Exception e) {
             log.error("Error processing chatbot query: {}", userQuery, e);
-            return new ChatBoxResponse(RESPONSE_TYPE_GENERAL, "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.", null);
+            return new ChatBoxResponse(
+                    RESPONSE_TYPE_GENERAL,
+                    "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.",
+                    null
+            );
         }
     }
 
     /**
-     * Parse JSON response từ AI
-     * Format: {"intent": "CHOREOGRAPHER|DANCER|GENERAL", "searchQuery": "...", "response": "..."}
+     * Parse JSON response from ChatClient
      */
     private IntentResult parseIntentResult(String aiResponse) {
         try {
-            // Simple JSON parsing (có thể thay bằng Jackson/Gson cho robust hơn)
+            // Clean response (remove markdown if present)
             String cleaned = aiResponse
                     .trim()
                     .replaceAll("```json", "")
                     .replaceAll("```", "")
+                    .replaceAll("<json>", "")
+                    .replaceAll("</json>", "")
                     .trim();
 
-            String intent = extractJsonValue(cleaned, "intent");
-            String searchQuery = extractJsonValue(cleaned, "searchQuery");
-            String response = extractJsonValue(cleaned, "response");
+            // Parse with Jackson
+            JsonNode jsonNode = objectMapper.readTree(cleaned);
 
-            return new IntentResult(intent != null ? intent.toUpperCase() : INTENT_GENERAL, searchQuery, response);
-        } catch (Exception e) {
+            String intent = jsonNode.has("intent")
+                    ? jsonNode.get("intent").asText()
+                    : "GENERAL";
+
+            String searchQuery = jsonNode.has("searchQuery")
+                    ? jsonNode.get("searchQuery").asText()
+                    : null;
+
+            String response = jsonNode.has("response")
+                    ? jsonNode.get("response").asText()
+                    : null;
+
+            return new IntentResult(intent, searchQuery, response);
+
+        } catch (JsonProcessingException e) {
             log.warn("Failed to parse AI response as JSON: {}", aiResponse, e);
-            // Fallback: xử lý như general query
-            return new IntentResult(INTENT_GENERAL, null, aiResponse);
+            // Fallback: treat as general query
+            return new IntentResult("GENERAL", null, aiResponse);
         }
-    }
-
-    /**
-     * Extract value from simple JSON string
-     */
-    private String extractJsonValue(String json, String key) {
-        String pattern = "\"" + key + "\"\\s*:\\s*\"([^\"]+)\"";
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
-        java.util.regex.Matcher m = p.matcher(json);
-        return m.find() ? m.group(1) : null;
     }
 
     /**
@@ -127,39 +153,75 @@ class ChatBotServiceImpl implements ChatBotService {
     private ChatBoxResponse processIntent(IntentResult result, String originalQuery) {
         String searchQuery = result.searchQuery != null ? result.searchQuery : originalQuery;
 
-        return switch (result.intent) {
-            case INTENT_CHOREOGRAPHER -> {
-                try {
-                    List<?> results = semanticSearchService.retrieveChoreographer(searchQuery);
-                    log.info("Found {} choreographers for query: {}", results.size(), searchQuery);
-                    yield new ChatBoxResponse(RESPONSE_TYPE_CHOREOGRAPHER, null, results);
-                } catch (Exception e) {
-                    log.error("Error retrieving choreographers", e);
-                    yield new ChatBoxResponse(
-                            RESPONSE_TYPE_GENERAL, "Xin lỗi, không thể tìm kiếm biên đạo lúc này.", null);
-                }
-            }
-            case INTENT_DANCER -> {
-                try {
-                    List<?> results = semanticSearchService.retrieveDancer(searchQuery);
-                    log.info("Found {} dancers for query: {}", results.size(), searchQuery);
-                    yield new ChatBoxResponse(RESPONSE_TYPE_DANCER, null, results);
-                } catch (Exception e) {
-                    log.error("Error retrieving dancers", e);
-                    yield new ChatBoxResponse(
-                            RESPONSE_TYPE_GENERAL, "Xin lỗi, không thể tìm kiếm nhóm nhảy lúc này.", null);
-                }
-            }
-            default ->
-                new ChatBoxResponse(
-                        RESPONSE_TYPE_GENERAL,
-                        result.response != null ? result.response : "Xin lỗi, tôi chưa hiểu câu hỏi của bạn.",
-                        null);
+        return switch (result.intent.toUpperCase()) {
+            case "CHOREOGRAPHER" -> searchChoreographer(searchQuery);
+            case "DANCER" -> searchDancer(searchQuery);
+            default -> new ChatBoxResponse(
+                    RESPONSE_TYPE_GENERAL,
+                    result.response != null
+                            ? result.response
+                            : "Xin lỗi, tôi chưa hiểu câu hỏi của bạn. Bạn có thể nói rõ hơn không?",
+                    null
+            );
         };
     }
 
     /**
-     * Internal class để hold intent parsing result
+     * Search for choreographers
+     */
+    private ChatBoxResponse searchChoreographer(String searchQuery) {
+        try {
+            List<?> results = semanticSearchService.retrieveChoreographer(searchQuery);
+            log.info("Found {} choreographers for: {}", results.size(), searchQuery);
+
+            if (results.isEmpty()) {
+                return new ChatBoxResponse(
+                        RESPONSE_TYPE_GENERAL,
+                        "Không tìm thấy biên đạo phù hợp. Bạn có thể thử với tiêu chí khác không?",
+                        null
+                );
+            }
+
+            return new ChatBoxResponse(RESPONSE_TYPE_CHOREOGRAPHER, null, results);
+        } catch (Exception e) {
+            log.error("Error searching choreographers", e);
+            return new ChatBoxResponse(
+                    RESPONSE_TYPE_GENERAL,
+                    "Xin lỗi, không thể tìm kiếm biên đạo lúc này.",
+                    null
+            );
+        }
+    }
+
+    /**
+     * Search for dancers
+     */
+    private ChatBoxResponse searchDancer(String searchQuery) {
+        try {
+            List<?> results = semanticSearchService.retrieveDancer(searchQuery);
+            log.info("Found {} dancers for: {}", results.size(), searchQuery);
+
+            if (results.isEmpty()) {
+                return new ChatBoxResponse(
+                        RESPONSE_TYPE_GENERAL,
+                        "Không tìm thấy nhóm nhảy phù hợp. Bạn có thể thử với tiêu chí khác không?",
+                        null
+                );
+            }
+
+            return new ChatBoxResponse(RESPONSE_TYPE_DANCER, null, results);
+        } catch (Exception e) {
+            log.error("Error searching dancers", e);
+            return new ChatBoxResponse(
+                    RESPONSE_TYPE_GENERAL,
+                    "Xin lỗi, không thể tìm kiếm nhóm nhảy lúc này.",
+                    null
+            );
+        }
+    }
+
+    /**
+     * Internal record for intent result
      */
     private record IntentResult(String intent, String searchQuery, String response) {}
 }
