@@ -103,8 +103,7 @@ class DanceTypeController {
     @PreAuthorize("hasRole('STAFF') || hasRole('ADMIN')")
     @Operation(
             summary = "Tạo thể loại nhảy mới (STAFF/ADMIN)",
-            description =
-                    """
+            description = """
             **Roles:** STAFF, ADMIN
 
             Tạo thể loại nhảy mới.

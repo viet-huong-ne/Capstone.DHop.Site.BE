@@ -26,4 +26,3 @@ public class JobPostTrainingSession extends AbstractBaseModel {
     @Column(name = "session_order")
     private Integer sessionOrder; // Thứ tự buổi tập (1, 2, 3, ...)
 }
-

@@ -58,7 +58,7 @@ class JobPostController {
             **Roles:** USER (Customer tạo job)
 
             Customer tạo công việc cần thuê nhóm nhảy biểu diễn.
-            
+
             **Request Body:**
             - `title`: Tiêu đề công việc (bắt buộc)
             - `description`: Mô tả chi tiết
@@ -73,7 +73,7 @@ class JobPostController {
             - `numberOfPeople`: Số lượng thành viên cần thuê
             - `performanceDurationMinutes`: Thời lượng biểu diễn (phút)
             - `desiredSongLinks`: Danh sách link bài hát mong muốn
-            
+
             **Response:**
             Trả về `DancerJobPostResponse` với các field:
             - Thông tin cơ bản: id, title, description, expectedPrice
@@ -82,7 +82,7 @@ class JobPostController {
             - Thể loại nhảy: danceTypeIds, danceTypeNames
             - Trạng thái: status (OPEN), expiresAt, applicationCount
             - Metadata: canApply, alreadyApplied (cho provider)
-            
+
             **Lưu ý:**
             - Job post sẽ có status = OPEN sau khi tạo
             - Mặc định expiresAt = 7 ngày nếu không set
@@ -112,7 +112,7 @@ class JobPostController {
             **Roles:** USER (Customer tạo job)
 
             Customer tạo công việc cần thuê biên đạo dạy nhảy.
-            
+
             **Request Body:**
             - `title`: Tiêu đề công việc (bắt buộc)
             - `description`: Mô tả chi tiết
@@ -127,7 +127,7 @@ class JobPostController {
             - `averageAge`: Độ tuổi trung bình
             - `studentLevelId`: ID trình độ học viên (lấy từ GET /student-levels/active)
             - `studentGender`: Giới tính học viên (MALE, FEMALE, BOTH)
-            
+
             **Response:**
             Trả về `ChoreographerJobPostResponse` với các field:
             - Thông tin cơ bản: id, title, description, expectedPrice
@@ -137,7 +137,7 @@ class JobPostController {
             - Thông tin học viên: numberOfStudents, averageAge, studentLevelId, studentLevelName
             - Mục tiêu: goalId, goalName, goalDescription
             - Trạng thái: status (OPEN), expiresAt, applicationCount
-            
+
             **Lưu ý:**
             - Job post sẽ có status = OPEN sau khi tạo
             - Mặc định expiresAt = 7 ngày nếu không set
@@ -168,14 +168,14 @@ class JobPostController {
             **Roles:** USER (Owner job post)
 
             Customer cập nhật thông tin job post DANCER (chỉ khi status = OPEN).
-            
+
             **Request Body:**
             Tất cả các field giống như POST /dancers, nhưng tất cả đều optional.
             Chỉ cần gửi các field muốn cập nhật.
-            
+
             **Response:**
             Trả về `DancerJobPostResponse` với thông tin đã được cập nhật.
-            
+
             **Lưu ý:**
             - Chỉ owner mới có quyền cập nhật
             - Chỉ có thể cập nhật khi status = OPEN
@@ -207,14 +207,14 @@ class JobPostController {
             **Roles:** USER (Owner job post)
 
             Customer cập nhật thông tin job post CHOREOGRAPHER (chỉ khi status = OPEN).
-            
+
             **Request Body:**
             Tất cả các field giống như POST /choreographers, nhưng tất cả đều optional.
             Chỉ cần gửi các field muốn cập nhật.
-            
+
             **Response:**
             Trả về `ChoreographerJobPostResponse` với thông tin đã được cập nhật.
-            
+
             **Lưu ý:**
             - Chỉ owner mới có quyền cập nhật
             - Chỉ có thể cập nhật khi status = OPEN
@@ -246,7 +246,7 @@ class JobPostController {
             **Roles:** USER (Owner job post)
 
             Khách hàng xóa/hủy tin đăng công việc của mình.
-            
+
             **Hành động:**
             - Chuyển status từ OPEN → DELETED_BY_CUSTOMER
             - Tin đăng sẽ không còn hiển thị trong danh sách công việc mở
@@ -257,7 +257,7 @@ class JobPostController {
             - Chỉ có thể xóa khi status = OPEN
             - Tin đăng không bị xóa khỏi database, chỉ đổi trạng thái
             - Có thể filter theo status DELETED_BY_CUSTOMER để xem lịch sử
-            
+
             **Trạng thái sau khi xóa:**
             - Status: DELETED_BY_CUSTOMER (rõ ràng hơn CANCELLED, dễ phân biệt với booking cancellation)
             """)
@@ -421,34 +421,61 @@ class JobPostController {
     @PostMapping("/{jobPostId}/apply")
     @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHER')")
     @Operation(
-            summary = "Ứng tuyển vào Job Post",
+            summary = "Ứng tuyển vào job post (Provider)",
             description =
                     """
-            **Roles:** DANCER hoặc CHOREOGRAPHER
+            **Roles:** DANCER hoặc CHOREOGRAPHER (Provider)
 
-            Provider gửi đơn ứng tuyển vào Job Post.
+            Provider ứng tuyển vào một job post.
 
-            **Request:**
-            - `coverNote`: Lời nhắn/giới thiệu bản thân
-            - `proposedPrice`: Giá đề xuất (optional, nếu không điền sẽ dùng `expectedPrice` của job)
+            **Path Parameters:**
+            - `jobPostId`: ID của job post muốn ứng tuyển (bắt buộc)
+
+            **Request Body:**
+            Gửi `JobApplicationCreateRequest` với:
+            - `coverNote`: Thư xin việc/giới thiệu bản thân (optional)
+            - `proposedPrice`: Giá đề xuất (VND, optional - nếu không gửi sẽ dùng expectedPrice của job post)
 
             **Validation:**
-            - Provider phải có profile phù hợp với `providerType` của job
-            - Không được trùng lịch với booking đang có
-            - Chưa apply job này trước đó
+            - ✅ Job post phải ở trạng thái OPEN
+            - ✅ Job post chưa hết hạn (expiresAt > now)
+            - ✅ Provider type phải khớp (DANCER job chỉ DANCER apply, CHOREOGRAPHER job chỉ CHOREOGRAPHER apply)
+            - ✅ Chưa apply vào job post này trước đó
+            - ✅ **Không có conflict schedule:**
+              - **DANCER job:** Không trùng lịch với bookings đang ACTIVATE/IN_PROGRESS
+              - **CHOREOGRAPHER job:** Không trùng lịch training sessions với bookings đang ACTIVATE/IN_PROGRESS
+            - ✅ **Không được đặt trong quá khứ:**
+              - DANCER job: eventDate + startTime phải trong tương lai
+              - CHOREOGRAPHER job: Tất cả training sessions phải trong tương lai
 
-            **Example Request:**
-            ```json
-            {
-              "coverNote": "Tôi có 5 năm kinh nghiệm biểu diễn...",
-              "proposedPrice": 6000000
-            }
-            ```
+            **Response:**
+            Trả về `JobApplicationResponse` với:
+            - `id`: ID của application vừa tạo
+            - `jobPostId`: ID của job post
+            - `status`: APPLIED
+            - `coverNote`, `proposedPrice`
+            - `createdAt`: Thời gian tạo
+
+            **Error Responses:**
+            - `400 JOB_APPLICATION_SCHEDULE_CONFLICT`:
+              - Message: "Bạn đã có booking/buổi tập trong thời gian này, không thể ứng tuyển. Chi tiết: [thông tin chi tiết]"
+              - Message sẽ chứa: booking ID, thời gian conflict, session info (nếu là CHOREOGRAPHER)
+              - FE có thể parse message để hiển thị thông báo rõ ràng cho người dùng
+            - `400 JOB_POST_NOT_OPEN`: Job post không ở trạng thái OPEN
+            - `400 JOB_POST_EXPIRED`: Job post đã hết hạn
+            - `400 JOB_APPLICATION_ALREADY_EXISTS`: Đã apply vào job post này rồi
+            - `403 PROVIDER_TYPE_MISMATCH`: Provider type không khớp
+
+            **Luồng sau khi apply:**
+            1. ✅ Application được tạo với status = APPLIED
+            2. ✅ Customer nhận notification "Có ứng viên mới"
+            3. ✅ Customer có thể xem danh sách applications và chọn ứng viên
+            4. ✅ Khi customer chọn → Tạo booking PENDING
             """)
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Ứng tuyển thành công"),
-        @ApiResponse(responseCode = "400", description = "Không thể ứng tuyển (đã apply / trùng lịch / job đã đóng)"),
-        @ApiResponse(responseCode = "401", description = "Chưa xác thực"),
+        @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ hoặc có conflict schedule"),
+        @ApiResponse(responseCode = "403", description = "Không có quyền hoặc provider type không khớp"),
         @ApiResponse(responseCode = "404", description = "Không tìm thấy job post")
     })
     public ResponseEntity<ResponseData> applyToJobPost(
@@ -530,28 +557,28 @@ class JobPostController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Chỉ dành cho biên đạo viên)
-            
+
             Biên đạo viên xem danh sách tất cả các công việc CHOREOGRAPHER mà họ đã ứng tuyển.
-            
+
             **Response bao gồm:**
             - Thông tin application: applicationId, coverNote, proposedPrice, applicationStatus, appliedAt
-            - Thông tin đầy đủ của job post: title, description, expectedPrice, numberOfSessions, 
+            - Thông tin đầy đủ của job post: title, description, expectedPrice, numberOfSessions,
               sessionDurationMinutes, trainingSessions, goal, numberOfStudents, studentGender, etc.
-            
+
             **Filter:**
             - `status`: Filter theo trạng thái application (APPLIED, ACCEPTED, REJECTED, WITHDRAWN)
               - Nếu không gửi, trả về tất cả các applications
-            
+
             **Pagination:**
             - `pageNo`: Số trang (bắt đầu từ 1), mặc định: 1
             - `pageSize`: Số items mỗi trang, mặc định: 10
             - `sortBy`: Sắp xếp theo field (ví dụ: "appliedAt,DESC"), optional
-            
+
             **Ví dụ sử dụng:**
             - GET /job-posts/choreographers/my-applied-job-posts?status=APPLIED&pageNo=1&pageSize=10
             - GET /job-posts/choreographers/my-applied-job-posts?status=ACCEPTED
             - GET /job-posts/choreographers/my-applied-job-posts?sortBy=appliedAt,DESC
-            
+
             **Lưu ý:**
             - Chỉ biên đạo viên mới có quyền truy cập API này
             - Chỉ trả về các job posts có providerType = CHOREOGRAPHER
@@ -563,9 +590,11 @@ class JobPostController {
         @ApiResponse(responseCode = "401", description = "Chưa xác thực")
     })
     public ResponseEntity<ResponseData> getMyAppliedJobPostsForChoreographer(
-            @Parameter(description = "Filter theo trạng thái application", example = "APPLIED") @RequestParam(required = false)
+            @Parameter(description = "Filter theo trạng thái application", example = "APPLIED")
+                    @RequestParam(required = false)
                     String status,
-            @Parameter(description = "Số trang (bắt đầu từ 1)", example = "1") @RequestParam(defaultValue = "1") int pageNo,
+            @Parameter(description = "Số trang (bắt đầu từ 1)", example = "1") @RequestParam(defaultValue = "1")
+                    int pageNo,
             @Parameter(description = "Số items mỗi trang", example = "10") @RequestParam(defaultValue = "10")
                     int pageSize,
             @Parameter(description = "Sort by field", example = "appliedAt,DESC") @RequestParam(required = false)
@@ -587,28 +616,28 @@ class JobPostController {
             description =
                     """
             **Roles:** DANCER (Chỉ dành cho nhóm nhảy)
-            
+
             Nhóm nhảy xem danh sách tất cả các công việc DANCER mà họ đã ứng tuyển.
-            
+
             **Response bao gồm:**
             - Thông tin application: applicationId, coverNote, proposedPrice, applicationStatus, appliedAt
-            - Thông tin đầy đủ của job post: title, description, expectedPrice, eventDate, startTime, 
+            - Thông tin đầy đủ của job post: title, description, expectedPrice, eventDate, startTime,
               endTime, goalId, danceTypes, specificSong, numberOfPeople, etc.
-            
+
             **Filter:**
             - `status`: Filter theo trạng thái application (APPLIED, ACCEPTED, REJECTED, WITHDRAWN)
               - Nếu không gửi, trả về tất cả các applications
-            
+
             **Pagination:**
             - `pageNo`: Số trang (bắt đầu từ 1), mặc định: 1
             - `pageSize`: Số items mỗi trang, mặc định: 10
             - `sortBy`: Sắp xếp theo field (ví dụ: "appliedAt,DESC"), optional
-            
+
             **Ví dụ sử dụng:**
             - GET /job-posts/dancers/my-applied-job-posts?status=APPLIED&pageNo=1&pageSize=10
             - GET /job-posts/dancers/my-applied-job-posts?status=ACCEPTED
             - GET /job-posts/dancers/my-applied-job-posts?sortBy=appliedAt,DESC
-            
+
             **Lưu ý:**
             - Chỉ nhóm nhảy mới có quyền truy cập API này
             - Chỉ trả về các job posts có providerType = DANCER
@@ -620,9 +649,11 @@ class JobPostController {
         @ApiResponse(responseCode = "401", description = "Chưa xác thực")
     })
     public ResponseEntity<ResponseData> getMyAppliedJobPostsForDancer(
-            @Parameter(description = "Filter theo trạng thái application", example = "APPLIED") @RequestParam(required = false)
+            @Parameter(description = "Filter theo trạng thái application", example = "APPLIED")
+                    @RequestParam(required = false)
                     String status,
-            @Parameter(description = "Số trang (bắt đầu từ 1)", example = "1") @RequestParam(defaultValue = "1") int pageNo,
+            @Parameter(description = "Số trang (bắt đầu từ 1)", example = "1") @RequestParam(defaultValue = "1")
+                    int pageNo,
             @Parameter(description = "Số items mỗi trang", example = "10") @RequestParam(defaultValue = "10")
                     int pageSize,
             @Parameter(description = "Sort by field", example = "appliedAt,DESC") @RequestParam(required = false)
@@ -646,7 +677,7 @@ class JobPostController {
             **Roles:** USER (Owner job post)
 
             Customer xem chi tiết job post DANCER của mình, bao gồm danh sách tất cả ứng viên đã apply.
-            
+
             **Response:**
             Trả về `DancerJobPostDetailResponse` bao gồm:
             - Tất cả thông tin từ `DancerJobPostResponse`
@@ -654,7 +685,7 @@ class JobPostController {
               - User info (name, avatar, phone)
               - Dancer profile (danceCrewName, experience)
               - Application info (proposedPrice, coverNote, status, createdAt)
-            
+
             **Lưu ý:**
             - Chỉ owner mới có quyền xem danh sách ứng viên
             - Nếu không phải owner, sẽ chỉ trả về thông tin job post (không có applications)
@@ -683,7 +714,7 @@ class JobPostController {
             **Roles:** USER (Owner job post)
 
             Customer xem chi tiết job post CHOREOGRAPHER của mình, bao gồm danh sách tất cả ứng viên đã apply.
-            
+
             **Response:**
             Trả về `ChoreographerJobPostDetailResponse` bao gồm:
             - Tất cả thông tin từ `ChoreographerJobPostResponse`
@@ -691,7 +722,7 @@ class JobPostController {
               - User info (name, avatar, phone)
               - Choreographer profile (studioName, experience)
               - Application info (proposedPrice, coverNote, status, createdAt)
-            
+
             **Lưu ý:**
             - Chỉ owner mới có quyền xem danh sách ứng viên
             - Nếu không phải owner, sẽ chỉ trả về thông tin job post (không có applications)
@@ -719,13 +750,13 @@ class JobPostController {
             **Roles:** Public (provider có thể không đăng nhập; đăng nhập để xem canApply/alreadyApplied)
 
             Provider (DANCER) xem danh sách các job post đang mở để ứng tuyển.
-            
+
             **Query Parameters:**
             - `areaId`: Filter theo khu vực (optional)
             - `pageNo`: Số trang (mặc định: 1)
             - `pageSize`: Số items mỗi trang (mặc định: 10)
             - `sortBy`: Sort field (ví dụ: "createdAt,DESC")
-            
+
             **Response:**
             Trả về `DancerJobPostPageResponse` với:
             - `items`: Danh sách `DancerJobPostResponse` (chỉ các field DANCER)
@@ -733,7 +764,7 @@ class JobPostController {
             - `totalPages`: Tổng số trang
             - `currentPage`: Trang hiện tại
             - `pageSize`: Kích thước trang
-            
+
             **Mỗi item trong danh sách bao gồm:**
             - Thông tin cơ bản: id, title, description, expectedPrice
             - Lịch trình: eventDate, startTime, endTime
@@ -766,13 +797,13 @@ class JobPostController {
             **Roles:** Public (provider có thể không đăng nhập; đăng nhập để xem canApply/alreadyApplied)
 
             Provider (CHOREOGRAPHER) xem danh sách các job post đang mở để ứng tuyển.
-            
+
             **Query Parameters:**
             - `areaId`: Filter theo khu vực (optional)
             - `pageNo`: Số trang (mặc định: 1)
             - `pageSize`: Số items mỗi trang (mặc định: 10)
             - `sortBy`: Sort field (ví dụ: "createdAt,DESC")
-            
+
             **Response:**
             Trả về `ChoreographerJobPostPageResponse` với:
             - `items`: Danh sách `ChoreographerJobPostResponse` (chỉ các field CHOREOGRAPHER)
@@ -780,7 +811,7 @@ class JobPostController {
             - `totalPages`: Tổng số trang
             - `currentPage`: Trang hiện tại
             - `pageSize`: Kích thước trang
-            
+
             **Mỗi item trong danh sách bao gồm:**
             - Thông tin cơ bản: id, title, description, expectedPrice
             - Lịch trình: numberOfSessions, sessionDurationMinutes
@@ -815,14 +846,14 @@ class JobPostController {
             **Roles:** Public (login optional; login để xem canApply/alreadyApplied)
 
             Provider (DANCER) xem chi tiết một job post để quyết định có apply hay không.
-            
+
             **Response:**
             Trả về `DancerJobPostResponse` với:
             - Tất cả thông tin job post DANCER
             - `canApply`: true/false - Provider có thể apply không (dựa trên schedule conflict)
             - `alreadyApplied`: true/false - Provider đã apply chưa
             - `conflictReason`: Lý do không thể apply (nếu canApply = false)
-            
+
             **Lưu ý:**
             - API này không yêu cầu authentication (public)
             - Nếu đã login, sẽ có thông tin canApply và alreadyApplied
@@ -846,14 +877,14 @@ class JobPostController {
             **Roles:** Public (login optional; login để xem canApply/alreadyApplied)
 
             Provider (CHOREOGRAPHER) xem chi tiết một job post để quyết định có apply hay không.
-            
+
             **Response:**
             Trả về `ChoreographerJobPostResponse` với:
             - Tất cả thông tin job post CHOREOGRAPHER
             - `canApply`: true/false - Provider có thể apply không (dựa trên schedule conflict)
             - `alreadyApplied`: true/false - Provider đã apply chưa
             - `conflictReason`: Lý do không thể apply (nếu canApply = false)
-            
+
             **Lưu ý:**
             - API này không yêu cầu authentication (public)
             - Nếu đã login, sẽ có thông tin canApply và alreadyApplied

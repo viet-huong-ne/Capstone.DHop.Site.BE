@@ -110,24 +110,29 @@ public class ChoreographerJobPostResponse {
     @Schema(description = "Giới tính học viên", example = "BOTH")
     private String studentGender;
 
-    @Schema(description = "Link tham khảo cho phong cách nhảy mong muốn", example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    @Schema(
+            description = "Link tham khảo cho phong cách nhảy mong muốn",
+            example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     private String referenceLink;
 
-    @Schema(description = "Danh sách link bài hát/video mong muốn", example = "[\"https://www.youtube.com/watch?v=song1\"]")
+    @Schema(
+            description = "Danh sách link bài hát/video mong muốn",
+            example = "[\"https://www.youtube.com/watch?v=song1\"]")
     private List<String> desiredSongLinks;
 
     @Schema(
-            description = """
+            description =
+                    """
             Danh sách các buổi tập dự kiến với ngày giờ cụ thể (nếu có).
-            
+
             **Chỉ có khi khách hàng đã chỉ định lịch cụ thể khi tạo job post.**
-            
+
             **Mỗi session bao gồm:**
             - `scheduledTime`: Thời gian bắt đầu (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)
             - `durationMinutes`: Thời lượng buổi tập (phút)
             - `endTime`: Thời gian kết thúc (format: dd-MM-yyyy HH:mm, tự động tính)
             - `sessionNo`: Số thứ tự buổi tập (1, 2, 3, ...)
-            
+
             **Ví dụ:**
             ```json
             [
@@ -140,7 +145,8 @@ public class ChoreographerJobPostResponse {
             ]
             ```
             """,
-            example = "[{\"scheduledTime\": \"15-12-2025 09:00\", \"durationMinutes\": 120, \"endTime\": \"15-12-2025 11:00\", \"sessionNo\": 1}]")
+            example =
+                    "[{\"scheduledTime\": \"15-12-2025 09:00\", \"durationMinutes\": 120, \"endTime\": \"15-12-2025 11:00\", \"sessionNo\": 1}]")
     private List<capstone.dhop.site.dto.response.training.TrainingSessionResponse> trainingSessions;
 
     // ===== TIMESTAMPS =====

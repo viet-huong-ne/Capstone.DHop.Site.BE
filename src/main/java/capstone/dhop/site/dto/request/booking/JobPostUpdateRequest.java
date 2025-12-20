@@ -97,12 +97,13 @@ public class JobPostUpdateRequest {
     // ===== Goal (dùng chung cho cả DANCER và CHOREOGRAPHER) =====
 
     @Schema(
-            description = """
+            description =
+                    """
             ID mục tiêu booking.
-            
+
             - Cho DANCER: Lấy từ GET /booking-goals/active?providerType=DANCER
             - Cho CHOREOGRAPHER: Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER
-            
+
             **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
             """,
             example = "1")
@@ -118,9 +119,10 @@ public class JobPostUpdateRequest {
     private Integer averageAge;
 
     @Schema(
-            description = """
+            description =
+                    """
             ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active.
-            
+
             **Lưu ý:** currentLevel sẽ tự động lấy từ studentLevel.getName() khi có studentLevelId.
             FE không cần và không thể gửi currentLevel trong payload.
             """,

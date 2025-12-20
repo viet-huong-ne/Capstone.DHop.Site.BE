@@ -16,13 +16,18 @@ public class DancerAppliedJobPostResponse {
     @Schema(description = "ID của application", example = "1")
     private Long applicationId;
 
-    @Schema(description = "Ghi chú của ứng viên khi apply", example = "Nhóm chúng tôi có 5 thành viên, đã có nhiều kinh nghiệm biểu diễn...")
+    @Schema(
+            description = "Ghi chú của ứng viên khi apply",
+            example = "Nhóm chúng tôi có 5 thành viên, đã có nhiều kinh nghiệm biểu diễn...")
     private String coverNote;
 
     @Schema(description = "Giá đề xuất của ứng viên (nếu có)", example = "6000000")
     private BigDecimal proposedPrice;
 
-    @Schema(description = "Trạng thái application", example = "APPLIED", allowableValues = {"APPLIED", "ACCEPTED", "REJECTED", "WITHDRAWN"})
+    @Schema(
+            description = "Trạng thái application",
+            example = "APPLIED",
+            allowableValues = {"APPLIED", "ACCEPTED", "REJECTED", "WITHDRAWN"})
     private String applicationStatus;
 
     @Schema(
@@ -39,4 +44,3 @@ public class DancerAppliedJobPostResponse {
     @Schema(description = "Thông tin đầy đủ của job post")
     private DancerJobPostResponse jobPost;
 }
-

@@ -336,13 +336,14 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
                     .filter(s -> s.getScheduledTime() != null)
                     .sorted(Comparator.comparing(TrainingSession::getScheduledTime))
                     .toList();
-            
+
             if (!allSessions.isEmpty()) {
                 TrainingSession earliestSession = allSessions.get(0);
-                LocalDate newPerformanceDate = earliestSession.getScheduledTime()
+                LocalDate newPerformanceDate = earliestSession
+                        .getScheduledTime()
                         .atZone(DateTimeUtils.VN_ZONE)
                         .toLocalDate();
-                
+
                 // Update performance_date của booking
                 booking.setPerformanceDate(newPerformanceDate);
                 bookingRepository.save(booking);

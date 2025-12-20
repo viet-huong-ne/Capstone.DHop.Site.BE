@@ -132,8 +132,7 @@ class StudentLevelController {
     @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @Operation(
             summary = "Xóa trình độ học viên (STAFF/ADMIN)",
-            description =
-                    """
+            description = """
             **Roles:** STAFF, ADMIN
 
             Xóa trình độ học viên.

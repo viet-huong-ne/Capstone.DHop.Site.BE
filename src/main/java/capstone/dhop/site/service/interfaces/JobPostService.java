@@ -146,8 +146,8 @@ public interface JobPostService {
      * @param pageable pagination
      * @return ChoreographerAppliedJobPostPageResponse
      */
-    capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse getMyAppliedJobPostsForChoreographer(
-            String status, Pageable pageable);
+    capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse
+            getMyAppliedJobPostsForChoreographer(String status, Pageable pageable);
 
     /**
      * Lấy danh sách Job Posts DANCER mà nhóm nhảy đã apply.

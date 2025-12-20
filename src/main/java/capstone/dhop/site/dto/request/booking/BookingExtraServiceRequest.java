@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BookingExtraServiceRequest {
-    
+
     @NotNull(message = "Extra Service ID không được để trống")
     @Positive(message = "Extra Service ID phải là số dương")
     @Schema(example = "1", description = "ID của dịch vụ thêm")
