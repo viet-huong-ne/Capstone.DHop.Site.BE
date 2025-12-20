@@ -13,6 +13,8 @@ public interface DanceTypeService {
 
     List<DanceTypeResponse> getAllDanceType();
 
+    List<DanceTypeResponse> getActiveDanceTypes();
+
     DanceTypeResponse getDanceTypeById(long id);
 
     DanceTypeResponse createDanceType(DanceTypeRequest request);

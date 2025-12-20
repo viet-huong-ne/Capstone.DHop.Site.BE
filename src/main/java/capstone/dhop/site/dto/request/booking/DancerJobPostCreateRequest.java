@@ -26,70 +26,94 @@ public class DancerJobPostCreateRequest {
 
     @NotBlank(message = "Tiêu đề không được để trống")
     @Size(max = 255, message = "Tiêu đề không được vượt quá 255 ký tự")
-    @Schema(description = "Tiêu đề công việc", example = "Cần thuê nhóm nhảy cho đám cưới")
+    @Schema(
+            description = "Tiêu đề công việc (bắt buộc, tối đa 255 ký tự)",
+            example = "Cần thuê nhóm nhảy K-pop cho đám cưới")
     private String title;
 
     @Size(max = 5000, message = "Mô tả không được vượt quá 5000 ký tự")
-    @Schema(description = "Mô tả chi tiết công việc", example = "Cần nhóm nhảy 5 người, biểu diễn 3 bài...")
+    @Schema(
+            description = "Mô tả chi tiết công việc (tối đa 5000 ký tự)",
+            example = "Cần nhóm nhảy 5-6 người, biểu diễn 3 bài K-pop tại tiệc cưới. Thời gian biểu diễn khoảng 15-20 phút. Yêu cầu có kinh nghiệm biểu diễn tại sự kiện.")
     private String description;
 
     @NotNull(message = "Giá đề xuất không được để trống")
     @DecimalMin(value = "0", message = "Giá đề xuất phải lớn hơn hoặc bằng 0")
-    @Schema(description = "Giá đề xuất của khách hàng (VND)", example = "5000000")
+    @Schema(
+            description = "Giá đề xuất của khách hàng (VND, bắt buộc). Đây là giá tham khảo, provider có thể đề xuất giá khác khi apply.",
+            example = "5000000")
     private BigDecimal expectedPrice;
 
     // ===== Schedule fields =====
 
-    @Schema(description = "Ngày diễn ra sự kiện (cho DANCER booking)", example = "2025-01-15")
+    @Schema(
+            description = "Ngày diễn ra sự kiện (format: YYYY-MM-DD). Bắt buộc cho DANCER job post.",
+            example = "2025-02-15")
     private LocalDate eventDate;
 
-    @Schema(description = "Giờ bắt đầu (cho DANCER booking)", example = "18:00:00")
+    @Schema(
+            description = "Giờ bắt đầu biểu diễn (format: HH:mm:ss). Bắt buộc cho DANCER job post.",
+            example = "18:00:00")
     private LocalTime startTime;
 
-    @Schema(description = "Giờ kết thúc (cho DANCER booking)", example = "20:00:00")
+    @Schema(
+            description = "Giờ kết thúc biểu diễn (format: HH:mm:ss). Bắt buộc cho DANCER job post.",
+            example = "20:00:00")
     private LocalTime endTime;
 
     // ===== Location =====
 
-    @Schema(description = "ID khu vực", example = "1")
+    @Schema(
+            description = "ID khu vực (lấy từ GET /areas). Bắt buộc.",
+            example = "1")
     private Long areaId;
 
-    @Schema(description = "Địa chỉ chi tiết", example = "123 Đường ABC, Quận 1, TP.HCM")
+    @Schema(
+            description = "Địa chỉ chi tiết nơi diễn ra sự kiện",
+            example = "123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM")
     private String locationText;
 
     // ===== Expiration =====
 
     @Schema(
-            description = "Thời gian hết hạn (ISO-8601). Nếu không set, mặc định 7 ngày",
-            example = "2025-01-10T00:00:00Z")
+            description = "Thời gian hết hạn job post (ISO-8601 format). Nếu không set, mặc định 7 ngày kể từ thời điểm tạo.",
+            example = "2025-02-08T00:00:00Z")
     private Instant expiresAt;
 
     // ===== DANCER-specific fields =====
 
-    @Schema(description = "Loại sự kiện (cho DANCER)", example = "WEDDING_PERFORMANCE")
+    @Schema(
+            description = "Loại sự kiện. Các giá trị phổ biến: WEDDING_PERFORMANCE, BIRTHDAY_PARTY, CORPORATE_EVENT, etc.",
+            example = "WEDDING_PERFORMANCE")
     private String eventType;
 
     @Schema(
-            description = "Link tham khảo cho phong cách nhảy (cho DANCER)",
-            example = "https://youtube.com/watch?v=example")
+            description = "Link tham khảo cho phong cách nhảy mong muốn (YouTube, TikTok, etc.)",
+            example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     private String referenceLink;
 
     @Schema(
-            description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types",
-            example = "[1, 2, 3]")
+            description = "Danh sách ID thể loại nhảy (bắt buộc, lấy từ GET /dance-types). Có thể chọn nhiều thể loại.",
+            example = "[1, 2]")
     private List<Long> danceTypeIds;
 
-    @Schema(description = "Bài hát cụ thể (cho DANCER)", example = "Shape of You - Ed Sheeran")
+    @Schema(
+            description = "Bài hát cụ thể muốn biểu diễn (nếu có)",
+            example = "Dynamite - BTS")
     private String specificSong;
 
-    @Schema(description = "Thời lượng biểu diễn (phút, cho DANCER)", example = "30")
+    @Schema(
+            description = "Thời lượng biểu diễn dự kiến (phút)",
+            example = "30")
     private Integer performanceDurationMinutes;
 
-    @Schema(description = "Số lượng thành viên nhóm cần thuê (cho DANCER)", example = "5")
+    @Schema(
+            description = "Số lượng thành viên nhóm cần thuê",
+            example = "5")
     private Integer numberOfPeople;
 
     @Schema(
-            description = "Danh sách link bài hát mong muốn (cho DANCER)",
-            example = "[\"https://youtube.com/watch?v=song1\", \"https://youtube.com/watch?v=song2\"]")
+            description = "Danh sách link bài hát mong muốn (YouTube, Spotify, etc.)",
+            example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]")
     private List<String> desiredSongLinks;
 }

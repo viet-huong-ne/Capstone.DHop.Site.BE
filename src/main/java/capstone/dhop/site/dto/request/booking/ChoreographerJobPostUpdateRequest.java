@@ -21,15 +21,21 @@ import lombok.Setter;
 public class ChoreographerJobPostUpdateRequest {
 
     @Size(max = 255, message = "Tiêu đề không được vượt quá 255 ký tự")
-    @Schema(description = "Tiêu đề công việc", example = "Cần biên đạo dạy nhóm nhảy cơ bản (đã cập nhật)")
+    @Schema(
+            description = "Tiêu đề công việc (optional - chỉ gửi nếu muốn cập nhật)",
+            example = "Cần biên đạo dạy nhóm nhảy K-pop cơ bản (đã cập nhật)")
     private String title;
 
     @Size(max = 5000, message = "Mô tả không được vượt quá 5000 ký tự")
-    @Schema(description = "Mô tả chi tiết công việc")
+    @Schema(
+            description = "Mô tả chi tiết công việc (optional - chỉ gửi nếu muốn cập nhật)",
+            example = "Nhóm 15 học viên, độ tuổi 18-25, muốn học K-pop dance cơ bản. Có thể sắp xếp lịch linh hoạt theo biên đạo. Đã cập nhật số buổi tập.")
     private String description;
 
     @DecimalMin(value = "0", message = "Giá đề xuất phải lớn hơn hoặc bằng 0")
-    @Schema(description = "Giá đề xuất của khách hàng (VND)", example = "5500000")
+    @Schema(
+            description = "Giá đề xuất của khách hàng (VND, optional - chỉ gửi nếu muốn cập nhật)",
+            example = "5500000")
     private BigDecimal expectedPrice;
 
     // ===== Schedule & location =====

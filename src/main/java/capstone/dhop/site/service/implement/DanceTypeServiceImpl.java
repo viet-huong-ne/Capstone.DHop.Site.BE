@@ -9,6 +9,7 @@ import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.DanceTypeMapper;
 import capstone.dhop.site.model.DanceType;
+import capstone.dhop.site.model.Status;
 import capstone.dhop.site.repository.DanceTypeRepository;
 import capstone.dhop.site.service.interfaces.DanceTypeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
@@ -59,6 +60,16 @@ class DanceTypeServiceImpl implements DanceTypeService {
     @Override
     public List<DanceTypeResponse> getAllDanceType() {
         return danceTypeRepository.findAll().stream()
+                .map(DanceTypeMapper::build)
+                .toList();
+    }
+
+    @Override
+    public List<DanceTypeResponse> getActiveDanceTypes() {
+        Status activeStatus = statusHelperService.get(DANCE_TYPE_ACTIVE);
+        return danceTypeRepository.findAll().stream()
+                .filter(danceType -> danceType.getStatus() != null
+                        && danceType.getStatus().getId().equals(activeStatus.getId()))
                 .map(DanceTypeMapper::build)
                 .toList();
     }

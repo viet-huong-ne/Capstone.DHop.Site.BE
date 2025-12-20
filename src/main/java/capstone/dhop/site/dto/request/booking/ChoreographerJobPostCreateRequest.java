@@ -24,72 +24,93 @@ public class ChoreographerJobPostCreateRequest {
 
     @NotBlank(message = "Tiêu đề không được để trống")
     @Size(max = 255, message = "Tiêu đề không được vượt quá 255 ký tự")
-    @Schema(description = "Tiêu đề công việc", example = "Cần biên đạo dạy nhóm nhảy cơ bản")
+    @Schema(
+            description = "Tiêu đề công việc (bắt buộc, tối đa 255 ký tự)",
+            example = "Cần biên đạo dạy nhóm nhảy K-pop cơ bản")
     private String title;
 
     @Size(max = 5000, message = "Mô tả không được vượt quá 5000 ký tự")
-    @Schema(description = "Mô tả chi tiết công việc")
+    @Schema(
+            description = "Mô tả chi tiết công việc (tối đa 5000 ký tự)",
+            example = "Nhóm 15 học viên, độ tuổi 18-25, muốn học K-pop dance cơ bản. Có thể sắp xếp lịch linh hoạt theo biên đạo.")
     private String description;
 
     @NotNull(message = "Giá đề xuất không được để trống")
     @DecimalMin(value = "0", message = "Giá đề xuất phải lớn hơn hoặc bằng 0")
-    @Schema(description = "Giá đề xuất của khách hàng (VND)", example = "5000000")
+    @Schema(
+            description = "Giá đề xuất của khách hàng (VND, bắt buộc). Đây là giá tham khảo, provider có thể đề xuất giá khác khi apply.",
+            example = "5000000")
     private BigDecimal expectedPrice;
 
     // ===== Schedule & location =====
 
-    @Schema(description = "Số buổi tập (cho CHOREOGRAPHER)", example = "10")
+    @Schema(
+            description = "Số buổi tập dự kiến (ví dụ: 10 buổi, 12 buổi)",
+            example = "10")
     private Integer numberOfSessions;
 
-    @Schema(description = "Thời lượng mỗi buổi tập (phút, cho CHOREOGRAPHER)", example = "90")
+    @Schema(
+            description = "Thời lượng mỗi buổi tập (phút). Thường là 60, 90, hoặc 120 phút.",
+            example = "90")
     private Integer sessionDurationMinutes;
 
-    @Schema(description = "ID khu vực", example = "1")
+    @Schema(
+            description = "ID khu vực (lấy từ GET /areas). Bắt buộc.",
+            example = "1")
     private Long areaId;
 
-    @Schema(description = "Địa chỉ chi tiết", example = "123 Đường ABC, Quận 1, TP.HCM")
+    @Schema(
+            description = "Địa chỉ chi tiết nơi tập (nếu locationType = CUSTOMER_PLACE hoặc STUDIO)",
+            example = "123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM")
     private String locationText;
 
     // ===== Expiration =====
 
     @Schema(
-            description = "Thời gian hết hạn (ISO-8601). Nếu không set, mặc định 7 ngày",
-            example = "2025-01-10T00:00:00Z")
+            description = "Thời gian hết hạn job post (ISO-8601 format). Nếu không set, mặc định 7 ngày kể từ thời điểm tạo.",
+            example = "2025-02-08T00:00:00Z")
     private Instant expiresAt;
 
     // ===== CHOREOGRAPHER-specific fields =====
 
     @Schema(
-            description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types",
-            example = "[1, 2, 3]")
+            description = "Danh sách ID thể loại nhảy (bắt buộc, lấy từ GET /dance-types). Có thể chọn nhiều thể loại.",
+            example = "[1, 2]")
     private List<Long> danceTypeIds;
 
     @Schema(
-            description =
-                    "ID mục tiêu booking (cho CHOREOGRAPHER). Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER",
+            description = "ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER). Ví dụ: 1 = Tiệc cưới, 2 = Sự kiện công ty, 3 = Học tập",
             example = "1")
     private Long goalId;
 
-    @Schema(description = "Số lượng học viên (cho CHOREOGRAPHER)", example = "15")
+    @Schema(
+            description = "Số lượng học viên trong nhóm",
+            example = "15")
     private Integer numberOfStudents;
 
-    @Schema(description = "Độ tuổi trung bình (cho CHOREOGRAPHER)", example = "20")
+    @Schema(
+            description = "Độ tuổi trung bình của học viên",
+            example = "20")
     private Integer averageAge;
 
     @Schema(
-            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active",
-            example = "3")
+            description = "ID trình độ học viên (lấy từ GET /student-levels/active). Ví dụ: 1 = Cơ bản, 2 = Trung bình, 3 = Nâng cao",
+            example = "1")
     private Long studentLevelId;
 
-    @Schema(description = "Trình độ hiện tại (fallback text)", example = "BEGINNER")
+    @Schema(
+            description = "Trình độ hiện tại (text fallback nếu không có studentLevelId)",
+            example = "BEGINNER")
     private String currentLevel;
 
     @Schema(
-            description = "Giới tính học viên (cho CHOREOGRAPHER)",
+            description = "Giới tính học viên",
             example = "MIXED",
             allowableValues = {"MALE", "FEMALE", "MIXED"})
     private String studentGender;
 
-    @Schema(description = "Loại địa điểm (cho CHOREOGRAPHER)", example = "STUDIO")
+    @Schema(
+            description = "Loại địa điểm tập. Các giá trị: STUDIO (tại studio của biên đạo), CUSTOMER_PLACE (tại địa điểm khách hàng chỉ định), etc.",
+            example = "STUDIO")
     private String locationType;
 }
