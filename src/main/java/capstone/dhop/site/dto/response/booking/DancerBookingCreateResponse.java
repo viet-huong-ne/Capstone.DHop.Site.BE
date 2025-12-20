@@ -11,6 +11,7 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,8 +29,21 @@ public class DancerBookingCreateResponse {
 
     private String address;
 
+    @Schema(description = "Ngày đặt đơn (thời gian tạo booking)", example = "2025-01-15T10:30:00Z")
     private String bookingDate;
 
+    @Schema(
+            description = """
+            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
+            
+            **Lưu ý:**
+            - Lấy từ `bookingDate` trong request
+            - Field này khác với `bookingDate` (ngày đặt đơn)
+            """,
+            example = "2025-12-15")
+    private String performanceDate; // Ngày diễn ra sự kiện/show
+
+    @Schema(description = "Mô tả chi tiết về yêu cầu booking", example = "Cần nhóm nhảy cho sự kiện khai trương")
     private String detail;
 
     private String startTime;
@@ -111,6 +125,9 @@ public class DancerBookingCreateResponse {
                 .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
+                .performanceDate(booking.getPerformanceDate() != null 
+                        ? booking.getPerformanceDate().toString() 
+                        : null)
                 .detail(booking.getDetail())
                 .startTime(DateTimeUtils.format(booking.getStartTime()))
                 .endTime(DateTimeUtils.format(booking.getEndTime()))

@@ -10,6 +10,7 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -28,8 +29,22 @@ public class DancerBookingResponse {
 
     private String address;
 
+    @Schema(description = "Ngày đặt đơn (thời gian tạo booking)", example = "2025-01-15T10:30:00Z")
     private String bookingDate;
 
+    @Schema(
+            description = """
+            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
+            
+            **Lưu ý:**
+            - Lấy từ `bookingDate` trong request (DANCER booking)
+            - Hoặc từ `eventDate` nếu booking được tạo từ job post
+            - Field này khác với `bookingDate` (ngày đặt đơn)
+            """,
+            example = "2025-12-15")
+    private String performanceDate; // Ngày diễn ra sự kiện/show
+
+    @Schema(description = "Trạng thái booking", example = "BOOKING_PENDING")
     private String bookingStatus;
 
     private String statusCode;
@@ -135,6 +150,9 @@ public class DancerBookingResponse {
                 .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
+                .performanceDate(booking.getPerformanceDate() != null 
+                        ? booking.getPerformanceDate().toString() 
+                        : null)
                 .bookingStatus(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)

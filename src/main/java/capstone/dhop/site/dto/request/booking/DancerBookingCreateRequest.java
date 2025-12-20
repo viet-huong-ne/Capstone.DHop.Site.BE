@@ -78,7 +78,16 @@ public class DancerBookingCreateRequest {
     private Integer numberOfPeople;
 
     @NotNull(message = "Ngày diễn không được để trống")
-    @Schema(description = "Ngày diễn (định dạng: yyyy-MM-dd)", example = "2025-12-15")
+    @Schema(
+            description = """
+            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
+            
+            **Lưu ý:** 
+            - Field này sẽ được lưu vào `performanceDate` trong booking
+            - Phải là ngày trong tương lai
+            - Kết hợp với `startTime` và `endTime` để tạo thời gian diễn cụ thể
+            """,
+            example = "2025-12-15")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate bookingDate;
 

@@ -3,6 +3,7 @@ package capstone.dhop.site.model;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.*;
@@ -21,6 +22,9 @@ public class Booking extends AbstractBaseModel {
 
     @Column(name = "booking_date")
     private Instant bookingDate;
+
+    @Column(name = "performance_date")
+    private LocalDate performanceDate; // Ngày diễn ra sự kiện/show
 
     @Column(name = "detail", columnDefinition = "TEXT")
     private String detail;
