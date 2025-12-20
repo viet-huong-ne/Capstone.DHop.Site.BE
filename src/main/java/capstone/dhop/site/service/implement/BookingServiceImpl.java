@@ -69,7 +69,6 @@ class BookingServiceImpl implements BookingService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final BookingGoalRepository bookingGoalRepository;
     private final StudentLevelRepository studentLevelRepository;
-    private final EventTypeRepository eventTypeRepository;
     private final DanceTypeRepository danceTypeRepository;
 
     @Override

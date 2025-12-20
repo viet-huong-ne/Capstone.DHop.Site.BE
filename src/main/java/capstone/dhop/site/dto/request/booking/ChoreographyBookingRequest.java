@@ -94,20 +94,10 @@ public class ChoreographyBookingRequest {
             description = """
             ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active.
             
-            **Ưu tiên:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel, không cần gửi currentLevel.
+            **Lưu ý:** currentLevel sẽ tự động lấy từ studentLevel.getName() khi có studentLevelId.
+            FE không cần và không thể gửi currentLevel trong payload.
             """)
     private Long studentLevelId;
-
-    @Schema(
-            example = "BEGINNER",
-            description = """
-            Trình độ text (chỉ dùng khi KHÔNG có studentLevelId).
-            
-            **Lưu ý:** Chỉ cần điền nếu KHÔNG có studentLevelId. Nếu đã có studentLevelId thì bỏ qua field này.
-            
-            **Các giá trị phổ biến:** BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)
-            """)
-    private String currentLevel;
 
     @Schema(example = "BOTH", description = "Giới tính: MALE, FEMALE, BOTH")
     private String studentGender;

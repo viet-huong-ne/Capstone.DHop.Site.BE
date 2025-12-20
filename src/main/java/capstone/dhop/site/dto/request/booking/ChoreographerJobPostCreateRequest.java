@@ -157,23 +157,13 @@ public class ChoreographerJobPostCreateRequest {
             description = """
             ID trình độ học viên (lấy từ GET /student-levels/active).
             
-            **Ưu tiên:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel, không cần gửi currentLevel.
+            **Lưu ý:** currentLevel sẽ tự động lấy từ studentLevel.getName() khi có studentLevelId.
+            FE không cần và không thể gửi currentLevel trong payload.
             
             **Ví dụ:** 1 = Cơ bản, 2 = Trung bình, 3 = Nâng cao
             """,
             example = "1")
     private Long studentLevelId;
-
-    @Schema(
-            description = """
-            Trình độ hiện tại của học viên (text fallback - chỉ dùng khi KHÔNG có studentLevelId).
-            
-            **Lưu ý:** Chỉ cần điền nếu KHÔNG có studentLevelId. Nếu đã có studentLevelId thì bỏ qua field này.
-            
-            **Các giá trị phổ biến:** BEGINNER, INTERMEDIATE, ADVANCED
-            """,
-            example = "BEGINNER")
-    private String currentLevel;
 
     @Schema(
             description = """

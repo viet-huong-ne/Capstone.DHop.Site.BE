@@ -176,7 +176,8 @@ class JobPostServiceImpl implements JobPostService {
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
                 .studentLevel(studentLevel)
-                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
+                // Tự động lấy currentLevel từ studentLevel.getName() khi có studentLevelId
+                .currentLevel(studentLevel != null ? studentLevel.getName() : null)
                 .studentGender(request.getStudentGender())
                 .build();
 
@@ -349,9 +350,6 @@ class JobPostServiceImpl implements JobPostService {
             jobPost.setStudentLevel(studentLevel);
             // Tự động set currentLevel từ studentLevel.getName() khi có studentLevelId
             jobPost.setCurrentLevel(studentLevel.getName());
-        } else if (request.getCurrentLevel() != null) {
-            // Chỉ set currentLevel từ request khi không có studentLevelId
-            jobPost.setCurrentLevel(request.getCurrentLevel());
         }
         if (request.getStudentGender() != null) {
             jobPost.setStudentGender(request.getStudentGender());
@@ -434,7 +432,7 @@ class JobPostServiceImpl implements JobPostService {
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
                 .studentLevelId(request.getStudentLevelId())
-                .currentLevel(request.getCurrentLevel())
+                // currentLevel sẽ được set tự động từ studentLevel trong updateJobPost
                 .studentGender(request.getStudentGender())
                 .build();
         updateJobPost(jobPostId, mapped);
@@ -1377,7 +1375,8 @@ class JobPostServiceImpl implements JobPostService {
                 // numberOfMaleStudents không có trong ChoreographerJobPostCreateRequest
                 .averageAge(request.getAverageAge())
                 .studentLevel(studentLevel)
-                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
+                // Tự động lấy currentLevel từ studentLevel.getName() khi có studentLevelId
+                .currentLevel(studentLevel != null ? studentLevel.getName() : null)
                 .studentGender(request.getStudentGender())
                 .build();
 
