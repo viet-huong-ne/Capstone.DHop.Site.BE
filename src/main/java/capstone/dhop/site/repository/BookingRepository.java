@@ -25,6 +25,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH be.extraService
                     LEFT JOIN FETCH b.crewDanceGroups cd
                     LEFT JOIN FETCH cd.status
+                    LEFT JOIN FETCH b.danceTypes
                     WHERE du.id = :userId
                     ORDER BY b.createdAt DESC
                     """)
@@ -58,6 +59,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.bookingDesiredSongLinks
                     LEFT JOIN FETCH b.jobPost
                     LEFT JOIN FETCH b.bookingTransactions
+                    LEFT JOIN FETCH b.goal
+                    LEFT JOIN FETCH b.danceTypes
                     WHERE b.id = :bookingId
                     """)
     Optional<Booking> findBookingById(Long bookingId);

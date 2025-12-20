@@ -54,7 +54,7 @@ class BookingController {
     private final BookingLimitService bookingLimitService;
 
     @PatchMapping("/choreographer/status")
-    @PreAuthorize("hasRole('CHOREOGRAPHER')")
+    @PreAuthorize("hasRole('CHOREOGRAPHY')")
     @Operation(
             summary = "Cập nhật trạng thái booking (CHOREOGRAPHER)",
             description =
@@ -71,7 +71,7 @@ class BookingController {
     }
 
     @GetMapping("/choreographer")
-    @PreAuthorize("hasRole('CHOREOGRAPHER')")
+    @PreAuthorize("hasRole('CHOREOGRAPHY')")
     @Operation(
             summary = "Lấy danh sách booking của biên đạo viên",
             description =
