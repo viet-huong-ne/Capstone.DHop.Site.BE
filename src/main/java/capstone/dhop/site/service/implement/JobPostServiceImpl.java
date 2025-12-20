@@ -34,6 +34,7 @@ import java.util.Comparator;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -704,8 +705,8 @@ class JobPostServiceImpl implements JobPostService {
                 conflictReason = conflictResult.reason;
             }
 
-            JobPostResponse response = JobPostMapper.toResponseWithApplyInfo(
-                    jobPost, canApply, conflictReason, alreadyApplied);
+            JobPostResponse response =
+                    JobPostMapper.toResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);
             if (response != null) {
                 items.add(response);
             }
@@ -739,7 +740,7 @@ class JobPostServiceImpl implements JobPostService {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
         }
-        
+
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         Boolean canApply = null; // null nếu chưa đăng nhập
@@ -754,8 +755,7 @@ class JobPostServiceImpl implements JobPostService {
             conflictReason = conflictResult.reason;
         }
 
-        return JobPostMapper.toResponseWithApplyInfo(
-                jobPost, canApply, conflictReason, alreadyApplied);
+        return JobPostMapper.toResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);
     }
 
     // ==================== JOB APPLICATION (Provider) ====================
@@ -815,6 +815,9 @@ class JobPostServiceImpl implements JobPostService {
         application = jobApplicationRepository.save(application);
         log.info("User {} applied to job post {}", currentUser.getId(), jobPostId);
 
+        // Force initialize lazy collections before serialization to avoid LazyInitializationException
+        initializeProviderProfileForSerialization(currentUser);
+
         // Notify customer
         String customerUUID = jobPost.getPostedBy().getUserUUID();
         NotificationRequest notificationRequest = NotificationRequest.builder()
@@ -851,6 +854,9 @@ class JobPostServiceImpl implements JobPostService {
         application.setStatus(JobApplicationStatus.WITHDRAWN);
         application = jobApplicationRepository.save(application);
         log.info("User {} withdrew application {}", currentUser.getId(), applicationId);
+
+        // Force initialize lazy collections before serialization
+        initializeProviderProfileForSerialization(currentUser);
 
         return JobApplicationMapper.toResponse(application);
     }
@@ -1390,6 +1396,55 @@ class JobPostServiceImpl implements JobPostService {
         }
     }
 
+    /**
+     * Force initialize lazy collections của provider profile để tránh LazyInitializationException khi serialize JSON.
+     * Phải được gọi trong transaction (@Transactional).
+     */
+    private void initializeProviderProfileForSerialization(User user) {
+        if (user == null) {
+            return;
+        }
+
+        // Initialize Dancer profile collections
+        Dancer dancer = user.getDancer();
+        if (dancer != null) {
+            Hibernate.initialize(dancer.getProfiles());
+            if (dancer.getProfiles() != null && !dancer.getProfiles().isEmpty()) {
+                for (DancerProfile profile : dancer.getProfiles()) {
+                    // Force initialize ElementCollection
+                    Hibernate.initialize(profile.getVideos());
+                    Hibernate.initialize(profile.getImages());
+                    Hibernate.initialize(profile.getAchievements());
+                    Hibernate.initialize(profile.getExperiences());
+                }
+            }
+            Hibernate.initialize(dancer.getAreas());
+            Hibernate.initialize(dancer.getDanceTypes());
+            Hibernate.initialize(dancer.getCrewDanceGroups());
+            Hibernate.initialize(dancer.getExtraServices());
+        }
+
+        // Initialize Choreographer profile collections
+        Choreography choreography = user.getChoreography();
+        if (choreography != null) {
+            Hibernate.initialize(choreography.getProfiles());
+            if (choreography.getProfiles() != null
+                    && !choreography.getProfiles().isEmpty()) {
+                for (ChoreographerProfile profile : choreography.getProfiles()) {
+                    // Force initialize ElementCollection
+                    Hibernate.initialize(profile.getVideos());
+                    Hibernate.initialize(profile.getImages());
+                    Hibernate.initialize(profile.getAchievements());
+                    Hibernate.initialize(profile.getExperiences());
+                }
+            }
+            Hibernate.initialize(choreography.getAreas());
+            Hibernate.initialize(choreography.getDanceTypes());
+            Hibernate.initialize(choreography.getPerformances());
+            Hibernate.initialize(choreography.getExtraServices());
+        }
+    }
+
     // Helper class for schedule conflict result
     private static class ScheduleConflictResult {
         boolean hasConflict;
@@ -1742,8 +1797,8 @@ class JobPostServiceImpl implements JobPostService {
                 conflictReason = conflictResult.reason;
             }
 
-            DancerJobPostResponse response = JobPostMapper.toDancerResponseWithApplyInfo(
-                    jobPost, canApply, conflictReason, alreadyApplied);
+            DancerJobPostResponse response =
+                    JobPostMapper.toDancerResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);
             if (response != null) {
                 items.add(response);
             }
@@ -1838,7 +1893,7 @@ class JobPostServiceImpl implements JobPostService {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
         }
-        
+
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         if (jobPost.getProviderType() != JobProviderType.DANCER) {
@@ -1857,8 +1912,7 @@ class JobPostServiceImpl implements JobPostService {
             conflictReason = conflictResult.reason;
         }
 
-        return JobPostMapper.toDancerResponseWithApplyInfo(
-                jobPost, canApply, conflictReason, alreadyApplied);
+        return JobPostMapper.toDancerResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);
     }
 
     @Override
@@ -1874,7 +1928,7 @@ class JobPostServiceImpl implements JobPostService {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
         }
-        
+
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
@@ -1893,7 +1947,6 @@ class JobPostServiceImpl implements JobPostService {
             conflictReason = conflictResult.reason;
         }
 
-        return JobPostMapper.toChoreographerResponseWithApplyInfo(
-                jobPost, canApply, conflictReason, alreadyApplied);
+        return JobPostMapper.toChoreographerResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);
     }
 }
