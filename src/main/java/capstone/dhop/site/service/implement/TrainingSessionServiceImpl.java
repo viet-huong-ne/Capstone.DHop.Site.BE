@@ -23,6 +23,7 @@ import capstone.dhop.site.util.DateTimeUtils;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
@@ -326,6 +327,28 @@ class TrainingSessionServiceImpl implements TrainingSessionService {
         }
         trainingSession.setScheduledTime(date);
         trainingSessionRepository.save(trainingSession);
+
+        // ===== UPDATE PERFORMANCE_DATE NẾU CẦN =====
+        Booking booking = trainingSession.getBooking();
+        if (booking != null && booking.getChoreography() != null) {
+            // Tìm training session sớm nhất của booking này
+            List<TrainingSession> allSessions = booking.getTrainingSessions().stream()
+                    .filter(s -> s.getScheduledTime() != null)
+                    .sorted(Comparator.comparing(TrainingSession::getScheduledTime))
+                    .toList();
+            
+            if (!allSessions.isEmpty()) {
+                TrainingSession earliestSession = allSessions.get(0);
+                LocalDate newPerformanceDate = earliestSession.getScheduledTime()
+                        .atZone(DateTimeUtils.VN_ZONE)
+                        .toLocalDate();
+                
+                // Update performance_date của booking
+                booking.setPerformanceDate(newPerformanceDate);
+                bookingRepository.save(booking);
+            }
+        }
+        // ===========================================
 
         return new TrainingSessionResponse().convertToTrainingSession(trainingSession);
     }

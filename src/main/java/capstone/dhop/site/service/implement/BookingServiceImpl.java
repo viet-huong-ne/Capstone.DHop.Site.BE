@@ -675,6 +675,7 @@ class BookingServiceImpl implements BookingService {
                 .detail(request.getDetail())
                 .area(area)
                 .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
+                .performanceDate(request.getBookingDate()) // Ngày diễn (từ request)
                 .customer(user)
                 .dancer(dancer)
                 .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
@@ -1079,6 +1080,17 @@ class BookingServiceImpl implements BookingService {
                         calculatedCount);
             }
             booking.setNumberOfTrainingSessions(actualSessionCount);
+            
+            // Set performance_date từ training session đầu tiên (sớm nhất)
+            if (!sortedRequests.isEmpty()) {
+                TrainingSessionRequest firstSession = sortedRequests.get(0);
+                if (firstSession.getScheduledTime() != null) {
+                    LocalDate performanceDate = firstSession.getScheduledTime()
+                            .atZone(DateTimeUtils.VN_ZONE)
+                            .toLocalDate();
+                    booking.setPerformanceDate(performanceDate);
+                }
+            }
         } else throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
 
         // ====== Xử lý Extra Services ======

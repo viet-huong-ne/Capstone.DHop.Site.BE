@@ -1077,6 +1077,7 @@ class JobPostServiceImpl implements JobPostService {
 
                 builder.startTime(startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
                 builder.endTime(endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
+                builder.performanceDate(jobPost.getEventDate()); // Set performance_date từ eventDate
             }
 
         } else if (jobPost.getProviderType() == JobProviderType.CHOREOGRAPHER) {
@@ -1140,6 +1141,18 @@ class JobPostServiceImpl implements JobPostService {
                 booking.setTrainingSessions(trainingSessions);
                 // Update numberOfTrainingSessions to match actual count
                 booking.setNumberOfTrainingSessions(trainingSessions.size());
+                
+                // Set performance_date từ training session đầu tiên (sớm nhất)
+                if (!sortedJobSessions.isEmpty()) {
+                    JobPostTrainingSession firstSession = sortedJobSessions.get(0);
+                    if (firstSession.getScheduledTime() != null) {
+                        LocalDate performanceDate = firstSession.getScheduledTime()
+                                .atZone(DateTimeUtils.VN_ZONE)
+                                .toLocalDate();
+                        booking.setPerformanceDate(performanceDate);
+                    }
+                }
+                
                 booking = bookingRepository.save(booking);
             }
         }
