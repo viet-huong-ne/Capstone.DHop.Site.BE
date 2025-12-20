@@ -70,9 +70,7 @@ public class JobPost extends AbstractBaseModel {
     private User postedBy;
 
     // ===== DANCER-specific fields =====
-
-    @Column(name = "event_type", length = 50)
-    private String eventType;
+    // eventType đã được thay thế bằng goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     @Column(name = "reference_link", length = 500)
     private String referenceLink;
@@ -99,11 +97,13 @@ public class JobPost extends AbstractBaseModel {
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new LinkedHashSet<>();
 
-    // ===== CHOREOGRAPHER-specific fields =====
+    // ===== Goal (dùng chung cho cả DANCER và CHOREOGRAPHER) =====
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "goal_id")
-    private BookingGoal goal;
+    private BookingGoal goal; // Mục tiêu booking (FK to booking_goal - dùng cho cả DANCER và CHOREOGRAPHER)
+
+    // ===== CHOREOGRAPHER-specific fields =====
 
     @Column(name = "schedule_type", length = 50)
     @Deprecated
@@ -125,9 +125,6 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "student_gender", length = 20)
     private String studentGender;
 
-    @Column(name = "location_type", length = 50)
-    private String locationType;
-
     // ===== Relationships =====
 
     @Builder.Default
@@ -137,4 +134,8 @@ public class JobPost extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<JobPostDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<JobPostTrainingSession> trainingSessions = new LinkedHashSet<>();
 }

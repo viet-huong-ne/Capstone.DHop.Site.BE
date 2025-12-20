@@ -51,10 +51,15 @@ public class DancerJobPostDetailResponse {
     private String locationText;
 
     // ===== TRẠNG THÁI & METADATA =====
-    @Schema(description = "Trạng thái job", example = "OPEN")
+    @Schema(
+            description = "Trạng thái job post",
+            example = "OPEN",
+            allowableValues = {"OPEN", "CLOSED", "DELETED_BY_CUSTOMER", "EXPIRED"})
     private String status;
 
-    @Schema(description = "Thời gian hết hạn")
+    @Schema(
+            description = "Thời gian hết hạn (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "08-02-2025 00:00")
     private String expiresAt;
 
     @Schema(description = "Thông tin người đăng")
@@ -67,9 +72,17 @@ public class DancerJobPostDetailResponse {
     @Schema(description = "Số lượng ứng viên", example = "5")
     private Integer applicationCount;
 
+    // ===== Goal (dùng chung cho cả DANCER và CHOREOGRAPHER) =====
+    @Schema(description = "ID mục tiêu booking", example = "1")
+    private Long goalId;
+
+    @Schema(description = "Tên mục tiêu booking", example = "Tiệc cưới")
+    private String goalName;
+
+    @Schema(description = "Mô tả mục tiêu booking", example = "Biểu diễn tại tiệc cưới")
+    private String goalDescription;
+
     // ===== FIELDS RIÊNG CHO DANCER =====
-    @Schema(description = "Loại sự kiện", example = "WEDDING_PERFORMANCE")
-    private String eventType;
 
     @Schema(description = "Link tham khảo", example = "https://youtube.com/watch?v=example")
     private String referenceLink;
@@ -96,9 +109,13 @@ public class DancerJobPostDetailResponse {
     private List<String> desiredSongLinks;
 
     // ===== TIMESTAMPS =====
-    @Schema(description = "Thời gian tạo")
+    @Schema(
+            description = "Thời gian tạo (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "01-01-2025 10:00")
     private String createdAt;
 
-    @Schema(description = "Thời gian cập nhật")
+    @Schema(
+            description = "Thời gian cập nhật (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "02-01-2025 15:00")
     private String updatedAt;
 }

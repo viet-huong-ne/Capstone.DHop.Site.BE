@@ -69,7 +69,7 @@ class JobPostController {
             - `areaId`: ID khu vực (lấy từ GET /areas)
             - `locationText`: Địa chỉ chi tiết
             - `danceTypeIds`: Danh sách ID thể loại nhảy (lấy từ GET /dance-types), ví dụ: [1, 2, 3]
-            - `eventType`: Loại sự kiện (ví dụ: "WEDDING_PERFORMANCE")
+            - `goalId`: ID mục tiêu booking (lấy từ GET /booking-goals/active?providerType=DANCER)
             - `numberOfPeople`: Số lượng thành viên cần thuê
             - `performanceDurationMinutes`: Thời lượng biểu diễn (phút)
             - `desiredSongLinks`: Danh sách link bài hát mong muốn
@@ -126,8 +126,7 @@ class JobPostController {
             - `numberOfStudents`: Số lượng học viên
             - `averageAge`: Độ tuổi trung bình
             - `studentLevelId`: ID trình độ học viên (lấy từ GET /student-levels/active)
-            - `studentGender`: Giới tính học viên (MALE, FEMALE, MIXED)
-            - `locationType`: Loại địa điểm (STUDIO, CUSTOMER_PLACE, etc.)
+            - `studentGender`: Giới tính học viên (MALE, FEMALE, BOTH)
             
             **Response:**
             Trả về `ChoreographerJobPostResponse` với các field:
@@ -241,21 +240,30 @@ class JobPostController {
     @DeleteMapping("/{jobPostId}")
     @PreAuthorize("hasRole('USER')")
     @Operation(
-            summary = "Hủy Job Post",
+            summary = "Xóa/Hủy Job Post",
             description =
                     """
             **Roles:** USER (Owner job post)
 
-            Hủy Job Post (chuyển status sang CANCELLED).
+            Khách hàng xóa/hủy tin đăng công việc của mình.
+            
+            **Hành động:**
+            - Chuyển status từ OPEN → DELETED_BY_CUSTOMER
+            - Tin đăng sẽ không còn hiển thị trong danh sách công việc mở
+            - Tất cả ứng viên đã apply sẽ được thông báo
 
             **Lưu ý:**
-            - Chỉ owner mới có quyền hủy
-            - Chỉ có thể hủy khi status = OPEN
-            - Tất cả ứng viên sẽ được thông báo
+            - Chỉ owner mới có quyền xóa
+            - Chỉ có thể xóa khi status = OPEN
+            - Tin đăng không bị xóa khỏi database, chỉ đổi trạng thái
+            - Có thể filter theo status DELETED_BY_CUSTOMER để xem lịch sử
+            
+            **Trạng thái sau khi xóa:**
+            - Status: DELETED_BY_CUSTOMER (rõ ràng hơn CANCELLED, dễ phân biệt với booking cancellation)
             """)
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Hủy thành công"),
-        @ApiResponse(responseCode = "400", description = "Không thể hủy"),
+        @ApiResponse(responseCode = "200", description = "Xóa thành công"),
+        @ApiResponse(responseCode = "400", description = "Không thể xóa (status không phải OPEN)"),
         @ApiResponse(responseCode = "403", description = "Không có quyền"),
         @ApiResponse(responseCode = "404", description = "Không tìm thấy job post")
     })
@@ -264,7 +272,7 @@ class JobPostController {
         JobPostResponse response = jobPostService.cancelJobPost(jobPostId);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
-                .message("Đã hủy công việc")
+                .message("Đã xóa tin đăng thành công")
                 .result(response)
                 .build());
     }
@@ -280,7 +288,11 @@ class JobPostController {
             Lấy danh sách các Job Post mà customer hiện tại đã tạo.
 
             **Filter:**
-            - `status`: OPEN, CLOSED, CANCELLED, EXPIRED
+            - `status`: OPEN, CLOSED, DELETED_BY_CUSTOMER, EXPIRED
+              - OPEN: Tin đăng đang mở, nhận ứng tuyển
+              - CLOSED: Tin đăng đã đóng (có thể đã accept application)
+              - DELETED_BY_CUSTOMER: Tin đăng đã bị khách hàng xóa/hủy
+              - EXPIRED: Tin đăng đã hết hạn
 
             **Pagination:**
             - `pageNo`: Số trang (bắt đầu từ 1)
@@ -507,6 +519,120 @@ class JobPostController {
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/choreographers/my-applied-job-posts")
+    @PreAuthorize("hasRole('CHOREOGRAPHER')")
+    @Operation(
+            summary = "Lấy danh sách các công việc CHOREOGRAPHER mà biên đạo đã apply",
+            description =
+                    """
+            **Roles:** CHOREOGRAPHER (Chỉ dành cho biên đạo viên)
+            
+            Biên đạo viên xem danh sách tất cả các công việc CHOREOGRAPHER mà họ đã ứng tuyển.
+            
+            **Response bao gồm:**
+            - Thông tin application: applicationId, coverNote, proposedPrice, applicationStatus, appliedAt
+            - Thông tin đầy đủ của job post: title, description, expectedPrice, numberOfSessions, 
+              sessionDurationMinutes, trainingSessions, goal, numberOfStudents, studentGender, etc.
+            
+            **Filter:**
+            - `status`: Filter theo trạng thái application (APPLIED, ACCEPTED, REJECTED, WITHDRAWN)
+              - Nếu không gửi, trả về tất cả các applications
+            
+            **Pagination:**
+            - `pageNo`: Số trang (bắt đầu từ 1), mặc định: 1
+            - `pageSize`: Số items mỗi trang, mặc định: 10
+            - `sortBy`: Sắp xếp theo field (ví dụ: "appliedAt,DESC"), optional
+            
+            **Ví dụ sử dụng:**
+            - GET /job-posts/choreographers/my-applied-job-posts?status=APPLIED&pageNo=1&pageSize=10
+            - GET /job-posts/choreographers/my-applied-job-posts?status=ACCEPTED
+            - GET /job-posts/choreographers/my-applied-job-posts?sortBy=appliedAt,DESC
+            
+            **Lưu ý:**
+            - Chỉ biên đạo viên mới có quyền truy cập API này
+            - Chỉ trả về các job posts có providerType = CHOREOGRAPHER
+            - Nếu user không phải là choreographer, sẽ trả về lỗi ACCESS_DENIED
+            """)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Thành công"),
+        @ApiResponse(responseCode = "403", description = "Không có quyền (chỉ dành cho biên đạo viên)"),
+        @ApiResponse(responseCode = "401", description = "Chưa xác thực")
+    })
+    public ResponseEntity<ResponseData> getMyAppliedJobPostsForChoreographer(
+            @Parameter(description = "Filter theo trạng thái application", example = "APPLIED") @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Số trang (bắt đầu từ 1)", example = "1") @RequestParam(defaultValue = "1") int pageNo,
+            @Parameter(description = "Số items mỗi trang", example = "10") @RequestParam(defaultValue = "10")
+                    int pageSize,
+            @Parameter(description = "Sort by field", example = "appliedAt,DESC") @RequestParam(required = false)
+                    String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse response =
+                jobPostService.getMyAppliedJobPostsForChoreographer(status, pageable);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Lấy danh sách công việc đã apply thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/dancers/my-applied-job-posts")
+    @PreAuthorize("hasRole('DANCER')")
+    @Operation(
+            summary = "Lấy danh sách các công việc DANCER mà nhóm nhảy đã apply",
+            description =
+                    """
+            **Roles:** DANCER (Chỉ dành cho nhóm nhảy)
+            
+            Nhóm nhảy xem danh sách tất cả các công việc DANCER mà họ đã ứng tuyển.
+            
+            **Response bao gồm:**
+            - Thông tin application: applicationId, coverNote, proposedPrice, applicationStatus, appliedAt
+            - Thông tin đầy đủ của job post: title, description, expectedPrice, eventDate, startTime, 
+              endTime, goalId, danceTypes, specificSong, numberOfPeople, etc.
+            
+            **Filter:**
+            - `status`: Filter theo trạng thái application (APPLIED, ACCEPTED, REJECTED, WITHDRAWN)
+              - Nếu không gửi, trả về tất cả các applications
+            
+            **Pagination:**
+            - `pageNo`: Số trang (bắt đầu từ 1), mặc định: 1
+            - `pageSize`: Số items mỗi trang, mặc định: 10
+            - `sortBy`: Sắp xếp theo field (ví dụ: "appliedAt,DESC"), optional
+            
+            **Ví dụ sử dụng:**
+            - GET /job-posts/dancers/my-applied-job-posts?status=APPLIED&pageNo=1&pageSize=10
+            - GET /job-posts/dancers/my-applied-job-posts?status=ACCEPTED
+            - GET /job-posts/dancers/my-applied-job-posts?sortBy=appliedAt,DESC
+            
+            **Lưu ý:**
+            - Chỉ nhóm nhảy mới có quyền truy cập API này
+            - Chỉ trả về các job posts có providerType = DANCER
+            - Nếu user không phải là dancer, sẽ trả về lỗi ACCESS_DENIED
+            """)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Thành công"),
+        @ApiResponse(responseCode = "403", description = "Không có quyền (chỉ dành cho nhóm nhảy)"),
+        @ApiResponse(responseCode = "401", description = "Chưa xác thực")
+    })
+    public ResponseEntity<ResponseData> getMyAppliedJobPostsForDancer(
+            @Parameter(description = "Filter theo trạng thái application", example = "APPLIED") @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Số trang (bắt đầu từ 1)", example = "1") @RequestParam(defaultValue = "1") int pageNo,
+            @Parameter(description = "Số items mỗi trang", example = "10") @RequestParam(defaultValue = "10")
+                    int pageSize,
+            @Parameter(description = "Sort by field", example = "appliedAt,DESC") @RequestParam(required = false)
+                    String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        capstone.dhop.site.dto.response.booking.DancerAppliedJobPostPageResponse response =
+                jobPostService.getMyAppliedJobPostsForDancer(status, pageable);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Lấy danh sách công việc đã apply thành công")
                 .result(response)
                 .build());
     }

@@ -106,15 +106,17 @@ public class Booking extends AbstractBaseModel {
     private JobPost jobPost;
 
     // ===========================
-    // FIELDS FOR NHÓM NHẢY (Dancer Booking)
+    // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
     // ===========================
 
-    @Column(name = "event_type", length = 50)
-    private String eventType; // Loại hình sự kiện (deprecated - dùng eventTypeId)
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "event_type_id")
-    private EventType eventTypeRef; // Loại hình sự kiện (FK)
+    @JoinColumn(name = "goal_id")
+    private BookingGoal goal; // Mục tiêu booking (FK to booking_goal - lookup table do nền tảng quản lý, dùng cho cả DANCER và CHOREOGRAPHER)
+
+    // ===========================
+    // FIELDS FOR NHÓM NHẢY (Dancer Booking)
+    // ===========================
+    // eventType và eventTypeRef đã được thay thế bằng goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     @Column(name = "reference_link", columnDefinition = "TEXT")
     private String referenceLink; // Link tham khảo (deprecated - dùng bookingDesiredSongLinks)
@@ -147,13 +149,7 @@ public class Booking extends AbstractBaseModel {
     // ===========================
     // FIELDS FOR BIÊN ĐẠO (Choreographer Booking)
     // ===========================
-
-    @Column(name = "choreography_goal", length = 50)
-    private String choreographyGoal; // Mục tiêu (deprecated - dùng goal)
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "goal_id")
-    private BookingGoal goal; // Mục tiêu booking (FK to booking_goal - lookup table do nền tảng quản lý)
+    // goal đã được di chuyển lên trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     @Column(name = "number_of_days")
     private Integer numberOfDays; // Số ngày muốn tập
@@ -189,9 +185,6 @@ public class Booking extends AbstractBaseModel {
 
     @Column(name = "student_gender", length = 20)
     private String studentGender; // Giới tính: MALE, FEMALE, BOTH
-
-    @Column(name = "location_type", length = 50)
-    private String locationType; // Loại địa điểm (deprecated - dùng locationOption)
 
     @Column(name = "location_option", length = 50)
     private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT

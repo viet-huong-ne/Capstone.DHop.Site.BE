@@ -73,12 +73,16 @@ public class DancerBookingResponse {
     private Boolean canAcceptBooking;
 
     // ===========================
-    // Fields for Dancer Booking (Nhóm nhảy)
+    // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
     // ===========================
 
-    private Long eventTypeId; // ID của loại hình sự kiện (FK to event_type)
-    private String eventTypeName; // Tên loại hình sự kiện (từ event_type)
-    private String eventTypeDescription; // Mô tả loại hình sự kiện (từ event_type)
+    private Long goalId; // ID của mục tiêu booking (FK to booking_goal)
+    private String goalName; // Tên mục tiêu (từ booking_goal)
+    private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
+
+    // ===========================
+    // Fields for Dancer Booking (Nhóm nhảy)
+    // ===========================
     private String referenceLink;
     private List<Long> danceTypeIds;
     private List<String> danceTypeNames;
@@ -149,19 +153,11 @@ public class DancerBookingResponse {
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goalId(booking.getGoal() != null ? booking.getGoal().getId() : null)
+                .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
+                .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 // Dancer booking fields
-                .eventTypeId(
-                        booking.getEventTypeRef() != null
-                                ? booking.getEventTypeRef().getId()
-                                : null)
-                .eventTypeName(
-                        booking.getEventTypeRef() != null
-                                ? booking.getEventTypeRef().getName()
-                                : null)
-                .eventTypeDescription(
-                        booking.getEventTypeRef() != null
-                                ? booking.getEventTypeRef().getDescription()
-                                : null)
                 .referenceLink(booking.getReferenceLink())
                 .danceTypeIds(
                         booking.getDanceTypes() != null

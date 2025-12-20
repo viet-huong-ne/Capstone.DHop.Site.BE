@@ -76,8 +76,11 @@ public class JobPostMapper {
                 .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
                 .postedBy(postedByResponse)
                 .applicationCount(applicationCount)
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
                 // DANCER-specific fields
-                .eventType(jobPost.getEventType())
                 .referenceLink(jobPost.getReferenceLink())
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
@@ -117,7 +120,6 @@ public class JobPostMapper {
                                 : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
-                .locationType(jobPost.getLocationType())
                 // Timestamps
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
@@ -204,8 +206,11 @@ public class JobPostMapper {
                 .postedBy(postedByResponse)
                 .applications(applicationResponses)
                 .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
                 // DANCER-specific fields
-                .eventType(jobPost.getEventType())
                 .referenceLink(jobPost.getReferenceLink())
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
@@ -245,7 +250,6 @@ public class JobPostMapper {
                                 : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
-                .locationType(jobPost.getLocationType())
                 // Timestamps
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
@@ -305,7 +309,11 @@ public class JobPostMapper {
                 .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
                 .postedBy(postedByResponse)
                 .applicationCount(applicationCount)
-                .eventType(jobPost.getEventType())
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
+                // DANCER-specific fields
                 .referenceLink(jobPost.getReferenceLink())
                 .danceTypeIds(
                         jobPost.getDanceTypes() != null
@@ -423,7 +431,28 @@ public class JobPostMapper {
                                 : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
-                .locationType(jobPost.getLocationType())
+                .trainingSessions(
+                        jobPost.getTrainingSessions() != null
+                                        && !jobPost.getTrainingSessions().isEmpty()
+                                ? jobPost.getTrainingSessions().stream()
+                                        .sorted((a, b) -> {
+                                            if (a.getSessionOrder() != null && b.getSessionOrder() != null) {
+                                                return a.getSessionOrder().compareTo(b.getSessionOrder());
+                                            }
+                                            if (a.getScheduledTime() != null && b.getScheduledTime() != null) {
+                                                return a.getScheduledTime().compareTo(b.getScheduledTime());
+                                            }
+                                            return 0;
+                                        })
+                                        .map(session -> capstone.dhop.site.dto.response.training.TrainingSessionResponse.builder()
+                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                .durationMinutes(session.getDurationMinutes())
+                                                .endTime(DateTimeUtils.format(
+                                                        session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
+                                                .sessionNo(session.getSessionOrder())
+                                                .build())
+                                        .toList()
+                                : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();
@@ -500,7 +529,11 @@ public class JobPostMapper {
                 .postedBy(postedByResponse)
                 .applications(applicationResponses)
                 .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
-                .eventType(jobPost.getEventType())
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
+                .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
+                .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
+                // DANCER-specific fields
                 .referenceLink(jobPost.getReferenceLink())
                 .danceTypeIds(
                         jobPost.getDanceTypes() != null
@@ -598,7 +631,28 @@ public class JobPostMapper {
                                 : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
-                .locationType(jobPost.getLocationType())
+                .trainingSessions(
+                        jobPost.getTrainingSessions() != null
+                                        && !jobPost.getTrainingSessions().isEmpty()
+                                ? jobPost.getTrainingSessions().stream()
+                                        .sorted((a, b) -> {
+                                            if (a.getSessionOrder() != null && b.getSessionOrder() != null) {
+                                                return a.getSessionOrder().compareTo(b.getSessionOrder());
+                                            }
+                                            if (a.getScheduledTime() != null && b.getScheduledTime() != null) {
+                                                return a.getScheduledTime().compareTo(b.getScheduledTime());
+                                            }
+                                            return 0;
+                                        })
+                                        .map(session -> capstone.dhop.site.dto.response.training.TrainingSessionResponse.builder()
+                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                .durationMinutes(session.getDurationMinutes())
+                                                .endTime(DateTimeUtils.format(
+                                                        session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
+                                                .sessionNo(session.getSessionOrder())
+                                                .build())
+                                        .toList()
+                                : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();

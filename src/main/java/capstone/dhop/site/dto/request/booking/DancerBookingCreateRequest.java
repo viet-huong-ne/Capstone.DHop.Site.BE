@@ -61,8 +61,12 @@ public class DancerBookingCreateRequest {
 
     @Schema(
             example = "1",
-            description = "ID của loại hình sự kiện (FK to event_type). Lấy danh sách từ GET /event-types/active")
-    private Long eventTypeId;
+            description = """
+            ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=DANCER).
+            
+            **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
+            """)
+    private Long goalId;
 
     @Schema(example = "https://www.youtube.com/watch?v=example", description = "Link tham khảo cho phong cách nhảy")
     private String referenceLink;

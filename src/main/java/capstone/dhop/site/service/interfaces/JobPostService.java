@@ -40,7 +40,7 @@ public interface JobPostService {
     JobPostResponse updateJobPost(Long jobPostId, JobPostUpdateRequest request);
 
     /**
-     * Hủy Job Post (chuyển status sang CANCELLED).
+     * Xóa/Hủy Job Post (chuyển status sang DELETED_BY_CUSTOMER).
      *
      * @param jobPostId ID của job post
      * @return JobPostResponse
@@ -138,6 +138,26 @@ public interface JobPostService {
      * @return JobApplicationPageResponse
      */
     JobApplicationPageResponse getMyApplications(String status, Pageable pageable);
+
+    /**
+     * Lấy danh sách Job Posts CHOREOGRAPHER mà biên đạo đã apply.
+     *
+     * @param status filter theo application status (optional)
+     * @param pageable pagination
+     * @return ChoreographerAppliedJobPostPageResponse
+     */
+    capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse getMyAppliedJobPostsForChoreographer(
+            String status, Pageable pageable);
+
+    /**
+     * Lấy danh sách Job Posts DANCER mà nhóm nhảy đã apply.
+     *
+     * @param status filter theo application status (optional)
+     * @param pageable pagination
+     * @return DancerAppliedJobPostPageResponse
+     */
+    capstone.dhop.site.dto.response.booking.DancerAppliedJobPostPageResponse getMyAppliedJobPostsForDancer(
+            String status, Pageable pageable);
 
     // ===== NEW METHODS WITH SEPARATED RESPONSES =====
 
