@@ -66,8 +66,14 @@ public class DancerJobPostUpdateRequest {
 
     // ===== DANCER-specific fields =====
 
-    @Schema(description = "Loại sự kiện (cho DANCER)", example = "WEDDING_PERFORMANCE")
-    private String eventType;
+    @Schema(
+            description = """
+            ID mục tiêu booking (lấy từ GET /booking-goals/active?providerType=DANCER).
+            
+            **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
+            """,
+            example = "1")
+    private Long goalId;
 
     @Schema(
             description = "Link tham khảo cho phong cách nhảy (cho DANCER)",

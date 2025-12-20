@@ -27,9 +27,13 @@ public class JobApplicationSummaryResponse {
     @Schema(description = "Trạng thái application", example = "APPLIED")
     private String status;
 
-    @Schema(description = "Thời gian apply", example = "2025-01-02T15:00:00Z")
+    @Schema(
+            description = "Thời gian apply (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "02-01-2025 15:00")
     private String appliedAt;
 
-    @Schema(description = "Thời gian cập nhật", example = "2025-01-02T16:00:00Z")
+    @Schema(
+            description = "Thời gian cập nhật (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "02-01-2025 16:00")
     private String updatedAt;
 }

@@ -109,4 +109,76 @@ public class JobApplicationMapper {
                 .updatedAt(DateTimeUtils.format(application.getUpdatedAt()))
                 .build();
     }
+
+    /**
+     * Convert JobApplication entity sang ChoreographerAppliedJobPostResponse DTO.
+     * Dùng cho biên đạo xem các job posts CHOREOGRAPHER mà họ đã apply.
+     *
+     * @param application entity
+     * @return ChoreographerAppliedJobPostResponse DTO
+     */
+    public static capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostResponse toChoreographerAppliedResponse(JobApplication application) {
+        if (application == null) {
+            return null;
+        }
+
+        JobPost jobPost = application.getJobPost();
+        if (jobPost == null || jobPost.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.CHOREOGRAPHER) {
+            return null;
+        }
+
+        // Get effective price
+        BigDecimal expectedPrice = jobPost.getExpectedPrice();
+        BigDecimal proposedPrice = application.getProposedPrice();
+        BigDecimal effectivePrice = proposedPrice != null ? proposedPrice : expectedPrice;
+
+        return capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostResponse.builder()
+                .applicationId(application.getId())
+                .coverNote(application.getCoverNote())
+                .proposedPrice(effectivePrice)
+                .applicationStatus(
+                        application.getStatus() != null
+                                ? application.getStatus().name()
+                                : null)
+                .appliedAt(DateTimeUtils.format(application.getCreatedAt()))
+                .applicationUpdatedAt(DateTimeUtils.format(application.getUpdatedAt()))
+                .jobPost(JobPostMapper.toChoreographerResponse(jobPost))
+                .build();
+    }
+
+    /**
+     * Convert JobApplication entity sang DancerAppliedJobPostResponse DTO.
+     * Dùng cho nhóm nhảy xem các job posts DANCER mà họ đã apply.
+     *
+     * @param application entity
+     * @return DancerAppliedJobPostResponse DTO
+     */
+    public static capstone.dhop.site.dto.response.booking.DancerAppliedJobPostResponse toDancerAppliedResponse(JobApplication application) {
+        if (application == null) {
+            return null;
+        }
+
+        JobPost jobPost = application.getJobPost();
+        if (jobPost == null || jobPost.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.DANCER) {
+            return null;
+        }
+
+        // Get effective price
+        BigDecimal expectedPrice = jobPost.getExpectedPrice();
+        BigDecimal proposedPrice = application.getProposedPrice();
+        BigDecimal effectivePrice = proposedPrice != null ? proposedPrice : expectedPrice;
+
+        return capstone.dhop.site.dto.response.booking.DancerAppliedJobPostResponse.builder()
+                .applicationId(application.getId())
+                .coverNote(application.getCoverNote())
+                .proposedPrice(effectivePrice)
+                .applicationStatus(
+                        application.getStatus() != null
+                                ? application.getStatus().name()
+                                : null)
+                .appliedAt(DateTimeUtils.format(application.getCreatedAt()))
+                .applicationUpdatedAt(DateTimeUtils.format(application.getUpdatedAt()))
+                .jobPost(JobPostMapper.toDancerResponse(jobPost))
+                .build();
+    }
 }

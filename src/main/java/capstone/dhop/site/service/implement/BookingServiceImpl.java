@@ -501,14 +501,18 @@ class BookingServiceImpl implements BookingService {
                 .findById(request.getAreaId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
-        // Get EventType if eventTypeId provided
-        EventType eventType = null;
-        if (request.getEventTypeId() != null) {
-            eventType = eventTypeRepository
-                    .findById(request.getEventTypeId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EVENT_TYPE_NOT_FOUND));
-            // Validate eventType is active
-            if (!eventType.getIsActive()) {
+        // Validate and get BookingGoal if goalId provided (for DANCER)
+        BookingGoal goal = null;
+        if (request.getGoalId() != null) {
+            goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal is for DANCER
+            if (goal.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.DANCER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
         }
@@ -680,8 +684,9 @@ class BookingServiceImpl implements BookingService {
                 .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
                 .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
                 .numberOfTeamMember(request.getNumberOfPeople())
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goal(goal) // Set goal từ goalId
                 // Dancer booking fields
-                .eventTypeRef(eventType) // Set eventTypeRef từ eventTypeId
                 .referenceLink(request.getReferenceLink())
                 .danceTypes(danceTypes) // Set danceTypes từ danceTypeIds
                 .specificSong(request.getSpecificSong())
@@ -977,7 +982,7 @@ class BookingServiceImpl implements BookingService {
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
                 // Choreographer booking fields
                 .goal(goal) // Set goal từ goalId
-                .choreographyGoal(request.getChoreographyGoal()) // Deprecated - giữ để backward compatibility
+                // choreographyGoal đã bị deprecated và xóa, dùng goal thay thế
                 .numberOfStudents(request.getNumberOfStudents())
                 .numberOfDays(request.getTrainingSessionRequests().size())
                 .numberOfMaleStudents(request.getNumberOfMaleStudents())

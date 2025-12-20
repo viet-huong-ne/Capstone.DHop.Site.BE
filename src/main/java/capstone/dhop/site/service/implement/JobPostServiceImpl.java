@@ -14,6 +14,7 @@ import capstone.dhop.site.mapper.JobApplicationMapper;
 import capstone.dhop.site.mapper.JobPostMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.JobApplicationStatus;
+import java.util.Comparator;
 import capstone.dhop.site.model.enums.JobPostStatus;
 import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.model.enums.NotificationType;
@@ -94,22 +95,6 @@ class JobPostServiceImpl implements JobPostService {
             expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
         }
 
-        // Validate and get BookingGoal if goalId provided (for CHOREOGRAPHER)
-        BookingGoal goal = null;
-        if (request.getGoalId() != null) {
-            goal = bookingGoalRepository
-                    .findById(request.getGoalId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            // Validate goal is for CHOREOGRAPHER
-            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
-                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
-            }
-            // Validate goal is active
-            if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-            }
-        }
-
         StudentLevel studentLevel = null;
         if (request.getStudentLevelId() != null) {
             studentLevel = studentLevelRepository
@@ -141,6 +126,22 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Validate and get BookingGoal if goalId provided (for both DANCER and CHOREOGRAPHER)
+        BookingGoal goal = null;
+        if (request.getGoalId() != null) {
+            goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal providerType matches job post providerType
+            if (goal.getProviderType() != providerType) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         // Build JobPost
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
@@ -157,8 +158,8 @@ class JobPostServiceImpl implements JobPostService {
                 .status(JobPostStatus.OPEN)
                 .expiresAt(expiresAt)
                 .postedBy(currentUser)
+                .goal(goal) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                 // DANCER-specific fields
-                .eventType(request.getEventType())
                 .referenceLink(request.getReferenceLink())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
@@ -177,7 +178,6 @@ class JobPostServiceImpl implements JobPostService {
                 .studentLevel(studentLevel)
                 .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
                 .studentGender(request.getStudentGender())
-                .locationType(request.getLocationType())
                 .build();
 
         jobPost = jobPostRepository.save(jobPost);
@@ -252,9 +252,20 @@ class JobPostServiceImpl implements JobPostService {
             jobPost.setExpiresAt(request.getExpiresAt());
         }
 
-        // Update DANCER-specific fields
-        if (request.getEventType() != null) {
-            jobPost.setEventType(request.getEventType());
+        // Update Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+        if (request.getGoalId() != null) {
+            BookingGoal goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal providerType matches job post providerType
+            if (goal.getProviderType() != jobPost.getProviderType()) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+            jobPost.setGoal(goal);
         }
         if (request.getReferenceLink() != null) {
             jobPost.setReferenceLink(request.getReferenceLink());
@@ -344,9 +355,6 @@ class JobPostServiceImpl implements JobPostService {
         if (request.getStudentGender() != null) {
             jobPost.setStudentGender(request.getStudentGender());
         }
-        if (request.getLocationType() != null) {
-            jobPost.setLocationType(request.getLocationType());
-        }
 
         // Update desired song links if provided
         if (request.getDesiredSongLinks() != null) {
@@ -388,7 +396,7 @@ class JobPostServiceImpl implements JobPostService {
                 .areaId(request.getAreaId())
                 .locationText(request.getLocationText())
                 .expiresAt(request.getExpiresAt())
-                .eventType(request.getEventType())
+                .goalId(request.getGoalId()) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                 .referenceLink(request.getReferenceLink())
                 .danceTypeIds(request.getDanceTypeIds())
                 .specificSong(request.getSpecificSong())
@@ -427,7 +435,6 @@ class JobPostServiceImpl implements JobPostService {
                 .studentLevelId(request.getStudentLevelId())
                 .currentLevel(request.getCurrentLevel())
                 .studentGender(request.getStudentGender())
-                .locationType(request.getLocationType())
                 .build();
         updateJobPost(jobPostId, mapped);
         // Reload to get updated entity
@@ -447,9 +454,10 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.JOB_POST_ALREADY_CLOSED);
         }
 
-        jobPost.setStatus(JobPostStatus.CANCELLED);
+        // Đổi status sang DELETED_BY_CUSTOMER để rõ ràng hơn
+        jobPost.setStatus(JobPostStatus.DELETED_BY_CUSTOMER);
         jobPost = jobPostRepository.save(jobPost);
-        log.info("Cancelled job post {}", jobPostId);
+        log.info("Job post {} deleted by customer {}", jobPostId, currentUser.getId());
 
         // Notify all applicants
         notifyApplicantsAboutCancellation(jobPost);
@@ -798,6 +806,107 @@ class JobPostServiceImpl implements JobPostService {
                 .build();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse getMyAppliedJobPostsForChoreographer(
+            String status, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        // Validate user is a choreographer
+        if (currentUser.getChoreography() == null) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        List<JobApplication> allApplications;
+        if (status != null && !status.isEmpty()) {
+            JobApplicationStatus appStatus = JobApplicationStatus.fromCode(status);
+            if (appStatus != null) {
+                allApplications =
+                        jobApplicationRepository.findByProviderUserAndStatusIn(currentUser, List.of(appStatus));
+            } else {
+                allApplications = jobApplicationRepository.findByProviderUser(currentUser);
+            }
+        } else {
+            allApplications = jobApplicationRepository.findByProviderUser(currentUser);
+        }
+
+        // Filter only CHOREOGRAPHER job posts
+        List<JobApplication> choreographerApplications = allApplications.stream()
+                .filter(app -> app.getJobPost() != null
+                        && app.getJobPost().getProviderType() == JobProviderType.CHOREOGRAPHER)
+                .toList();
+
+        // Manual pagination
+        int total = choreographerApplications.size();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), total);
+        List<JobApplication> pagedApps =
+                start < total ? choreographerApplications.subList(start, end) : new ArrayList<>();
+
+        List<capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostResponse> items = pagedApps.stream()
+                .map(JobApplicationMapper::toChoreographerAppliedResponse)
+                .filter(item -> item != null)
+                .collect(Collectors.toList());
+
+        return capstone.dhop.site.dto.response.booking.ChoreographerAppliedJobPostPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
+                .totalElements(total)
+                .items(items)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public capstone.dhop.site.dto.response.booking.DancerAppliedJobPostPageResponse getMyAppliedJobPostsForDancer(
+            String status, Pageable pageable) {
+        User currentUser = authService.getCurrentUser();
+
+        // Validate user is a dancer
+        if (currentUser.getDancer() == null) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        List<JobApplication> allApplications;
+        if (status != null && !status.isEmpty()) {
+            JobApplicationStatus appStatus = JobApplicationStatus.fromCode(status);
+            if (appStatus != null) {
+                allApplications =
+                        jobApplicationRepository.findByProviderUserAndStatusIn(currentUser, List.of(appStatus));
+            } else {
+                allApplications = jobApplicationRepository.findByProviderUser(currentUser);
+            }
+        } else {
+            allApplications = jobApplicationRepository.findByProviderUser(currentUser);
+        }
+
+        // Filter only DANCER job posts
+        List<JobApplication> dancerApplications = allApplications.stream()
+                .filter(app -> app.getJobPost() != null
+                        && app.getJobPost().getProviderType() == JobProviderType.DANCER)
+                .toList();
+
+        // Manual pagination
+        int total = dancerApplications.size();
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), total);
+        List<JobApplication> pagedApps = start < total ? dancerApplications.subList(start, end) : new ArrayList<>();
+
+        List<capstone.dhop.site.dto.response.booking.DancerAppliedJobPostResponse> items = pagedApps.stream()
+                .map(JobApplicationMapper::toDancerAppliedResponse)
+                .filter(item -> item != null)
+                .collect(Collectors.toList());
+
+        return capstone.dhop.site.dto.response.booking.DancerAppliedJobPostPageResponse.builder()
+                .pageNo(pageable.getPageNumber() + 1)
+                .pageSize(pageable.getPageSize())
+                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
+                .totalElements(total)
+                .items(items)
+                .build();
+    }
+
     // ==================== PRIVATE HELPER METHODS ====================
 
     private JobPost getJobPostOrThrow(Long jobPostId) {
@@ -922,7 +1031,7 @@ class JobPostServiceImpl implements JobPostService {
             }
 
             // Map DANCER-specific fields from JobPost to Booking
-            builder.eventType(jobPost.getEventType())
+            builder.goal(jobPost.getGoal()) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                     .referenceLink(jobPost.getReferenceLink())
                     .danceTypes(jobPost.getDanceTypes() != null ? jobPost.getDanceTypes() : new LinkedHashSet<>())
                     .specificSong(jobPost.getSpecificSong())
@@ -963,12 +1072,46 @@ class JobPostServiceImpl implements JobPostService {
                             jobPost.getStudentLevel() != null
                                     ? jobPost.getStudentLevel().getName()
                                     : jobPost.getCurrentLevel())
-                    .studentGender(jobPost.getStudentGender())
-                    .locationType(jobPost.getLocationType());
+                    .studentGender(jobPost.getStudentGender());
         }
 
         Booking booking = builder.build();
         booking = bookingRepository.save(booking);
+
+        // Copy training sessions from JobPost to Booking (if available)
+        if (jobPost.getProviderType() == JobProviderType.CHOREOGRAPHER
+                && jobPost.getTrainingSessions() != null
+                && !jobPost.getTrainingSessions().isEmpty()) {
+            Choreography choreography = provider.getChoreography();
+            if (choreography != null) {
+                Set<TrainingSession> trainingSessions = new LinkedHashSet<>();
+                int sessionNo = 1;
+                
+                // Sort by scheduledTime to maintain order
+                List<JobPostTrainingSession> sortedJobSessions = jobPost.getTrainingSessions().stream()
+                        .sorted(Comparator.comparing(JobPostTrainingSession::getScheduledTime))
+                        .toList();
+                
+                for (JobPostTrainingSession jobSession : sortedJobSessions) {
+                    TrainingSession trainingSession = TrainingSession.builder()
+                            .scheduledTime(jobSession.getScheduledTime())
+                            .durationMinutes(jobSession.getDurationMinutes())
+                            .booking(booking)
+                            .choreography(choreography)
+                            .sessionNo(sessionNo++)
+                            .status(statusHelperService.get(StatusEnum.SESSION_NOT_STARTED))
+                            .choreographerChecked(false)
+                            .customerChecked(false)
+                            .build();
+                    trainingSessions.add(trainingSession);
+                }
+                
+                booking.setTrainingSessions(trainingSessions);
+                // Update numberOfTrainingSessions to match actual count
+                booking.setNumberOfTrainingSessions(trainingSessions.size());
+                booking = bookingRepository.save(booking);
+            }
+        }
 
         // Copy desired song links from JobPost to Booking
         if (jobPost.getDesiredSongLinks() != null
@@ -1071,6 +1214,22 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Validate and get BookingGoal if goalId provided (for DANCER)
+        BookingGoal goal = null;
+        if (request.getGoalId() != null) {
+            goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal is for DANCER
+            if (goal.getProviderType() != JobProviderType.DANCER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         // Build JobPost
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
@@ -1085,8 +1244,8 @@ class JobPostServiceImpl implements JobPostService {
                 .status(JobPostStatus.OPEN)
                 .expiresAt(expiresAt)
                 .postedBy(currentUser)
+                .goal(goal) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                 // DANCER-specific fields
-                .eventType(request.getEventType())
                 .referenceLink(request.getReferenceLink())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
@@ -1179,13 +1338,28 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Validate training sessions if provided
+        Integer calculatedNumberOfSessions = request.getNumberOfSessions();
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+            // Nếu có training sessions, tính numberOfSessions từ số lượng sessions
+            calculatedNumberOfSessions = request.getTrainingSessionRequests().size();
+            
+            // Validate: scheduledTime không được trong quá khứ
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            for (capstone.dhop.site.dto.request.training.TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
+                if (sessionReq.getScheduledTime() != null && sessionReq.getScheduledTime().isBefore(now)) {
+                    throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+                }
+            }
+        }
+
         // Build JobPost
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .providerType(JobProviderType.CHOREOGRAPHER)
                 .expectedPrice(request.getExpectedPrice())
-                .numberOfSessions(request.getNumberOfSessions())
+                .numberOfSessions(calculatedNumberOfSessions)
                 .sessionDurationMinutes(request.getSessionDurationMinutes())
                 // eventDate, startTime, endTime không có trong ChoreographerJobPostCreateRequest
                 // vì CHOREOGRAPHER job post không cần schedule cố định
@@ -1204,10 +1378,26 @@ class JobPostServiceImpl implements JobPostService {
                 .studentLevel(studentLevel)
                 .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
                 .studentGender(request.getStudentGender())
-                .locationType(request.getLocationType())
                 .build();
 
         jobPost = jobPostRepository.save(jobPost);
+
+        // Save training sessions if provided
+        if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {
+            Set<JobPostTrainingSession> trainingSessions = new LinkedHashSet<>();
+            int order = 1;
+            for (capstone.dhop.site.dto.request.training.TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
+                JobPostTrainingSession jobPostSession = JobPostTrainingSession.builder()
+                        .jobPost(jobPost)
+                        .scheduledTime(sessionReq.getScheduledTime())
+                        .durationMinutes(sessionReq.getDurationMinutes())
+                        .sessionOrder(order++)
+                        .build();
+                trainingSessions.add(jobPostSession);
+            }
+            jobPost.setTrainingSessions(trainingSessions);
+            jobPost = jobPostRepository.save(jobPost);
+        }
 
         log.info("Created CHOREOGRAPHER job post {} by user {}", jobPost.getId(), currentUser.getId());
 

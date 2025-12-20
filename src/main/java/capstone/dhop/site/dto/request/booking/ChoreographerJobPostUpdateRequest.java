@@ -86,10 +86,7 @@ public class ChoreographerJobPostUpdateRequest {
 
     @Schema(
             description = "Giới tính học viên (cho CHOREOGRAPHER)",
-            example = "MIXED",
-            allowableValues = {"MALE", "FEMALE", "MIXED"})
+            example = "BOTH",
+            allowableValues = {"MALE", "FEMALE", "BOTH"})
     private String studentGender;
-
-    @Schema(description = "Loại địa điểm (cho CHOREOGRAPHER)", example = "STUDIO")
-    private String locationType;
 }

@@ -61,9 +61,7 @@ public class JobPostUpdateRequest {
     private Instant expiresAt;
 
     // ===== DANCER-specific fields =====
-
-    @Schema(description = "Loại sự kiện (cho DANCER)", example = "WEDDING_PERFORMANCE")
-    private String eventType;
+    // goalId đã được khai báo ở dưới (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     @Schema(
             description = "Link tham khảo cho phong cách nhảy (cho DANCER)",
@@ -96,14 +94,22 @@ public class JobPostUpdateRequest {
             example = "[\"https://youtube.com/watch?v=song1\", \"https://youtube.com/watch?v=song2\"]")
     private List<String> desiredSongLinks;
 
-    // ===== CHOREOGRAPHER-specific fields =====
-    // danceTypeIds đã được khai báo ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
+    // ===== Goal (dùng chung cho cả DANCER và CHOREOGRAPHER) =====
 
     @Schema(
-            description =
-                    "ID mục tiêu booking (cho CHOREOGRAPHER). Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER",
+            description = """
+            ID mục tiêu booking.
+            
+            - Cho DANCER: Lấy từ GET /booking-goals/active?providerType=DANCER
+            - Cho CHOREOGRAPHER: Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER
+            
+            **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
+            """,
             example = "1")
     private Long goalId;
+
+    // ===== CHOREOGRAPHER-specific fields =====
+    // danceTypeIds và goalId đã được khai báo ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     @Schema(description = "Số lượng học viên (cho CHOREOGRAPHER)", example = "15")
     private Integer numberOfStudents;
@@ -121,10 +127,7 @@ public class JobPostUpdateRequest {
 
     @Schema(
             description = "Giới tính học viên (cho CHOREOGRAPHER)",
-            example = "MIXED",
-            allowableValues = {"MALE", "FEMALE", "MIXED"})
+            example = "BOTH",
+            allowableValues = {"MALE", "FEMALE", "BOTH"})
     private String studentGender;
-
-    @Schema(description = "Loại địa điểm (cho CHOREOGRAPHER)", example = "STUDIO")
-    private String locationType;
 }

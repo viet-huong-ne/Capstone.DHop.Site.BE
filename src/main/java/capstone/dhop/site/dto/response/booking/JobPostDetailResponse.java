@@ -59,10 +59,15 @@ public class JobPostDetailResponse {
 
     // ===== Status & Metadata =====
 
-    @Schema(description = "Trạng thái job", example = "OPEN")
+    @Schema(
+            description = "Trạng thái job post",
+            example = "OPEN",
+            allowableValues = {"OPEN", "CLOSED", "DELETED_BY_CUSTOMER", "EXPIRED"})
     private String status;
 
-    @Schema(description = "Thời gian hết hạn")
+    @Schema(
+            description = "Thời gian hết hạn (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "08-02-2025 00:00")
     private String expiresAt;
 
     @Schema(description = "Thông tin người đăng")
@@ -76,10 +81,18 @@ public class JobPostDetailResponse {
     @Schema(description = "Số lượng ứng viên", example = "5")
     private Integer applicationCount;
 
-    // ===== DANCER-specific fields =====
+    // ===== Goal (dùng chung cho cả DANCER và CHOREOGRAPHER) =====
 
-    @Schema(description = "Loại sự kiện (DANCER)", example = "WEDDING_PERFORMANCE")
-    private String eventType;
+    @Schema(description = "ID mục tiêu booking", example = "1")
+    private Long goalId;
+
+    @Schema(description = "Tên mục tiêu booking", example = "Tiệc cưới")
+    private String goalName;
+
+    @Schema(description = "Mô tả mục tiêu booking", example = "Biểu diễn tại tiệc cưới")
+    private String goalDescription;
+
+    // ===== DANCER-specific fields =====
 
     @Schema(description = "Link tham khảo (DANCER)", example = "https://youtube.com/watch?v=example")
     private String referenceLink;
@@ -110,15 +123,7 @@ public class JobPostDetailResponse {
     private List<String> desiredSongLinks;
 
     // ===== CHOREOGRAPHER-specific fields =====
-
-    @Schema(description = "ID mục tiêu (CHOREOGRAPHER)", example = "1")
-    private Long goalId;
-
-    @Schema(description = "Tên mục tiêu (CHOREOGRAPHER)", example = "EVENT_CHOREOGRAPHY")
-    private String goalName;
-
-    @Schema(description = "Mô tả mục tiêu (CHOREOGRAPHER)", example = "Dựng bài cho sự kiện")
-    private String goalDescription;
+    // goal đã được định nghĩa ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     // scheduleType đã bị deprecated và không còn được sử dụng
 
@@ -137,17 +142,18 @@ public class JobPostDetailResponse {
     @Schema(description = "Trình độ hiện tại (CHOREOGRAPHER)", example = "BEGINNER")
     private String currentLevel;
 
-    @Schema(description = "Giới tính học viên (CHOREOGRAPHER)", example = "MIXED")
+    @Schema(description = "Giới tính học viên (CHOREOGRAPHER)", example = "BOTH")
     private String studentGender;
-
-    @Schema(description = "Loại địa điểm (CHOREOGRAPHER)", example = "STUDIO")
-    private String locationType;
 
     // ===== Timestamps =====
 
-    @Schema(description = "Thời gian tạo")
+    @Schema(
+            description = "Thời gian tạo (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "01-01-2025 10:00")
     private String createdAt;
 
-    @Schema(description = "Thời gian cập nhật")
+    @Schema(
+            description = "Thời gian cập nhật (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "02-01-2025 15:00")
     private String updatedAt;
 }

@@ -47,17 +47,35 @@ public class DancerJobPostCreateRequest {
     // ===== Schedule fields =====
 
     @Schema(
-            description = "Ngày diễn ra sự kiện (format: YYYY-MM-DD). Bắt buộc cho DANCER job post.",
+            description = """
+            Ngày diễn ra sự kiện (bắt buộc cho DANCER job post).
+            
+            **Format:** yyyy-MM-dd (ví dụ: 2025-02-15)
+            
+            **Lưu ý:** Ngày phải là trong tương lai.
+            """,
             example = "2025-02-15")
     private LocalDate eventDate;
 
     @Schema(
-            description = "Giờ bắt đầu biểu diễn (format: HH:mm:ss). Bắt buộc cho DANCER job post.",
+            description = """
+            Giờ bắt đầu biểu diễn (bắt buộc cho DANCER job post).
+            
+            **Format:** HH:mm:ss (ví dụ: 18:00:00)
+            
+            **Lưu ý:** endTime phải sau startTime.
+            """,
             example = "18:00:00")
     private LocalTime startTime;
 
     @Schema(
-            description = "Giờ kết thúc biểu diễn (format: HH:mm:ss). Bắt buộc cho DANCER job post.",
+            description = """
+            Giờ kết thúc biểu diễn (bắt buộc cho DANCER job post).
+            
+            **Format:** HH:mm:ss (ví dụ: 20:00:00)
+            
+            **Lưu ý:** endTime phải sau startTime.
+            """,
             example = "20:00:00")
     private LocalTime endTime;
 
@@ -76,16 +94,30 @@ public class DancerJobPostCreateRequest {
     // ===== Expiration =====
 
     @Schema(
-            description = "Thời gian hết hạn job post (ISO-8601 format). Nếu không set, mặc định 7 ngày kể từ thời điểm tạo.",
+            description = """
+            Thời gian hết hạn job post (ISO-8601 format với timezone UTC).
+            
+            **Format:** yyyy-MM-ddTHH:mm:ssZ (ví dụ: 2025-02-08T00:00:00Z)
+            
+            **Mặc định:** Nếu không set, sẽ tự động set = 7 ngày kể từ thời điểm tạo job post.
+            
+            **Lưu ý:** Sau khi hết hạn, job post sẽ tự động chuyển sang status EXPIRED.
+            """,
             example = "2025-02-08T00:00:00Z")
     private Instant expiresAt;
 
     // ===== DANCER-specific fields =====
 
     @Schema(
-            description = "Loại sự kiện. Các giá trị phổ biến: WEDDING_PERFORMANCE, BIRTHDAY_PARTY, CORPORATE_EVENT, etc.",
-            example = "WEDDING_PERFORMANCE")
-    private String eventType;
+            description = """
+            ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=DANCER).
+            
+            **Ví dụ:** 1 = Tiệc cưới, 2 = Sự kiện công ty, 3 = Tiệc sinh nhật, etc.
+            
+            **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
+            """,
+            example = "1")
+    private Long goalId;
 
     @Schema(
             description = "Link tham khảo cho phong cách nhảy mong muốn (YouTube, TikTok, etc.)",

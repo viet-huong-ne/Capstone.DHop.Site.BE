@@ -80,7 +80,6 @@ public class BookingResponse {
 
     // Fields for Dancer Booking (Nhóm nhảy)
 
-    private String eventType;
     private String referenceLink;
     private List<Long> danceTypeIds;
     private List<String> danceTypeNames;
@@ -88,11 +87,11 @@ public class BookingResponse {
     private Integer performanceDurationMinutes;
     private String bookingNature;
     private String callTime; // Formatted as string
-    // Fields for Choreographer Booking (Biên đạo)
-    private String choreographyGoal; // Deprecated - dùng goal
+    // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
     private Long goalId; // ID của mục tiêu booking (FK to booking_goal)
     private String goalName; // Tên mục tiêu (từ booking_goal)
     private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
+    // Fields for Choreographer Booking (Biên đạo)
     private Integer sessionDurationMinutes;
     private Integer numberOfStudents;
     private Integer numberOfDays; // Số ngày muốn tập
@@ -212,8 +211,11 @@ public class BookingResponse {
                                 ? booking.getChoreography().getUser().getAvatar()
                                 : null)
                 .bookingFeedbacks(feedbackResponses)
+                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .goalId(booking.getGoal() != null ? booking.getGoal().getId() : null)
+                .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
+                .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 // Dancer booking fields
-                .eventType(booking.getEventType())
                 .referenceLink(booking.getReferenceLink())
                 .danceTypeIds(
                         booking.getDanceTypes() != null
@@ -234,9 +236,7 @@ public class BookingResponse {
                 .bookingNature(booking.getBookingNature())
                 .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
                 // Choreographer booking fields
-                .choreographyGoal(booking.getChoreographyGoal()) // Deprecated
-                .goalId(booking.getGoal() != null ? booking.getGoal().getId() : null)
-                .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
+                // goal đã được map ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 .sessionDurationMinutes(booking.getSessionDurationMinutes())
                 .numberOfStudents(booking.getNumberOfStudents())

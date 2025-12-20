@@ -45,14 +45,44 @@ public class ChoreographerJobPostCreateRequest {
     // ===== Schedule & location =====
 
     @Schema(
-            description = "Số buổi tập dự kiến (ví dụ: 10 buổi, 12 buổi)",
+            description = "Số buổi tập dự kiến (ví dụ: 10 buổi, 12 buổi). Nếu có trainingSessionRequests thì sẽ tự động tính từ số lượng sessions.",
             example = "10")
     private Integer numberOfSessions;
 
     @Schema(
-            description = "Thời lượng mỗi buổi tập (phút). Thường là 60, 90, hoặc 120 phút.",
+            description = "Thời lượng mỗi buổi tập (phút). Thường là 60, 90, hoặc 120 phút. Nếu có trainingSessionRequests thì có thể bỏ qua.",
             example = "90")
     private Integer sessionDurationMinutes;
+
+    @Schema(
+            description = """
+            Danh sách các buổi tập dự kiến với ngày giờ cụ thể (optional).
+            
+            **Nếu có:**
+            - Sẽ tự động tính numberOfSessions từ số lượng sessions trong danh sách
+            - Mỗi session cần có: durationMinutes (tối thiểu 60 phút) và scheduledTime (format: yyyy-MM-ddTHH:mm:ss)
+            - scheduledTime phải là thời gian trong tương lai
+            
+            **Nếu không có:**
+            - Biên đạo sẽ đề xuất lịch sau khi apply
+            - Cần điền numberOfSessions và sessionDurationMinutes
+            
+            **Ví dụ:**
+            ```json
+            [
+              {
+                "durationMinutes": 120,
+                "scheduledTime": "2025-12-15T09:00:00"
+              },
+              {
+                "durationMinutes": 120,
+                "scheduledTime": "2025-12-17T09:00:00"
+              }
+            ]
+            ```
+            """,
+            example = "[{\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-17T09:00:00\"}]")
+    private List<capstone.dhop.site.dto.request.training.TrainingSessionRequest> trainingSessionRequests;
 
     @Schema(
             description = "ID khu vực (lấy từ GET /areas). Bắt buộc.",
@@ -60,14 +90,22 @@ public class ChoreographerJobPostCreateRequest {
     private Long areaId;
 
     @Schema(
-            description = "Địa chỉ chi tiết nơi tập (nếu locationType = CUSTOMER_PLACE hoặc STUDIO)",
+            description = "Địa chỉ chi tiết nơi tập",
             example = "123 Đường Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP.HCM")
     private String locationText;
 
     // ===== Expiration =====
 
     @Schema(
-            description = "Thời gian hết hạn job post (ISO-8601 format). Nếu không set, mặc định 7 ngày kể từ thời điểm tạo.",
+            description = """
+            Thời gian hết hạn job post (ISO-8601 format với timezone UTC).
+            
+            **Format:** yyyy-MM-ddTHH:mm:ssZ (ví dụ: 2025-02-08T00:00:00Z)
+            
+            **Mặc định:** Nếu không set, sẽ tự động set = 7 ngày kể từ thời điểm tạo job post.
+            
+            **Lưu ý:** Sau khi hết hạn, job post sẽ tự động chuyển sang status EXPIRED.
+            """,
             example = "2025-02-08T00:00:00Z")
     private Instant expiresAt;
 
@@ -94,23 +132,38 @@ public class ChoreographerJobPostCreateRequest {
     private Integer averageAge;
 
     @Schema(
-            description = "ID trình độ học viên (lấy từ GET /student-levels/active). Ví dụ: 1 = Cơ bản, 2 = Trung bình, 3 = Nâng cao",
+            description = """
+            ID trình độ học viên (lấy từ GET /student-levels/active).
+            
+            **Lưu ý:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel. 
+            Nếu không có studentLevelId thì cần điền currentLevel.
+            
+            **Ví dụ:** 1 = Cơ bản, 2 = Trung bình, 3 = Nâng cao
+            """,
             example = "1")
     private Long studentLevelId;
 
     @Schema(
-            description = "Trình độ hiện tại (text fallback nếu không có studentLevelId)",
+            description = """
+            Trình độ hiện tại của học viên (text fallback).
+            
+            **Chỉ cần điền nếu không có studentLevelId.**
+            
+            **Các giá trị phổ biến:** BEGINNER, INTERMEDIATE, ADVANCED
+            """,
             example = "BEGINNER")
     private String currentLevel;
 
     @Schema(
-            description = "Giới tính học viên",
-            example = "MIXED",
-            allowableValues = {"MALE", "FEMALE", "MIXED"})
+            description = """
+            Giới tính học viên trong nhóm.
+            
+            **Các giá trị:**
+            - `MALE`: Chỉ học viên nam
+            - `FEMALE`: Chỉ học viên nữ
+            - `BOTH`: Cả nam và nữ
+            """,
+            example = "BOTH",
+            allowableValues = {"MALE", "FEMALE", "BOTH"})
     private String studentGender;
-
-    @Schema(
-            description = "Loại địa điểm tập. Các giá trị: STUDIO (tại studio của biên đạo), CUSTOMER_PLACE (tại địa điểm khách hàng chỉ định), etc.",
-            example = "STUDIO")
-    private String locationType;
 }

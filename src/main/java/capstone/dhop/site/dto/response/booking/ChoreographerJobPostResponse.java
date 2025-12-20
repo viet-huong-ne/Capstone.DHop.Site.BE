@@ -46,10 +46,15 @@ public class ChoreographerJobPostResponse {
     private String locationText;
 
     // ===== TRẠNG THÁI & METADATA =====
-    @Schema(description = "Trạng thái job", example = "OPEN")
+    @Schema(
+            description = "Trạng thái job post",
+            example = "OPEN",
+            allowableValues = {"OPEN", "CLOSED", "DELETED_BY_CUSTOMER", "EXPIRED"})
     private String status;
 
-    @Schema(description = "Thời gian hết hạn", example = "2025-01-10T00:00:00Z")
+    @Schema(
+            description = "Thời gian hết hạn (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "08-02-2025 00:00")
     private String expiresAt;
 
     @Schema(description = "Thông tin người đăng")
@@ -100,16 +105,44 @@ public class ChoreographerJobPostResponse {
     @Schema(description = "Trình độ hiện tại", example = "BEGINNER")
     private String currentLevel;
 
-    @Schema(description = "Giới tính học viên", example = "MIXED")
+    @Schema(description = "Giới tính học viên", example = "BOTH")
     private String studentGender;
 
-    @Schema(description = "Loại địa điểm", example = "STUDIO")
-    private String locationType;
+    @Schema(
+            description = """
+            Danh sách các buổi tập dự kiến với ngày giờ cụ thể (nếu có).
+            
+            **Chỉ có khi khách hàng đã chỉ định lịch cụ thể khi tạo job post.**
+            
+            **Mỗi session bao gồm:**
+            - `scheduledTime`: Thời gian bắt đầu (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)
+            - `durationMinutes`: Thời lượng buổi tập (phút)
+            - `endTime`: Thời gian kết thúc (format: dd-MM-yyyy HH:mm, tự động tính)
+            - `sessionNo`: Số thứ tự buổi tập (1, 2, 3, ...)
+            
+            **Ví dụ:**
+            ```json
+            [
+              {
+                "scheduledTime": "15-12-2025 09:00",
+                "durationMinutes": 120,
+                "endTime": "15-12-2025 11:00",
+                "sessionNo": 1
+              }
+            ]
+            ```
+            """,
+            example = "[{\"scheduledTime\": \"15-12-2025 09:00\", \"durationMinutes\": 120, \"endTime\": \"15-12-2025 11:00\", \"sessionNo\": 1}]")
+    private List<capstone.dhop.site.dto.response.training.TrainingSessionResponse> trainingSessions;
 
     // ===== TIMESTAMPS =====
-    @Schema(description = "Thời gian tạo", example = "2025-01-01T10:00:00Z")
+    @Schema(
+            description = "Thời gian tạo (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "01-01-2025 10:00")
     private String createdAt;
 
-    @Schema(description = "Thời gian cập nhật", example = "2025-01-02T15:00:00Z")
+    @Schema(
+            description = "Thời gian cập nhật (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",
+            example = "02-01-2025 15:00")
     private String updatedAt;
 }
