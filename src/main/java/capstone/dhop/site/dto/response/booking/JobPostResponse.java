@@ -129,15 +129,7 @@ public class JobPostResponse {
     private List<String> desiredSongLinks;
 
     // ===== CHOREOGRAPHER-specific fields =====
-
-    @Schema(description = "ID mục tiêu (CHOREOGRAPHER)", example = "1")
-    private Long goalId;
-
-    @Schema(description = "Tên mục tiêu (CHOREOGRAPHER)", example = "EVENT_CHOREOGRAPHY")
-    private String goalName;
-
-    @Schema(description = "Mô tả mục tiêu (CHOREOGRAPHER)", example = "Dựng bài cho sự kiện")
-    private String goalDescription;
+    // goal đã được định nghĩa ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
     // scheduleType đã bị deprecated và không còn được sử dụng
 

@@ -982,7 +982,7 @@ class BookingServiceImpl implements BookingService {
                 .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
                 // Choreographer booking fields
                 .goal(goal) // Set goal từ goalId
-                .choreographyGoal(request.getChoreographyGoal()) // Deprecated - giữ để backward compatibility
+                // choreographyGoal đã bị deprecated và xóa, dùng goal thay thế
                 .numberOfStudents(request.getNumberOfStudents())
                 .numberOfDays(request.getTrainingSessionRequests().size())
                 .numberOfMaleStudents(request.getNumberOfMaleStudents())
