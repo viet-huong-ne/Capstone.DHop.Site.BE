@@ -96,4 +96,14 @@ public class ChoreographerJobPostUpdateRequest {
             example = "BOTH",
             allowableValues = {"MALE", "FEMALE", "BOTH"})
     private String studentGender;
+
+    @Schema(
+            description = "Link tham khảo cho phong cách nhảy mong muốn (optional)",
+            example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    private String referenceLink;
+
+    @Schema(
+            description = "Danh sách link bài hát/video mong muốn (optional)",
+            example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]")
+    private List<String> desiredSongLinks;
 }

@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS job_post (
     location_text VARCHAR(500),
     
     -- Status & Metadata
-    status VARCHAR(20) NOT NULL DEFAULT 'OPEN', -- OPEN, CLOSED, CANCELLED, EXPIRED
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN', -- OPEN, CLOSED, DELETED_BY_CUSTOMER, EXPIRED
     expires_at TIMESTAMP WITH TIME ZONE,
     posted_by_user_id BIGINT NOT NULL REFERENCES users(id),
     
