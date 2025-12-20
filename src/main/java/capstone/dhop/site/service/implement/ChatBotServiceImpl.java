@@ -6,14 +6,15 @@ import capstone.dhop.site.service.interfaces.SemanticSearchService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -33,42 +34,41 @@ class ChatBotServiceImpl implements ChatBotService {
      * Unified prompt - Spring AI StringTemplate format
      * Use <query> instead of {query}
      */
-    private static final String UNIFIED_PROMPT =
-            """
+    private static final String UNIFIED_PROMPT = """
             Bạn là AI Chatbot thân thiện của D-HOP - nền tảng đặt lịch nhóm nhảy và biên đạo.
-
+            
             Phân tích truy vấn và trả về JSON:
             
             1. Nếu hỏi về BIÊN ĐẠO (từ khóa: "biên đạo", "choreographer", "huấn luyện viên"):
                <json>
-               {
+               \\{
                  "intent": "CHOREOGRAPHER",
                  "searchQuery": "<truy vấn ngắn gọn để search>"
-               }
+               \\}
                </json>
-               
+            
             2. Nếu hỏi về NHÓM NHẢY (từ khóa: "nhóm nhảy", "dancer", "dance crew", "vũ đoàn"):
                <json>
-               {
+               \\{
                  "intent": "DANCER",
                  "searchQuery": "<truy vấn ngắn gọn để search>"
-               }
+               \\}
                </json>
-               
+            
             3. Nếu là câu hỏi CHUNG (hỏi về D-HOP, giá cả, cách dùng):
                <json>
-               {
+               \\{
                  "intent": "GENERAL",
                  "response": "<câu trả lời ngắn gọn 2-3 câu>"
-               }
+               \\}
                </json>
-
+            
             QUAN TRỌNG:
             - Response PHẢI là JSON hợp lệ
             - KHÔNG thêm markdown ```json
             - searchQuery phải ngắn gọn, tập trung keyword chính
             
-            Truy vấn người dùng: <userQuery>
+            Truy vấn người dùng: {userQuery}
             
             JSON:
             """;
@@ -223,5 +223,6 @@ class ChatBotServiceImpl implements ChatBotService {
     /**
      * Internal record for intent result
      */
-    private record IntentResult(String intent, String searchQuery, String response) {}
+    private record IntentResult(String intent, String searchQuery, String response) {
+    }
 }
