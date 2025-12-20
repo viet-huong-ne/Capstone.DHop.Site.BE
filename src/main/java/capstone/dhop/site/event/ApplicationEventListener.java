@@ -3,6 +3,7 @@ package capstone.dhop.site.event;
 import capstone.dhop.site.constant.StatusConstant;
 import capstone.dhop.site.model.Subscription;
 import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.nosql.Notification;
 import capstone.dhop.site.service.interfaces.*;
 import com.corundumstudio.socketio.SocketIOServer;
 import java.util.LinkedList;
@@ -24,6 +25,7 @@ class ApplicationEventListener {
     private final MetaDataService metaDataService;
     private final SocketIOServer server;
     private final NotificationService notificationService;
+    private final FcmService fcmService;
 
     @Async
     @EventListener
@@ -52,8 +54,19 @@ class ApplicationEventListener {
     @EventListener
     void onNotificationReceived(NotificationEvent event) {
         try {
-            notificationService.saveNotification(event.getRequest());
+            // Save notification to database
+            Notification noti = notificationService.saveNotification(event.getRequest());
             log.info("Notification created: {}", event.getRequest());
+
+            // Send push notification via FCM
+            if (event.getUserUUID() != null && !event.getUserUUID().isBlank()) {
+                try {
+                    fcmService.sendNotificationToUser(event.getUserUUID(), noti);
+                    log.info("FCM push notification sent to user: {}", event.getUserUUID());
+                } catch (Exception e) {
+                    log.error("Failed to send FCM push notification to user: {}", event.getUserUUID(), e);
+                }
+            }
         } catch (Exception e) {
             log.error("Failed to create notification: {}", e.getMessage());
         }

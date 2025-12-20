@@ -11,7 +11,9 @@ import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.*;
 
@@ -57,6 +59,9 @@ public class DancerBookingResponse {
     private Integer rating;
 
     @Builder.Default
+    private List<BookingFeedbackResponse> feedbacks = new ArrayList<>();
+
+    @Builder.Default
     private Set<BookingExtraServiceResponse> bookingExtraServices = new LinkedHashSet<>();
 
     @Builder.Default
@@ -66,6 +71,23 @@ public class DancerBookingResponse {
 
     // Alias to expose booking acceptance flag for FE
     private Boolean canAcceptBooking;
+
+    // ===========================
+    // Fields for Dancer Booking (Nhóm nhảy)
+    // ===========================
+
+    private Long eventTypeId; // ID của loại hình sự kiện (FK to event_type)
+    private String eventTypeName; // Tên loại hình sự kiện (từ event_type)
+    private String eventTypeDescription; // Mô tả loại hình sự kiện (từ event_type)
+    private String referenceLink;
+    private String danceGenre;
+    private String specificSong;
+    private Integer performanceDurationMinutes;
+    private String bookingNature; // Tính chất booking: STANDARD, URGENT
+    private String callTime; // Formatted as string
+
+    @Builder.Default
+    private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
@@ -126,6 +148,23 @@ public class DancerBookingResponse {
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
+                // Dancer booking fields
+                .eventTypeId(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getId() : null)
+                .eventTypeName(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getName() : null)
+                .eventTypeDescription(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getDescription() : null)
+                .referenceLink(booking.getReferenceLink())
+                .danceGenre(booking.getDanceGenre())
+                .specificSong(booking.getSpecificSong())
+                .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
+                .bookingNature(booking.getBookingNature())
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
+                // Desired song links
+                .desiredSongLinks(
+                        booking.getBookingDesiredSongLinks() != null
+                                ? booking.getBookingDesiredSongLinks().stream()
+                                        .map(capstone.dhop.site.model.BookingDesiredSongLink::getSongLink)
+                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                                : new LinkedHashSet<>())
                 .build();
     }
 }

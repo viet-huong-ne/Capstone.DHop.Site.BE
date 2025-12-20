@@ -58,4 +58,37 @@ public class DancerBookingCreateRequest {
             example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
             description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
+
+    @Schema(
+            example = "1",
+            description = "ID của loại hình sự kiện (FK to event_type). Lấy danh sách từ GET /event-types/active")
+    private Long eventTypeId;
+
+    @Schema(example = "https://www.youtube.com/watch?v=example", description = "Link tham khảo cho phong cách nhảy")
+    private String referenceLink;
+
+    @Schema(example = "Hip-hop", description = "Thể loại nhảy (Hip-hop, K-pop, Jazz, etc.)")
+    private String danceGenre;
+
+    @Schema(example = "Shape of You - Ed Sheeran", description = "Bài hát cụ thể muốn nhảy")
+    private String specificSong;
+
+    @Schema(example = "30", description = "Thời lượng diễn tính bằng phút (ví dụ: 30)")
+    private Integer performanceDurationMinutes;
+
+    @Schema(
+            example = "STANDARD",
+            description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
+    private String bookingNature;
+
+    @Schema(
+            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-ddTHH:mm:ss)",
+            example = "2025-12-15T13:00:00")
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private java.time.LocalDateTime callTime;
+
+    @Schema(
+            example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]",
+            description = "Danh sách các link bài hát mong muốn (optional)")
+    private List<String> desiredSongLinks;
 }

@@ -1,0 +1,36 @@
+package capstone.dhop.site.repository;
+
+import capstone.dhop.site.model.JobPost;
+import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.enums.JobPostStatus;
+import capstone.dhop.site.model.enums.JobProviderType;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface JobPostRepository extends JpaRepository<JobPost, Long> {
+
+    Page<JobPost> findByPostedByAndStatusIn(User postedBy, List<JobPostStatus> statuses, Pageable pageable);
+
+    @Query(
+            """
+            SELECT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.area
+            WHERE jp.status = :status
+            AND jp.providerType = :providerType
+            AND (:areaId IS NULL OR jp.area.id = :areaId)
+            AND (:eventDateFrom IS NULL OR jp.eventDate >= :eventDateFrom)
+            AND (:eventDateTo IS NULL OR jp.eventDate <= :eventDateTo)
+            """)
+    List<JobPost> searchOpenJobsForProvider(
+            @Param("status") JobPostStatus status,
+            @Param("providerType") JobProviderType providerType,
+            @Param("areaId") Long areaId,
+            @Param("eventDateFrom") LocalDate eventDateFrom,
+            @Param("eventDateTo") LocalDate eventDateTo,
+            Pageable pageable);
+}

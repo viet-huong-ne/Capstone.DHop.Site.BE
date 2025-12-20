@@ -16,9 +16,11 @@ import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.WalletRepository;
 import capstone.dhop.site.repository.WalletTransactionRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.TrainingSessionService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,6 +37,7 @@ public class BookingScheduler {
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final TrainingSessionService trainingSessionService;
 
     @Scheduled(cron = "0 0 0 * * *")
     @Transactional
@@ -159,5 +162,15 @@ public class BookingScheduler {
         } else {
             log.info("Auto-cancelled {} expired pending bookings", expiredBookings.size());
         }
+    }
+
+    @Scheduled(cron = "0 0 0 * * *")
+    @Transactional
+    public void autoRefundWhenBookingCancel() {
+        List<Booking> bookingList = bookingRepository.findChoreographerBooking();
+        for (Booking booking : bookingList) {
+            trainingSessionService.checkCountTrainingSession(booking.getId());
+        }
+        ;
     }
 }

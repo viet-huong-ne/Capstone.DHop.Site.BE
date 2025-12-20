@@ -30,7 +30,6 @@ public interface BookingLimitService {
      */
     Integer getMaxTeamSize(User user);
 
-
     /**
      * Lấy thông tin booking limit chi tiết
      * @param user User cần kiểm tra

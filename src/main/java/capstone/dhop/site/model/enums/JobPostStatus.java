@@ -1,0 +1,25 @@
+package capstone.dhop.site.model.enums;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public enum JobPostStatus {
+    OPEN("OPEN"),
+    CLOSED("CLOSED"),
+    CANCELLED("CANCELLED"),
+    EXPIRED("EXPIRED");
+
+    private final String code;
+
+    public static JobPostStatus fromCode(String code) {
+        if (code == null) return null;
+        for (JobPostStatus status : values()) {
+            if (status.code.equalsIgnoreCase(code)) {
+                return status;
+            }
+        }
+        return null;
+    }
+}

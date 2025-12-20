@@ -60,7 +60,7 @@ class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public void saveNotification(NotificationRequest request) {
+    public Notification saveNotification(NotificationRequest request) {
         Notification notification = Notification.builder()
                 .type(request.getType())
                 .event(request.getEvent()) // Lưu event để phân loại
@@ -73,7 +73,7 @@ class NotificationServiceImpl implements NotificationService {
                 .read(false)
                 .createdAt(Instant.now())
                 .build();
-        notificationRepository.save(notification);
+        return notificationRepository.save(notification);
     }
 
     @Override

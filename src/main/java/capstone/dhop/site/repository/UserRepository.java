@@ -157,4 +157,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             SELECT u FROM User u WHERE u.createdAt >= :monthAgo
             """)
     List<User> findByCreatedAtAfter(Instant monthAgo);
+
+    @Query("""
+            SELECT u FROM User u WHERE u.token =  :fcmToken
+            """)
+    Optional<User> findByFCMToken(String fcmToken);
 }

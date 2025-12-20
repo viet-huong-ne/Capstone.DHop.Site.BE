@@ -1,5 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.dto.request.area.AreaRequest;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.exception.ApplicationException;
@@ -10,21 +15,15 @@ import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.AreaRepository;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @DisplayName("Area Service Unit Test")
 @ExtendWith(MockitoExtension.class)
@@ -43,10 +42,8 @@ class AreaServiceImplTest {
     @DisplayName("Create Area: Should save area with ACTIVE status")
     void createArea_Success() {
         // Arrange
-        AreaRequest request = AreaRequest.builder()
-                .city("HCM")
-                .ward("District 1")
-                .build();
+        AreaRequest request =
+                AreaRequest.builder().city("HCM").ward("District 1").build();
 
         Status activeStatus = new Status();
         activeStatus.setId(1L);
@@ -78,10 +75,8 @@ class AreaServiceImplTest {
     void updateArea_Success() {
         // Arrange
         Long id = 1L;
-        AreaRequest request = AreaRequest.builder()
-                .city("HCM")
-                .ward("District 1")
-                .build();
+        AreaRequest request =
+                AreaRequest.builder().city("HCM").ward("District 1").build();
 
         Area existingArea = new Area();
         existingArea.setId(id);
@@ -102,9 +97,7 @@ class AreaServiceImplTest {
     void updateArea_NotFound_ShouldThrowException() {
         // Arrange
         Long id = 999L;
-        AreaRequest request = AreaRequest.builder()
-                .city("HCM")
-                .build();
+        AreaRequest request = AreaRequest.builder().city("HCM").build();
         when(areaRepository.findById(id)).thenReturn(Optional.empty());
 
         // Act & Assert

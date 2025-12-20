@@ -75,6 +75,36 @@ public class BookingResponse {
     // Alias to expose booking acceptance flag for FE
     private Boolean canAcceptBooking;
 
+    // Fields for Dancer Booking (Nhóm nhảy)
+
+    private String eventType;
+    private String referenceLink;
+    private String danceGenre;
+    private String specificSong;
+    private Integer performanceDurationMinutes;
+    private String bookingNature;
+    private String callTime; // Formatted as string
+    // Fields for Choreographer Booking (Biên đạo)
+    private String choreographyGoal; // Deprecated - dùng goal
+    private Long goalId; // ID của mục tiêu booking (FK to booking_goal)
+    private String goalName; // Tên mục tiêu (từ booking_goal)
+    private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
+    private Integer sessionDurationMinutes;
+    private String scheduleOption; // Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT
+    private Integer numberOfStudents;
+    private Integer numberOfDays; // Số ngày muốn tập
+    private Integer numberOfMaleStudents; // Số lượng học viên Nam
+    private Integer numberOfFemaleStudents; // Số lượng học viên Nữ
+    private Integer averageAge;
+    private String currentLevel;
+    private Long studentLevelId; // ID của trình độ học viên (FK to student_level)
+    private String studentLevelName; // Tên trình độ học viên (từ student_level)
+    private String studentLevelDescription; // Mô tả trình độ học viên (từ student_level)
+    private String studentGender;
+    private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT
+    @Builder.Default
+    private Set<String> desiredSongLinks = new LinkedHashSet<>();
+
     public static BookingResponse convert(final Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         if (booking.getCrewDanceGroups() != null) {
@@ -177,6 +207,39 @@ public class BookingResponse {
                                 ? booking.getChoreography().getUser().getAvatar()
                                 : null)
                 .bookingFeedbacks(feedbackResponses)
+                // Dancer booking fields
+                .eventType(booking.getEventType())
+                .referenceLink(booking.getReferenceLink())
+                .danceGenre(booking.getDanceGenre())
+                .specificSong(booking.getSpecificSong())
+                .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
+                .bookingNature(booking.getBookingNature())
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
+                // Choreographer booking fields
+                .choreographyGoal(booking.getChoreographyGoal()) // Deprecated
+                .goalId(booking.getGoal() != null ? booking.getGoal().getId() : null)
+                .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
+                .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
+                .sessionDurationMinutes(booking.getSessionDurationMinutes())
+                .scheduleOption(booking.getScheduleOption())
+                .numberOfStudents(booking.getNumberOfStudents())
+                .numberOfDays(booking.getNumberOfDays())
+                .numberOfMaleStudents(booking.getNumberOfMaleStudents())
+                .numberOfFemaleStudents(booking.getNumberOfFemaleStudents())
+                .averageAge(booking.getAverageAge())
+                .currentLevel(booking.getCurrentLevel())
+                .studentLevelId(booking.getStudentLevel() != null ? booking.getStudentLevel().getId() : null)
+                .studentLevelName(booking.getStudentLevel() != null ? booking.getStudentLevel().getName() : null)
+                .studentLevelDescription(booking.getStudentLevel() != null ? booking.getStudentLevel().getDescription() : null)
+                .studentGender(booking.getStudentGender())
+                .locationOption(booking.getLocationOption())
+                // Desired song links
+                .desiredSongLinks(
+                        booking.getBookingDesiredSongLinks() != null
+                                ? booking.getBookingDesiredSongLinks().stream()
+                                        .map(BookingDesiredSongLink::getSongLink)
+                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
+                                : new LinkedHashSet<>())
                 .build();
     }
 }

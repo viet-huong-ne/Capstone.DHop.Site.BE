@@ -35,6 +35,8 @@ public interface BookingService {
 
     List<DancerBookingResponse> getDancerBookingsForCustomer();
 
+    DancerBookingPageResponse getDancerBookingsForCustomer(String status, Pageable pageable);
+
     DancerBookingCreateResponse createBookingForDancer(DancerBookingCreateRequest request);
 
     List<BookingResponse> getAllBooking(Long id);

@@ -106,6 +106,7 @@ dhop:
     payosApiKey: ${PAYOS_APIKEY}
     minValueDepositMoneyToWallet: ${MIN_VALUE_DEPOSIT_MONEY_TO_WALLET:5000}
     payosCheckSum: ${PAYOS_CHECKSUM}
+    firebaseKey: ${FIREBASE_KEY}
   security:
     publicEndpoints:
       - "/dancers/{dancerId}"

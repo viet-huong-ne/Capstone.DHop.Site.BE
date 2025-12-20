@@ -13,7 +13,7 @@ import capstone.dhop.site.dto.response.booking.BookingPageResponse;
 import capstone.dhop.site.dto.response.booking.BookingQrCodeResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
-import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
+import capstone.dhop.site.dto.response.booking.DancerBookingPageResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingScheduleResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.model.Booking;
@@ -106,9 +106,15 @@ class BookingController {
     }
 
     @GetMapping("/dancers")
-    @Operation(summary = "get all booking dancer dành cho khách hàng hiện tại")
-    public ResponseEntity<List<DancerBookingResponse>> getDancerBookingsForCustomer() {
-        return ResponseEntity.ok(bookingService.getDancerBookingsForCustomer());
+    @Operation(summary = "get all booking dancer dành cho khách hàng hiện tại với pagination")
+    public ResponseEntity<DancerBookingPageResponse> getDancerBookingsForCustomer(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "1") int pageNo,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String sortBy) {
+        Pageable pageable = createPageable(pageNo, pageSize, sortBy);
+        DancerBookingPageResponse response = bookingService.getDancerBookingsForCustomer(status, pageable);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/dancers/schedules")

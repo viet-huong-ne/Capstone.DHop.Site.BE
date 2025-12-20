@@ -113,6 +113,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH be.extraService
                     LEFT JOIN FETCH b.crewDanceGroups cd
                     LEFT JOIN FETCH cd.status
+                    LEFT JOIN FETCH b.bookingFeedbacks bf
+                    LEFT JOIN FETCH bf.fromUser
+                    LEFT JOIN FETCH bf.toUser
+                    LEFT JOIN FETCH bf.status
                     WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
                     ORDER BY b.createdAt DESC
                     """)
@@ -220,4 +224,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     void updateUpdatedAt(
             @org.springframework.data.repository.query.Param("bookingId") Long bookingId,
             @org.springframework.data.repository.query.Param("updatedAt") Instant updatedAt);
+
+    @Query(
+            """
+    SELECT b
+    FROM Booking b
+    LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.choreography c
+            LEFT JOIN FETCH c.user
+            LEFT JOIN FETCH b.customer
+            LEFT JOIN FETCH b.trainingSessions ts
+            LEFT JOIN FETCH ts.status
+    WHERE  b.choreography IS NOT NULL
+""")
+    List<Booking> findChoreographerBooking();
 }

@@ -14,7 +14,8 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
     @Query("SELECT d FROM CrewDanceGroup d WHERE d.id = :id")
     Optional<CrewDanceGroup> findByCrewId(Long id);
 
-    @Query("""
+    @Query(
+            """
             SELECT c FROM CrewDanceGroup c
             LEFT JOIN FETCH c.status
             WHERE c.dancer.id = :dancerId
@@ -22,7 +23,8 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             """)
     List<CrewDanceGroup> findByDancerIdAndBookingIsNull(@Param("dancerId") Long dancerId);
 
-    @Query("""
+    @Query(
+            """
             SELECT c FROM CrewDanceGroup c
             LEFT JOIN FETCH c.status
             WHERE c.dancer.id = :dancerId
@@ -30,7 +32,8 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             """)
     List<CrewDanceGroup> findByDancerId(@Param("dancerId") Long dancerId);
 
-    @Query("""
+    @Query(
+            """
             SELECT c FROM CrewDanceGroup c
             LEFT JOIN FETCH c.status
             WHERE c.dancer.id = :dancerId
@@ -38,7 +41,5 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             AND (:status IS NULL OR c.status.statusName = :status)
             """)
     Page<CrewDanceGroup> findByDancerIdAndStatus(
-            @Param("dancerId") Long dancerId,
-            @Param("status") String status,
-            Pageable pageable);
+            @Param("dancerId") Long dancerId, @Param("status") String status, Pageable pageable);
 }

@@ -45,4 +45,64 @@ public class ChoreographyBookingRequest {
             example = "[{\"extraServiceId\": 1, \"quantity\": 1}]",
             description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
+
+    @Schema(
+            example = "EVENT_CHOREOGRAPHY",
+            description =
+                    "Mục tiêu: EVENT_CHOREOGRAPHY, BASIC_ADVANCED_LEARNING, COMPETITION_TRAINING, MV_CHOREOGRAPHY (deprecated - dùng goalId)")
+    private String choreographyGoal; // Deprecated - dùng goalId
+
+    @Schema(
+            example = "1",
+            description = "ID của mục tiêu booking (FK to booking_goal). Lấy danh sách từ GET /booking-goals/active?providerType=CHOREOGRAPHER")
+    private Long goalId;
+
+    @Schema(example = "120", description = "Thời lượng mỗi buổi tập: 60, 90, hoặc 120 phút")
+    private Integer sessionDurationMinutes;
+
+    @Schema(example = "5", description = "Số lượng học viên")
+    private Integer numberOfStudents;
+
+    @Schema(example = "20", description = "Độ tuổi trung bình của các học viên")
+    private Integer averageAge;
+
+    @Schema(
+            example = "3",
+            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active")
+    private Long studentLevelId;
+
+    @Schema(
+            example = "BEGINNER",
+            description =
+                    "Trình độ text (deprecated - ưu tiên gửi studentLevelId). BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)")
+    private String currentLevel;
+
+    @Schema(example = "BOTH", description = "Giới tính: MALE, FEMALE, BOTH")
+    private String studentGender;
+
+    @Schema(
+            example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]",
+            description = "Danh sách các link bài hát mong muốn (optional)")
+    private List<String> desiredSongLinks;
+
+    @Schema(
+            example = "FLEXIBLE_WEEK",
+            description = "Loại lịch học: PACKAGE_FIXED, FLEXIBLE_WEEK, URGENT")
+    private String scheduleOption;
+    @Schema(
+            example = "STANDARD",
+            description = "Loại lịch học: STANDARD, URGENT")
+    private String bookingNature;
+    @Schema(example = "2", description = "Số lượng học viên Nam")
+    @Builder.Default
+    private Integer numberOfMaleStudents = 0;
+
+    @Schema(example = "3", description = "Số lượng học viên Nữ")
+    @Builder.Default
+    private Integer numberOfFemaleStudents = 0;
+
+    @Schema(
+            example = "CUSTOMER_INPUT",
+            description = "Loại địa điểm: CUSTOMER_INPUT (khách hàng tự cung cấp), CHOREOGRAPHER_RENT (nhờ biên đạo thuê)")
+    private String locationOption;
 }

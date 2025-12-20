@@ -1,5 +1,10 @@
 package capstone.dhop.site.service.implement;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
@@ -18,6 +23,9 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
+import java.text.ParseException;
+import java.util.HashSet;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,41 +41,43 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.text.ParseException;
-import java.util.HashSet;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @DisplayName("Auth Service Unit Test")
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
 
     @Mock
     private UserRepository userRepository;
+
     @Mock
     private PasswordEncoder passwordEncoder;
+
     @Mock
     private TokenService tokenService;
+
     @Mock
     private OtpService otpService;
+
     @Mock
     private RoleService roleService;
+
     @Mock
     private StatusHelperService statusHelperService;
+
     @Mock
     private MailService mailService;
+
     @Mock
     private AreaService areaService;
+
     @Mock
     private DanceTypeService danceTypeService;
+
     @Mock
     private DancerRepository dancerRepository;
+
     @Mock
     private ChoreographyRepository choreographyRepository;
+
     @Mock
     private ApplicationEventPublisher applicationEventPublisher;
 
@@ -194,10 +204,8 @@ class AuthServiceImplTest {
         when(statusHelperService.get(any())).thenReturn(new Status());
         when(otpService.generateOTP(anyString())).thenReturn("123456");
 
-        User savedUser = User.builder()
-                .email("dancer@mail.com")
-                .name("Dancer Name")
-                .build();
+        User savedUser =
+                User.builder().email("dancer@mail.com").name("Dancer Name").build();
 
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
 
@@ -209,10 +217,9 @@ class AuthServiceImplTest {
         verify(dancerRepository).save(any(Dancer.class));
 
         // Verify cụ thể hơn để chắc chắn nó gửi đúng người
-        verify(mailService).sendEmail(argThat(emailRequest ->
-                emailRequest.getTo().equals("dancer@mail.com") &&
-                        emailRequest.getVariables().get("name").equals("Dancer Name")
-        ));
+        verify(mailService)
+                .sendEmail(argThat(emailRequest -> emailRequest.getTo().equals("dancer@mail.com")
+                        && emailRequest.getVariables().get("name").equals("Dancer Name")));
     }
 
     @Test
@@ -301,7 +308,8 @@ class AuthServiceImplTest {
     @DisplayName("Register: Success for Choreographer Role")
     void register_ChoreographerRole_Success() {
         // Arrange
-        RegisterRequest request = new RegisterRequest("choreographer@mail.com", "Choreographer", "pass", RoleEnum.CHOREOGRAPHY);
+        RegisterRequest request =
+                new RegisterRequest("choreographer@mail.com", "Choreographer", "pass", RoleEnum.CHOREOGRAPHY);
 
         // Mock các dependency phụ
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
@@ -324,10 +332,9 @@ class AuthServiceImplTest {
         verify(choreographyRepository).save(any(Choreography.class));
 
         // Verify cụ thể hơn để chắc chắn nó gửi đúng người
-        verify(mailService).sendEmail(argThat(emailRequest ->
-                emailRequest.getTo().equals("choreographer@mail.com") &&
-                        emailRequest.getVariables().get("name").equals("Choreographer")
-        ));
+        verify(mailService)
+                .sendEmail(argThat(emailRequest -> emailRequest.getTo().equals("choreographer@mail.com")
+                        && emailRequest.getVariables().get("name").equals("Choreographer")));
     }
 
     @Test
@@ -409,10 +416,9 @@ class AuthServiceImplTest {
 
         // Assert
         assertThat(response.getMessage()).contains("thành công");
-        verify(mailService).sendEmail(argThat(req ->
-                req.getTo().equals("user@mail.com") &&
-                        req.getSubject().equals("Đặt lại mật khẩu")
-        ));
+        verify(mailService)
+                .sendEmail(argThat(req ->
+                        req.getTo().equals("user@mail.com") && req.getSubject().equals("Đặt lại mật khẩu")));
     }
 
     @Test
@@ -459,7 +465,8 @@ class AuthServiceImplTest {
 
         // Mock JWTClaimsSet trả về từ verifyToken
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder().subject(userUUID).build();
-        when(tokenService.verifyToken(eq(request.getToken()), anyLong(), eq(false))).thenReturn(claimsSet);
+        when(tokenService.verifyToken(eq(request.getToken()), anyLong(), eq(false)))
+                .thenReturn(claimsSet);
 
         User user = User.builder().userUUID(userUUID).password("oldPassword").build();
         when(userRepository.findByUserUUID(userUUID)).thenReturn(Optional.of(user));
@@ -490,10 +497,9 @@ class AuthServiceImplTest {
 
         // Assert
         verify(otpService).deleteOtp("user@mail.com"); // Phải xóa OTP cũ
-        verify(mailService).sendEmail(argThat(req ->
-                req.getTo().equals("user@mail.com") &&
-                        req.getVariables().get("OTP").equals("999999")
-        ));
+        verify(mailService)
+                .sendEmail(argThat(req -> req.getTo().equals("user@mail.com")
+                        && req.getVariables().get("OTP").equals("999999")));
     }
 
     @Test
