@@ -308,6 +308,12 @@ class UserServiceImpl implements UserService {
         return new PageImpl<>(users.stream().map(StaffMapper::from).toList());
     }
 
+    @Override
+    public User getUserByUUID(String uuid) {
+        User user = userRepository.findByUserUUID(uuid).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        return user;
+    }
+
     private Boolean validateProfileOfChoreographer(Optional<Choreography> optionalChoreographer) {
         return optionalChoreographer
                 .map(ch -> isNotBlank(ch.getNickName())

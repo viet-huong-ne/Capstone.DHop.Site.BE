@@ -29,4 +29,6 @@ public interface UserService {
     User getUserById(Long id);
 
     Page<StaffDetailResponse> getAllStaff();
+
+    User getUserByUUID(String uuid);
 }

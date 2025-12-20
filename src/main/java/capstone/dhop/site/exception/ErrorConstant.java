@@ -211,8 +211,14 @@ public enum ErrorConstant {
     IDENTIFICATION_CODE_SIZE_NOT_RIGHT(400, "Số CCCD phải đủ 12 chữ số.", HttpStatus.BAD_REQUEST),
     ADDRESS_NOT_BLANK(400, "Vui lòng nhập địa chỉ.", HttpStatus.BAD_REQUEST),
     NICK_NAME_NOT_NULL(400, "Vui lòng nhập biệt danh.", HttpStatus.BAD_REQUEST),
-    IDENTIFICATION_CODE_MUST_BE_NUMBER(400, "Vui lòng nhập CCCD chỉ gồm chữ số.", HttpStatus.BAD_REQUEST);
-
+    IDENTIFICATION_CODE_MUST_BE_NUMBER(400, "Vui lòng nhập CCCD chỉ gồm chữ số.", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_TOO_SOON_STANDARD(400, "Buổi tập phải diễn ra sau ít nhất 1 tuần kể từ thời điểm đặt đơn với đặt lịch tiêu chuẩn.", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_URGENT_MIN(400, "Buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng", HttpStatus.BAD_REQUEST),
+    TRAINING_SESSION_URGENT_MAX(400, "Buôit tập không được đặt bắt đầu quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
+    SHOW_URGENT_MIN(400, "Buổi biểu diễn phải bắt đầu sau ít nhất 16 tiếng", HttpStatus.BAD_REQUEST),
+    SHOW_STANDARD_MIN(400, "Buổi biểu diễn phải bắt đầu sau ít nhất 1 tuần với đặt lịch tiêu chuẩn", HttpStatus.BAD_REQUEST),
+    SHOW_URGENT_MAX(400, "Buôi biểu diễn không đuọc đặt sau quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
+    ;
 
     private final int code;
     private final String message;

@@ -42,4 +42,9 @@ public class DancerBookingPriceRequest {
             example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
             description = "Danh sách các dịch vụ thêm (optional)")
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
+
+    @Schema(
+            example = "STANDARD",
+            description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
+    private String bookingNature;
 }

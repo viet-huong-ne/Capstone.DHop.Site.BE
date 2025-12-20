@@ -26,6 +26,7 @@ class ApplicationEventListener {
     private final SocketIOServer server;
     private final NotificationService notificationService;
     private final FcmService fcmService;
+    private final UserService userService;
 
     @Async
     @EventListener
@@ -57,9 +58,9 @@ class ApplicationEventListener {
             // Save notification to database
             Notification noti = notificationService.saveNotification(event.getRequest());
             log.info("Notification created: {}", event.getRequest());
-
+            User user = userService.getUserByUUID(event.getUserUUID());
             // Send push notification via FCM
-            if (event.getUserUUID() != null && !event.getUserUUID().isBlank()) {
+            if (event.getUserUUID() != null && !event.getUserUUID().isBlank() && user.getToken() != null) {
                 try {
                     fcmService.sendNotificationToUser(event.getUserUUID(), noti);
                     log.info("FCM push notification sent to user: {}", event.getUserUUID());
