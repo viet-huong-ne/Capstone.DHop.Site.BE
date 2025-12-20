@@ -95,7 +95,9 @@ public class ChoreographerJobPostDetailResponse {
     @Schema(description = "Tên trình độ học viên", example = "Cơ bản")
     private String studentLevelName;
 
-    @Schema(description = "Trình độ hiện tại", example = "BEGINNER")
+    @Schema(
+            description = "Trình độ hiện tại (được tự động lấy từ studentLevel.name, chỉ hiển thị)",
+            example = "BEGINNER")
     private String currentLevel;
 
     @Schema(description = "Giới tính học viên", example = "BOTH")

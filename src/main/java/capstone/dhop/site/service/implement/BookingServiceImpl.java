@@ -69,7 +69,6 @@ class BookingServiceImpl implements BookingService {
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final BookingGoalRepository bookingGoalRepository;
     private final StudentLevelRepository studentLevelRepository;
-    private final EventTypeRepository eventTypeRepository;
     private final DanceTypeRepository danceTypeRepository;
 
     @Override
@@ -988,8 +987,8 @@ class BookingServiceImpl implements BookingService {
                 .numberOfMaleStudents(request.getNumberOfMaleStudents())
                 .numberOfFemaleStudents(request.getNumberOfFemaleStudents())
                 .averageAge(request.getAverageAge())
-                // Tự động lấy currentLevel từ studentLevel.getName() nếu có studentLevelId, không thì dùng từ request
-                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
+                // Tự động lấy currentLevel từ studentLevel.getName() khi có studentLevelId
+                .currentLevel(studentLevel != null ? studentLevel.getName() : null)
                 .studentLevel(studentLevel) // Set studentLevel từ studentLevelId
                 .studentGender(request.getStudentGender())
                 .locationOption(request.getLocationOption())
