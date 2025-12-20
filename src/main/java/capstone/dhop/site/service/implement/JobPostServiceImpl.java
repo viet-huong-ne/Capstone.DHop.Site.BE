@@ -667,8 +667,10 @@ class JobPostServiceImpl implements JobPostService {
     public JobPostPageResponse getOpenJobPosts(String providerType, Long areaId, Pageable pageable) {
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
         User currentUser = null;
+        boolean isAuthenticated = false;
         try {
             currentUser = authService.getCurrentUser();
+            isAuthenticated = true;
         } catch (Exception e) {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
@@ -681,14 +683,29 @@ class JobPostServiceImpl implements JobPostService {
         List<JobPost> allJobPosts =
                 jobPostRepository.searchOpenJobsForProvider(JobPostStatus.OPEN, type, areaId, null, null, null);
 
+        // Filter job posts đã hết hạn (expiresAt < now)
+        Instant now = Instant.now();
+        List<JobPost> validJobPosts = allJobPosts.stream()
+                .filter(jp -> jp.getExpiresAt() == null || jp.getExpiresAt().isAfter(now))
+                .toList();
+
         // Check canApply for each job post và convert to response
         List<JobPostResponse> items = new ArrayList<>();
-        for (JobPost jobPost : allJobPosts) {
-            boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        for (JobPost jobPost : validJobPosts) {
+            Boolean canApply = null; // null nếu chưa đăng nhập
+            String conflictReason = null;
+            boolean alreadyApplied = false;
+
+            if (isAuthenticated && currentUser != null) {
+                // Chỉ check khi đã đăng nhập
+                alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+                canApply = !conflictResult.hasConflict && !alreadyApplied;
+                conflictReason = conflictResult.reason;
+            }
 
             JobPostResponse response = JobPostMapper.toResponseWithApplyInfo(
-                    jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+                    jobPost, canApply, conflictReason, alreadyApplied);
             if (response != null) {
                 items.add(response);
             }
@@ -712,14 +729,33 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public JobPostResponse getJobPostForProvider(Long jobPostId) {
-        User currentUser = authService.getCurrentUser();
+        // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        User currentUser = null;
+        boolean isAuthenticated = false;
+        try {
+            currentUser = authService.getCurrentUser();
+            isAuthenticated = true;
+        } catch (Exception e) {
+            // User chưa đăng nhập, currentUser = null
+            log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
+        }
+        
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
-        boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        Boolean canApply = null; // null nếu chưa đăng nhập
+        String conflictReason = null;
+        boolean alreadyApplied = false;
+
+        if (isAuthenticated && currentUser != null) {
+            // Chỉ check khi đã đăng nhập
+            alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+            canApply = !conflictResult.hasConflict && !alreadyApplied;
+            conflictReason = conflictResult.reason;
+        }
 
         return JobPostMapper.toResponseWithApplyInfo(
-                jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+                jobPost, canApply, conflictReason, alreadyApplied);
     }
 
     // ==================== JOB APPLICATION (Provider) ====================
@@ -1672,8 +1708,10 @@ class JobPostServiceImpl implements JobPostService {
     public DancerJobPostPageResponse getOpenDancerJobPosts(Long areaId, Pageable pageable) {
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
         User currentUser = null;
+        boolean isAuthenticated = false;
         try {
             currentUser = authService.getCurrentUser();
+            isAuthenticated = true;
         } catch (Exception e) {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
@@ -1684,13 +1722,28 @@ class JobPostServiceImpl implements JobPostService {
         List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
                 JobPostStatus.OPEN, JobProviderType.DANCER, areaId, null, null, null);
 
+        // Filter job posts đã hết hạn (expiresAt < now)
+        Instant now = Instant.now();
+        List<JobPost> validJobPosts = allJobPosts.stream()
+                .filter(jp -> jp.getExpiresAt() == null || jp.getExpiresAt().isAfter(now))
+                .toList();
+
         List<DancerJobPostResponse> items = new ArrayList<>();
-        for (JobPost jobPost : allJobPosts) {
-            boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        for (JobPost jobPost : validJobPosts) {
+            Boolean canApply = null; // null nếu chưa đăng nhập
+            String conflictReason = null;
+            boolean alreadyApplied = false;
+
+            if (isAuthenticated && currentUser != null) {
+                // Chỉ check khi đã đăng nhập
+                alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+                canApply = !conflictResult.hasConflict && !alreadyApplied;
+                conflictReason = conflictResult.reason;
+            }
 
             DancerJobPostResponse response = JobPostMapper.toDancerResponseWithApplyInfo(
-                    jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+                    jobPost, canApply, conflictReason, alreadyApplied);
             if (response != null) {
                 items.add(response);
             }
@@ -1716,8 +1769,10 @@ class JobPostServiceImpl implements JobPostService {
     public ChoreographerJobPostPageResponse getOpenChoreographerJobPosts(Long areaId, Pageable pageable) {
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
         User currentUser = null;
+        boolean isAuthenticated = false;
         try {
             currentUser = authService.getCurrentUser();
+            isAuthenticated = true;
         } catch (Exception e) {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
@@ -1728,13 +1783,28 @@ class JobPostServiceImpl implements JobPostService {
         List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
                 JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, null, null, null);
 
+        // Filter job posts đã hết hạn (expiresAt < now)
+        Instant now = Instant.now();
+        List<JobPost> validJobPosts = allJobPosts.stream()
+                .filter(jp -> jp.getExpiresAt() == null || jp.getExpiresAt().isAfter(now))
+                .toList();
+
         List<ChoreographerJobPostResponse> items = new ArrayList<>();
-        for (JobPost jobPost : allJobPosts) {
-            boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        for (JobPost jobPost : validJobPosts) {
+            Boolean canApply = null; // null nếu chưa đăng nhập
+            String conflictReason = null;
+            boolean alreadyApplied = false;
+
+            if (isAuthenticated && currentUser != null) {
+                // Chỉ check khi đã đăng nhập
+                alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+                canApply = !conflictResult.hasConflict && !alreadyApplied;
+                conflictReason = conflictResult.reason;
+            }
 
             ChoreographerJobPostResponse response = JobPostMapper.toChoreographerResponseWithApplyInfo(
-                    jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+                    jobPost, canApply, conflictReason, alreadyApplied);
             if (response != null) {
                 items.add(response);
             }
@@ -1760,24 +1830,35 @@ class JobPostServiceImpl implements JobPostService {
     public DancerJobPostResponse getDancerJobPostForProvider(Long jobPostId) {
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
         User currentUser = null;
+        boolean isAuthenticated = false;
         try {
             currentUser = authService.getCurrentUser();
+            isAuthenticated = true;
         } catch (Exception e) {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
         }
-
+        
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         if (jobPost.getProviderType() != JobProviderType.DANCER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
-        boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        Boolean canApply = null; // null nếu chưa đăng nhập
+        String conflictReason = null;
+        boolean alreadyApplied = false;
+
+        if (isAuthenticated && currentUser != null) {
+            // Chỉ check khi đã đăng nhập
+            alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+            canApply = !conflictResult.hasConflict && !alreadyApplied;
+            conflictReason = conflictResult.reason;
+        }
 
         return JobPostMapper.toDancerResponseWithApplyInfo(
-                jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+                jobPost, canApply, conflictReason, alreadyApplied);
     }
 
     @Override
@@ -1785,23 +1866,34 @@ class JobPostServiceImpl implements JobPostService {
     public ChoreographerJobPostResponse getChoreographerJobPostForProvider(Long jobPostId) {
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
         User currentUser = null;
+        boolean isAuthenticated = false;
         try {
             currentUser = authService.getCurrentUser();
+            isAuthenticated = true;
         } catch (Exception e) {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job post mà không check canApply/alreadyApplied");
         }
-
+        
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
-        boolean alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-        ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+        Boolean canApply = null; // null nếu chưa đăng nhập
+        String conflictReason = null;
+        boolean alreadyApplied = false;
+
+        if (isAuthenticated && currentUser != null) {
+            // Chỉ check khi đã đăng nhập
+            alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+            canApply = !conflictResult.hasConflict && !alreadyApplied;
+            conflictReason = conflictResult.reason;
+        }
 
         return JobPostMapper.toChoreographerResponseWithApplyInfo(
-                jobPost, !conflictResult.hasConflict && !alreadyApplied, conflictResult.reason, alreadyApplied);
+                jobPost, canApply, conflictReason, alreadyApplied);
     }
 }
