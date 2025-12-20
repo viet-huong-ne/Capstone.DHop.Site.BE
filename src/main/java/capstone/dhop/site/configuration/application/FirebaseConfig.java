@@ -1,4 +1,4 @@
-package capstone.dhop.site.config;
+package capstone.dhop.site.configuration.application;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;

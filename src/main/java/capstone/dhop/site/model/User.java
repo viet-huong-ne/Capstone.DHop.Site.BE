@@ -55,6 +55,12 @@ public class User extends AbstractBaseModel {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, optional = false)
     private Wallet wallet;
 
+    @Column(name = "gender")
+    private Boolean gender;
+
+    @Column(name = "age")
+    private Integer age;
+
     @Builder.Default
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(

@@ -199,9 +199,20 @@ public enum ErrorConstant {
     JOB_APPLICATION_INVALID_STATUS(400, "Trạng thái đơn ứng tuyển không hợp lệ", HttpStatus.BAD_REQUEST),
     PROVIDER_TYPE_MISMATCH(400, "Loại provider không phù hợp với công việc này", HttpStatus.BAD_REQUEST),
     STUDENT_LEVEL_DONT_MATCH_CHOREO(400, "Biên đạo không biên cho người có trình độ này", HttpStatus.BAD_REQUEST),
-    STUDENT_LEVEL_INVALID(400,"Biên đạo không còn biên cho trình độ này nữa", HttpStatus.BAD_REQUEST),
+    STUDENT_LEVEL_INVALID(400, "Biên đạo không còn biên cho trình độ này nữa", HttpStatus.BAD_REQUEST),
     EVENT_TYPE_NOT_FOUND(400, "Không tìm thấy loại sự kiện", HttpStatus.NOT_FOUND),
-    ;
+    FCM_TOKEN_IS_NULL(400, "FCM token không được trống", HttpStatus.BAD_REQUEST),
+    AGE_MIN_SIZE(400, "Tuổi không hợp lệ. Vui lòng nhập tuổi hợp lệ.", HttpStatus.BAD_REQUEST),
+    AGE_NOT_BLANK(400, "Tuổi không được để trống.", HttpStatus.BAD_REQUEST),
+    GENDER_NOT_BLANK(400, "Giới tính không được để trống.", HttpStatus.BAD_REQUEST), AVATAR_NOT_NULL(400, "Vui lòng tải lên ảnh đại diện.", HttpStatus.BAD_REQUEST),
+    BUSINESS_LICENSE_NOT_BLANK(400, "Vui lòng cung cấp giấy phép kinh doanh.", HttpStatus.BAD_REQUEST),
+    IDENTIFICATION_DOCUMENT_NOT_BLANK(400, "Vui lòng cung cấp giấy tờ định danh.", HttpStatus.BAD_REQUEST),
+    IDENTIFICATION_CODE_NOT_BLANK(400, "Vui lòng nhập số CCCD.", HttpStatus.BAD_REQUEST),
+    IDENTIFICATION_CODE_SIZE_NOT_RIGHT(400, "Số CCCD phải đủ 12 chữ số.", HttpStatus.BAD_REQUEST),
+    ADDRESS_NOT_BLANK(400, "Vui lòng nhập địa chỉ.", HttpStatus.BAD_REQUEST),
+    NICK_NAME_NOT_NULL(400, "Vui lòng nhập biệt danh.", HttpStatus.BAD_REQUEST),
+    IDENTIFICATION_CODE_MUST_BE_NUMBER(400, "Vui lòng nhập CCCD chỉ gồm chữ số.", HttpStatus.BAD_REQUEST);
+
 
     private final int code;
     private final String message;

@@ -24,6 +24,8 @@ public class BookingResponse {
 
     private Long id;
 
+    private Long jobPostId; // ID của JobPost nếu booking được tạo từ JobPost flow
+
     private String address;
 
     private String bookingDate;
@@ -166,6 +168,7 @@ public class BookingResponse {
 
         return BookingResponse.builder()
                 .id(booking.getId())
+                .jobPostId(booking.getJobPost() != null ? booking.getJobPost().getId() : null)
                 .address(booking.getAddress())
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                 .bookingStatus(booking.getStatus().getStatusName())
