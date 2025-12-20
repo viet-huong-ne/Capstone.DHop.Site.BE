@@ -74,8 +74,11 @@ public class DancerJobPostDetailResponse {
     @Schema(description = "Link tham khảo", example = "https://youtube.com/watch?v=example")
     private String referenceLink;
 
-    @Schema(description = "Thể loại nhảy", example = "Hip-hop")
-    private String danceGenre;
+    @Schema(description = "Danh sách ID thể loại nhảy", example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
+
+    @Schema(description = "Danh sách tên thể loại nhảy", example = "[\"K-pop\", \"Hip-hop\", \"Jazz\"]")
+    private List<String> danceTypeNames;
 
     @Schema(description = "Bài hát cụ thể", example = "Shape of You - Ed Sheeran")
     private String specificSong;
@@ -99,4 +102,3 @@ public class DancerJobPostDetailResponse {
     @Schema(description = "Thời gian cập nhật")
     private String updatedAt;
 }
-

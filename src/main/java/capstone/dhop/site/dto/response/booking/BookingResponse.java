@@ -12,6 +12,7 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.*;
 
@@ -81,7 +82,8 @@ public class BookingResponse {
 
     private String eventType;
     private String referenceLink;
-    private String danceGenre;
+    private List<Long> danceTypeIds;
+    private List<String> danceTypeNames;
     private String specificSong;
     private Integer performanceDurationMinutes;
     private String bookingNature;
@@ -103,6 +105,7 @@ public class BookingResponse {
     private String studentLevelDescription; // Mô tả trình độ học viên (từ student_level)
     private String studentGender;
     private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT
+
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
@@ -212,7 +215,20 @@ public class BookingResponse {
                 // Dancer booking fields
                 .eventType(booking.getEventType())
                 .referenceLink(booking.getReferenceLink())
-                .danceGenre(booking.getDanceGenre())
+                .danceTypeIds(
+                        booking.getDanceTypes() != null
+                                        && !booking.getDanceTypes().isEmpty()
+                                ? booking.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        booking.getDanceTypes() != null
+                                        && !booking.getDanceTypes().isEmpty()
+                                ? booking.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
@@ -229,9 +245,18 @@ public class BookingResponse {
                 .numberOfFemaleStudents(booking.getNumberOfFemaleStudents())
                 .averageAge(booking.getAverageAge())
                 .currentLevel(booking.getCurrentLevel())
-                .studentLevelId(booking.getStudentLevel() != null ? booking.getStudentLevel().getId() : null)
-                .studentLevelName(booking.getStudentLevel() != null ? booking.getStudentLevel().getName() : null)
-                .studentLevelDescription(booking.getStudentLevel() != null ? booking.getStudentLevel().getDescription() : null)
+                .studentLevelId(
+                        booking.getStudentLevel() != null
+                                ? booking.getStudentLevel().getId()
+                                : null)
+                .studentLevelName(
+                        booking.getStudentLevel() != null
+                                ? booking.getStudentLevel().getName()
+                                : null)
+                .studentLevelDescription(
+                        booking.getStudentLevel() != null
+                                ? booking.getStudentLevel().getDescription()
+                                : null)
                 .studentGender(booking.getStudentGender())
                 .locationOption(booking.getLocationOption())
                 // Desired song links

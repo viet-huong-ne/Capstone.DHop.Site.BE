@@ -66,7 +66,9 @@ public class DancerJobPostResponse {
     @Schema(description = "Provider hiện tại có thể apply không (dựa trên schedule)", example = "true")
     private Boolean canApply;
 
-    @Schema(description = "Lý do không thể apply (nếu canApply = false)", example = "Bạn đã có booking trong thời gian này")
+    @Schema(
+            description = "Lý do không thể apply (nếu canApply = false)",
+            example = "Bạn đã có booking trong thời gian này")
     private String conflictReason;
 
     @Schema(description = "Provider hiện tại đã apply chưa", example = "false")
@@ -79,8 +81,11 @@ public class DancerJobPostResponse {
     @Schema(description = "Link tham khảo", example = "https://youtube.com/watch?v=example")
     private String referenceLink;
 
-    @Schema(description = "Thể loại nhảy", example = "Hip-hop")
-    private String danceGenre;
+    @Schema(description = "Danh sách ID thể loại nhảy", example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
+
+    @Schema(description = "Danh sách tên thể loại nhảy", example = "[\"K-pop\", \"Hip-hop\", \"Jazz\"]")
+    private List<String> danceTypeNames;
 
     @Schema(description = "Bài hát cụ thể", example = "Shape of You - Ed Sheeran")
     private String specificSong;
@@ -104,4 +109,3 @@ public class DancerJobPostResponse {
     @Schema(description = "Thời gian cập nhật", example = "2025-01-02T15:00:00Z")
     private String updatedAt;
 }
-

@@ -70,6 +70,7 @@ class BookingServiceImpl implements BookingService {
     private final BookingGoalRepository bookingGoalRepository;
     private final StudentLevelRepository studentLevelRepository;
     private final EventTypeRepository eventTypeRepository;
+    private final DanceTypeRepository danceTypeRepository;
 
     @Override
     @Transactional
@@ -512,6 +513,24 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Validate and get DanceTypes if danceTypeIds provided
+        Set<DanceType> danceTypes = new LinkedHashSet<>();
+        if (request.getDanceTypeIds() != null && !request.getDanceTypeIds().isEmpty()) {
+            for (Long danceTypeId : request.getDanceTypeIds()) {
+                DanceType danceType = danceTypeRepository
+                        .findById(danceTypeId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                // Validate dance type is active
+                if (danceType.getStatus() != null
+                        && !StatusEnum.DANCE_TYPE_ACTIVE
+                                .getName()
+                                .equals(danceType.getStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                danceTypes.add(danceType);
+            }
+        }
+
         // Validation: bookingNature should be STANDARD or URGENT if provided
         String bookingNature = null;
         if (request.getBookingNature() != null) {
@@ -664,7 +683,7 @@ class BookingServiceImpl implements BookingService {
                 // Dancer booking fields
                 .eventTypeRef(eventType) // Set eventTypeRef từ eventTypeId
                 .referenceLink(request.getReferenceLink())
-                .danceGenre(request.getDanceGenre())
+                .danceTypes(danceTypes) // Set danceTypes từ danceTypeIds
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
                 .bookingNature(request.getBookingNature()) // Set bookingNature

@@ -4,6 +4,7 @@ import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.util.List;
 import lombok.*;
 
 @Getter
@@ -60,13 +61,21 @@ public class ChoreographerJobPostResponse {
     @Schema(description = "Provider hiện tại có thể apply không (dựa trên schedule)", example = "true")
     private Boolean canApply;
 
-    @Schema(description = "Lý do không thể apply (nếu canApply = false)", example = "Bạn đã có booking trong thời gian này")
+    @Schema(
+            description = "Lý do không thể apply (nếu canApply = false)",
+            example = "Bạn đã có booking trong thời gian này")
     private String conflictReason;
 
     @Schema(description = "Provider hiện tại đã apply chưa", example = "false")
     private Boolean alreadyApplied;
 
     // ===== FIELDS RIÊNG CHO CHOREOGRAPHER =====
+    @Schema(description = "Danh sách ID thể loại nhảy", example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
+
+    @Schema(description = "Danh sách tên thể loại nhảy", example = "[\"K-pop\", \"Hip-hop\", \"Jazz\"]")
+    private List<String> danceTypeNames;
+
     @Schema(description = "ID mục tiêu", example = "1")
     private Long goalId;
 
@@ -104,4 +113,3 @@ public class ChoreographerJobPostResponse {
     @Schema(description = "Thời gian cập nhật", example = "2025-01-02T15:00:00Z")
     private String updatedAt;
 }
-

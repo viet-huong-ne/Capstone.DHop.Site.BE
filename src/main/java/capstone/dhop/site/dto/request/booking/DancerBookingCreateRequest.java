@@ -67,8 +67,10 @@ public class DancerBookingCreateRequest {
     @Schema(example = "https://www.youtube.com/watch?v=example", description = "Link tham khảo cho phong cách nhảy")
     private String referenceLink;
 
-    @Schema(example = "Hip-hop", description = "Thể loại nhảy (Hip-hop, K-pop, Jazz, etc.)")
-    private String danceGenre;
+    @Schema(
+            example = "[1, 2, 3]",
+            description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types")
+    private List<Long> danceTypeIds;
 
     @Schema(example = "Shape of You - Ed Sheeran", description = "Bài hát cụ thể muốn nhảy")
     private String specificSong;
@@ -76,9 +78,7 @@ public class DancerBookingCreateRequest {
     @Schema(example = "30", description = "Thời lượng diễn tính bằng phút (ví dụ: 30)")
     private Integer performanceDurationMinutes;
 
-    @Schema(
-            example = "STANDARD",
-            description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
+    @Schema(example = "STANDARD", description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
     private String bookingNature;
 
     @Schema(

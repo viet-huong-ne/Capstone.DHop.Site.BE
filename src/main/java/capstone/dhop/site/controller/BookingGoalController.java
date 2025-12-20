@@ -67,9 +67,7 @@ class BookingGoalController {
             ]
             ```
             """)
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Thành công")
-    })
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Thành công")})
     public ResponseEntity<ResponseData> getActiveGoals(
             @Parameter(description = "Filter theo provider type", example = "DANCER") @RequestParam(required = false)
                     String providerType) {
@@ -168,9 +166,7 @@ class BookingGoalController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('STAFF') || hasRole('ADMIN')")
-    @Operation(
-            summary = "Cập nhật mục tiêu (STAFF/ADMIN)",
-            description = "Cập nhật thông tin mục tiêu booking.")
+    @Operation(summary = "Cập nhật mục tiêu (STAFF/ADMIN)", description = "Cập nhật thông tin mục tiêu booking.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
         @ApiResponse(responseCode = "400", description = "Dữ liệu không hợp lệ"),
@@ -228,4 +224,3 @@ class BookingGoalController {
                 .build());
     }
 }
-

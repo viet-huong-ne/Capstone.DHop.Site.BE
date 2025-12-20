@@ -19,4 +19,3 @@ public class JobPostDesiredSongLink extends AbstractBaseModel {
     @Column(name = "song_link", length = 500, nullable = false)
     private String songLink;
 }
-

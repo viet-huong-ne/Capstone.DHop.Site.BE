@@ -1,8 +1,7 @@
 package capstone.dhop.site.dto.response.chat;
 
-import lombok.*;
-
 import java.util.List;
+import lombok.*;
 
 @Getter
 @Setter

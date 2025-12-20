@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -52,7 +53,15 @@ public class ChoreographerJobPostUpdateRequest {
 
     // ===== CHOREOGRAPHER-specific fields =====
 
-    @Schema(description = "ID mục tiêu booking (cho CHOREOGRAPHER). Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER", example = "1")
+    @Schema(
+            description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types",
+            example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
+
+    @Schema(
+            description =
+                    "ID mục tiêu booking (cho CHOREOGRAPHER). Lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER",
+            example = "1")
     private Long goalId;
 
     @Schema(description = "Số lượng học viên (cho CHOREOGRAPHER)", example = "15")
@@ -61,16 +70,20 @@ public class ChoreographerJobPostUpdateRequest {
     @Schema(description = "Độ tuổi trung bình (cho CHOREOGRAPHER)", example = "20")
     private Integer averageAge;
 
-    @Schema(description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active", example = "3")
+    @Schema(
+            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active",
+            example = "3")
     private Long studentLevelId;
 
     @Schema(description = "Trình độ hiện tại (fallback text)", example = "BEGINNER")
     private String currentLevel;
 
-    @Schema(description = "Giới tính học viên (cho CHOREOGRAPHER)", example = "MIXED", allowableValues = {"MALE", "FEMALE", "MIXED"})
+    @Schema(
+            description = "Giới tính học viên (cho CHOREOGRAPHER)",
+            example = "MIXED",
+            allowableValues = {"MALE", "FEMALE", "MIXED"})
     private String studentGender;
 
     @Schema(description = "Loại địa điểm (cho CHOREOGRAPHER)", example = "STUDIO")
     private String locationType;
 }
-

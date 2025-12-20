@@ -4,9 +4,9 @@ import static capstone.dhop.site.model.enums.NotificationEventEnum.*;
 
 import capstone.dhop.site.dto.request.booking.*;
 import capstone.dhop.site.dto.request.notification.NotificationRequest;
+import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
-import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -62,6 +62,7 @@ class JobPostServiceImpl implements JobPostService {
     private final AreaRepository areaRepository;
     private final BookingGoalRepository bookingGoalRepository;
     private final StudentLevelRepository studentLevelRepository;
+    private final DanceTypeRepository danceTypeRepository;
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
     private final ApplicationEventPublisher eventPublisher;
@@ -122,6 +123,24 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Validate and get DanceTypes if danceTypeIds provided (for both DANCER and CHOREOGRAPHER)
+        Set<DanceType> danceTypes = new LinkedHashSet<>();
+        if (request.getDanceTypeIds() != null && !request.getDanceTypeIds().isEmpty()) {
+            for (Long danceTypeId : request.getDanceTypeIds()) {
+                DanceType danceType = danceTypeRepository
+                        .findById(danceTypeId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                // Validate dance type is active (check status)
+                if (danceType.getStatus() != null
+                        && !StatusEnum.DANCE_TYPE_ACTIVE
+                                .getName()
+                                .equals(danceType.getStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                danceTypes.add(danceType);
+            }
+        }
+
         // Build JobPost
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
@@ -141,14 +160,16 @@ class JobPostServiceImpl implements JobPostService {
                 // DANCER-specific fields
                 .eventType(request.getEventType())
                 .referenceLink(request.getReferenceLink())
-                .danceGenre(request.getDanceGenre())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType(providerType == JobProviderType.DANCER 
-                        ? (request.getBookingType() != null ? request.getBookingType() : "STANDARD_BOOKING")
-                        : request.getBookingType()) // Mặc định STANDARD cho DANCER job post
+                .bookingType(
+                        providerType == JobProviderType.DANCER
+                                ? (request.getBookingType() != null ? request.getBookingType() : "STANDARD_BOOKING")
+                                : request.getBookingType()) // Mặc định STANDARD cho DANCER job post
                 // callTime đã bị bỏ khỏi job post
                 .numberOfPeople(request.getNumberOfPeople())
+                // Dance Types (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .danceTypes(danceTypes)
                 // CHOREOGRAPHER-specific fields
                 .goal(goal)
                 .numberOfStudents(request.getNumberOfStudents())
@@ -162,7 +183,8 @@ class JobPostServiceImpl implements JobPostService {
         jobPost = jobPostRepository.save(jobPost);
 
         // Save desired song links if provided
-        if (request.getDesiredSongLinks() != null && !request.getDesiredSongLinks().isEmpty()) {
+        if (request.getDesiredSongLinks() != null
+                && !request.getDesiredSongLinks().isEmpty()) {
             for (String songLink : request.getDesiredSongLinks()) {
                 JobPostDesiredSongLink link = JobPostDesiredSongLink.builder()
                         .jobPost(jobPost)
@@ -176,56 +198,6 @@ class JobPostServiceImpl implements JobPostService {
         log.info("Created job post {} by user {}", jobPost.getId(), currentUser.getId());
 
         return JobPostMapper.toResponse(jobPost);
-    }
-
-    @Override
-    @Transactional
-    public JobPostResponse createDancerJobPost(DancerJobPostCreateRequest request) {
-        JobPostCreateRequest mapped = JobPostCreateRequest.builder()
-                .title(request.getTitle())
-                .description(request.getDescription())
-                .providerType(JobProviderType.DANCER.name())
-                .expectedPrice(request.getExpectedPrice())
-                .eventDate(request.getEventDate())
-                .startTime(request.getStartTime())
-                .endTime(request.getEndTime())
-                .areaId(request.getAreaId())
-                .locationText(request.getLocationText())
-                .expiresAt(request.getExpiresAt())
-                .eventType(request.getEventType())
-                .referenceLink(request.getReferenceLink())
-                .danceGenre(request.getDanceGenre())
-                .specificSong(request.getSpecificSong())
-                .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType("STANDARD_BOOKING") // Mặc định STANDARD cho job post DANCER
-                .numberOfPeople(request.getNumberOfPeople())
-                .desiredSongLinks(request.getDesiredSongLinks())
-                .build();
-        return createJobPost(mapped);
-    }
-
-    @Override
-    @Transactional
-    public JobPostResponse createChoreographerJobPost(ChoreographerJobPostCreateRequest request) {
-        JobPostCreateRequest mapped = JobPostCreateRequest.builder()
-                .title(request.getTitle())
-                .description(request.getDescription())
-                .providerType(JobProviderType.CHOREOGRAPHER.name())
-                .expectedPrice(request.getExpectedPrice())
-                .numberOfSessions(request.getNumberOfSessions())
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
-                .areaId(request.getAreaId())
-                .locationText(request.getLocationText())
-                .expiresAt(request.getExpiresAt())
-                .goalId(request.getGoalId())
-                .numberOfStudents(request.getNumberOfStudents())
-                .averageAge(request.getAverageAge())
-                .studentLevelId(request.getStudentLevelId())
-                .currentLevel(request.getCurrentLevel())
-                .studentGender(request.getStudentGender())
-                .locationType(request.getLocationType())
-                .build();
-        return createJobPost(mapped);
     }
 
     @Override
@@ -287,8 +259,23 @@ class JobPostServiceImpl implements JobPostService {
         if (request.getReferenceLink() != null) {
             jobPost.setReferenceLink(request.getReferenceLink());
         }
-        if (request.getDanceGenre() != null) {
-            jobPost.setDanceGenre(request.getDanceGenre());
+        // danceGenre đã bị bỏ, sử dụng danceTypeIds thay thế (dùng chung cho cả DANCER và CHOREOGRAPHER)
+        if (request.getDanceTypeIds() != null) {
+            Set<DanceType> danceTypes = new LinkedHashSet<>();
+            for (Long danceTypeId : request.getDanceTypeIds()) {
+                DanceType danceType = danceTypeRepository
+                        .findById(danceTypeId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                // Validate dance type is active
+                if (danceType.getStatus() != null
+                        && !StatusEnum.DANCE_TYPE_ACTIVE
+                                .getName()
+                                .equals(danceType.getStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                danceTypes.add(danceType);
+            }
+            jobPost.setDanceTypes(danceTypes);
         }
         if (request.getSpecificSong() != null) {
             jobPost.setSpecificSong(request.getSpecificSong());
@@ -303,6 +290,23 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // Update CHOREOGRAPHER-specific fields
+        if (request.getDanceTypeIds() != null) {
+            Set<DanceType> danceTypes = new LinkedHashSet<>();
+            for (Long danceTypeId : request.getDanceTypeIds()) {
+                DanceType danceType = danceTypeRepository
+                        .findById(danceTypeId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                // Validate dance type is active
+                if (danceType.getStatus() != null
+                        && !StatusEnum.DANCE_TYPE_ACTIVE
+                                .getName()
+                                .equals(danceType.getStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                danceTypes.add(danceType);
+            }
+            jobPost.setDanceTypes(danceTypes);
+        }
         if (request.getGoalId() != null) {
             BookingGoal goal = bookingGoalRepository
                     .findById(request.getGoalId())
@@ -369,7 +373,7 @@ class JobPostServiceImpl implements JobPostService {
 
     @Override
     @Transactional
-    public JobPostResponse updateDancerJobPost(Long jobPostId, DancerJobPostUpdateRequest request) {
+    public DancerJobPostResponse updateDancerJobPostV2(Long jobPostId, DancerJobPostUpdateRequest request) {
         JobPost jobPost = getJobPostOrThrow(jobPostId);
         if (jobPost.getProviderType() != JobProviderType.DANCER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
@@ -386,19 +390,23 @@ class JobPostServiceImpl implements JobPostService {
                 .expiresAt(request.getExpiresAt())
                 .eventType(request.getEventType())
                 .referenceLink(request.getReferenceLink())
-                .danceGenre(request.getDanceGenre())
+                .danceTypeIds(request.getDanceTypeIds())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
                 .bookingType("STANDARD_BOOKING") // Mặc định STANDARD cho job post DANCER
                 .numberOfPeople(request.getNumberOfPeople())
                 .desiredSongLinks(request.getDesiredSongLinks())
                 .build();
-        return updateJobPost(jobPostId, mapped);
+        updateJobPost(jobPostId, mapped);
+        // Reload to get updated entity
+        JobPost updated = getJobPostOrThrow(jobPostId);
+        return JobPostMapper.toDancerResponse(updated);
     }
 
     @Override
     @Transactional
-    public JobPostResponse updateChoreographerJobPost(Long jobPostId, ChoreographerJobPostUpdateRequest request) {
+    public ChoreographerJobPostResponse updateChoreographerJobPostV2(
+            Long jobPostId, ChoreographerJobPostUpdateRequest request) {
         JobPost jobPost = getJobPostOrThrow(jobPostId);
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
@@ -412,6 +420,7 @@ class JobPostServiceImpl implements JobPostService {
                 .areaId(request.getAreaId())
                 .locationText(request.getLocationText())
                 .expiresAt(request.getExpiresAt())
+                .danceTypeIds(request.getDanceTypeIds())
                 .goalId(request.getGoalId())
                 .numberOfStudents(request.getNumberOfStudents())
                 .averageAge(request.getAverageAge())
@@ -420,7 +429,10 @@ class JobPostServiceImpl implements JobPostService {
                 .studentGender(request.getStudentGender())
                 .locationType(request.getLocationType())
                 .build();
-        return updateJobPost(jobPostId, mapped);
+        updateJobPost(jobPostId, mapped);
+        // Reload to get updated entity
+        JobPost updated = getJobPostOrThrow(jobPostId);
+        return JobPostMapper.toChoreographerResponse(updated);
     }
 
     @Override
@@ -519,8 +531,8 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // Check if already has accepted application
-        boolean hasAccepted = jobPost.getApplications().stream()
-                .anyMatch(app -> app.getStatus() == JobApplicationStatus.ACCEPTED);
+        boolean hasAccepted =
+                jobPost.getApplications().stream().anyMatch(app -> app.getStatus() == JobApplicationStatus.ACCEPTED);
         if (hasAccepted) {
             throw new ApplicationException(ErrorConstant.JOB_APPLICATION_ALREADY_ACCEPTED);
         }
@@ -543,9 +555,8 @@ class JobPostServiceImpl implements JobPostService {
         jobApplicationRepository.save(application);
 
         // Get effective price (proposed or expected)
-        BigDecimal effectivePrice = application.getProposedPrice() != null
-                ? application.getProposedPrice()
-                : jobPost.getExpectedPrice();
+        BigDecimal effectivePrice =
+                application.getProposedPrice() != null ? application.getProposedPrice() : jobPost.getExpectedPrice();
 
         // Create Booking with PENDING status
         Booking booking = createBookingFromJobPost(jobPost, application, effectivePrice);
@@ -561,7 +572,8 @@ class JobPostServiceImpl implements JobPostService {
         NotificationRequest notificationRequest = NotificationRequest.builder()
                 .title("Bạn đã được chọn")
                 .userUUID(providerUUID)
-                .message("Bạn đã được chọn cho công việc: " + jobPost.getTitle() + ". Vui lòng chờ khách hàng thanh toán.")
+                .message("Bạn đã được chọn cho công việc: " + jobPost.getTitle()
+                        + ". Vui lòng chờ khách hàng thanh toán.")
                 .type(NotificationType.success)
                 .link("/profile?tab=bookings&bookingId=" + booking.getId())
                 .event(NEW_BOOKING)
@@ -624,8 +636,8 @@ class JobPostServiceImpl implements JobPostService {
 
         JobProviderType type = providerType != null ? JobProviderType.fromCode(providerType) : null;
 
-        List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
-                JobPostStatus.OPEN, type, areaId, null, null, pageable);
+        List<JobPost> allJobPosts =
+                jobPostRepository.searchOpenJobsForProvider(JobPostStatus.OPEN, type, areaId, null, null, pageable);
 
         // Check canApply for each job post
         List<JobPostResponse> items = new ArrayList<>();
@@ -759,7 +771,8 @@ class JobPostServiceImpl implements JobPostService {
         if (status != null && !status.isEmpty()) {
             JobApplicationStatus appStatus = JobApplicationStatus.fromCode(status);
             if (appStatus != null) {
-                allApplications = jobApplicationRepository.findByProviderUserAndStatusIn(currentUser, List.of(appStatus));
+                allApplications =
+                        jobApplicationRepository.findByProviderUserAndStatusIn(currentUser, List.of(appStatus));
             } else {
                 allApplications = jobApplicationRepository.findByProviderUser(currentUser);
             }
@@ -773,9 +786,8 @@ class JobPostServiceImpl implements JobPostService {
         int end = Math.min(start + pageable.getPageSize(), total);
         List<JobApplication> pagedApps = start < total ? allApplications.subList(start, end) : new ArrayList<>();
 
-        List<JobApplicationSummaryResponse> items = pagedApps.stream()
-                .map(JobApplicationMapper::toSummaryResponse)
-                .collect(Collectors.toList());
+        List<JobApplicationSummaryResponse> items =
+                pagedApps.stream().map(JobApplicationMapper::toSummaryResponse).collect(Collectors.toList());
 
         return JobApplicationPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
@@ -813,7 +825,9 @@ class JobPostServiceImpl implements JobPostService {
     }
 
     private boolean hasAlreadyApplied(JobPost jobPost, User user) {
-        return jobApplicationRepository.findByJobPostAndProviderUser(jobPost, user).isPresent();
+        return jobApplicationRepository
+                .findByJobPostAndProviderUser(jobPost, user)
+                .isPresent();
     }
 
     private ScheduleConflictResult checkScheduleConflict(JobPost jobPost, User user) {
@@ -910,7 +924,7 @@ class JobPostServiceImpl implements JobPostService {
             // Map DANCER-specific fields from JobPost to Booking
             builder.eventType(jobPost.getEventType())
                     .referenceLink(jobPost.getReferenceLink())
-                    .danceGenre(jobPost.getDanceGenre())
+                    .danceTypes(jobPost.getDanceTypes() != null ? jobPost.getDanceTypes() : new LinkedHashSet<>())
                     .specificSong(jobPost.getSpecificSong())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
@@ -946,7 +960,9 @@ class JobPostServiceImpl implements JobPostService {
                     .averageAge(jobPost.getAverageAge())
                     .studentLevel(jobPost.getStudentLevel())
                     .currentLevel(
-                            jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                            jobPost.getStudentLevel() != null
+                                    ? jobPost.getStudentLevel().getName()
+                                    : jobPost.getCurrentLevel())
                     .studentGender(jobPost.getStudentGender())
                     .locationType(jobPost.getLocationType());
         }
@@ -955,7 +971,8 @@ class JobPostServiceImpl implements JobPostService {
         booking = bookingRepository.save(booking);
 
         // Copy desired song links from JobPost to Booking
-        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
             for (JobPostDesiredSongLink jobLink : jobPost.getDesiredSongLinks()) {
                 BookingDesiredSongLink bookingLink = new BookingDesiredSongLink();
                 bookingLink.setBooking(booking);
@@ -980,7 +997,8 @@ class JobPostServiceImpl implements JobPostService {
                         .link("/jobs/" + jobPost.getId())
                         .event(BOOKING_ACCEPTED)
                         .build();
-                eventPublisher.publishEvent(new NotificationEvent(this, userUUID, BOOKING_ACCEPTED, notificationRequest));
+                eventPublisher.publishEvent(
+                        new NotificationEvent(this, userUUID, BOOKING_ACCEPTED, notificationRequest));
             }
         }
     }
@@ -997,7 +1015,8 @@ class JobPostServiceImpl implements JobPostService {
                         .link("/profile?tab=applications")
                         .event(BOOKING_CANCELLED)
                         .build();
-                eventPublisher.publishEvent(new NotificationEvent(this, userUUID, BOOKING_CANCELLED, notificationRequest));
+                eventPublisher.publishEvent(
+                        new NotificationEvent(this, userUUID, BOOKING_CANCELLED, notificationRequest));
             }
         }
     }
@@ -1018,16 +1037,180 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional
     public DancerJobPostResponse createDancerJobPostV2(DancerJobPostCreateRequest request) {
-        JobPostResponse oldResponse = createDancerJobPost(request);
-        JobPost jobPost = getJobPostOrThrow(oldResponse.getId());
+        User currentUser = authService.getCurrentUser();
+
+        // Validate area if provided
+        Area area = null;
+        if (request.getAreaId() != null) {
+            area = areaRepository
+                    .findById(request.getAreaId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+        }
+
+        // Set default expiry if not provided
+        Instant expiresAt = request.getExpiresAt();
+        if (expiresAt == null) {
+            expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+        }
+
+        // Validate and get DanceTypes if danceTypeIds provided
+        Set<DanceType> danceTypes = new LinkedHashSet<>();
+        if (request.getDanceTypeIds() != null && !request.getDanceTypeIds().isEmpty()) {
+            for (Long danceTypeId : request.getDanceTypeIds()) {
+                DanceType danceType = danceTypeRepository
+                        .findById(danceTypeId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                // Validate dance type is active
+                if (danceType.getStatus() != null
+                        && !StatusEnum.DANCE_TYPE_ACTIVE
+                                .getName()
+                                .equals(danceType.getStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                danceTypes.add(danceType);
+            }
+        }
+
+        // Build JobPost
+        JobPost jobPost = JobPost.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .providerType(JobProviderType.DANCER)
+                .expectedPrice(request.getExpectedPrice())
+                .eventDate(request.getEventDate())
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .area(area)
+                .locationText(request.getLocationText())
+                .status(JobPostStatus.OPEN)
+                .expiresAt(expiresAt)
+                .postedBy(currentUser)
+                // DANCER-specific fields
+                .eventType(request.getEventType())
+                .referenceLink(request.getReferenceLink())
+                .specificSong(request.getSpecificSong())
+                .performanceDurationMinutes(request.getPerformanceDurationMinutes())
+                .bookingType("STANDARD_BOOKING") // Mặc định STANDARD cho job post DANCER
+                .numberOfPeople(request.getNumberOfPeople())
+                // Dance Types
+                .danceTypes(danceTypes)
+                .build();
+
+        jobPost = jobPostRepository.save(jobPost);
+
+        // Save desired song links if provided
+        if (request.getDesiredSongLinks() != null
+                && !request.getDesiredSongLinks().isEmpty()) {
+            for (String songLink : request.getDesiredSongLinks()) {
+                JobPostDesiredSongLink link = JobPostDesiredSongLink.builder()
+                        .jobPost(jobPost)
+                        .songLink(songLink)
+                        .build();
+                jobPost.getDesiredSongLinks().add(link);
+            }
+            jobPost = jobPostRepository.save(jobPost);
+        }
+
+        log.info("Created DANCER job post {} by user {}", jobPost.getId(), currentUser.getId());
+
         return JobPostMapper.toDancerResponse(jobPost);
     }
 
     @Override
     @Transactional
     public ChoreographerJobPostResponse createChoreographerJobPostV2(ChoreographerJobPostCreateRequest request) {
-        JobPostResponse oldResponse = createChoreographerJobPost(request);
-        JobPost jobPost = getJobPostOrThrow(oldResponse.getId());
+        User currentUser = authService.getCurrentUser();
+
+        // Validate area if provided
+        Area area = null;
+        if (request.getAreaId() != null) {
+            area = areaRepository
+                    .findById(request.getAreaId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+        }
+
+        // Set default expiry if not provided
+        Instant expiresAt = request.getExpiresAt();
+        if (expiresAt == null) {
+            expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+        }
+
+        // Validate and get BookingGoal if goalId provided
+        BookingGoal goal = null;
+        if (request.getGoalId() != null) {
+            goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            // Validate goal is for CHOREOGRAPHER
+            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            }
+            // Validate goal is active
+            if (!goal.getIsActive()) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
+        StudentLevel studentLevel = null;
+        if (request.getStudentLevelId() != null) {
+            studentLevel = studentLevelRepository
+                    .findById(request.getStudentLevelId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+            if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
+        // Validate and get DanceTypes if danceTypeIds provided
+        Set<DanceType> danceTypes = new LinkedHashSet<>();
+        if (request.getDanceTypeIds() != null && !request.getDanceTypeIds().isEmpty()) {
+            for (Long danceTypeId : request.getDanceTypeIds()) {
+                DanceType danceType = danceTypeRepository
+                        .findById(danceTypeId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                // Validate dance type is active
+                if (danceType.getStatus() != null
+                        && !StatusEnum.DANCE_TYPE_ACTIVE
+                                .getName()
+                                .equals(danceType.getStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                danceTypes.add(danceType);
+            }
+        }
+
+        // Build JobPost
+        JobPost jobPost = JobPost.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .providerType(JobProviderType.CHOREOGRAPHER)
+                .expectedPrice(request.getExpectedPrice())
+                .numberOfSessions(request.getNumberOfSessions())
+                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                // eventDate, startTime, endTime không có trong ChoreographerJobPostCreateRequest
+                // vì CHOREOGRAPHER job post không cần schedule cố định
+                .area(area)
+                .locationText(request.getLocationText())
+                .status(JobPostStatus.OPEN)
+                .expiresAt(expiresAt)
+                .postedBy(currentUser)
+                // Dance Types
+                .danceTypes(danceTypes)
+                // CHOREOGRAPHER-specific fields
+                .goal(goal)
+                .numberOfStudents(request.getNumberOfStudents())
+                // numberOfMaleStudents không có trong ChoreographerJobPostCreateRequest
+                .averageAge(request.getAverageAge())
+                .studentLevel(studentLevel)
+                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
+                .studentGender(request.getStudentGender())
+                .locationType(request.getLocationType())
+                .build();
+
+        jobPost = jobPostRepository.save(jobPost);
+
+        log.info("Created CHOREOGRAPHER job post {} by user {}", jobPost.getId(), currentUser.getId());
+
         return JobPostMapper.toChoreographerResponse(jobPost);
     }
 

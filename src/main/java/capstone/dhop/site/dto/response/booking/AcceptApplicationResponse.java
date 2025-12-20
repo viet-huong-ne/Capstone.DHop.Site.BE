@@ -20,4 +20,3 @@ public class AcceptApplicationResponse {
     @Schema(description = "URL thanh toán (nếu có)")
     private String paymentUrl;
 }
-

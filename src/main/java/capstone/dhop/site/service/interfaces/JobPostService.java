@@ -1,16 +1,16 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
+import capstone.dhop.site.dto.request.booking.DancerJobPostCreateRequest;
+import capstone.dhop.site.dto.request.booking.DancerJobPostUpdateRequest;
 import capstone.dhop.site.dto.request.booking.JobApplicationCreateRequest;
 import capstone.dhop.site.dto.request.booking.JobPostCreateRequest;
 import capstone.dhop.site.dto.request.booking.JobPostUpdateRequest;
-import capstone.dhop.site.dto.request.booking.DancerJobPostCreateRequest;
-import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
-import capstone.dhop.site.dto.request.booking.DancerJobPostUpdateRequest;
-import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
+import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationPageResponse;
 import capstone.dhop.site.dto.response.booking.JobApplicationResponse;
-import capstone.dhop.site.dto.response.booking.*;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 
@@ -23,25 +23,21 @@ public interface JobPostService {
     // ===== Job Post Management (Customer) =====
 
     /**
-     * Tạo Job Post mới.
+     * Tạo Job Post mới (generic - dùng cho internal).
      *
      * @param request thông tin job post
      * @return JobPostResponse
      */
     JobPostResponse createJobPost(JobPostCreateRequest request);
-    JobPostResponse createDancerJobPost(DancerJobPostCreateRequest request);
-    JobPostResponse createChoreographerJobPost(ChoreographerJobPostCreateRequest request);
 
     /**
-     * Cập nhật Job Post (chỉ khi status = OPEN).
+     * Cập nhật Job Post (chỉ khi status = OPEN) - generic method dùng cho internal.
      *
      * @param jobPostId ID của job post
      * @param request thông tin cần cập nhật
      * @return JobPostResponse
      */
     JobPostResponse updateJobPost(Long jobPostId, JobPostUpdateRequest request);
-    JobPostResponse updateDancerJobPost(Long jobPostId, DancerJobPostUpdateRequest request);
-    JobPostResponse updateChoreographerJobPost(Long jobPostId, ChoreographerJobPostUpdateRequest request);
 
     /**
      * Hủy Job Post (chuyển status sang CANCELLED).
@@ -210,5 +206,23 @@ public interface JobPostService {
      * @return ChoreographerJobPostResponse (bao gồm canApply info)
      */
     ChoreographerJobPostResponse getChoreographerJobPostForProvider(Long jobPostId);
-}
 
+    /**
+     * Cập nhật Job Post DANCER (trả về DancerJobPostResponse).
+     *
+     * @param jobPostId ID của job post
+     * @param request thông tin cần cập nhật
+     * @return DancerJobPostResponse
+     */
+    DancerJobPostResponse updateDancerJobPostV2(Long jobPostId, DancerJobPostUpdateRequest request);
+
+    /**
+     * Cập nhật Job Post CHOREOGRAPHER (trả về ChoreographerJobPostResponse).
+     *
+     * @param jobPostId ID của job post
+     * @param request thông tin cần cập nhật
+     * @return ChoreographerJobPostResponse
+     */
+    ChoreographerJobPostResponse updateChoreographerJobPostV2(
+            Long jobPostId, ChoreographerJobPostUpdateRequest request);
+}

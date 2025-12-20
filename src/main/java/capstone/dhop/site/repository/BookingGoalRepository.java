@@ -12,7 +12,8 @@ public interface BookingGoalRepository extends JpaRepository<BookingGoal, Long> 
     /**
      * Lấy tất cả goals đang active, filter theo provider type.
      */
-    @Query("SELECT bg FROM BookingGoal bg WHERE bg.isActive = true AND bg.providerType = :providerType ORDER BY bg.name ASC")
+    @Query(
+            "SELECT bg FROM BookingGoal bg WHERE bg.isActive = true AND bg.providerType = :providerType ORDER BY bg.name ASC")
     List<BookingGoal> findActiveByProviderType(@Param("providerType") JobProviderType providerType);
 
     /**
@@ -38,4 +39,3 @@ public interface BookingGoalRepository extends JpaRepository<BookingGoal, Long> 
      */
     boolean existsByName(String name);
 }
-

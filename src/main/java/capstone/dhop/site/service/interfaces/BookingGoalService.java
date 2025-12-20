@@ -67,4 +67,3 @@ public interface BookingGoalService {
      */
     BookingGoalResponse toggleActive(Long id);
 }
-
