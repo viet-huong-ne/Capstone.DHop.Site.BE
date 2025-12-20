@@ -1,13 +1,10 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
-
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
+import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
@@ -15,24 +12,32 @@ import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.ChoreographerMapper;
+import capstone.dhop.site.mapper.ConversationMapper;
 import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.ComplainRepository;
 import capstone.dhop.site.repository.DancerRepository;
+import capstone.dhop.site.repository.nosql.ChatRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatService;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+
+import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +51,8 @@ class StaffServiceImpl implements StaffService {
     private final ConversationRepository conversationRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ChatService chatService;
+    private final ChatRepository chatRepository;
+    private final ComplainRepository complainRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -169,5 +176,17 @@ class StaffServiceImpl implements StaffService {
                         && conversation.getParticipants().size() == 2)
                 .flatMap(conversation -> chatService.getMessages(conversation.getId()).stream())
                 .toList();
+    }
+
+    @Override
+    public ConversationResponse getComplainChat(Long id) {
+        Complain complain = complainRepository.findById(id)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.COMPLAIN_NOT_FOUND));
+
+        User complainFromUser = complain.getFromUser();
+        Conversation conversation = conversationRepository.findConversationByUserUUID(complainFromUser.getUserUUID())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
+
+        return ConversationMapper.build(conversation, chatRepository);
     }
 }

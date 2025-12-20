@@ -1,0 +1,8 @@
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS age    INT,
+    ADD COLUMN IF NOT EXISTS gender BOOLEAN;
+
+ALTER TABLE choreography
+    ADD COLUMN IF NOT EXISTS identification_code VARCHAR(255);
+ALTER TABLE dancer
+    ADD COLUMN IF NOT EXISTS identification_code VARCHAR(255);
