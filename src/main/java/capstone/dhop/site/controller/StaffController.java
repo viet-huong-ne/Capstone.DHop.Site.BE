@@ -1,12 +1,10 @@
 package capstone.dhop.site.controller;
 
-import static org.springframework.http.ResponseEntity.ok;
-
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
-import capstone.dhop.site.dto.response.chat.ConversationResponse;
+import capstone.dhop.site.dto.response.chat.ComplainConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
@@ -14,11 +12,14 @@ import capstone.dhop.site.service.interfaces.StaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Min;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequiredArgsConstructor
@@ -75,8 +76,9 @@ class StaffController {
         return ok(staffService.getAllReportConversation());
     }
 
-    @GetMapping("/complain/{id}")
-    ResponseEntity<ConversationResponse> getComplain(@PathVariable long id){
-        return ok(staffService.getComplainChat(id));
+    @GetMapping("/complain-conversations")
+    @Operation(summary = "Staff view complain conversation")
+    ResponseEntity<ComplainConversationResponse> getComplainConversation(@RequestParam long user1, @RequestParam long user2) {
+        return ok(staffService.getComplainChat(user1, user2));
     }
 }
