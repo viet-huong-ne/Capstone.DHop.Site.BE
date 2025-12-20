@@ -201,6 +201,7 @@ public enum ErrorConstant {
     STUDENT_LEVEL_DONT_MATCH_CHOREO(400, "Biên đạo không biên cho người có trình độ này", HttpStatus.BAD_REQUEST),
     STUDENT_LEVEL_INVALID(400,"Biên đạo không còn biên cho trình độ này nữa", HttpStatus.BAD_REQUEST),
     EVENT_TYPE_NOT_FOUND(400, "Không tìm thấy loại sự kiện", HttpStatus.NOT_FOUND),
+    FCM_TOKEN_IS_NULL(400, "FCM token không được trống", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;
