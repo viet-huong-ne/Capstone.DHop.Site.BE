@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
+import capstone.dhop.site.dto.response.chat.ConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
@@ -72,5 +73,10 @@ class StaffController {
     @GetMapping("/report")
     ResponseEntity<List<ChatMessageResponse>> getReport() {
         return ok(staffService.getAllReportConversation());
+    }
+
+    @GetMapping("/complain/{id}")
+    ResponseEntity<ConversationResponse> getComplain(@PathVariable long id){
+        return ok(staffService.getComplainChat(id));
     }
 }

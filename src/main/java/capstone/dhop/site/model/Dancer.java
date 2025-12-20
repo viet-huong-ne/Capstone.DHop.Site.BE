@@ -41,6 +41,9 @@ public class Dancer extends AbstractBaseModel {
     @Column(name = "identification_document")
     private String identificationDocument;
 
+    @Column(name = "identification_code")
+    private String identificationCode;
+
     @Builder.Default
     @Column(name = "vector_synced")
     private Boolean vectorSynced = false;
@@ -107,6 +110,7 @@ public class Dancer extends AbstractBaseModel {
         this.bankAccount = request.getBankAccount();
         this.identificationDocument = request.getIdentificationDocument();
         this.businessLicense = request.getBusinessLicense();
+        this.identificationCode = request.getIdentificationCode();
     }
 
     public void replaceAreas(Set<Area> newAreas) {
