@@ -30,7 +30,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH ch.profiles
            LEFT JOIN FETCH ch.areas
            LEFT JOIN FETCH ch.danceTypes
-           LEFT JOIN FETCH ja.status
            WHERE jp = :jobPost
         """)
     List<JobApplication> findByJobPost(JobPost jobPost);
@@ -55,7 +54,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH ch.profiles
            LEFT JOIN FETCH ch.areas
            LEFT JOIN FETCH ch.danceTypes
-           LEFT JOIN FETCH ja.status
            WHERE u = :providerUser
         """)
     List<JobApplication> findByProviderUser(User providerUser);
@@ -75,7 +73,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH d.crewDanceGroups cd
            LEFT JOIN FETCH cd.status
            LEFT JOIN FETCH u.choreography ch
-           LEFT JOIN FETCH ja.status
            WHERE u = :providerUser AND ja.status IN :statuses
         """)
     List<JobApplication> findByProviderUserAndStatusIn(User providerUser, List<JobApplicationStatus> statuses);
@@ -96,7 +93,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH d.crewDanceGroups cd
            LEFT JOIN FETCH cd.status
            LEFT JOIN FETCH u.choreography ch
-           LEFT JOIN FETCH ja.status
            WHERE ja.jobPost = :jobPost AND ja.providerUser = :providerUser
         """)
     Optional<JobApplication> findByJobPostAndProviderUser(JobPost jobPost, User providerUser);
