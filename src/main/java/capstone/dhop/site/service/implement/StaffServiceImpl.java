@@ -1,38 +1,51 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
-
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
 import capstone.dhop.site.dto.response.chat.ChatMessageResponse;
+import capstone.dhop.site.dto.response.chat.ComplainConversationResponse;
 import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.performance.PerformanceResponse;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.mapper.ChatMessageMapper;
 import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.repository.ChoreographyRepository;
+import capstone.dhop.site.repository.ComplainRepository;
 import capstone.dhop.site.repository.DancerRepository;
+import capstone.dhop.site.repository.UserRepository;
+import capstone.dhop.site.repository.nosql.ChatRepository;
 import capstone.dhop.site.repository.nosql.ConversationRepository;
 import capstone.dhop.site.service.interfaces.ChatService;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +59,9 @@ class StaffServiceImpl implements StaffService {
     private final ConversationRepository conversationRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ChatService chatService;
+    private final ChatRepository chatRepository;
+    private final ComplainRepository complainRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -169,5 +185,43 @@ class StaffServiceImpl implements StaffService {
                         && conversation.getParticipants().size() == 2)
                 .flatMap(conversation -> chatService.getMessages(conversation.getId()).stream())
                 .toList();
+    }
+
+    @Override
+    public ComplainConversationResponse getComplainChat(Long user1, Long user2) {
+        User byUser = userRepository.findUserById(user1).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        User toUser = userRepository.findUserById(user2).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        String participantHash = generateParticipantHash(
+                List.of(byUser.getUserUUID(), toUser.getUserUUID())
+        );
+
+        Conversation conversation =
+                conversationRepository.findByParticipantsHash(participantHash)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.CONVERSATION_NOT_FOUND));
+
+        List<ChatMessage> chatMessages = chatRepository.findAllByConversationIdOrderByCreatedDateAsc(conversation.getId());
+        List<ChatMessageResponse> mappedChatMessages = chatMessages.stream().map(ChatMessageMapper::build).toList();
+
+        return ComplainConversationResponse.builder()
+                .id(conversation.getId())
+                .title(String.format("Đoạn chat của %s và %s", byUser.getName(), toUser.getName()))
+                .participantsHash(conversation.getParticipantsHash())
+                .messages(mappedChatMessages)
+                .build();
+    }
+
+    private String generateParticipantHash(List<String> ids) {
+        String rawUserUUID = ids.stream().sorted().collect(Collectors.joining("_"));
+
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+
+            byte[] hashBytes = digest.digest(rawUserUUID.getBytes(StandardCharsets.UTF_8));
+
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(hashBytes);
+        } catch (NoSuchAlgorithmException e) {
+            return rawUserUUID;
+        }
     }
 }

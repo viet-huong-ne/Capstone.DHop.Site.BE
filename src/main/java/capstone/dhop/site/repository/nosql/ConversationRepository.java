@@ -17,4 +17,5 @@ public interface ConversationRepository extends MongoRepository<Conversation, St
 
     @Query("{'report' :  true}")
     List<Conversation> findAllByReport();
+
 }
