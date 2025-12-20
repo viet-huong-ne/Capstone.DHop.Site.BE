@@ -78,7 +78,6 @@ class DanceTypeController {
     // ==================== STAFF/ADMIN APIs ====================
 
     @GetMapping
-    @PreAuthorize("hasRole('STAFF') || hasRole('ADMIN')")
     @Operation(
             summary = "Lấy tất cả thể loại nhảy (STAFF/ADMIN)",
             description =
