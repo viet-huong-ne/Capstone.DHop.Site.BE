@@ -1,10 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.auth.*;
 import capstone.dhop.site.dto.response.auth.AuthResponse;
@@ -23,9 +18,6 @@ import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.*;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.JWTClaimsSet;
-import java.text.ParseException;
-import java.util.HashSet;
-import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +32,15 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.text.ParseException;
+import java.util.HashSet;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @DisplayName("Auth Service Unit Test")
 @ExtendWith(MockitoExtension.class)
@@ -169,7 +170,7 @@ class AuthServiceImplTest {
     @DisplayName("Register: Success for User Role")
     void register_UserRole_Success() {
         // Arrange
-        RegisterRequest request = new RegisterRequest("new@mail.com", "Name", "pass", RoleEnum.USER);
+        RegisterRequest request = new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.USER);
 
         Role role = new Role();
         role.setName(RoleEnum.USER);
@@ -196,7 +197,7 @@ class AuthServiceImplTest {
     @DisplayName("Register: Success for Dancer Role")
     void register_DancerRole_Success() {
         // Arrange
-        RegisterRequest request = new RegisterRequest("dancer@mail.com", "Dancer", "pass", RoleEnum.DANCER);
+        RegisterRequest request = new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.DANCER);
 
         // Mock các dependency phụ
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
@@ -226,7 +227,7 @@ class AuthServiceImplTest {
     @DisplayName("Register: Email exists and Active -> Throw Exception")
     void register_EmailExistsActive_ThrowsException() {
         // Arrange
-        RegisterRequest request = new RegisterRequest("exist@mail.com", "Name", "pass", RoleEnum.USER);
+        RegisterRequest request = new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.USER);
         Status activeStatus = new Status();
         activeStatus.setStatusName(StatusEnum.USER_ACTIVE.getName());
 
@@ -309,7 +310,7 @@ class AuthServiceImplTest {
     void register_ChoreographerRole_Success() {
         // Arrange
         RegisterRequest request =
-                new RegisterRequest("choreographer@mail.com", "Choreographer", "pass", RoleEnum.CHOREOGRAPHY);
+                new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.CHOREOGRAPHY);
 
         // Mock các dependency phụ
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
