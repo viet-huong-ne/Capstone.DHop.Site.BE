@@ -17,7 +17,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH jp.postedBy
            LEFT JOIN FETCH ja.providerUser u
            LEFT JOIN FETCH u.roles
-           LEFT JOIN FETCH u.roles.permissions
            LEFT JOIN FETCH u.wallet
            LEFT JOIN FETCH u.dancer d
            LEFT JOIN FETCH d.status
@@ -43,7 +42,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH jp.postedBy
            LEFT JOIN FETCH ja.providerUser u
            LEFT JOIN FETCH u.roles
-           LEFT JOIN FETCH u.roles.permissions
            LEFT JOIN FETCH u.wallet
            LEFT JOIN FETCH u.dancer d
            LEFT JOIN FETCH d.status
@@ -68,7 +66,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH jp.postedBy
            LEFT JOIN FETCH ja.providerUser u
            LEFT JOIN FETCH u.roles
-           LEFT JOIN FETCH u.roles.permissions
            LEFT JOIN FETCH u.wallet
            LEFT JOIN FETCH u.dancer d
            LEFT JOIN FETCH d.status
@@ -90,7 +87,6 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
            LEFT JOIN FETCH jp.postedBy
            LEFT JOIN FETCH ja.providerUser u
            LEFT JOIN FETCH u.roles
-           LEFT JOIN FETCH u.roles.permissions
            LEFT JOIN FETCH u.wallet
            LEFT JOIN FETCH u.dancer d
            LEFT JOIN FETCH d.status
