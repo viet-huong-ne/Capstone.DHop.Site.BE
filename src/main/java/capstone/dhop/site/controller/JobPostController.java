@@ -524,7 +524,7 @@ class JobPostController {
     }
 
     @GetMapping("/choreographers/my-applied-job-posts")
-    @PreAuthorize("hasRole('CHOREOGRAPHER')")
+    @PreAuthorize("hasRole('CHOREOGRAPHY')")
     @Operation(
             summary = "Lấy danh sách các công việc CHOREOGRAPHER mà biên đạo đã apply",
             description =
