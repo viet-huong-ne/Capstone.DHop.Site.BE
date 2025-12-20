@@ -139,9 +139,54 @@ class BookingServiceImpl implements BookingService {
                         throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
                     }
 
-                    // Kiểm tra session đầu tiên có đủ 48 giờ từ thời điểm accept không
-                    if (sessionTime.isBefore(now.plusHours(48))) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    // Validation theo bookingNature
+                    String bookingNature = booking.getBookingNature() != null ? booking.getBookingNature().toUpperCase() : null;
+                    if (bookingNature != null) {
+                        if ("URGENT".equals(bookingNature)) {
+                            // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
+                            LocalDateTime minTime = now.plusHours(16);
+                            LocalDateTime maxTime = now.plusHours(48);
+                            if (sessionTime.isBefore(minTime)) {
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                            }
+                            if (sessionTime.isAfter(maxTime)) {
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                            }
+                        } else if ("STANDARD".equals(bookingNature)) {
+                            // STANDARD: buổi tập gần nhất phải bắt đầu sau ít nhất 1 tuần
+                            LocalDateTime minTime = now.plusWeeks(1);
+                            if (sessionTime.isBefore(minTime)) {
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                            }
+                        }
+                    } else {
+                        // Default: Kiểm tra session đầu tiên có đủ 48 giờ từ thời điểm accept không
+                        if (sessionTime.isBefore(now.plusHours(48))) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                        }
+                    }
+                }
+            }
+            
+            // Validation cho dancer booking: Kiểm tra theo bookingNature
+            if (booking.getDancer() != null && booking.getStartTime() != null) {
+                LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+                LocalDateTime startTime = booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
+                String bookingNature = booking.getBookingNature() != null ? booking.getBookingNature().toUpperCase() : null;
+                
+                if (bookingNature != null) {
+                    if ("URGENT".equals(bookingNature)) {
+                        // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
+                        LocalDateTime minStartTime = now.plusHours(16);
+                        if (startTime.isBefore(minStartTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                        }
+                    } else if ("STANDARD".equals(bookingNature)) {
+                        // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
+                        LocalDateTime minStartTime = now.plusWeeks(1);
+                        if (startTime.isBefore(minStartTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                        }
                     }
                 }
             }
@@ -468,8 +513,9 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Validation: bookingNature should be STANDARD or URGENT if provided
+        String bookingNature = null;
         if (request.getBookingNature() != null) {
-            String bookingNature = request.getBookingNature().toUpperCase();
+            bookingNature = request.getBookingNature().toUpperCase();
             if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
@@ -485,13 +531,35 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Không cho phép start trong quá khứ (so với thời điểm hiện tại)
-        if (startDateTime.isBefore(java.time.LocalDateTime.now())) {
+        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+        if (startDateTime.isBefore(now)) {
             throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
         }
 
         // Sau khi xử lý qua ngày, đảm bảo start < end
         if (!startDateTime.isBefore(endDateTime)) {
             throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+        }
+
+        // ====== Validation theo bookingNature ======
+        if (bookingNature != null) {
+            if ("URGENT".equals(bookingNature)) {
+                // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
+                LocalDateTime minTime = now.plusHours(16);
+                LocalDateTime maxTime = now.plusHours(48);
+                if (startDateTime.isBefore(minTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MIN);
+                }
+                if (startDateTime.isAfter(maxTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MAX);
+                }
+            } else if ("STANDARD".equals(bookingNature)) {
+                // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
+                LocalDateTime minStartTime = now.plusWeeks(1);
+                if (startDateTime.isBefore(minStartTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_STANDARD_MIN);
+                }
+            }
         }
 
         // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
@@ -657,6 +725,12 @@ class BookingServiceImpl implements BookingService {
 
         // ====== Tính tổng tiền KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
         BigDecimal totalPrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
+
+        // ====== Tính thêm 50% nếu booking URGENT ======
+        if (bookingNature != null && "URGENT".equals(bookingNature)) {
+            BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
+            totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
+        }
 
         // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
@@ -864,6 +938,15 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.INVALID_STATUS);
         }
 
+        // Validation: bookingNature should be STANDARD or URGENT if provided
+        String bookingNature = null;
+        if (request.getBookingNature() != null) {
+            bookingNature = request.getBookingNature().toUpperCase();
+            if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
         Booking booking = Booking.builder()
                 .address(request.getLocation())
                 .detail(request.getDetail())
@@ -901,11 +984,49 @@ class BookingServiceImpl implements BookingService {
                     .toList();
 
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-            for (TrainingSessionRequest req : sortedRequests) {
-                // Validation: Session phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn
-                if (req.getScheduledTime().isBefore(now.plusHours(48))) {
-                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+            
+            // Validation theo bookingNature cho buổi tập đầu tiên
+            if (!sortedRequests.isEmpty()) {
+                TrainingSessionRequest firstSession = sortedRequests.get(0);
+                LocalDateTime firstSessionTime = firstSession.getScheduledTime();
+                
+                if (bookingNature != null) {
+                    if ("URGENT".equals(bookingNature)) {
+                        // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
+                        LocalDateTime minTime = now.plusHours(16);
+                        LocalDateTime maxTime = now.plusHours(48);
+                        if (firstSessionTime.isBefore(minTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MIN);
+                        }
+                        if (firstSessionTime.isAfter(maxTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MAX);
+                        }
+                    } else if ("STANDARD".equals(bookingNature)) {
+                        // STANDARD: buổi tập gần nhất phải bắt đầu sau ít nhất 1 tuần
+                        LocalDateTime minTime = now.plusWeeks(1);
+                        if (firstSessionTime.isBefore(minTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON_STANDARD);
+                        }
+                    }
+                } else {
+                    // Default: Session phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn
+                    if (firstSessionTime.isBefore(now.plusHours(48))) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    }
                 }
+            }
+            
+            // Validation: Kiểm tra khoảng cách giữa các buổi tập không quá 1 tuần
+            for (int i = 0; i < sortedRequests.size() - 1; i++) {
+                LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
+                LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
+                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime).toDays();
+                if (daysBetween > 7) {
+                    throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+                }
+            }
+            
+            for (TrainingSessionRequest req : sortedRequests) {
 
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
@@ -968,6 +1089,12 @@ class BookingServiceImpl implements BookingService {
 
         // ====== TÍNH TỔNG TIỀN KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
         BigDecimal totalPrice = trainingTotal.add(serviceTotal); // ví dụ: 6_000_000
+
+        // ====== Tính thêm 50% nếu booking URGENT ======
+        if (bookingNature != null && "URGENT".equals(bookingNature)) {
+            BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
+            totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
+        }
 
         // ====== TÍNH PLATFORM FEE (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
@@ -1154,10 +1281,51 @@ class BookingServiceImpl implements BookingService {
                     .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
                     .toList();
 
-            for (TrainingSessionRequest req : sortedRequests) {
-                if (req.getScheduledTime().isBefore(LocalDateTime.now().plusHours(48))) {
-                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            String bookingNature = request.getBookingNature() != null ? request.getBookingNature().toUpperCase() : null;
+            
+            // Validation theo bookingNature cho buổi tập đầu tiên
+            if (!sortedRequests.isEmpty()) {
+                TrainingSessionRequest firstSession = sortedRequests.get(0);
+                LocalDateTime firstSessionTime = firstSession.getScheduledTime();
+                
+                if (bookingNature != null) {
+                    if ("URGENT".equals(bookingNature)) {
+                        // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
+                        LocalDateTime minTime = now.plusHours(16);
+                        LocalDateTime maxTime = now.plusHours(48);
+                        if (firstSessionTime.isBefore(minTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MIN);
+                        }
+                        if (firstSessionTime.isAfter(maxTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MAX);
+                        }
+                    } else if ("STANDARD".equals(bookingNature)) {
+                        // STANDARD: buổi tập gần nhất phải bắt đầu sau ít nhất 1 tuần
+                        LocalDateTime minTime = now.plusWeeks(1);
+                        if (firstSessionTime.isBefore(minTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON_STANDARD);
+                        }
+                    }
+                } else {
+                    // Default: Session phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn
+                    if (firstSessionTime.isBefore(now.plusHours(48))) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    }
                 }
+            }
+            
+            // Validation: Kiểm tra khoảng cách giữa các buổi tập không quá 1 tuần
+            for (int i = 0; i < sortedRequests.size() - 1; i++) {
+                LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
+                LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
+                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime).toDays();
+                if (daysBetween > 7) {
+                    throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+                }
+            }
+
+            for (TrainingSessionRequest req : sortedRequests) {
                 BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
                         .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
                 trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
@@ -1208,10 +1376,21 @@ class BookingServiceImpl implements BookingService {
             }
         }
         trainingTotal = trainingTotal.add(serviceTotal);
-        totalPriceResponse.setTotalPrice(trainingTotal);
+        
+        // ====== Tính thêm 50% nếu booking URGENT ======
+        BigDecimal finalTotalPrice = trainingTotal;
+        if (request.getBookingNature() != null && "URGENT".equals(request.getBookingNature())) {
+            BigDecimal urgentSurcharge = trainingTotal.multiply(new BigDecimal("0.5")); // 50% phụ phí
+            finalTotalPrice = trainingTotal.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
+        }
+        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(finalTotalPrice); // 1_200_000
+
+        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
+        BigDecimal providerAmount = finalTotalPrice.subtract(platformFee); // 4_800_000
+        totalPriceResponse.setTotalPrice(finalTotalPrice);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
-        totalPriceResponse.setBasePrice(
-                trainingTotal.subtract(serviceTotal)); // Base price = training total - extra services
+        totalPriceResponse.setBasePrice(providerAmount); // Base price = training total - extra services
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
@@ -1231,6 +1410,30 @@ class BookingServiceImpl implements BookingService {
         // Nếu endTime < startTime, có thể là qua ngày hôm sau
         if (request.getEndTime().isBefore(request.getStartTime())) {
             endDateTime = request.getBookingDate().plusDays(1).atTime(request.getEndTime());
+        }
+
+        // Validation theo bookingNature
+        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+        String bookingNature = request.getBookingNature() != null ? request.getBookingNature().toUpperCase() : null;
+        
+        if (bookingNature != null) {
+            if ("URGENT".equals(bookingNature)) {
+                // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
+                LocalDateTime minTime = now.plusHours(16);
+                LocalDateTime maxTime = now.plusHours(48);
+                if (startDateTime.isBefore(minTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MIN);
+                }
+                if (startDateTime.isAfter(maxTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MAX);
+                }
+            } else if ("STANDARD".equals(bookingNature)) {
+                // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
+                LocalDateTime minStartTime = now.plusWeeks(1);
+                if (startDateTime.isBefore(minStartTime)) {
+                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                }
+            }
         }
 
         // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
@@ -1269,6 +1472,12 @@ class BookingServiceImpl implements BookingService {
 
         // ====== Tính tổng tiền KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
         BigDecimal totalPrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
+
+        // ====== Tính thêm 50% nếu booking URGENT ======
+        if (bookingNature != null && "URGENT".equals(bookingNature)) {
+            BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
+            totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
+        }
 
         // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
