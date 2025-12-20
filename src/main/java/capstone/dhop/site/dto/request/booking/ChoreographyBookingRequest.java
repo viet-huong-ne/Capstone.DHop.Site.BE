@@ -75,12 +75,6 @@ public class ChoreographyBookingRequest {
     private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 
     @Schema(
-            example = "EVENT_CHOREOGRAPHY",
-            description =
-                    "Mục tiêu: EVENT_CHOREOGRAPHY, BASIC_ADVANCED_LEARNING, COMPETITION_TRAINING, MV_CHOREOGRAPHY (deprecated - dùng goalId)")
-    private String choreographyGoal; // Deprecated - dùng goalId
-
-    @Schema(
             example = "1",
             description =
                     "ID của mục tiêu booking (FK to booking_goal). Lấy danh sách từ GET /booking-goals/active?providerType=CHOREOGRAPHER")
