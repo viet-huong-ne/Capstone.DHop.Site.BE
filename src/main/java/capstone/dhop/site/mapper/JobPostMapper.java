@@ -137,7 +137,7 @@ public class JobPostMapper {
      * @return JobPostResponse DTO
      */
     public static JobPostResponse toResponseWithApplyInfo(
-            JobPost jobPost, boolean canApply, String conflictReason, boolean alreadyApplied) {
+            JobPost jobPost, Boolean canApply, String conflictReason, boolean alreadyApplied) {
         JobPostResponse response = toResponse(jobPost);
         if (response != null) {
             response.setCanApply(canApply);
@@ -351,7 +351,7 @@ public class JobPostMapper {
      * @return DancerJobPostResponse DTO
      */
     public static DancerJobPostResponse toDancerResponseWithApplyInfo(
-            JobPost jobPost, boolean canApply, String conflictReason, boolean alreadyApplied) {
+            JobPost jobPost, Boolean canApply, String conflictReason, boolean alreadyApplied) {
         DancerJobPostResponse response = toDancerResponse(jobPost);
         if (response != null) {
             response.setCanApply(canApply);
@@ -438,7 +438,10 @@ public class JobPostMapper {
                         jobPost.getStudentLevel() != null
                                 ? jobPost.getStudentLevel().getName()
                                 : jobPost.getCurrentLevel())
-                .currentLevel(jobPost.getCurrentLevel())
+                .studentLevelDescription(
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getDescription()
+                                : null)
                 .studentGender(jobPost.getStudentGender())
                 .referenceLink(jobPost.getReferenceLink())
                 .desiredSongLinks(desiredSongLinks)
@@ -458,12 +461,12 @@ public class JobPostMapper {
                                         .map(session ->
                                                 capstone.dhop.site.dto.response.training.TrainingSessionResponse
                                                         .builder()
-                                                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
-                                                        .durationMinutes(session.getDurationMinutes())
+                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                .durationMinutes(session.getDurationMinutes())
                                                         .endTime(DateTimeUtils.format(session.getScheduledTime()
                                                                 .plusMinutes(session.getDurationMinutes())))
-                                                        .sessionNo(session.getSessionOrder())
-                                                        .build())
+                                                .sessionNo(session.getSessionOrder())
+                                                .build())
                                         .toList()
                                 : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
@@ -481,7 +484,7 @@ public class JobPostMapper {
      * @return ChoreographerJobPostResponse DTO
      */
     public static ChoreographerJobPostResponse toChoreographerResponseWithApplyInfo(
-            JobPost jobPost, boolean canApply, String conflictReason, boolean alreadyApplied) {
+            JobPost jobPost, Boolean canApply, String conflictReason, boolean alreadyApplied) {
         ChoreographerJobPostResponse response = toChoreographerResponse(jobPost);
         if (response != null) {
             response.setCanApply(canApply);
@@ -650,7 +653,10 @@ public class JobPostMapper {
                         jobPost.getStudentLevel() != null
                                 ? jobPost.getStudentLevel().getName()
                                 : jobPost.getCurrentLevel())
-                .currentLevel(jobPost.getCurrentLevel())
+                .studentLevelDescription(
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getDescription()
+                                : null)
                 .studentGender(jobPost.getStudentGender())
                 .referenceLink(jobPost.getReferenceLink())
                 .desiredSongLinks(desiredSongLinks)
@@ -670,12 +676,12 @@ public class JobPostMapper {
                                         .map(session ->
                                                 capstone.dhop.site.dto.response.training.TrainingSessionResponse
                                                         .builder()
-                                                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
-                                                        .durationMinutes(session.getDurationMinutes())
+                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                .durationMinutes(session.getDurationMinutes())
                                                         .endTime(DateTimeUtils.format(session.getScheduledTime()
                                                                 .plusMinutes(session.getDurationMinutes())))
-                                                        .sessionNo(session.getSessionOrder())
-                                                        .build())
+                                                .sessionNo(session.getSessionOrder())
+                                                .build())
                                         .toList()
                                 : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
