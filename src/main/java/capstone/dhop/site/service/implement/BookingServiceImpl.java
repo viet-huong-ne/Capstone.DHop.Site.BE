@@ -1243,6 +1243,17 @@ class BookingServiceImpl implements BookingService {
         // Không set bookingDate = null để tránh ảnh hưởng đến query/filter
         // Giữ nguyên bookingDate để có thể track lịch sử
 
+        // ============================================================
+        // FE NOTE: Job Post Lifecycle khi Booking bị Cancel
+        // ============================================================
+        // Nếu booking này được tạo từ Job Post (booking.getJobPost() != null):
+        // - Job Post sẽ GIỮ NGUYÊN status CLOSED (không được reopen)
+        // - Lý do: Một job post chỉ accept một lần, giữ lịch sử rõ ràng
+        // - Nếu customer muốn tìm ứng viên khác sau khi cancel:
+        //   → Customer cần tạo job post MỚI (không reuse job post cũ)
+        // - FE có thể check booking.getJobPost() để biết booking có từ job post không
+        // ============================================================
+
         bookingRepository.save(booking);
 
         Set<TrainingSessionResponse> trainingSessionResponses = new LinkedHashSet<>();
@@ -1590,6 +1601,15 @@ class BookingServiceImpl implements BookingService {
             // Choreographer booking
             bookingPayoutService.payChoreographerForBooking(booking);
         }
+
+        // ============================================================
+        // FE NOTE: Job Post Lifecycle khi Booking Complete
+        // ============================================================
+        // Nếu booking này được tạo từ Job Post (booking.getJobPost() != null):
+        // - Job Post sẽ GIỮ NGUYÊN status CLOSED (đã đóng từ khi accept application)
+        // - Job Post không thay đổi status khi booking complete
+        // - Lý do: Giữ lịch sử rõ ràng, một job post chỉ accept một lần
+        // ============================================================
 
         // Lưu booking
         bookingRepository.save(booking);

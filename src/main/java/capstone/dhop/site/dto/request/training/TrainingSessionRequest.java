@@ -14,14 +14,14 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TrainingSessionRequest {
-    @Min(value = 60)
+    @Min(value = 30)
     @ErrorKey({
         @ErrorKey.Mapping(constraint = NotNull.class, error = DURATION_MIN_VALUE),
         @ErrorKey.Mapping(constraint = Min.class, error = DURATION_MIN_VALUE)
     })
     @io.swagger.v3.oas.annotations.media.Schema(
             example = "120",
-            description = "Thời lượng buổi tập (phút, tối thiểu 60 phút)")
+            description = "Thời lượng buổi tập (phút, tối thiểu 30 phút)")
     private Integer durationMinutes;
 
     @io.swagger.v3.oas.annotations.media.Schema(

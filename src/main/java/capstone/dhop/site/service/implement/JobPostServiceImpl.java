@@ -418,12 +418,19 @@ class JobPostServiceImpl implements JobPostService {
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
+        // ============================================================
+        // FE NOTE: sessionDurationMinutes đã được bỏ
+        // ============================================================
+        // Khách hàng tự quyết định thời lượng mỗi buổi tập thông qua
+        // durationMinutes trong trainingSessionRequests (tối thiểu 30 phút).
+        // Không còn field sessionDurationMinutes ở job post level.
+        // ============================================================
         JobPostUpdateRequest mapped = JobPostUpdateRequest.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .expectedPrice(request.getExpectedPrice())
                 .numberOfSessions(request.getNumberOfSessions())
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                // sessionDurationMinutes đã bỏ - khách hàng tự quyết định qua trainingSessionRequests
                 .areaId(request.getAreaId())
                 .locationText(request.getLocationText())
                 .expiresAt(request.getExpiresAt())
@@ -568,8 +575,24 @@ class JobPostServiceImpl implements JobPostService {
         // Create Booking with PENDING status
         Booking booking = createBookingFromJobPost(jobPost, application, effectivePrice);
 
+        // ============================================================
+        // FE NOTE: Job Post Lifecycle Management
+        // ============================================================
+        // Sau khi accept application và tạo booking thành công:
+        // 1. Job Post sẽ được đóng (status = CLOSED) ngay lập tức
+        // 2. Job Post sẽ GIỮ NGUYÊN status CLOSED trong suốt lifecycle của booking:
+        //    - Khi booking chuyển sang ACTIVATE → Job Post vẫn CLOSED
+        //    - Khi booking bị CANCELLED → Job Post vẫn CLOSED (không reopen)
+        //    - Khi booking COMPLETE → Job Post vẫn CLOSED
+        // 3. Lý do: Một job post chỉ accept một lần, giữ lịch sử rõ ràng
+        // 4. Nếu booking bị cancel và customer muốn tìm ứng viên khác:
+        //    → Customer cần tạo job post mới (không reuse job post cũ)
+        // ============================================================
+        jobPost.setStatus(JobPostStatus.CLOSED);
+        jobPostRepository.save(jobPost);
+
         log.info(
-                "Accepted application {} for job post {}, created booking {}",
+                "Accepted application {} for job post {}, created booking {}, job post closed",
                 applicationId,
                 jobPostId,
                 booking.getId());
@@ -1061,8 +1084,15 @@ class JobPostServiceImpl implements JobPostService {
             }
 
             // Map CHOREOGRAPHER-specific fields from JobPost to Booking
+            // ============================================================
+            // FE NOTE: sessionDurationMinutes không còn được map từ job post
+            // ============================================================
+            // Thời lượng mỗi buổi tập được lấy từ durationMinutes trong
+            // trainingSessionRequests (đã được copy vào TrainingSession).
+            // Không còn field sessionDurationMinutes ở booking level cho job post flow.
+            // ============================================================
             builder.goal(jobPost.getGoal())
-                    .sessionDurationMinutes(jobPost.getSessionDurationMinutes())
+                    // sessionDurationMinutes đã bỏ - lấy từ trainingSessionRequests
                     .numberOfTrainingSessions(jobPost.getNumberOfSessions())
                     .numberOfStudents(jobPost.getNumberOfStudents())
                     .averageAge(jobPost.getAverageAge())
@@ -1353,13 +1383,20 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // Build JobPost
+        // ============================================================
+        // FE NOTE: sessionDurationMinutes đã được bỏ khỏi job post
+        // ============================================================
+        // Khách hàng tự quyết định thời lượng mỗi buổi tập thông qua
+        // durationMinutes trong trainingSessionRequests (tối thiểu 30 phút).
+        // Không còn field sessionDurationMinutes ở job post level.
+        // ============================================================
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .providerType(JobProviderType.CHOREOGRAPHER)
                 .expectedPrice(request.getExpectedPrice())
                 .numberOfSessions(calculatedNumberOfSessions)
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                // sessionDurationMinutes đã bỏ - khách hàng tự quyết định qua trainingSessionRequests
                 // eventDate, startTime, endTime không có trong ChoreographerJobPostCreateRequest
                 // vì CHOREOGRAPHER job post không cần schedule cố định
                 .area(area)

@@ -43,8 +43,13 @@ public class ChoreographerJobPostUpdateRequest {
     @Schema(description = "Số buổi tập", example = "12")
     private Integer numberOfSessions;
 
-    @Schema(description = "Thời lượng mỗi buổi tập (phút)", example = "90")
-    private Integer sessionDurationMinutes;
+    // ============================================================
+    // FE NOTE: sessionDurationMinutes đã được bỏ
+    // ============================================================
+    // Khách hàng tự quyết định thời lượng mỗi buổi tập thông qua
+    // durationMinutes trong trainingSessionRequests (tối thiểu 30 phút).
+    // Không còn field sessionDurationMinutes ở job post level.
+    // ============================================================
 
     @Schema(description = "ID khu vực", example = "2")
     private Long areaId;
