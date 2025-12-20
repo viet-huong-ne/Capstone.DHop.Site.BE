@@ -568,8 +568,24 @@ class JobPostServiceImpl implements JobPostService {
         // Create Booking with PENDING status
         Booking booking = createBookingFromJobPost(jobPost, application, effectivePrice);
 
+        // ============================================================
+        // FE NOTE: Job Post Lifecycle Management
+        // ============================================================
+        // Sau khi accept application và tạo booking thành công:
+        // 1. Job Post sẽ được đóng (status = CLOSED) ngay lập tức
+        // 2. Job Post sẽ GIỮ NGUYÊN status CLOSED trong suốt lifecycle của booking:
+        //    - Khi booking chuyển sang ACTIVATE → Job Post vẫn CLOSED
+        //    - Khi booking bị CANCELLED → Job Post vẫn CLOSED (không reopen)
+        //    - Khi booking COMPLETE → Job Post vẫn CLOSED
+        // 3. Lý do: Một job post chỉ accept một lần, giữ lịch sử rõ ràng
+        // 4. Nếu booking bị cancel và customer muốn tìm ứng viên khác:
+        //    → Customer cần tạo job post mới (không reuse job post cũ)
+        // ============================================================
+        jobPost.setStatus(JobPostStatus.CLOSED);
+        jobPostRepository.save(jobPost);
+
         log.info(
-                "Accepted application {} for job post {}, created booking {}",
+                "Accepted application {} for job post {}, created booking {}, job post closed",
                 applicationId,
                 jobPostId,
                 booking.getId());
