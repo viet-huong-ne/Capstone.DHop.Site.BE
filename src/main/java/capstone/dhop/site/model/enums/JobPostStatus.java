@@ -8,7 +8,6 @@ import lombok.Getter;
 public enum JobPostStatus {
     OPEN("OPEN"),
     CLOSED("CLOSED"),
-    CANCELLED("CANCELLED"), // Deprecated - dùng DELETED_BY_CUSTOMER thay thế
     DELETED_BY_CUSTOMER("DELETED_BY_CUSTOMER"), // Tin đăng bị khách hàng xóa/hủy
     EXPIRED("EXPIRED");
 

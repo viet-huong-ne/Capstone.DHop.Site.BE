@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.JobPost;
+import capstone.dhop.site.model.JobPostDesiredSongLink;
 import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.util.List;
@@ -388,6 +389,14 @@ public class JobPostMapper {
         int applicationCount =
                 jobPost.getApplications() != null ? jobPost.getApplications().size() : 0;
 
+        List<String> desiredSongLinks = null;
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
+            desiredSongLinks = jobPost.getDesiredSongLinks().stream()
+                    .map(JobPostDesiredSongLink::getSongLink)
+                    .toList();
+        }
+
         return ChoreographerJobPostResponse.builder()
                 .id(jobPost.getId())
                 .title(jobPost.getTitle())
@@ -431,6 +440,8 @@ public class JobPostMapper {
                                 : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
+                .referenceLink(jobPost.getReferenceLink())
+                .desiredSongLinks(desiredSongLinks)
                 .trainingSessions(
                         jobPost.getTrainingSessions() != null
                                         && !jobPost.getTrainingSessions().isEmpty()
@@ -587,6 +598,14 @@ public class JobPostMapper {
             postedByResponse = UserMapper.buildUserResponse(jobPost.getPostedBy());
         }
 
+        List<String> desiredSongLinks = null;
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
+            desiredSongLinks = jobPost.getDesiredSongLinks().stream()
+                    .map(JobPostDesiredSongLink::getSongLink)
+                    .toList();
+        }
+
         return ChoreographerJobPostDetailResponse.builder()
                 .id(jobPost.getId())
                 .title(jobPost.getTitle())
@@ -631,6 +650,8 @@ public class JobPostMapper {
                                 : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
+                .referenceLink(jobPost.getReferenceLink())
+                .desiredSongLinks(desiredSongLinks)
                 .trainingSessions(
                         jobPost.getTrainingSessions() != null
                                         && !jobPost.getTrainingSessions().isEmpty()

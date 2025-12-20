@@ -441,6 +441,8 @@ class JobPostServiceImpl implements JobPostService {
                 .studentLevelId(request.getStudentLevelId())
                 // currentLevel sẽ được set tự động từ studentLevel trong updateJobPost
                 .studentGender(request.getStudentGender())
+                .referenceLink(request.getReferenceLink())
+                .desiredSongLinks(request.getDesiredSongLinks())
                 .build();
         updateJobPost(jobPostId, mapped);
         // Reload to get updated entity
@@ -1415,9 +1417,23 @@ class JobPostServiceImpl implements JobPostService {
                 // Tự động lấy currentLevel từ studentLevel.getName() khi có studentLevelId
                 .currentLevel(studentLevel != null ? studentLevel.getName() : null)
                 .studentGender(request.getStudentGender())
+                .referenceLink(request.getReferenceLink())
                 .build();
 
         jobPost = jobPostRepository.save(jobPost);
+
+        // Save desired song links if provided
+        if (request.getDesiredSongLinks() != null
+                && !request.getDesiredSongLinks().isEmpty()) {
+            for (String songLink : request.getDesiredSongLinks()) {
+                JobPostDesiredSongLink link = JobPostDesiredSongLink.builder()
+                        .jobPost(jobPost)
+                        .songLink(songLink)
+                        .build();
+                jobPost.getDesiredSongLinks().add(link);
+            }
+            jobPost = jobPostRepository.save(jobPost);
+        }
 
         // Save training sessions if provided
         if (request.getTrainingSessionRequests() != null && !request.getTrainingSessionRequests().isEmpty()) {

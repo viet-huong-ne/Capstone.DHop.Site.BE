@@ -103,6 +103,12 @@ public class ChoreographerJobPostDetailResponse {
     @Schema(description = "Giới tính học viên", example = "BOTH")
     private String studentGender;
 
+    @Schema(description = "Link tham khảo cho phong cách nhảy mong muốn", example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    private String referenceLink;
+
+    @Schema(description = "Danh sách link bài hát/video mong muốn", example = "[\"https://www.youtube.com/watch?v=song1\"]")
+    private List<String> desiredSongLinks;
+
     @Schema(
             description = """
             Danh sách các buổi tập dự kiến với ngày giờ cụ thể (nếu có).
