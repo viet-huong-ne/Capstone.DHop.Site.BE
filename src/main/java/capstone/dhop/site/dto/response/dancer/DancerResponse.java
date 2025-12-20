@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DancerResponse {
 
+    private Long userId;
+
     private Long id;
 
     private String userUUID;
@@ -58,6 +60,7 @@ public class DancerResponse {
 
     public static DancerResponse buildDancerResponse(Dancer response) {
         return DancerResponse.builder()
+                .userId(response.getUser().getId())
                 .id(response.getId())
                 .about(response.getAbout())
                 .danceGroupName(response.getDanceCrewName())

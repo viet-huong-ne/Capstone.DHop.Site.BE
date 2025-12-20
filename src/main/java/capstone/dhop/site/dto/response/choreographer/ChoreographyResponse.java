@@ -11,6 +11,8 @@ import lombok.*;
 @NoArgsConstructor
 public class ChoreographyResponse {
 
+    private Long userId;
+
     private Long choreographyId;
 
     private String userUUID;
@@ -32,6 +34,7 @@ public class ChoreographyResponse {
             return null;
         }
         return ChoreographyResponse.builder()
+                .userId(choreography.getUser().getId())
                 .choreographyId(choreography.getId())
                 .about(choreography.getAbout())
                 .price(choreography.getPrice())
