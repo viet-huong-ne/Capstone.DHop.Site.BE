@@ -418,12 +418,19 @@ class JobPostServiceImpl implements JobPostService {
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
+        // ============================================================
+        // FE NOTE: sessionDurationMinutes đã được bỏ
+        // ============================================================
+        // Khách hàng tự quyết định thời lượng mỗi buổi tập thông qua
+        // durationMinutes trong trainingSessionRequests (tối thiểu 30 phút).
+        // Không còn field sessionDurationMinutes ở job post level.
+        // ============================================================
         JobPostUpdateRequest mapped = JobPostUpdateRequest.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .expectedPrice(request.getExpectedPrice())
                 .numberOfSessions(request.getNumberOfSessions())
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                // sessionDurationMinutes đã bỏ - khách hàng tự quyết định qua trainingSessionRequests
                 .areaId(request.getAreaId())
                 .locationText(request.getLocationText())
                 .expiresAt(request.getExpiresAt())
@@ -1077,8 +1084,15 @@ class JobPostServiceImpl implements JobPostService {
             }
 
             // Map CHOREOGRAPHER-specific fields from JobPost to Booking
+            // ============================================================
+            // FE NOTE: sessionDurationMinutes không còn được map từ job post
+            // ============================================================
+            // Thời lượng mỗi buổi tập được lấy từ durationMinutes trong
+            // trainingSessionRequests (đã được copy vào TrainingSession).
+            // Không còn field sessionDurationMinutes ở booking level cho job post flow.
+            // ============================================================
             builder.goal(jobPost.getGoal())
-                    .sessionDurationMinutes(jobPost.getSessionDurationMinutes())
+                    // sessionDurationMinutes đã bỏ - lấy từ trainingSessionRequests
                     .numberOfTrainingSessions(jobPost.getNumberOfSessions())
                     .numberOfStudents(jobPost.getNumberOfStudents())
                     .averageAge(jobPost.getAverageAge())
@@ -1369,13 +1383,20 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // Build JobPost
+        // ============================================================
+        // FE NOTE: sessionDurationMinutes đã được bỏ khỏi job post
+        // ============================================================
+        // Khách hàng tự quyết định thời lượng mỗi buổi tập thông qua
+        // durationMinutes trong trainingSessionRequests (tối thiểu 30 phút).
+        // Không còn field sessionDurationMinutes ở job post level.
+        // ============================================================
         JobPost jobPost = JobPost.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
                 .providerType(JobProviderType.CHOREOGRAPHER)
                 .expectedPrice(request.getExpectedPrice())
                 .numberOfSessions(calculatedNumberOfSessions)
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
+                // sessionDurationMinutes đã bỏ - khách hàng tự quyết định qua trainingSessionRequests
                 // eventDate, startTime, endTime không có trong ChoreographerJobPostCreateRequest
                 // vì CHOREOGRAPHER job post không cần schedule cố định
                 .area(area)

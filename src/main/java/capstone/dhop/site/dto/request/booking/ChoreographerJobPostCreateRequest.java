@@ -72,38 +72,37 @@ public class ChoreographerJobPostCreateRequest {
     private Integer numberOfSessions;
 
     @Schema(
-            description = "Thời lượng mỗi buổi tập (phút). Thường là 60, 90, hoặc 120 phút. Nếu có trainingSessionRequests thì có thể bỏ qua.",
-            example = "90")
-    private Integer sessionDurationMinutes;
-
-    @Schema(
             description = """
             Danh sách các buổi tập dự kiến với ngày giờ cụ thể (optional).
             
             **Nếu có:**
             - Sẽ tự động tính numberOfSessions từ số lượng sessions trong danh sách
-            - Mỗi session cần có: durationMinutes (tối thiểu 60 phút) và scheduledTime (format: yyyy-MM-ddTHH:mm:ss)
+            - Mỗi session cần có: durationMinutes (tối thiểu 30 phút) và scheduledTime (format: yyyy-MM-ddTHH:mm:ss)
             - scheduledTime phải là thời gian trong tương lai
+            - Khách hàng tự quyết định thời lượng mỗi buổi tập (tối thiểu 30 phút)
             
             **Nếu không có:**
             - Biên đạo sẽ đề xuất lịch sau khi apply
-            - Cần điền numberOfSessions và sessionDurationMinutes
+            - Cần điền numberOfSessions
+            
+            **Lưu ý:** Không còn field sessionDurationMinutes ở job post level. 
+            Khách hàng tự quyết định durationMinutes cho từng session trong trainingSessionRequests.
             
             **Ví dụ:**
             ```json
             [
               {
-                "durationMinutes": 120,
+                "durationMinutes": 60,
                 "scheduledTime": "2025-12-15T09:00:00"
               },
               {
-                "durationMinutes": 120,
+                "durationMinutes": 90,
                 "scheduledTime": "2025-12-17T09:00:00"
               }
             ]
             ```
             """,
-            example = "[{\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-17T09:00:00\"}]")
+            example = "[{\"durationMinutes\": 60, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 90, \"scheduledTime\": \"2025-12-17T09:00:00\"}]")
     private List<capstone.dhop.site.dto.request.training.TrainingSessionRequest> trainingSessionRequests;
 
     @Schema(
