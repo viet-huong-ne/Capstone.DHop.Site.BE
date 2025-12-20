@@ -988,7 +988,8 @@ class BookingServiceImpl implements BookingService {
                 .numberOfMaleStudents(request.getNumberOfMaleStudents())
                 .numberOfFemaleStudents(request.getNumberOfFemaleStudents())
                 .averageAge(request.getAverageAge())
-                .currentLevel(request.getCurrentLevel())
+                // Tự động lấy currentLevel từ studentLevel.getName() nếu có studentLevelId, không thì dùng từ request
+                .currentLevel(studentLevel != null ? studentLevel.getName() : request.getCurrentLevel())
                 .studentLevel(studentLevel) // Set studentLevel từ studentLevelId
                 .studentGender(request.getStudentGender())
                 .locationOption(request.getLocationOption())

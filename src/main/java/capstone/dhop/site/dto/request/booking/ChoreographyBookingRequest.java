@@ -11,8 +11,36 @@ import lombok.Builder;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Request DTO để tạo booking CHOREOGRAPHER trực tiếp.
+ *
+ * <p><b>Dành cho:</b> USER (Customer) - Khách hàng đặt dịch vụ biên đạo trực tiếp (không qua Job Post)
+ *
+ * <p><b>Mục đích:</b> Customer tạo booking với biên đạo viên cụ thể, bao gồm:
+ * <ul>
+ *   <li>Chọn biên đạo viên muốn thuê</li>
+ *   <li>Đặt lịch các buổi tập cụ thể</li>
+ *   <li>Chọn mục tiêu booking (goalId)</li>
+ *   <li>Thêm dịch vụ bổ sung (nếu có)</li>
+ * </ul>
+ *
+ * <p><b>Luồng:</b>
+ * <ol>
+ *   <li>Customer tạo booking → Status = PENDING</li>
+ *   <li>Biên đạo viên nhận notification</li>
+ *   <li>Biên đạo viên accept/reject</li>
+ *   <li>Customer thanh toán → Status = ACTIVATED</li>
+ * </ol>
+ */
 @Getter
 @Builder
+@Schema(description = """
+        Request body để tạo booking CHOREOGRAPHER trực tiếp.
+        
+        **Dành cho:** USER (Customer) - Khách hàng đặt dịch vụ biên đạo trực tiếp
+        
+        **Mục đích:** Tạo booking với biên đạo viên cụ thể, bao gồm lịch tập, mục tiêu, và dịch vụ bổ sung.
+        """)
 public class ChoreographyBookingRequest {
     @Schema(example = "5", description = "ID của biên đạo")
     private Long choreographerId;
@@ -69,13 +97,22 @@ public class ChoreographyBookingRequest {
 
     @Schema(
             example = "3",
-            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active")
+            description = """
+            ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active.
+            
+            **Ưu tiên:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel, không cần gửi currentLevel.
+            """)
     private Long studentLevelId;
 
     @Schema(
             example = "BEGINNER",
-            description =
-                    "Trình độ text (deprecated - ưu tiên gửi studentLevelId). BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)")
+            description = """
+            Trình độ text (chỉ dùng khi KHÔNG có studentLevelId).
+            
+            **Lưu ý:** Chỉ cần điền nếu KHÔNG có studentLevelId. Nếu đã có studentLevelId thì bỏ qua field này.
+            
+            **Các giá trị phổ biến:** BEGINNER (chưa biết gì), BASIC (cơ bản), ADVANCED (nâng cao)
+            """)
     private String currentLevel;
 
     @Schema(example = "BOTH", description = "Giới tính: MALE, FEMALE, BOTH")

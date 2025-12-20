@@ -19,7 +19,29 @@ import lombok.Setter;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Request body để tạo Job Post mới cho CHOREOGRAPHER")
+/**
+ * Request DTO để tạo Job Post CHOREOGRAPHER.
+ *
+ * <p><b>Dành cho:</b> USER (Customer) - Khách hàng đăng tin tìm biên đạo viên
+ *
+ * <p><b>Mục đích:</b> Customer tạo job post để tìm biên đạo viên phù hợp, sau đó các biên đạo viên sẽ apply vào.
+ *
+ * <p><b>Luồng:</b>
+ * <ol>
+ *   <li>Customer tạo job post → Status = OPEN</li>
+ *   <li>Các biên đạo viên xem và apply vào job</li>
+ *   <li>Customer xem danh sách ứng viên</li>
+ *   <li>Customer chọn một ứng viên → Tạo booking PENDING</li>
+ *   <li>Customer thanh toán → Booking ACTIVATED</li>
+ * </ol>
+ */
+@Schema(description = """
+        Request body để tạo Job Post mới cho CHOREOGRAPHER.
+        
+        **Dành cho:** USER (Customer) - Khách hàng đăng tin tìm biên đạo viên
+        
+        **Mục đích:** Tạo job post để tìm biên đạo viên phù hợp, các biên đạo viên sẽ apply vào job này.
+        """)
 public class ChoreographerJobPostCreateRequest {
 
     @NotBlank(message = "Tiêu đề không được để trống")
@@ -135,8 +157,7 @@ public class ChoreographerJobPostCreateRequest {
             description = """
             ID trình độ học viên (lấy từ GET /student-levels/active).
             
-            **Lưu ý:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel. 
-            Nếu không có studentLevelId thì cần điền currentLevel.
+            **Ưu tiên:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel, không cần gửi currentLevel.
             
             **Ví dụ:** 1 = Cơ bản, 2 = Trung bình, 3 = Nâng cao
             """,
@@ -145,9 +166,9 @@ public class ChoreographerJobPostCreateRequest {
 
     @Schema(
             description = """
-            Trình độ hiện tại của học viên (text fallback).
+            Trình độ hiện tại của học viên (text fallback - chỉ dùng khi KHÔNG có studentLevelId).
             
-            **Chỉ cần điền nếu không có studentLevelId.**
+            **Lưu ý:** Chỉ cần điền nếu KHÔNG có studentLevelId. Nếu đã có studentLevelId thì bỏ qua field này.
             
             **Các giá trị phổ biến:** BEGINNER, INTERMEDIATE, ADVANCED
             """,

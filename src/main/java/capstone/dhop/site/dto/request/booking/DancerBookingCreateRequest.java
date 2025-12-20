@@ -9,8 +9,37 @@ import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
 
+/**
+ * Request DTO để tạo booking DANCER trực tiếp.
+ *
+ * <p><b>Dành cho:</b> USER (Customer) - Khách hàng đặt dịch vụ nhóm nhảy trực tiếp (không qua Job Post)
+ *
+ * <p><b>Mục đích:</b> Customer tạo booking với nhóm nhảy cụ thể, bao gồm:
+ * <ul>
+ *   <li>Chọn nhóm nhảy muốn thuê</li>
+ *   <li>Đặt ngày giờ biểu diễn cụ thể</li>
+ *   <li>Chọn mục tiêu booking (goalId)</li>
+ *   <li>Chọn thể loại nhảy và bài hát</li>
+ *   <li>Thêm dịch vụ bổ sung (nếu có)</li>
+ * </ul>
+ *
+ * <p><b>Luồng:</b>
+ * <ol>
+ *   <li>Customer tạo booking → Status = PENDING</li>
+ *   <li>Nhóm nhảy nhận notification</li>
+ *   <li>Nhóm nhảy accept/reject</li>
+ *   <li>Customer thanh toán → Status = ACTIVATED</li>
+ * </ol>
+ */
 @Getter
 @Builder
+@Schema(description = """
+        Request body để tạo booking DANCER trực tiếp.
+        
+        **Dành cho:** USER (Customer) - Khách hàng đặt dịch vụ nhóm nhảy trực tiếp
+        
+        **Mục đích:** Tạo booking với nhóm nhảy cụ thể, bao gồm ngày giờ biểu diễn, mục tiêu, và dịch vụ bổ sung.
+        """)
 public class DancerBookingCreateRequest {
 
     @NotNull(message = "Dancer ID không được để trống")
