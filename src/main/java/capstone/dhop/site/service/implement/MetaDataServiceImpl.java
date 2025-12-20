@@ -40,8 +40,10 @@ class MetaDataServiceImpl implements MetaDataService {
     private static final String PRICE = "price";
     private static final String PRICE_RANGE = "priceRange";
     private static final String EXPERIENCE = "experience";
-    private static final String DANCE_TYPES = "danceTypes";
-    private static final String AREAS = "areas";
+    private static final String DANCE_TYPES = "danceTypes"; // Comma-separated for display
+    private static final String DANCE_TYPE = "danceType"; // List for 'in' operator filtering
+    private static final String AREAS = "areas"; // Comma-separated for display
+    private static final String AREA = "area"; // List for 'in' operator filtering
     private static final String TEAM_SIZE = "teamSize";
     private static final String PERFORMANCE_COUNT = "performanceCount";
 
@@ -352,17 +354,19 @@ class MetaDataServiceImpl implements MetaDataService {
         }
 
         if (dancer.getDanceTypes() != null && !dancer.getDanceTypes().isEmpty()) {
-            String danceTypes = dancer.getDanceTypes().stream()
+            List<String> danceTypeList = dancer.getDanceTypes().stream()
                     .map(DanceType::getType)
-                    .collect(Collectors.joining(","));
-            metadata.put(DANCE_TYPES, danceTypes);
+                    .toList();
+            metadata.put(DANCE_TYPES, String.join(",", danceTypeList));
+            metadata.put(DANCE_TYPE, danceTypeList); // List for 'in' operator filtering
         }
 
         if (dancer.getAreas() != null && !dancer.getAreas().isEmpty()) {
-            String areas = dancer.getAreas().stream()
+            List<String> areaList = dancer.getAreas().stream()
                     .map(Area::getWard)
-                    .collect(Collectors.joining(","));
-            metadata.put(AREAS, areas);
+                    .toList();
+            metadata.put(AREAS, String.join(",", areaList));
+            metadata.put(AREA, areaList); // List for 'in' operator filtering
         }
 
         if (dancer.getPerformances() != null) {
@@ -390,17 +394,19 @@ class MetaDataServiceImpl implements MetaDataService {
         }
 
         if (choreo.getDanceTypes() != null && !choreo.getDanceTypes().isEmpty()) {
-            String danceTypes = choreo.getDanceTypes().stream()
+            List<String> danceTypeList = choreo.getDanceTypes().stream()
                     .map(DanceType::getType)
-                    .collect(Collectors.joining(","));
-            metadata.put(DANCE_TYPES, danceTypes);
+                    .toList();
+            metadata.put(DANCE_TYPES, String.join(",", danceTypeList));
+            metadata.put(DANCE_TYPE, danceTypeList); // List for 'in' operator filtering
         }
 
         if (choreo.getAreas() != null && !choreo.getAreas().isEmpty()) {
-            String areas = choreo.getAreas().stream()
+            List<String> areaList = choreo.getAreas().stream()
                     .map(Area::getWard)
-                    .collect(Collectors.joining(","));
-            metadata.put(AREAS, areas);
+                    .toList();
+            metadata.put(AREAS, String.join(",", areaList));
+            metadata.put(AREA, areaList); // List for 'in' operator filtering
         }
         return metadata;
     }
