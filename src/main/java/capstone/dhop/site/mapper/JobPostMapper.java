@@ -461,12 +461,12 @@ public class JobPostMapper {
                                         .map(session ->
                                                 capstone.dhop.site.dto.response.training.TrainingSessionResponse
                                                         .builder()
-                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
-                                                .durationMinutes(session.getDurationMinutes())
+                                                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                        .durationMinutes(session.getDurationMinutes())
                                                         .endTime(DateTimeUtils.format(session.getScheduledTime()
                                                                 .plusMinutes(session.getDurationMinutes())))
-                                                .sessionNo(session.getSessionOrder())
-                                                .build())
+                                                        .sessionNo(session.getSessionOrder())
+                                                        .build())
                                         .toList()
                                 : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
@@ -676,12 +676,12 @@ public class JobPostMapper {
                                         .map(session ->
                                                 capstone.dhop.site.dto.response.training.TrainingSessionResponse
                                                         .builder()
-                                                .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
-                                                .durationMinutes(session.getDurationMinutes())
+                                                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                                                        .durationMinutes(session.getDurationMinutes())
                                                         .endTime(DateTimeUtils.format(session.getScheduledTime()
                                                                 .plusMinutes(session.getDurationMinutes())))
-                                                .sessionNo(session.getSessionOrder())
-                                                .build())
+                                                        .sessionNo(session.getSessionOrder())
+                                                        .build())
                                         .toList()
                                 : null)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
