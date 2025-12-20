@@ -27,4 +27,3 @@ public class BookingGoal extends AbstractBaseModel {
     @Builder.Default
     private Boolean isActive = true;
 }
-

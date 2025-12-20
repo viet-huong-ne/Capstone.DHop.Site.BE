@@ -54,9 +54,8 @@ public class JobApplicationMapper {
         JobPost jobPost = application.getJobPost();
         BigDecimal expectedPrice = jobPost != null ? jobPost.getExpectedPrice() : null;
         BigDecimal proposedPrice = application.getProposedPrice();
-        boolean priceChanged = proposedPrice != null
-                && expectedPrice != null
-                && proposedPrice.compareTo(expectedPrice) != 0;
+        boolean priceChanged =
+                proposedPrice != null && expectedPrice != null && proposedPrice.compareTo(expectedPrice) != 0;
 
         // Effective price: proposedPrice if set, otherwise expectedPrice
         BigDecimal effectivePrice = proposedPrice != null ? proposedPrice : expectedPrice;
@@ -70,7 +69,10 @@ public class JobApplicationMapper {
                 .coverNote(application.getCoverNote())
                 .proposedPrice(effectivePrice)
                 .priceChanged(priceChanged)
-                .status(application.getStatus() != null ? application.getStatus().name() : null)
+                .status(
+                        application.getStatus() != null
+                                ? application.getStatus().name()
+                                : null)
                 .appliedAt(DateTimeUtils.format(application.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(application.getUpdatedAt()))
                 .build();
@@ -99,10 +101,12 @@ public class JobApplicationMapper {
                 .jobPost(JobPostMapper.toResponse(jobPost))
                 .coverNote(application.getCoverNote())
                 .proposedPrice(effectivePrice)
-                .status(application.getStatus() != null ? application.getStatus().name() : null)
+                .status(
+                        application.getStatus() != null
+                                ? application.getStatus().name()
+                                : null)
                 .appliedAt(DateTimeUtils.format(application.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(application.getUpdatedAt()))
                 .build();
     }
 }
-

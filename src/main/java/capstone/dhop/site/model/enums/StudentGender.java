@@ -5,9 +5,7 @@ import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
-public enum
-
-StudentGender {
+public enum StudentGender {
     MALE("MALE", "Nam"),
     FEMALE("FEMALE", "Nữ"),
     BOTH("BOTH", "Cả Nam và Nữ");

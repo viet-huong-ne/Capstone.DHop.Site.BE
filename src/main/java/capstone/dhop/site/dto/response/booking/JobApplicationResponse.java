@@ -56,4 +56,3 @@ public class JobApplicationResponse {
     @Schema(description = "Thời gian cập nhật", example = "2025-01-02T16:00:00Z")
     private String updatedAt;
 }
-

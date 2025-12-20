@@ -84,8 +84,15 @@ public class JobPostDetailResponse {
     @Schema(description = "Link tham khảo (DANCER)", example = "https://youtube.com/watch?v=example")
     private String referenceLink;
 
-    @Schema(description = "Thể loại nhảy (DANCER)", example = "Hip-hop")
-    private String danceGenre;
+    @Schema(
+            description = "Danh sách ID thể loại nhảy (dùng chung cho cả DANCER và CHOREOGRAPHER)",
+            example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
+
+    @Schema(
+            description = "Danh sách tên thể loại nhảy (dùng chung cho cả DANCER và CHOREOGRAPHER)",
+            example = "[\"K-pop\", \"Hip-hop\", \"Jazz\"]")
+    private List<String> danceTypeNames;
 
     @Schema(description = "Bài hát cụ thể (DANCER)", example = "Shape of You - Ed Sheeran")
     private String specificSong;
@@ -113,8 +120,7 @@ public class JobPostDetailResponse {
     @Schema(description = "Mô tả mục tiêu (CHOREOGRAPHER)", example = "Dựng bài cho sự kiện")
     private String goalDescription;
 
-    @Schema(description = "Loại lịch trình (CHOREOGRAPHER)", example = "FLEXIBLE")
-    private String scheduleType;
+    // scheduleType đã bị deprecated và không còn được sử dụng
 
     @Schema(description = "Số lượng học viên (CHOREOGRAPHER)", example = "15")
     private Integer numberOfStudents;
@@ -145,4 +151,3 @@ public class JobPostDetailResponse {
     @Schema(description = "Thời gian cập nhật")
     private String updatedAt;
 }
-

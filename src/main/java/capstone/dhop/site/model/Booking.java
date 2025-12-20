@@ -119,8 +119,15 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "reference_link", columnDefinition = "TEXT")
     private String referenceLink; // Link tham khảo (deprecated - dùng bookingDesiredSongLinks)
 
-    @Column(name = "dance_genre", length = 100)
-    private String danceGenre; // Thể loại nhảy
+    // danceGenre đã bị bỏ, sử dụng danceTypes (Many-to-Many) thay thế
+
+    @Builder.Default
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "booking_dance_type",
+            joinColumns = @JoinColumn(name = "booking_id"),
+            inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
+    private Set<DanceType> danceTypes = new LinkedHashSet<>();
 
     @Column(name = "specific_song", length = 255)
     private String specificSong; // Bài hát cụ thể

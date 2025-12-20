@@ -77,9 +77,6 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "reference_link", length = 500)
     private String referenceLink;
 
-    @Column(name = "dance_genre", length = 100)
-    private String danceGenre;
-
     @Column(name = "specific_song", length = 255)
     private String specificSong;
 
@@ -92,6 +89,16 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "number_of_people")
     private Integer numberOfPeople;
 
+    // ===== Dance Types (dùng chung cho cả DANCER và CHOREOGRAPHER) =====
+
+    @Builder.Default
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "job_post_dance_type",
+            joinColumns = @JoinColumn(name = "job_post_id"),
+            inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
+    private Set<DanceType> danceTypes = new LinkedHashSet<>();
+
     // ===== CHOREOGRAPHER-specific fields =====
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -99,7 +106,8 @@ public class JobPost extends AbstractBaseModel {
     private BookingGoal goal;
 
     @Column(name = "schedule_type", length = 50)
-    private String scheduleType;
+    @Deprecated
+    private String scheduleType; // Deprecated - không còn sử dụng
 
     @Column(name = "number_of_students")
     private Integer numberOfStudents;
@@ -130,5 +138,3 @@ public class JobPost extends AbstractBaseModel {
     @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<JobPostDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
 }
-
-

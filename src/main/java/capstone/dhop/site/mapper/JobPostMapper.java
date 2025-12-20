@@ -3,6 +3,7 @@ package capstone.dhop.site.mapper;
 import capstone.dhop.site.dto.response.area.AreaResponse;
 import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.model.DanceType;
 import capstone.dhop.site.model.JobPost;
 import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.util.DateTimeUtils;
@@ -48,7 +49,8 @@ public class JobPostMapper {
 
         // Map desired song links
         List<String> desiredSongLinks = null;
-        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
             desiredSongLinks = jobPost.getDesiredSongLinks().stream()
                     .map(link -> link.getSongLink())
                     .toList();
@@ -59,7 +61,9 @@ public class JobPostMapper {
                 .title(jobPost.getTitle())
                 .description(jobPost.getDescription())
                 .providerType(
-                        jobPost.getProviderType() != null ? jobPost.getProviderType().name() : null)
+                        jobPost.getProviderType() != null
+                                ? jobPost.getProviderType().name()
+                                : null)
                 .expectedPrice(jobPost.getExpectedPrice())
                 .eventDate(jobPost.getEventDate())
                 .startTime(jobPost.getStartTime())
@@ -75,23 +79,42 @@ public class JobPostMapper {
                 // DANCER-specific fields
                 .eventType(jobPost.getEventType())
                 .referenceLink(jobPost.getReferenceLink())
-                .danceGenre(jobPost.getDanceGenre())
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                 .bookingType(jobPost.getBookingType())
                 // callTime đã bị bỏ khỏi job post
                 .numberOfPeople(jobPost.getNumberOfPeople())
                 .desiredSongLinks(desiredSongLinks)
+                // Dance Types (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .danceTypeIds(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 // CHOREOGRAPHER-specific fields
                 .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
                 .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
                 .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
-                .scheduleType(jobPost.getScheduleType())
+                // scheduleType đã bị deprecated và không còn được sử dụng
                 .numberOfStudents(jobPost.getNumberOfStudents())
                 .averageAge(jobPost.getAverageAge())
-                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelId(
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getId()
+                                : null)
                 .studentLevelName(
-                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getName()
+                                : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())
@@ -153,7 +176,8 @@ public class JobPostMapper {
 
         // Map desired song links
         List<String> desiredSongLinks = null;
-        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
             desiredSongLinks = jobPost.getDesiredSongLinks().stream()
                     .map(link -> link.getSongLink())
                     .toList();
@@ -164,7 +188,9 @@ public class JobPostMapper {
                 .title(jobPost.getTitle())
                 .description(jobPost.getDescription())
                 .providerType(
-                        jobPost.getProviderType() != null ? jobPost.getProviderType().name() : null)
+                        jobPost.getProviderType() != null
+                                ? jobPost.getProviderType().name()
+                                : null)
                 .expectedPrice(jobPost.getExpectedPrice())
                 .eventDate(jobPost.getEventDate())
                 .startTime(jobPost.getStartTime())
@@ -181,23 +207,42 @@ public class JobPostMapper {
                 // DANCER-specific fields
                 .eventType(jobPost.getEventType())
                 .referenceLink(jobPost.getReferenceLink())
-                .danceGenre(jobPost.getDanceGenre())
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                 .bookingType(jobPost.getBookingType())
                 // callTime đã bị bỏ khỏi job post
                 .numberOfPeople(jobPost.getNumberOfPeople())
                 .desiredSongLinks(desiredSongLinks)
+                // Dance Types (dùng chung cho cả DANCER và CHOREOGRAPHER)
+                .danceTypeIds(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 // CHOREOGRAPHER-specific fields
                 .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
                 .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
                 .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
-                .scheduleType(jobPost.getScheduleType())
+                // scheduleType đã bị deprecated và không còn được sử dụng
                 .numberOfStudents(jobPost.getNumberOfStudents())
                 .averageAge(jobPost.getAverageAge())
-                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelId(
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getId()
+                                : null)
                 .studentLevelName(
-                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getName()
+                                : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())
@@ -238,7 +283,8 @@ public class JobPostMapper {
                 jobPost.getApplications() != null ? jobPost.getApplications().size() : 0;
 
         List<String> desiredSongLinks = null;
-        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
             desiredSongLinks = jobPost.getDesiredSongLinks().stream()
                     .map(link -> link.getSongLink())
                     .toList();
@@ -261,7 +307,20 @@ public class JobPostMapper {
                 .applicationCount(applicationCount)
                 .eventType(jobPost.getEventType())
                 .referenceLink(jobPost.getReferenceLink())
-                .danceGenre(jobPost.getDanceGenre())
+                .danceTypeIds(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                 .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
@@ -335,14 +394,33 @@ public class JobPostMapper {
                 .expiresAt(DateTimeUtils.format(jobPost.getExpiresAt()))
                 .postedBy(postedByResponse)
                 .applicationCount(applicationCount)
+                .danceTypeIds(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
                 .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
                 .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
                 .numberOfStudents(jobPost.getNumberOfStudents())
                 .averageAge(jobPost.getAverageAge())
-                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelId(
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getId()
+                                : null)
                 .studentLevelName(
-                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getName()
+                                : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())
@@ -379,8 +457,7 @@ public class JobPostMapper {
      * @return DancerJobPostDetailResponse DTO
      */
     public static DancerJobPostDetailResponse toDancerDetailResponse(
-            JobPost jobPost,
-            List<JobApplicationResponse> applicationResponses) {
+            JobPost jobPost, List<JobApplicationResponse> applicationResponses) {
         if (jobPost == null || jobPost.getProviderType() != JobProviderType.DANCER) {
             return null;
         }
@@ -400,7 +477,8 @@ public class JobPostMapper {
         }
 
         List<String> desiredSongLinks = null;
-        if (jobPost.getDesiredSongLinks() != null && !jobPost.getDesiredSongLinks().isEmpty()) {
+        if (jobPost.getDesiredSongLinks() != null
+                && !jobPost.getDesiredSongLinks().isEmpty()) {
             desiredSongLinks = jobPost.getDesiredSongLinks().stream()
                     .map(link -> link.getSongLink())
                     .toList();
@@ -424,7 +502,20 @@ public class JobPostMapper {
                 .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
                 .eventType(jobPost.getEventType())
                 .referenceLink(jobPost.getReferenceLink())
-                .danceGenre(jobPost.getDanceGenre())
+                .danceTypeIds(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 .specificSong(jobPost.getSpecificSong())
                 .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                 .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
@@ -444,8 +535,7 @@ public class JobPostMapper {
      * @return ChoreographerJobPostDetailResponse DTO
      */
     public static ChoreographerJobPostDetailResponse toChoreographerDetailResponse(
-            JobPost jobPost,
-            List<JobApplicationResponse> applicationResponses) {
+            JobPost jobPost, List<JobApplicationResponse> applicationResponses) {
         if (jobPost == null || jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
             return null;
         }
@@ -479,14 +569,33 @@ public class JobPostMapper {
                 .postedBy(postedByResponse)
                 .applications(applicationResponses)
                 .applicationCount(applicationResponses != null ? applicationResponses.size() : 0)
+                .danceTypeIds(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        jobPost.getDanceTypes() != null
+                                        && !jobPost.getDanceTypes().isEmpty()
+                                ? jobPost.getDanceTypes().stream()
+                                        .map(DanceType::getType)
+                                        .toList()
+                                : null)
                 .goalId(jobPost.getGoal() != null ? jobPost.getGoal().getId() : null)
                 .goalName(jobPost.getGoal() != null ? jobPost.getGoal().getName() : null)
                 .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
                 .numberOfStudents(jobPost.getNumberOfStudents())
                 .averageAge(jobPost.getAverageAge())
-                .studentLevelId(jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getId() : null)
+                .studentLevelId(
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getId()
+                                : null)
                 .studentLevelName(
-                        jobPost.getStudentLevel() != null ? jobPost.getStudentLevel().getName() : jobPost.getCurrentLevel())
+                        jobPost.getStudentLevel() != null
+                                ? jobPost.getStudentLevel().getName()
+                                : jobPost.getCurrentLevel())
                 .currentLevel(jobPost.getCurrentLevel())
                 .studentGender(jobPost.getStudentGender())
                 .locationType(jobPost.getLocationType())
@@ -495,4 +604,3 @@ public class JobPostMapper {
                 .build();
     }
 }
-

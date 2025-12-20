@@ -153,11 +153,11 @@ class BookingGoalServiceImpl implements BookingGoalService {
                 .id(goal.getId())
                 .name(goal.getName())
                 .description(goal.getDescription())
-                .providerType(goal.getProviderType() != null ? goal.getProviderType().name() : null)
+                .providerType(
+                        goal.getProviderType() != null ? goal.getProviderType().name() : null)
                 .isActive(goal.getIsActive())
                 .createdAt(DateTimeUtils.format(goal.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(goal.getUpdatedAt()))
                 .build();
     }
 }
-

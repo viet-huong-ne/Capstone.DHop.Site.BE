@@ -63,6 +63,12 @@ public class ChoreographerJobPostDetailResponse {
     private Integer applicationCount;
 
     // ===== FIELDS RIÊNG CHO CHOREOGRAPHER =====
+    @Schema(description = "Danh sách ID thể loại nhảy", example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
+
+    @Schema(description = "Danh sách tên thể loại nhảy", example = "[\"K-pop\", \"Hip-hop\", \"Jazz\"]")
+    private List<String> danceTypeNames;
+
     @Schema(description = "ID mục tiêu", example = "1")
     private Long goalId;
 
@@ -100,4 +106,3 @@ public class ChoreographerJobPostDetailResponse {
     @Schema(description = "Thời gian cập nhật")
     private String updatedAt;
 }
-

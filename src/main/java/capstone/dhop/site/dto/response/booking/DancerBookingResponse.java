@@ -80,7 +80,8 @@ public class DancerBookingResponse {
     private String eventTypeName; // Tên loại hình sự kiện (từ event_type)
     private String eventTypeDescription; // Mô tả loại hình sự kiện (từ event_type)
     private String referenceLink;
-    private String danceGenre;
+    private List<Long> danceTypeIds;
+    private List<String> danceTypeNames;
     private String specificSong;
     private Integer performanceDurationMinutes;
     private String bookingNature; // Tính chất booking: STANDARD, URGENT
@@ -149,11 +150,33 @@ public class DancerBookingResponse {
                 .crewDanceGroups(crewResponses)
                 .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 // Dancer booking fields
-                .eventTypeId(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getId() : null)
-                .eventTypeName(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getName() : null)
-                .eventTypeDescription(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getDescription() : null)
+                .eventTypeId(
+                        booking.getEventTypeRef() != null
+                                ? booking.getEventTypeRef().getId()
+                                : null)
+                .eventTypeName(
+                        booking.getEventTypeRef() != null
+                                ? booking.getEventTypeRef().getName()
+                                : null)
+                .eventTypeDescription(
+                        booking.getEventTypeRef() != null
+                                ? booking.getEventTypeRef().getDescription()
+                                : null)
                 .referenceLink(booking.getReferenceLink())
-                .danceGenre(booking.getDanceGenre())
+                .danceTypeIds(
+                        booking.getDanceTypes() != null
+                                        && !booking.getDanceTypes().isEmpty()
+                                ? booking.getDanceTypes().stream()
+                                        .map(capstone.dhop.site.model.DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        booking.getDanceTypes() != null
+                                        && !booking.getDanceTypes().isEmpty()
+                                ? booking.getDanceTypes().stream()
+                                        .map(capstone.dhop.site.model.DanceType::getType)
+                                        .toList()
+                                : null)
                 .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())

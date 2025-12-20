@@ -34,4 +34,3 @@ public class BookingGoalRequest {
     @Schema(description = "Trạng thái active", example = "true")
     private Boolean isActive;
 }
-

@@ -27,4 +27,3 @@ public class JobApplicationPageResponse {
     @Schema(description = "Danh sách applications")
     private List<JobApplicationSummaryResponse> items;
 }
-

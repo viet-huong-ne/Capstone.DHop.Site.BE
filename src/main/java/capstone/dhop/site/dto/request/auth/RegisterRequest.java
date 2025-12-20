@@ -24,9 +24,7 @@ public class RegisterRequest {
     private String email;
 
     @Min(18)
-    @ErrorKey({
-            @ErrorKey.Mapping(constraint = Min.class, error = ErrorConstant.AGE_MIN_SIZE)
-    })
+    @ErrorKey({@ErrorKey.Mapping(constraint = Min.class, error = ErrorConstant.AGE_MIN_SIZE)})
     private int age;
 
     private boolean gender;

@@ -37,5 +37,3 @@ public class JobApplication extends AbstractBaseModel {
     @Builder.Default
     private JobApplicationStatus status = JobApplicationStatus.APPLIED;
 }
-
-

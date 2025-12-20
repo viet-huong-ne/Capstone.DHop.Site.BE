@@ -32,4 +32,3 @@ public class BookingGoalResponse {
     @Schema(description = "Thời gian cập nhật", example = "2025-01-02T15:00:00Z")
     private String updatedAt;
 }
-

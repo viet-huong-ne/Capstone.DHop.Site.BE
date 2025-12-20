@@ -63,11 +63,15 @@ public class DancerJobPostUpdateRequest {
     @Schema(description = "Loại sự kiện (cho DANCER)", example = "WEDDING_PERFORMANCE")
     private String eventType;
 
-    @Schema(description = "Link tham khảo cho phong cách nhảy (cho DANCER)", example = "https://youtube.com/watch?v=example")
+    @Schema(
+            description = "Link tham khảo cho phong cách nhảy (cho DANCER)",
+            example = "https://youtube.com/watch?v=example")
     private String referenceLink;
 
-    @Schema(description = "Thể loại nhảy (cho DANCER)", example = "Hip-hop")
-    private String danceGenre;
+    @Schema(
+            description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types",
+            example = "[1, 2, 3]")
+    private List<Long> danceTypeIds;
 
     @Schema(description = "Bài hát cụ thể (cho DANCER)", example = "Shape of You - Ed Sheeran")
     private String specificSong;
@@ -78,7 +82,8 @@ public class DancerJobPostUpdateRequest {
     @Schema(description = "Số lượng thành viên nhóm cần thuê (cho DANCER)", example = "5")
     private Integer numberOfPeople;
 
-    @Schema(description = "Danh sách link bài hát mong muốn (cho DANCER)", example = "[\"https://youtube.com/watch?v=song1\", \"https://youtube.com/watch?v=song2\"]")
+    @Schema(
+            description = "Danh sách link bài hát mong muốn (cho DANCER)",
+            example = "[\"https://youtube.com/watch?v=song1\", \"https://youtube.com/watch?v=song2\"]")
     private List<String> desiredSongLinks;
 }
-

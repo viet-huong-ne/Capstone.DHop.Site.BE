@@ -13,6 +13,7 @@ import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.*;
 
@@ -59,7 +60,8 @@ public class DancerBookingCreateResponse {
     private String eventTypeName; // Tên loại hình sự kiện (từ event_type)
     private String eventTypeDescription; // Mô tả loại hình sự kiện (từ event_type)
     private String referenceLink;
-    private String danceGenre;
+    private List<Long> danceTypeIds;
+    private List<String> danceTypeNames;
     private String specificSong;
     private Integer performanceDurationMinutes;
     private String bookingNature; // Tính chất booking: STANDARD, URGENT
@@ -122,11 +124,33 @@ public class DancerBookingCreateResponse {
                 .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
                 // Dancer booking fields
-                .eventTypeId(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getId() : null)
-                .eventTypeName(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getName() : null)
-                .eventTypeDescription(booking.getEventTypeRef() != null ? booking.getEventTypeRef().getDescription() : null)
+                .eventTypeId(
+                        booking.getEventTypeRef() != null
+                                ? booking.getEventTypeRef().getId()
+                                : null)
+                .eventTypeName(
+                        booking.getEventTypeRef() != null
+                                ? booking.getEventTypeRef().getName()
+                                : null)
+                .eventTypeDescription(
+                        booking.getEventTypeRef() != null
+                                ? booking.getEventTypeRef().getDescription()
+                                : null)
                 .referenceLink(booking.getReferenceLink())
-                .danceGenre(booking.getDanceGenre())
+                .danceTypeIds(
+                        booking.getDanceTypes() != null
+                                        && !booking.getDanceTypes().isEmpty()
+                                ? booking.getDanceTypes().stream()
+                                        .map(capstone.dhop.site.model.DanceType::getId)
+                                        .toList()
+                                : null)
+                .danceTypeNames(
+                        booking.getDanceTypes() != null
+                                        && !booking.getDanceTypes().isEmpty()
+                                ? booking.getDanceTypes().stream()
+                                        .map(capstone.dhop.site.model.DanceType::getType)
+                                        .toList()
+                                : null)
                 .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
