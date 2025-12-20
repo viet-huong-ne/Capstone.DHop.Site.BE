@@ -347,9 +347,10 @@ class JobPostServiceImpl implements JobPostService {
                 throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
             }
             jobPost.setStudentLevel(studentLevel);
+            // Tự động set currentLevel từ studentLevel.getName() khi có studentLevelId
             jobPost.setCurrentLevel(studentLevel.getName());
-        }
-        if (request.getCurrentLevel() != null) {
+        } else if (request.getCurrentLevel() != null) {
+            // Chỉ set currentLevel từ request khi không có studentLevelId
             jobPost.setCurrentLevel(request.getCurrentLevel());
         }
         if (request.getStudentGender() != null) {

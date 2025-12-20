@@ -77,11 +77,21 @@ public class ChoreographerJobPostUpdateRequest {
     private Integer averageAge;
 
     @Schema(
-            description = "ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active",
+            description = """
+            ID trình độ học viên (lookup platform-managed). Lấy từ GET /student-levels/active.
+            
+            **Ưu tiên:** Nếu có studentLevelId thì currentLevel sẽ tự động lấy từ studentLevel, không cần gửi currentLevel.
+            """,
             example = "3")
     private Long studentLevelId;
 
-    @Schema(description = "Trình độ hiện tại (fallback text)", example = "BEGINNER")
+    @Schema(
+            description = """
+            Trình độ hiện tại (fallback text - chỉ dùng khi KHÔNG có studentLevelId).
+            
+            **Lưu ý:** Chỉ cần điền nếu KHÔNG có studentLevelId. Nếu đã có studentLevelId thì bỏ qua field này.
+            """,
+            example = "BEGINNER")
     private String currentLevel;
 
     @Schema(

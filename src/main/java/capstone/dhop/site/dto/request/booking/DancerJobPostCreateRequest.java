@@ -21,7 +21,29 @@ import lombok.Setter;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Request body để tạo Job Post mới cho DANCER")
+/**
+ * Request DTO để tạo Job Post DANCER.
+ *
+ * <p><b>Dành cho:</b> USER (Customer) - Khách hàng đăng tin tìm nhóm nhảy
+ *
+ * <p><b>Mục đích:</b> Customer tạo job post để tìm nhóm nhảy phù hợp, sau đó các nhóm nhảy sẽ apply vào.
+ *
+ * <p><b>Luồng:</b>
+ * <ol>
+ *   <li>Customer tạo job post → Status = OPEN</li>
+ *   <li>Các nhóm nhảy xem và apply vào job</li>
+ *   <li>Customer xem danh sách ứng viên</li>
+ *   <li>Customer chọn một ứng viên → Tạo booking PENDING</li>
+ *   <li>Customer thanh toán → Booking ACTIVATED</li>
+ * </ol>
+ */
+@Schema(description = """
+        Request body để tạo Job Post mới cho DANCER.
+        
+        **Dành cho:** USER (Customer) - Khách hàng đăng tin tìm nhóm nhảy
+        
+        **Mục đích:** Tạo job post để tìm nhóm nhảy phù hợp, các nhóm nhảy sẽ apply vào job này.
+        """)
 public class DancerJobPostCreateRequest {
 
     @NotBlank(message = "Tiêu đề không được để trống")
