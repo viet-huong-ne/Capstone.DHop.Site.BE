@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.implement;
 
+import capstone.dhop.site.dto.request.chat_box.SearchCriteria;
 import capstone.dhop.site.dto.response.chat_box.ChoreographerChatResponse;
 import capstone.dhop.site.dto.response.chat_box.DanceChatResponse;
 import capstone.dhop.site.model.Choreography;
@@ -7,17 +8,19 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.SemanticSearchService;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
+import capstone.dhop.site.util.FilterExpressionBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -128,6 +131,8 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
         }
     }
 
+
+
     /**
      * Extract entity IDs from documents with proper type checking and validation
      * Returns Set to avoid duplicates
@@ -190,6 +195,145 @@ class SemanticSearchServiceImpl implements SemanticSearchService {
         } catch (Exception e) {
             log.error("Error extracting entity ID from document", e);
             return null;
+        }
+    }
+
+    @Override
+    public List<ChoreographerChatResponse> retrieveChoreographerWithCriteria(SearchCriteria criteria) {
+        if (criteria == null || criteria.query() == null || criteria.query().trim().isEmpty()) {
+            log.warn("Empty query for choreographer search with criteria");
+            return Collections.emptyList();
+        }
+
+        if (!FilterExpressionBuilder.validateCriteria(criteria)) {
+            log.warn("Invalid search criteria");
+            return Collections.emptyList();
+        }
+
+        try {
+            // Ensure entityType is CHOREOGRAPHY
+            SearchCriteria adjustedCriteria = criteria.entityType() == null
+                    ? new SearchCriteria(
+                            criteria.query(),
+                            CHOREOGRAPHY,
+                            criteria.danceType(),
+                            criteria.area(),
+                            criteria.maxPrice(),
+                            criteria.minPrice(),
+                            criteria.minExperience(),
+                            criteria.minTeamSize()
+                    )
+                    : criteria;
+
+            String filterExpression = FilterExpressionBuilder.buildFilterExpression(adjustedCriteria);
+
+            SearchRequest.Builder requestBuilder = SearchRequest.builder()
+                    .query(criteria.query().trim())
+                    .topK(TOP_K)
+                    .similarityThreshold(SIMILARITY_THRESHOLD);
+
+            if (filterExpression != null && !filterExpression.isEmpty()) {
+                requestBuilder.filterExpression(filterExpression);
+            }
+
+            SearchRequest request = requestBuilder.build();
+
+            List<Document> documents = vectorStore.similaritySearch(request);
+            log.info("Found {} choreographer documents for query: '{}' with filters: {}",
+                    documents.size(), criteria.query(), filterExpression);
+
+            if (documents.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            Set<Long> choreographerIds = extractEntityIds(documents, CHOREOGRAPHY);
+
+            if (choreographerIds.isEmpty()) {
+                log.warn("No valid choreographer IDs extracted from documents");
+                return Collections.emptyList();
+            }
+
+            List<Choreography> choreographers =
+                    choreographyRepository.findAllChoreographerByIds(choreographerIds).stream()
+                            .filter(Objects::nonNull)
+                            .toList();
+
+            log.info("Found {} choreographers from database", choreographers.size());
+
+            return choreographers.stream().map(ChoreographerChatResponse::of).toList();
+
+        } catch (Exception e) {
+            log.error("Error retrieving choreographers for criteria: {}", criteria, e);
+            return Collections.emptyList();
+        }
+    }
+
+    @Override
+    public List<DanceChatResponse> retrieveDancerWithCriteria(SearchCriteria criteria) {
+        if (criteria == null || criteria.query() == null || criteria.query().trim().isEmpty()) {
+            log.warn("Empty query for dancer search with criteria");
+            return Collections.emptyList();
+        }
+
+        if (!FilterExpressionBuilder.validateCriteria(criteria)) {
+            log.warn("Invalid search criteria");
+            return Collections.emptyList();
+        }
+
+        try {
+            // Ensure entityType is DANCER
+            SearchCriteria adjustedCriteria = criteria.entityType() == null
+                    ? new SearchCriteria(
+                            criteria.query(),
+                            DANCER,
+                            criteria.danceType(),
+                            criteria.area(),
+                            criteria.maxPrice(),
+                            criteria.minPrice(),
+                            criteria.minExperience(),
+                            criteria.minTeamSize()
+                    )
+                    : criteria;
+
+            String filterExpression = FilterExpressionBuilder.buildFilterExpression(adjustedCriteria);
+
+            SearchRequest.Builder requestBuilder = SearchRequest.builder()
+                    .query(criteria.query().trim())
+                    .topK(TOP_K)
+                    .similarityThreshold(SIMILARITY_THRESHOLD);
+
+            if (filterExpression != null && !filterExpression.isEmpty()) {
+                requestBuilder.filterExpression(filterExpression);
+            }
+
+            SearchRequest request = requestBuilder.build();
+
+            List<Document> documents = vectorStore.similaritySearch(request);
+            log.info("Found {} dancer documents for query: '{}' with filters: {}",
+                    documents.size(), criteria.query(), filterExpression);
+
+            if (documents.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            Set<Long> dancerIds = extractEntityIds(documents, DANCER);
+
+            if (dancerIds.isEmpty()) {
+                log.warn("No valid dancer IDs extracted from documents");
+                return Collections.emptyList();
+            }
+
+            List<Dancer> dancers = dancerRepository.findAllDancerById(dancerIds).stream()
+                    .filter(Objects::nonNull)
+                    .toList();
+
+            log.info("Found {} dancers from database", dancers.size());
+
+            return dancers.stream().map(DanceChatResponse::of).toList();
+
+        } catch (Exception e) {
+            log.error("Error retrieving dancers for criteria: {}", criteria, e);
+            return Collections.emptyList();
         }
     }
 }
