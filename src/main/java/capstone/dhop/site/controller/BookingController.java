@@ -90,7 +90,7 @@ class BookingController {
     }
 
     @GetMapping("/choreographer")
-    @PreAuthorize("hasRole('CHOREOGRAPHY')")
+    @PreAuthorize("hasRole('CHOREOGRAPHY') || hasRole('USER')")
     @Operation(
             summary = "Lấy danh sách booking CHOREOGRAPHER của biên đạo viên",
             description =
