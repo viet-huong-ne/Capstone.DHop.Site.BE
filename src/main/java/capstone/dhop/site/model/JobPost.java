@@ -47,9 +47,6 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "number_of_sessions")
     private Integer numberOfSessions;
 
-    @Column(name = "session_duration_minutes")
-    private Integer sessionDurationMinutes;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "area_id")
     private Area area;

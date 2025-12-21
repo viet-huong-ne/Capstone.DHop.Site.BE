@@ -419,7 +419,7 @@ class JobPostController {
     // ==================== PROVIDER APIs ====================
 
     @PostMapping("/{jobPostId}/apply")
-    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHER')")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHY')")
     @Operation(
             summary = "Ứng tuyển vào job post (Provider)",
             description =
@@ -491,7 +491,7 @@ class JobPostController {
     }
 
     @DeleteMapping("/applications/{applicationId}")
-    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHER')")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHY')")
     @Operation(
             summary = "Rút đơn ứng tuyển",
             description =
@@ -521,7 +521,7 @@ class JobPostController {
     }
 
     @GetMapping("/applications/my")
-    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHER')")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHY')")
     @Operation(
             summary = "Lấy danh sách đơn ứng tuyển của tôi (Provider)",
             description =
