@@ -993,7 +993,6 @@ class BookingServiceImpl implements BookingService {
                 .averageAge(request.getAverageAge())
                 .studentLevel(studentLevel) // Set studentLevel từ studentLevelId
                 .studentGender(request.getStudentGender())
-                .locationOption(request.getLocationOption())
                 .bookingNature(request.getBookingNature())
                 .build();
 

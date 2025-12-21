@@ -82,9 +82,6 @@ public class ChoreographyBookingRequest {
                     "ID của mục tiêu booking (FK to booking_goal). Lấy danh sách từ GET /booking-goals/active?providerType=CHOREOGRAPHER")
     private Long goalId;
 
-    @Schema(example = "120", description = "Thời lượng mỗi buổi tập: 60, 90, hoặc 120 phút")
-    private Integer sessionDurationMinutes;
-
     @Schema(example = "5", description = "Số lượng học viên")
     private Integer numberOfStudents;
 
@@ -120,10 +117,4 @@ public class ChoreographyBookingRequest {
     @Schema(example = "3", description = "Số lượng học viên Nữ")
     @Builder.Default
     private Integer numberOfFemaleStudents = 0;
-
-    @Schema(
-            example = "CUSTOMER_INPUT",
-            description =
-                    "Loại địa điểm: CUSTOMER_INPUT (khách hàng tự cung cấp), CHOREOGRAPHER_RENT (nhờ biên đạo thuê)")
-    private String locationOption;
 }
