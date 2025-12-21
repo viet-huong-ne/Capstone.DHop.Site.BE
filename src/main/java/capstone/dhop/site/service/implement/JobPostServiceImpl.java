@@ -531,7 +531,7 @@ class JobPostServiceImpl implements JobPostService {
 
         validateOwnership(jobPost, currentUser);
 
-        return jobApplicationRepository.findByJobPost(jobPost).stream()
+        return jobApplicationRepository.findByJobPost(jobPost.getId()).stream()
                 .map(JobApplicationMapper::toResponse)
                 .collect(Collectors.toList());
     }
