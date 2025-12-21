@@ -21,20 +21,8 @@ $$
                                              WHERE status_name = 'GENERAL_TYPE_ACTIVE');
         default_password        TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
         choreography_count      INT;
-        area_ids                BIGINT[] := ARRAY [
-            (SELECT id
-             FROM area
-             WHERE ward LIKE '%Phường Thủ Dầu Một%'),
-            (SELECT id
-             FROM area
-             WHERE ward LIKE '%Phường Sài Gòn%'),
-            (SELECT id
-             FROM area
-             WHERE ward LIKE '%Phường Tân Thới Hiệp%'),
-            (SELECT id
-             FROM area
-             WHERE ward LIKE '%Phường Bến Thành%')
-            ];
+        -- Use first 4 areas from the database (safer approach)
+        area_ids                BIGINT[];
         dance_type_ids          BIGINT[] := ARRAY [
             (SELECT id
              FROM dance_type
@@ -54,14 +42,27 @@ $$
             'Beat Bender', 'Style Sage', 'Flow Creator', 'Sync Star', 'Tempo Titan',
             'Harmony Hero', 'Cadence Chief'
             ];
-        exp_titles              TEXT[]   := ARRAY ['Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator'];
-        exp_subjects            TEXT[]   := ARRAY ['Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping'];
-        exp_years               TEXT[]   := ARRAY ['3 years', '5 years', '7 years', '10+ years'];
+        exp_titles              TEXT[]   := ARRAY [
+            'Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator',
+            'Stage Manager', 'Creative Director', 'Dance Captain', 'Artistic Coordinator',
+            'Movement Coach', 'Show Producer', 'Talent Scout', 'Dance Therapist'
+            ];
+        exp_subjects            TEXT[]   := ARRAY [
+            'Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping',
+            'Contemporary', 'Jazz', 'Breaking', 'House', 'Waacking', 'Dancehall',
+            'K-pop', 'Latin', 'Salsa', 'Tango'
+            ];
+        exp_years               TEXT[]   := ARRAY [
+            '1 year', '2 years', '3 years', '4 years', '5 years', '6 years',
+            '7 years', '8 years', '9 years', '10+ years', '12+ years', '15+ years'
+            ];
         video_urls              TEXT[]   := ARRAY [
-            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            'https://www.youtube.com/watch?v=oHg5SJYRHA0',
-            'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
-            'https://www.youtube.com/watch?v=y6120QOlsfU'
+            'https://youtu.be/gO5zd3gcNZY?si=K8s3ER3ZP82zW6rM',
+            'https://youtu.be/K5EuK7wCqSQ?si=B0yi7XGpMBHE1YEf',
+            'https://youtu.be/-u9FCmRxq0M?si=TLaQsD-Ejeg0LVrB',
+            'https://youtu.be/OY8oS1SBpas?si=uxZzoOD6S9yXdpZj',
+            'https://youtu.be/_m7J1kcsmcQ?si=IY-aUkeo1fIZoHIG',
+            'https://youtu.be/SjEG3PPGbOA?si=MW1VM6KEyhEH5gZI'
             ];
         image_urls              TEXT[]   := ARRAY [
             'https://picsum.photos/seed/choreo1/800/600',
@@ -73,7 +74,15 @@ $$
             'Được trao giải Biên đạo xuất sắc nhất năm 2025',
             'Tham gia Liên hoan Múa Quốc tế',
             'Biên đạo múa hàng đầu của năm',
-            'Đạo diễn Thử thách Vũ đạo lan truyền'
+            'Đạo diễn Thử thách Vũ đạo lan truyền',
+            'Giải nhất cuộc thi biên đạo toàn quốc 2024',
+            'Biên đạo cho MV ca sĩ nổi tiếng',
+            'Huấn luyện viên chương trình truyền hình',
+            'Biểu diễn tại sự kiện quốc tế',
+            'Sáng lập học viện biên đạo uy tín',
+            'Đạt chứng chỉ quốc tế về biên đạo',
+            'Giám khảo cuộc thi nhảy lớn',
+            'Biên đạo flashmob kỷ lục Việt Nam'
             ];
         extra_service_names     TEXT[]   := ARRAY [
             'Biên đạo riêng',
@@ -81,9 +90,22 @@ $$
             'Huấn luyện biểu diễn',
             'Tư vấn chuyên môn Online',
             'Dàn dựng sân khấu & Đội hình',
-            'Dàn dựng bài thi đấu'
+            'Dàn dựng bài thi đấu',
+            'Biên đạo MV/Quảng cáo',
+            'Biên đạo tiệc cưới',
+            'Tư vấn phong cách biểu diễn',
+            'Biên đạo show thời trang',
+            'Biên đạo TikTok/Reels',
+            'Huấn luyện nhóm nhảy'
             ];
     BEGIN
+        -- Get first 4 available areas from the database
+        SELECT ARRAY_AGG(id ORDER BY id) INTO area_ids FROM (SELECT id FROM area LIMIT 4) AS sub;
+        IF area_ids IS NULL OR array_length(area_ids, 1) < 4 THEN
+            RAISE NOTICE 'Warning: Less than 4 areas found in database, choreographers may have limited work areas.';
+            -- Fallback: use whatever areas exist
+            SELECT ARRAY_AGG(id ORDER BY id) INTO area_ids FROM (SELECT id FROM area LIMIT 10) AS sub;
+        END IF;
         -- Check if choreographers already exist
         SELECT COUNT(*) INTO choreography_count FROM choreography WHERE nick_name = ANY (choreographer_names);
 
@@ -111,7 +133,7 @@ $$
 
                 -- Create user
                 INSERT INTO users (user_uuid, email, password, name, phone, active, status_id, avatar, created_at,
-                                   updated_at)
+                                   updated_at, gender, age)
                 VALUES (gen_random_uuid(),
                         'choreographer' || i || '@gmail.com',
                         default_password,
@@ -120,7 +142,9 @@ $$
                         true,
                         active_status_id,
                         'https://picsum.photos/seed/choreo' || i || '/300/300',
-                        NOW(), NOW())
+                        NOW(), NOW(),
+                        (i % 2 = 0),
+                        20 + i)
                 RETURNING id INTO new_user_id;
 
                 -- Wallet + assign role
@@ -145,23 +169,26 @@ $$
                         NULL, NOW(), NOW())
                 RETURNING id INTO new_choreography_id;
 
-                -- Areas (2 distinct per choreographer)
-                INSERT INTO area_choreographer_list (choreographer_id, area_id)
-                VALUES (new_choreography_id, area_ids[1 + (i % 4)]),
-                       (new_choreography_id, area_ids[1 + ((i + 2) % 4)]);
+                -- Areas (2 distinct per choreographer, only if areas exist)
+                IF area_ids IS NOT NULL AND array_length(area_ids, 1) > 0 THEN
+                    INSERT INTO area_choreographer_list (choreographer_id, area_id)
+                    VALUES (new_choreography_id, area_ids[1 + (i % array_length(area_ids, 1))]),
+                           (new_choreography_id, area_ids[1 + ((i + 1) % array_length(area_ids, 1))])
+                    ON CONFLICT DO NOTHING;
+                END IF;
 
                 -- Dance types (2 distinct per)
                 INSERT INTO choreographer_dance_type (choreography_id, dance_type_id)
                 VALUES (new_choreography_id, dance_type_ids[1 + (i % 4)]),
                        (new_choreography_id, dance_type_ids[1 + ((i + 2) % 4)]);
 
-                -- Extra services (1-2 per)
-                FOR j IN 1..(1 + (i % 2))
+                -- Extra services (2-3 per choreographer)
+                FOR j IN 1..(2 + (i % 2))
                     LOOP
                         INSERT INTO extra_service (name, description, price, status_id, choreography_id, updated_at,
                                                    created_at)
-                        VALUES (extra_service_names[j],
-                                'Professional ' || lower(extra_service_names[j]) || ' service',
+                        VALUES (extra_service_names[1 + ((i + j) % 12)],
+                                'Dịch vụ chuyên nghiệp - ' || extra_service_names[1 + ((i + j) % 12)],
                                 1000000 + (j * 200000),
                                 extra_service_status_id,
                                 new_choreography_id, NOW(), NOW());
@@ -186,11 +213,11 @@ $$
                         VALUES (profile_id, image_urls[j]);
                     END LOOP;
 
-                -- Profile achievements (1-2)
-                FOR j IN 1..(1 + (i % 2))
+                -- Profile achievements (2-3)
+                FOR j IN 1..(2 + (i % 2))
                     LOOP
                         INSERT INTO choreographer_profile_achievements (profile_id, achievement)
-                        VALUES (profile_id, achievement_examples[j]);
+                        VALUES (profile_id, achievement_examples[1 + ((i + j) % 12)]);
                     END LOOP;
 
                 -- Profile experiences (2-3)
@@ -200,9 +227,9 @@ $$
                                                                created_at, updated_at)
                         VALUES (profile_id,
                                 j - 1,
-                                exp_titles[1 + ((i + j) % 4)],
-                                exp_subjects[1 + ((i + j) % 6)],
-                                exp_years[1 + ((i + j) % 4)],
+                                exp_titles[1 + ((i + j) % 12)],
+                                exp_subjects[1 + ((i + j) % 16)],
+                                exp_years[1 + ((i + j) % 12)],
                                 NOW(), NOW());
                     END LOOP;
 
