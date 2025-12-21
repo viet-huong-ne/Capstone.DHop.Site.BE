@@ -224,6 +224,8 @@ public enum ErrorConstant {
             400, "Buổi biểu diễn phải bắt đầu sau ít nhất 1 tuần với đặt lịch tiêu chuẩn", HttpStatus.BAD_REQUEST),
     SHOW_URGENT_MAX(
             400, "Buôi biểu diễn không đuọc đặt sau quá 48 tiếng khi đặt lịch khẩn cấp", HttpStatus.BAD_REQUEST),
+    CALL_TIME_AFTER_START(400, "Thời gian tập trung không được sau giờ bắt đầu biểu diễn", HttpStatus.BAD_REQUEST),
+    CALL_TIME_TOO_EARLY(400, "Thời gian tập trung tại địa điểm diễn ra trước ít nhất 30 phút trước giờ bắt đầu", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;
