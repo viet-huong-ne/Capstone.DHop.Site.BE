@@ -35,6 +35,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.hibernate.Hibernate;
 
 @Service
 @Transactional
@@ -72,6 +73,9 @@ class ChoreographyServiceImpl implements ChoreographyService {
         Choreography choreography = choreographyRepository
                 .findDetailById(choreographerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+
+        // Initialize ElementCollections for profiles to avoid lazy initialization exception
+        initializeChoreographyProfileElementCollections(choreography);
 
         List<ChoreographerProfileResponse> profiles =
                 choreographerProfileRepository.findByChoreography(choreography).stream()
@@ -200,5 +204,24 @@ class ChoreographyServiceImpl implements ChoreographyService {
                 .message("Nộp lại đơn thành công")
                 .result(null)
                 .build();
+    }
+
+    /**
+     * Initialize ElementCollections for Choreography profiles to avoid lazy initialization exception
+     */
+    private void initializeChoreographyProfileElementCollections(Choreography choreography) {
+        if (choreography == null) {
+            return;
+        }
+        Hibernate.initialize(choreography.getProfiles());
+        if (choreography.getProfiles() != null && !choreography.getProfiles().isEmpty()) {
+            for (ChoreographerProfile profile : choreography.getProfiles()) {
+                // Force initialize ElementCollections
+                Hibernate.initialize(profile.getVideos());
+                Hibernate.initialize(profile.getImages());
+                Hibernate.initialize(profile.getAchievements());
+                Hibernate.initialize(profile.getExperiences());
+            }
+        }
     }
 }
