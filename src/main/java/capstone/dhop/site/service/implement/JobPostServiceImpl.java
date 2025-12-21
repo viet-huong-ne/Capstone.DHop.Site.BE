@@ -199,6 +199,19 @@ class JobPostServiceImpl implements JobPostService {
 
         log.info("Created job post {} by user {}", jobPost.getId(), currentUser.getId());
 
+        // Notify customer xác nhận đã tạo job post thành công
+        String customerUUID = currentUser.getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Đã tạo công việc thành công")
+                .userUUID(customerUUID)
+                .message("Bạn đã tạo công việc: " + jobPost.getTitle()
+                        + ". Tin đăng sẽ hết hạn vào " + DateTimeUtils.format(jobPost.getExpiresAt()))
+                .type(NotificationType.success)
+                .link("/profile?tab=jobs&jobPostId=" + jobPost.getId())
+                .event(NEW_BOOKING)
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, customerUUID, NEW_BOOKING, notificationRequest));
+
         return JobPostMapper.toResponse(jobPost);
     }
 
@@ -867,6 +880,8 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.JOB_APPLICATION_INVALID_STATUS);
         }
 
+        JobPost jobPost = application.getJobPost();
+
         application.setStatus(JobApplicationStatus.WITHDRAWN);
         application = jobApplicationRepository.save(application);
         log.info("User {} withdrew application {}", currentUser.getId(), applicationId);
@@ -876,6 +891,18 @@ class JobPostServiceImpl implements JobPostService {
                 .findByIdWithFullProfile(application.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
         initializeProviderProfileForSerialization(application.getProviderUser());
+
+        // Notify customer khi provider rút đơn
+        String customerUUID = jobPost.getPostedBy().getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Ứng viên đã rút đơn")
+                .userUUID(customerUUID)
+                .message("Một ứng viên đã rút đơn ứng tuyển cho công việc: " + jobPost.getTitle())
+                .type(NotificationType.info)
+                .link("/profile?tab=jobs&jobPostId=" + jobPost.getId())
+                .event(BOOKING_CANCELLED)
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, customerUUID, BOOKING_CANCELLED, notificationRequest));
 
         return JobApplicationMapper.toResponse(application);
     }

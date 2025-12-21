@@ -4,6 +4,7 @@ import capstone.dhop.site.model.JobPost;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.JobPostStatus;
 import capstone.dhop.site.model.enums.JobProviderType;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -33,4 +34,21 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
             @Param("eventDateFrom") LocalDate eventDateFrom,
             @Param("eventDateTo") LocalDate eventDateTo,
             Pageable pageable);
+
+    /**
+     * Tìm các job post đã hết hạn nhưng chưa được đánh dấu là EXPIRED.
+     * Dùng cho scheduled job để tự động đánh dấu và gửi thông báo.
+     */
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.postedBy
+            LEFT JOIN FETCH jp.applications
+            WHERE jp.status = :status
+            AND jp.expiresAt IS NOT NULL
+            AND jp.expiresAt < :now
+            """)
+    List<JobPost> findByStatusAndExpiresAtBefore(
+            @Param("status") JobPostStatus status,
+            @Param("now") Instant now);
 }
