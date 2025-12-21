@@ -42,6 +42,7 @@ class ApplicationDataInitializer implements CommandLineRunner {
         if (defaultAdmin != null) {
             adminService.initData("db/data/dancer.sql");
             adminService.initData("db/data/choreographer.sql");
+            adminService.initData("db/data/users.sql");
         }
     }
 
