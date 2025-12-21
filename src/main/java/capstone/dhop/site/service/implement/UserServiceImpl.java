@@ -17,8 +17,10 @@ import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
+import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.BookingFeedbackRepository;
@@ -39,6 +41,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.hibernate.Hibernate;
 
 @Service
 @RequiredArgsConstructor
@@ -204,6 +207,11 @@ class UserServiceImpl implements UserService {
             List<Dancer> dancers = dancerRepository.findByUserIdsWithBasicInfo(userIds);
             dancerRepository.fetchFullProfilesByUserIds(userIds);
 
+            // Initialize ElementCollections for profiles to avoid lazy initialization exception
+            for (Dancer dancer : dancers) {
+                initializeDancerProfileElementCollections(dancer);
+            }
+
             dancerMap =
                     dancers.stream().collect(Collectors.toMap(d -> d.getUser().getId(), Function.identity()));
             choreographyMap = Collections.emptyMap();
@@ -211,6 +219,11 @@ class UserServiceImpl implements UserService {
         } else if (roleEnum == RoleEnum.CHOREOGRAPHY) {
             List<Choreography> chs = choreographyRepository.findByUserIdsWithBasicInfo(userIds);
             choreographyRepository.fetchFullProfilesByUserIds(userIds);
+
+            // Initialize ElementCollections for profiles to avoid lazy initialization exception
+            for (Choreography choreography : chs) {
+                initializeChoreographyProfileElementCollections(choreography);
+            }
 
             choreographyMap =
                     chs.stream().collect(Collectors.toMap(c -> c.getUser().getId(), Function.identity()));
@@ -359,5 +372,43 @@ class UserServiceImpl implements UserService {
 
     private boolean isNotBlank(String str) {
         return str != null && !str.trim().isEmpty();
+    }
+
+    /**
+     * Initialize ElementCollections for Dancer profiles to avoid lazy initialization exception
+     */
+    private void initializeDancerProfileElementCollections(Dancer dancer) {
+        if (dancer == null) {
+            return;
+        }
+        Hibernate.initialize(dancer.getProfiles());
+        if (dancer.getProfiles() != null && !dancer.getProfiles().isEmpty()) {
+            for (DancerProfile profile : dancer.getProfiles()) {
+                // Force initialize ElementCollections
+                Hibernate.initialize(profile.getVideos());
+                Hibernate.initialize(profile.getImages());
+                Hibernate.initialize(profile.getAchievements());
+                Hibernate.initialize(profile.getExperiences());
+            }
+        }
+    }
+
+    /**
+     * Initialize ElementCollections for Choreography profiles to avoid lazy initialization exception
+     */
+    private void initializeChoreographyProfileElementCollections(Choreography choreography) {
+        if (choreography == null) {
+            return;
+        }
+        Hibernate.initialize(choreography.getProfiles());
+        if (choreography.getProfiles() != null && !choreography.getProfiles().isEmpty()) {
+            for (ChoreographerProfile profile : choreography.getProfiles()) {
+                // Force initialize ElementCollections
+                Hibernate.initialize(profile.getVideos());
+                Hibernate.initialize(profile.getImages());
+                Hibernate.initialize(profile.getAchievements());
+                Hibernate.initialize(profile.getExperiences());
+            }
+        }
     }
 }
