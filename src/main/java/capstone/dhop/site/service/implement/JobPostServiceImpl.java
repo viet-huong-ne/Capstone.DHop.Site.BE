@@ -531,9 +531,14 @@ class JobPostServiceImpl implements JobPostService {
 
         validateOwnership(jobPost, currentUser);
 
-        return jobApplicationRepository.findByJobPost(jobPost.getId()).stream()
-                .map(JobApplicationMapper::toResponse)
-                .collect(Collectors.toList());
+        List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPost.getId());
+
+        // Initialize all provider profiles before mapping to avoid lazy initialization exception
+        for (JobApplication app : applications) {
+            initializeProviderProfileForSerialization(app.getProviderUser());
+        }
+
+        return applications.stream().map(JobApplicationMapper::toResponse).collect(Collectors.toList());
     }
 
     @Override
@@ -645,6 +650,12 @@ class JobPostServiceImpl implements JobPostService {
         application = jobApplicationRepository.save(application);
 
         log.info("Rejected application {} for job post {}", applicationId, jobPostId);
+
+        // Reload application with full profile fetch and initialize lazy collections
+        application = jobApplicationRepository
+                .findByIdWithFullProfile(application.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        initializeProviderProfileForSerialization(application.getProviderUser());
 
         // Notify provider
         String providerUUID = application.getProviderUser().getUserUUID();
@@ -816,7 +827,11 @@ class JobPostServiceImpl implements JobPostService {
         log.info("User {} applied to job post {}", currentUser.getId(), jobPostId);
 
         // Force initialize lazy collections before serialization to avoid LazyInitializationException
-        initializeProviderProfileForSerialization(currentUser);
+        // Reload application with full profile fetch to ensure all lazy collections are loaded
+        application = jobApplicationRepository
+                .findByIdWithFullProfile(application.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        initializeProviderProfileForSerialization(application.getProviderUser());
 
         // Notify customer
         String customerUUID = jobPost.getPostedBy().getUserUUID();
@@ -855,8 +870,11 @@ class JobPostServiceImpl implements JobPostService {
         application = jobApplicationRepository.save(application);
         log.info("User {} withdrew application {}", currentUser.getId(), applicationId);
 
-        // Force initialize lazy collections before serialization
-        initializeProviderProfileForSerialization(currentUser);
+        // Reload application with full profile fetch and initialize lazy collections
+        application = jobApplicationRepository
+                .findByIdWithFullProfile(application.getId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        initializeProviderProfileForSerialization(application.getProviderUser());
 
         return JobApplicationMapper.toResponse(application);
     }
