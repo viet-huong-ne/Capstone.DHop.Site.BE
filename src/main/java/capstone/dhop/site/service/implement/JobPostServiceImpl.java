@@ -14,6 +14,8 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.JobApplicationMapper;
 import capstone.dhop.site.mapper.JobPostMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.ChoreographerProfile;
+import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.enums.JobApplicationStatus;
 import capstone.dhop.site.model.enums.JobPostStatus;
 import capstone.dhop.site.model.enums.JobProviderType;
@@ -198,6 +200,19 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         log.info("Created job post {} by user {}", jobPost.getId(), currentUser.getId());
+
+        // Notify customer xác nhận đã tạo job post thành công
+        String customerUUID = currentUser.getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Đã tạo công việc thành công")
+                .userUUID(customerUUID)
+                .message("Bạn đã tạo công việc: " + jobPost.getTitle()
+                        + ". Tin đăng sẽ hết hạn vào " + DateTimeUtils.format(jobPost.getExpiresAt()))
+                .type(NotificationType.success)
+                .link("/profile?tab=jobs&jobPostId=" + jobPost.getId())
+                .event(NEW_BOOKING)
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, customerUUID, NEW_BOOKING, notificationRequest));
 
         return JobPostMapper.toResponse(jobPost);
     }
@@ -867,6 +882,8 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.JOB_APPLICATION_INVALID_STATUS);
         }
 
+        JobPost jobPost = application.getJobPost();
+
         application.setStatus(JobApplicationStatus.WITHDRAWN);
         application = jobApplicationRepository.save(application);
         log.info("User {} withdrew application {}", currentUser.getId(), applicationId);
@@ -876,6 +893,18 @@ class JobPostServiceImpl implements JobPostService {
                 .findByIdWithFullProfile(application.getId())
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
         initializeProviderProfileForSerialization(application.getProviderUser());
+
+        // Notify customer khi provider rút đơn
+        String customerUUID = jobPost.getPostedBy().getUserUUID();
+        NotificationRequest notificationRequest = NotificationRequest.builder()
+                .title("Ứng viên đã rút đơn")
+                .userUUID(customerUUID)
+                .message("Một ứng viên đã rút đơn ứng tuyển cho công việc: " + jobPost.getTitle())
+                .type(NotificationType.info)
+                .link("/profile?tab=jobs&jobPostId=" + jobPost.getId())
+                .event(BOOKING_CANCELLED)
+                .build();
+        eventPublisher.publishEvent(new NotificationEvent(this, customerUUID, BOOKING_CANCELLED, notificationRequest));
 
         return JobApplicationMapper.toResponse(application);
     }
@@ -1756,10 +1785,41 @@ class JobPostServiceImpl implements JobPostService {
         List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPostId);
 
         // Initialize provider profiles before mapping to avoid lazy initialization exception
+        // Phải initialize trong cùng transaction và trước khi map
+        // Đảm bảo tất cả ElementCollections được initialize đầy đủ
         for (JobApplication application : applications) {
-            initializeProviderProfileForSerialization(application.getProviderUser());
+            User providerUser = application.getProviderUser();
+            if (providerUser != null) {
+                // Initialize tất cả collections
+                initializeProviderProfileForSerialization(providerUser);
+                
+                // Force initialize ElementCollections một lần nữa để đảm bảo
+                // vì ElementCollections không thể được fetch bằng JOIN FETCH
+                Dancer dancer = providerUser.getDancer();
+                if (dancer != null && dancer.getProfiles() != null) {
+                    for (DancerProfile profile : dancer.getProfiles()) {
+                        // Force initialize ElementCollections
+                        Hibernate.initialize(profile.getVideos());
+                        Hibernate.initialize(profile.getImages());
+                        Hibernate.initialize(profile.getAchievements());
+                        Hibernate.initialize(profile.getExperiences());
+                    }
+                }
+                
+                Choreography choreography = providerUser.getChoreography();
+                if (choreography != null && choreography.getProfiles() != null) {
+                    for (ChoreographerProfile profile : choreography.getProfiles()) {
+                        // Force initialize ElementCollections
+                        Hibernate.initialize(profile.getVideos());
+                        Hibernate.initialize(profile.getImages());
+                        Hibernate.initialize(profile.getAchievements());
+                        Hibernate.initialize(profile.getExperiences());
+                    }
+                }
+            }
         }
 
+        // Map sau khi đã initialize tất cả collections
         List<JobApplicationResponse> applicationResponses = applications.stream()
                 .map(JobApplicationMapper::toResponse)
                 .collect(Collectors.toList());
@@ -1782,10 +1842,41 @@ class JobPostServiceImpl implements JobPostService {
         List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPostId);
 
         // Initialize provider profiles before mapping to avoid lazy initialization exception
+        // Phải initialize trong cùng transaction và trước khi map
+        // Đảm bảo tất cả ElementCollections được initialize đầy đủ
         for (JobApplication application : applications) {
-            initializeProviderProfileForSerialization(application.getProviderUser());
+            User providerUser = application.getProviderUser();
+            if (providerUser != null) {
+                // Initialize tất cả collections
+                initializeProviderProfileForSerialization(providerUser);
+                
+                // Force initialize ElementCollections một lần nữa để đảm bảo
+                // vì ElementCollections không thể được fetch bằng JOIN FETCH
+                Dancer dancer = providerUser.getDancer();
+                if (dancer != null && dancer.getProfiles() != null) {
+                    for (DancerProfile profile : dancer.getProfiles()) {
+                        // Force initialize ElementCollections
+                        Hibernate.initialize(profile.getVideos());
+                        Hibernate.initialize(profile.getImages());
+                        Hibernate.initialize(profile.getAchievements());
+                        Hibernate.initialize(profile.getExperiences());
+                    }
+                }
+                
+                Choreography choreography = providerUser.getChoreography();
+                if (choreography != null && choreography.getProfiles() != null) {
+                    for (ChoreographerProfile profile : choreography.getProfiles()) {
+                        // Force initialize ElementCollections
+                        Hibernate.initialize(profile.getVideos());
+                        Hibernate.initialize(profile.getImages());
+                        Hibernate.initialize(profile.getAchievements());
+                        Hibernate.initialize(profile.getExperiences());
+                    }
+                }
+            }
         }
 
+        // Map sau khi đã initialize tất cả collections
         List<JobApplicationResponse> applicationResponses = applications.stream()
                 .map(JobApplicationMapper::toResponse)
                 .collect(Collectors.toList());
