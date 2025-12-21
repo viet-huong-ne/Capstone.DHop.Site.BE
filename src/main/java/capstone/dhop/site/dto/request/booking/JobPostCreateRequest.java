@@ -55,9 +55,6 @@ public class JobPostCreateRequest {
     @Schema(description = "Số buổi tập (cho CHOREOGRAPHER booking)", example = "10")
     private Integer numberOfSessions;
 
-    @Schema(description = "Thời lượng mỗi buổi tập (phút, cho CHOREOGRAPHER booking)", example = "90")
-    private Integer sessionDurationMinutes;
-
     // ===== Location =====
 
     @Schema(description = "ID khu vực", example = "1")

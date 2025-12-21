@@ -44,9 +44,6 @@ public class JobPostUpdateRequest {
     @Schema(description = "Số buổi tập", example = "12")
     private Integer numberOfSessions;
 
-    @Schema(description = "Thời lượng mỗi buổi tập (phút)", example = "90")
-    private Integer sessionDurationMinutes;
-
     // ===== Location =====
 
     @Schema(description = "ID khu vực", example = "2")

@@ -35,9 +35,6 @@ public class ChoreographerJobPostDetailResponse {
     @Schema(description = "Số buổi tập")
     private Integer numberOfSessions;
 
-    @Schema(description = "Thời lượng mỗi buổi (phút)")
-    private Integer sessionDurationMinutes;
-
     // ===== ĐỊA ĐIỂM =====
     @Schema(description = "Thông tin khu vực")
     private AreaResponse area;

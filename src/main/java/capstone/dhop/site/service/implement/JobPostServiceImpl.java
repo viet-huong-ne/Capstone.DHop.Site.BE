@@ -154,7 +154,6 @@ class JobPostServiceImpl implements JobPostService {
                 .startTime(request.getStartTime())
                 .endTime(request.getEndTime())
                 .numberOfSessions(request.getNumberOfSessions())
-                .sessionDurationMinutes(request.getSessionDurationMinutes())
                 .area(area)
                 .locationText(request.getLocationText())
                 .status(JobPostStatus.OPEN)
@@ -238,9 +237,6 @@ class JobPostServiceImpl implements JobPostService {
         }
         if (request.getNumberOfSessions() != null) {
             jobPost.setNumberOfSessions(request.getNumberOfSessions());
-        }
-        if (request.getSessionDurationMinutes() != null) {
-            jobPost.setSessionDurationMinutes(request.getSessionDurationMinutes());
         }
         if (request.getAreaId() != null) {
             Area area = areaRepository
@@ -515,6 +511,11 @@ class JobPostServiceImpl implements JobPostService {
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
         validateOwnership(jobPost, currentUser);
+
+        // Initialize provider profiles before mapping to avoid lazy initialization exception
+        for (JobApplication application : jobPost.getApplications()) {
+            initializeProviderProfileForSerialization(application.getProviderUser());
+        }
 
         List<JobApplicationResponse> applicationResponses = jobPost.getApplications().stream()
                 .map(JobApplicationMapper::toResponse)
@@ -1751,7 +1752,15 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
-        List<JobApplicationResponse> applicationResponses = jobPost.getApplications().stream()
+        // Load applications với providerUser đã được fetch để tránh lazy initialization
+        List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPostId);
+
+        // Initialize provider profiles before mapping to avoid lazy initialization exception
+        for (JobApplication application : applications) {
+            initializeProviderProfileForSerialization(application.getProviderUser());
+        }
+
+        List<JobApplicationResponse> applicationResponses = applications.stream()
                 .map(JobApplicationMapper::toResponse)
                 .collect(Collectors.toList());
 
@@ -1769,7 +1778,15 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
-        List<JobApplicationResponse> applicationResponses = jobPost.getApplications().stream()
+        // Load applications với providerUser đã được fetch để tránh lazy initialization
+        List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPostId);
+
+        // Initialize provider profiles before mapping to avoid lazy initialization exception
+        for (JobApplication application : applications) {
+            initializeProviderProfileForSerialization(application.getProviderUser());
+        }
+
+        List<JobApplicationResponse> applicationResponses = applications.stream()
                 .map(JobApplicationMapper::toResponse)
                 .collect(Collectors.toList());
 
