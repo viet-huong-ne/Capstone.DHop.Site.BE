@@ -108,7 +108,6 @@ public class BookingResponse {
     private String goalName; // Tên mục tiêu (từ booking_goal)
     private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
     // Fields for Choreographer Booking (Biên đạo)
-    private Integer sessionDurationMinutes;
     private Integer numberOfStudents;
     private Integer numberOfDays; // Số ngày muốn tập
     private Integer numberOfMaleStudents; // Số lượng học viên Nam
@@ -119,7 +118,6 @@ public class BookingResponse {
     private String studentLevelName; // Tên trình độ học viên (từ student_level)
     private String studentLevelDescription; // Mô tả trình độ học viên (từ student_level)
     private String studentGender;
-    private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT
 
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
@@ -258,7 +256,6 @@ public class BookingResponse {
                 // Choreographer booking fields
                 // goal đã được map ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
-                .sessionDurationMinutes(booking.getSessionDurationMinutes())
                 .numberOfStudents(booking.getNumberOfStudents())
                 .numberOfDays(booking.getNumberOfDays())
                 .numberOfMaleStudents(booking.getNumberOfMaleStudents())
@@ -278,7 +275,6 @@ public class BookingResponse {
                                 ? booking.getStudentLevel().getDescription()
                                 : null)
                 .studentGender(booking.getStudentGender())
-                .locationOption(booking.getLocationOption())
                 // Desired song links
                 .desiredSongLinks(
                         booking.getBookingDesiredSongLinks() != null

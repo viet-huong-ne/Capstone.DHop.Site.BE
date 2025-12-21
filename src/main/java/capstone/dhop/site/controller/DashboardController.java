@@ -24,9 +24,35 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controller quản lý Dashboard và thống kê.
+ *
+ * <h3>Mục đích:</h3>
+ * <p>
+ * Cung cấp các API để lấy thống kê và metrics cho:
+ * </p>
+ * <ul>
+ *   <li><b>Provider (DANCER/CHOREOGRAPHER):</b> Xem thống kê về bookings, customers, revenue, performance của mình</li>
+ *   <li><b>Admin/Staff:</b> Xem thống kê tổng quan của toàn hệ thống</li>
+ * </ul>
+ *
+ * <h3>Yêu cầu quyền:</h3>
+ * <ul>
+ *   <li>Provider cần có subscription với quyền <code>VIEW_STATISTICS</code> để xem dashboard</li>
+ *   <li>Admin/Staff có thể xem thống kê hệ thống mà không cần subscription</li>
+ * </ul>
+ *
+ * <h3>Luồng sử dụng:</h3>
+ * <ol>
+ *   <li>Provider đăng nhập và truy cập dashboard của mình</li>
+ *   <li>Chọn khoảng thời gian (startDate, endDate) để xem thống kê</li>
+ *   <li>Filter theo trạng thái booking/session nếu cần</li>
+ *   <li>Xem các biểu đồ (charts) để phân tích xu hướng</li>
+ * </ol>
+ */
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "Dashboard Controller")
+@Tag(name = "Dashboard Controller", description = "API quản lý dashboard và thống kê cho Provider và Admin")
 @RequestMapping("/dashboard")
 public class DashboardController {
     private final DashboardService dashboardService;
@@ -41,9 +67,54 @@ public class DashboardController {
 
     @GetMapping("/choreographer")
     @Operation(
-            summary = "Lấy thống kê tổng quan cho biên đạo",
+            summary = "Lấy thống kê tổng quan cho biên đạo viên",
             description =
-                    "Trả về các metrics: bookings, customers, sessions, revenue, teaching hours và các breakdown chi tiết")
+                    """
+            **Roles:** CHOREOGRAPHER (Biên đạo viên)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Biên đạo viên xem thống kê tổng quan về hoạt động giảng dạy của mình trong khoảng thời gian được chọn.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy từ đầu tháng hiện tại
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy đến hôm nay
+            - `bookingStatus`: Filter theo trạng thái booking (optional)
+              - `BOOKING_PENDING`: Booking đang chờ accept/reject
+              - `BOOKING_ACCEPTED`: Đã accept, chờ thanh toán
+              - `BOOKING_ACTIVATE`: Đang thực hiện
+              - `BOOKING_COMPLETED`: Đã hoàn thành
+              - `BOOKING_CANCELLED`: Đã hủy
+            - `sessionStatus`: Filter theo trạng thái session (optional)
+              - `SESSION_NOT_STARTED`: Chưa bắt đầu
+              - `SESSION_SUSSECCFUL`: Đã hoàn thành thành công
+              - `SESSION_CANCELLED`: Đã hủy
+              - `SESSION_NO_SHOW`: Không đến
+            - `teachingHourStatus`: Filter theo trạng thái giờ dạy (optional) - Tương tự sessionStatus
+            
+            **Response bao gồm:**
+            - **Tổng quan:** totalBookings, totalCustomers, totalSessions, totalRevenue, totalTeachingHours
+            - **Breakdown theo trạng thái:** pendingBookings, activeBookings, completedBookings, cancelledBookings, rejectedBookings
+            - **So sánh với kỳ trước:** comparison với previousPeriod (tự động tính kỳ trước tương ứng)
+              - bookingChange, revenueChange, customerChange với trend (up/down) và phần trăm thay đổi
+            - **Revenue Metrics:** totalRevenue, averagePerBooking, averagePerSession, pendingRevenue, availableBalance, withdrawnAmount
+            - **Customer Metrics:** newCustomers, returningCustomers, retentionRate
+            - **Session Metrics:** completed, cancelled, noShow, averageDuration, completionRate
+            - **Performance Metrics:** averageRating, totalFeedbacks, responseTime, acceptanceRate, cancellationRate
+            - **Period:** startDate, endDate, label (định dạng dễ đọc)
+            - **Formatted:** Các giá trị đã được format (VND, giờ, etc.) để hiển thị trực tiếp
+            
+            **Mục đích:**
+            - Xem tổng quan hiệu suất giảng dạy trong khoảng thời gian
+            - So sánh với kỳ trước để đánh giá tăng trưởng
+            - Phân tích doanh thu, khách hàng, và đánh giá
+            - Theo dõi tỷ lệ hoàn thành session và acceptance rate
+            
+            **Lưu ý:** 
+            - Nếu không có startDate/endDate, hệ thống sẽ tự động lấy tháng hiện tại
+            - Comparison period được tính tự động dựa trên period hiện tại (ví dụ: tháng này vs tháng trước)
+            - Tất cả giá trị revenue đều tính bằng VND
+            """)
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -162,7 +233,45 @@ public class DashboardController {
     @GetMapping("/dancer")
     @Operation(
             summary = "Lấy thống kê tổng quan cho nhóm nhảy",
-            description = "Trả về các metrics: bookings, customers, revenue, performances và các breakdown chi tiết")
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Nhóm nhảy xem thống kê tổng quan về hoạt động biểu diễn của mình trong khoảng thời gian được chọn.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy từ đầu tháng hiện tại
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy đến hôm nay
+            - `bookingStatus`: Filter theo trạng thái booking (optional)
+              - `BOOKING_PENDING`: Booking đang chờ accept/reject
+              - `BOOKING_ACCEPTED`: Đã accept, chờ thanh toán
+              - `BOOKING_ACTIVATE`: Đang thực hiện
+              - `BOOKING_COMPLETED`: Đã hoàn thành
+              - `BOOKING_CANCELLED`: Đã hủy
+            
+            **Response bao gồm:**
+            - **Tổng quan:** totalBookings, totalCustomers, totalRevenue, totalPerformances
+            - **Breakdown theo trạng thái:** pendingBookings, activeBookings, completedBookings, cancelledBookings, rejectedBookings
+            - **So sánh với kỳ trước:** comparison với previousPeriod
+              - bookingChange, revenueChange, customerChange với trend (up/down) và phần trăm thay đổi
+            - **Revenue Metrics:** totalRevenue, averagePerBooking, pendingRevenue, availableBalance, withdrawnAmount
+            - **Customer Metrics:** newCustomers, returningCustomers, retentionRate
+            - **Performance Metrics:** averageRating, totalFeedbacks, responseTime, acceptanceRate, cancellationRate, totalPerformances, performanceCompletionRate
+            - **Period:** startDate, endDate, label
+            - **Formatted:** Các giá trị đã được format (VND) để hiển thị trực tiếp
+            
+            **Mục đích:**
+            - Xem tổng quan hiệu suất biểu diễn trong khoảng thời gian
+            - So sánh với kỳ trước để đánh giá tăng trưởng
+            - Phân tích doanh thu và khách hàng
+            - Theo dõi số lượng performances và tỷ lệ hoàn thành
+            
+            **Lưu ý:**
+            - totalPerformances: Tổng số lần biểu diễn đã hoàn thành
+            - performanceCompletionRate: Tỷ lệ hoàn thành performance (completed / total bookings)
+            """)
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -265,7 +374,40 @@ public class DashboardController {
     @GetMapping("/dancer/feedback/count")
     @Operation(
             summary = "Lấy thống kê feedback theo rating cho nhóm nhảy",
-            description = "Trả về số lượng feedback theo từng mức rating (1-5 sao) và các metrics liên quan")
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Nhóm nhảy xem phân tích chi tiết về feedback và đánh giá từ khách hàng trong khoảng thời gian được chọn.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
+            
+            **Response bao gồm:**
+            - **ratingCount:** Số lượng feedback theo từng mức rating (1, 2, 3, 4, 5 sao)
+            - **summary:** 
+              - totalFeedbacks: Tổng số feedback
+              - averageRating: Điểm đánh giá trung bình
+              - highestRating: Rating cao nhất
+              - lowestRating: Rating thấp nhất
+            - **percentages:** Phần trăm feedback theo từng mức rating
+            - **formattedAverageRating:** Điểm trung bình đã format (ví dụ: "4.25 ⭐")
+            - **ratingDistribution:** Chuỗi mô tả phân bố rating (ví dụ: "5⭐: 56.82%, 4⭐: 22.73%...")
+            - **trend:** So sánh với kỳ trước
+              - previousPeriod: averageRating, totalFeedbacks
+              - change: ratingChange, feedbackChange, trend (up/down)
+            
+            **Mục đích:**
+            - Phân tích chất lượng dịch vụ dựa trên feedback
+            - Xem phân bố rating để hiểu mức độ hài lòng của khách hàng
+            - Theo dõi xu hướng cải thiện rating theo thời gian
+            - Xác định các điểm cần cải thiện
+            
+            **Lưu ý:** Chỉ tính các feedback đã được approve và hiển thị công khai.
+            """)
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
@@ -291,7 +433,43 @@ public class DashboardController {
     @GetMapping("/dancer/revenue-chart")
     @Operation(
             summary = "Lấy biểu đồ doanh thu theo thời gian cho nhóm nhảy",
-            description = "Trả về danh sách doanh thu theo từng ngày hoặc tháng")
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Nhóm nhảy xem biểu đồ doanh thu theo thời gian để phân tích xu hướng và theo dõi tăng trưởng.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
+            - `type`: Loại biểu đồ (optional)
+              - `day`: Theo ngày (mặc định) - Trả về doanh thu từng ngày
+              - `month`: Theo tháng - Trả về doanh thu từng tháng
+            
+            **Response:**
+            Trả về danh sách `ChartResponse` với mỗi item chứa:
+            - `date`: Ngày/tháng (yyyy-MM-dd hoặc yyyy-MM)
+            - `value`: Giá trị doanh thu (VND)
+            - `dateLabel`: Label đã format để hiển thị (ví dụ: "01/02/2024")
+            - `formattedValue`: Giá trị đã format ngắn gọn (ví dụ: "1.5M", "2M")
+            - `valueLabel`: Giá trị đầy đủ đã format (ví dụ: "1,500,000 VND")
+            - `dayOfWeek`: Thứ trong tuần (nếu type=day)
+            - `weekOfYear`: Tuần trong năm (nếu type=day)
+            - `month`: Tháng (1-12)
+            - `year`: Năm
+            
+            **Mục đích:**
+            - Vẽ biểu đồ line chart doanh thu theo thời gian
+            - Phân tích xu hướng tăng/giảm doanh thu
+            - Xác định các ngày/tháng có doanh thu cao/thấp
+            - So sánh doanh thu giữa các khoảng thời gian
+            
+            **Ví dụ sử dụng:**
+            - GET /dashboard/dancer/revenue-chart?startDate=2024-02-01&endDate=2024-02-29&type=day
+            - GET /dashboard/dancer/revenue-chart?startDate=2024-01-01&endDate=2024-12-31&type=month
+            """)
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
@@ -320,7 +498,38 @@ public class DashboardController {
     @GetMapping("/dancer/booking-chart")
     @Operation(
             summary = "Lấy biểu đồ số lượng booking theo thời gian cho nhóm nhảy",
-            description = "Trả về danh sách số lượng booking theo từng ngày hoặc tháng")
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Nhóm nhảy xem biểu đồ số lượng booking theo thời gian để phân tích xu hướng nhận booking.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
+            - `type`: Loại biểu đồ (optional)
+              - `day`: Theo ngày (mặc định) - Trả về số booking từng ngày
+              - `month`: Theo tháng - Trả về số booking từng tháng
+            
+            **Response:**
+            Trả về danh sách `ChartResponse` với mỗi item chứa:
+            - `date`: Ngày/tháng
+            - `value`: Số lượng booking
+            - `dateLabel`: Label đã format
+            - `formattedValue`: Số lượng đã format (ví dụ: "5", "8")
+            - `valueLabel`: Label đầy đủ (ví dụ: "5 bookings")
+            - Các field metadata khác (dayOfWeek, weekOfYear, month, year)
+            
+            **Mục đích:**
+            - Vẽ biểu đồ bar/line chart số lượng booking theo thời gian
+            - Phân tích xu hướng nhận booking (tăng/giảm)
+            - Xác định các ngày/tháng có nhiều/ít booking
+            - So sánh số lượng booking giữa các khoảng thời gian
+            
+            **Lưu ý:** Chỉ tính các booking đã được accept (không tính rejected/cancelled).
+            """)
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
             value = {
@@ -348,8 +557,26 @@ public class DashboardController {
 
     @GetMapping("/choreographer/feedback/count")
     @Operation(
-            summary = "Lấy thống kê feedback theo rating",
-            description = "Trả về số lượng feedback theo từng mức rating (1-5 sao) và các metrics liên quan")
+            summary = "Lấy thống kê feedback theo rating cho biên đạo viên",
+            description =
+                    """
+            **Roles:** CHOREOGRAPHER (Biên đạo viên)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Biên đạo viên xem phân tích chi tiết về feedback và đánh giá từ học viên trong khoảng thời gian được chọn.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
+            
+            **Response:** Tương tự như `/dancer/feedback/count` nhưng cho biên đạo viên.
+            
+            **Mục đích:**
+            - Phân tích chất lượng giảng dạy dựa trên feedback
+            - Xem phân bố rating để hiểu mức độ hài lòng của học viên
+            - Theo dõi xu hướng cải thiện rating theo thời gian
+            """)
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -414,8 +641,26 @@ public class DashboardController {
 
     @GetMapping("/choreographer/revenue-chart")
     @Operation(
-            summary = "Lấy biểu đồ doanh thu theo thời gian",
-            description = "Trả về danh sách doanh thu theo từng ngày hoặc tháng")
+            summary = "Lấy biểu đồ doanh thu theo thời gian cho biên đạo viên",
+            description =
+                    """
+            **Roles:** CHOREOGRAPHER (Biên đạo viên)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Biên đạo viên xem biểu đồ doanh thu theo thời gian để phân tích xu hướng và theo dõi tăng trưởng.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
+            - `type`: Loại biểu đồ (optional) - `day` hoặc `month`
+            
+            **Response:** Tương tự như `/dancer/revenue-chart` nhưng cho biên đạo viên.
+            
+            **Mục đích:**
+            - Vẽ biểu đồ line chart doanh thu theo thời gian
+            - Phân tích xu hướng tăng/giảm doanh thu từ giảng dạy
+            """)
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -472,8 +717,26 @@ public class DashboardController {
 
     @GetMapping("/choreographer/booking-chart")
     @Operation(
-            summary = "Lấy biểu đồ số lượng booking theo thời gian",
-            description = "Trả về danh sách số lượng booking theo từng ngày hoặc tháng")
+            summary = "Lấy biểu đồ số lượng booking theo thời gian cho biên đạo viên",
+            description =
+                    """
+            **Roles:** CHOREOGRAPHER (Biên đạo viên)
+            
+            **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
+            
+            Biên đạo viên xem biểu đồ số lượng booking theo thời gian để phân tích xu hướng nhận booking.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
+            - `type`: Loại biểu đồ (optional) - `day` hoặc `month`
+            
+            **Response:** Tương tự như `/dancer/booking-chart` nhưng cho biên đạo viên.
+            
+            **Mục đích:**
+            - Vẽ biểu đồ bar/line chart số lượng booking theo thời gian
+            - Phân tích xu hướng nhận booking giảng dạy
+            """)
     @ApiResponses(
             value = {
                 @ApiResponse(
@@ -554,7 +817,31 @@ public class DashboardController {
     @GetMapping("/statistics/overview")
     @Operation(
             summary = "Lấy thống kê tổng quan cho Admin",
-            description = "Trả về các metrics tổng quan của hệ thống: users, bookings, revenue, growth rates")
+            description =
+                    """
+            **Roles:** ADMIN hoặc STAFF
+            
+            Admin/Staff xem thống kê tổng quan của toàn hệ thống để theo dõi và quản lý.
+            
+            **Response bao gồm:**
+            - **Tổng quan người dùng:** totalUsers, totalDancers, totalChoreographers, activeUsers, inactiveUsers
+            - **Tổng quan booking:** totalBookings, activeBookings, bookingsThisMonth
+            - **Doanh thu:** totalRevenue, averageRevenuePerBooking, formattedTotalRevenue, formattedAverageRevenue
+            - **Tăng trưởng:** userGrowthPercent, bookingGrowthPercent, revenueGrowthPercent
+            - **Tỷ lệ:** bookingCompletionRate
+            - **Breakdown trạng thái:** bookingStatusBreakdown (pending, active, completed, cancelled)
+            - **Thống kê tháng:** newUsersThisMonth, bookingsThisMonth
+            
+            **Mục đích:**
+            - Xem tổng quan tình trạng hệ thống
+            - Theo dõi tăng trưởng người dùng và booking
+            - Phân tích doanh thu tổng thể
+            - Đánh giá hiệu suất hệ thống
+            
+            **Lưu ý:** 
+            - Tất cả metrics được tính từ đầu hệ thống đến hiện tại
+            - Growth rates được so sánh với tháng trước
+            """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
@@ -603,8 +890,33 @@ public class DashboardController {
 
     @GetMapping("/statistics/revenue")
     @Operation(
-            summary = "Lấy thống kê doanh thu chi tiết",
-            description = "Trả về thống kê doanh thu theo từng ngày trong khoảng thời gian")
+            summary = "Lấy thống kê doanh thu chi tiết cho Admin",
+            description =
+                    """
+            **Roles:** ADMIN hoặc STAFF
+            
+            Admin/Staff xem thống kê doanh thu chi tiết theo từng ngày trong khoảng thời gian được chọn.
+            
+            **Query Parameters:**
+            - `startDate`: Ngày bắt đầu (yyyy-MM-dd, **bắt buộc**)
+            - `endDate`: Ngày kết thúc (yyyy-MM-dd, **bắt buộc**)
+            
+            **Response bao gồm:**
+            - **dailyRevenue:** Map doanh thu theo từng ngày (key: "yyyy-MM-dd", value: VND)
+            - **Tổng hợp:** totalRevenue, averageDailyRevenue, minDailyRevenue, maxDailyRevenue
+            - **Ngày đặc biệt:** bestRevenueDate, worstRevenueDate
+            - **Xu hướng:** revenueTrend (chênh lệch), trendDirection ("up"/"down")
+            - **Formatted:** Các giá trị đã format (VND)
+            - **Metadata:** startDate, endDate, totalDays
+            
+            **Mục đích:**
+            - Phân tích doanh thu theo từng ngày
+            - Xác định ngày có doanh thu cao/thấp nhất
+            - Theo dõi xu hướng doanh thu
+            - Tính toán các chỉ số trung bình
+            
+            **Ví dụ:** GET /dashboard/statistics/revenue?startDate=2024-02-01&endDate=2024-02-29
+            """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
@@ -658,8 +970,32 @@ public class DashboardController {
 
     @GetMapping("/statistic/user-growth")
     @Operation(
-            summary = "Lấy thống kê tăng trưởng người dùng",
-            description = "Trả về số lượng user mới theo từng ngày trong N ngày gần nhất")
+            summary = "Lấy thống kê tăng trưởng người dùng cho Admin",
+            description =
+                    """
+            **Roles:** ADMIN hoặc STAFF
+            
+            Admin/Staff xem thống kê tăng trưởng số lượng người dùng mới trong N ngày gần nhất.
+            
+            **Query Parameters:**
+            - `days`: Số ngày cần thống kê (mặc định: 30) - Tính từ hôm nay ngược lại
+            
+            **Response bao gồm:**
+            - **dailyGrowth:** Map số user mới theo từng ngày (key: "yyyy-MM-dd", value: số lượng)
+            - **Tổng hợp:** totalNewUsers, averageDailyGrowth, maxDailyGrowth, minDailyGrowth
+            - **Ngày đặc biệt:** peakGrowthDate, lowestGrowthDate
+            - **Xu hướng:** growthRate (%), growthTrend ("up"/"down")
+            - **Formatted:** formattedAverageGrowth (ví dụ: "5.33 users/day")
+            - **Metadata:** days, startDate, endDate
+            
+            **Mục đích:**
+            - Theo dõi tăng trưởng số lượng người dùng mới
+            - Phân tích xu hướng đăng ký
+            - Xác định ngày có nhiều/ít user đăng ký nhất
+            - Đánh giá hiệu quả marketing/chiến dịch
+            
+            **Ví dụ:** GET /dashboard/statistic/user-growth?days=30
+            """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
@@ -705,8 +1041,29 @@ public class DashboardController {
 
     @GetMapping("/statistics/by-week")
     @Operation(
-            summary = "Lấy thống kê theo tuần",
-            description = "Trả về thống kê theo tuần. weekOffset: 0 = tuần này, -1 = tuần trước, 1 = tuần sau")
+            summary = "Lấy thống kê tổng quan theo tuần cho Admin",
+            description =
+                    """
+            **Roles:** ADMIN hoặc STAFF
+            
+            Admin/Staff xem thống kê tổng quan của hệ thống theo tuần.
+            
+            **Query Parameters:**
+            - `weekOffset`: Offset tuần (mặc định: 0)
+              - `0`: Tuần này (từ thứ 2 đến chủ nhật của tuần hiện tại)
+              - `-1`: Tuần trước
+              - `1`: Tuần sau
+              - `-2`: 2 tuần trước, etc.
+            
+            **Response:** Tương tự như `/statistics/overview` nhưng chỉ tính trong phạm vi tuần được chọn.
+            
+            **Mục đích:**
+            - Xem thống kê theo từng tuần để so sánh
+            - Phân tích xu hướng theo tuần
+            - Báo cáo tuần cho management
+            
+            **Ví dụ:** GET /dashboard/statistics/by-week?weekOffset=-1 (xem tuần trước)
+            """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
@@ -727,8 +1084,29 @@ public class DashboardController {
 
     @GetMapping("/statistics/by-month")
     @Operation(
-            summary = "Lấy thống kê theo tháng",
-            description = "Trả về thống kê theo tháng. monthOffset: 0 = tháng này, -1 = tháng trước, 1 = tháng sau")
+            summary = "Lấy thống kê tổng quan theo tháng cho Admin",
+            description =
+                    """
+            **Roles:** ADMIN hoặc STAFF
+            
+            Admin/Staff xem thống kê tổng quan của hệ thống theo tháng.
+            
+            **Query Parameters:**
+            - `monthOffset`: Offset tháng (mặc định: 0)
+              - `0`: Tháng này
+              - `-1`: Tháng trước
+              - `1`: Tháng sau
+              - `-2`: 2 tháng trước, etc.
+            
+            **Response:** Tương tự như `/statistics/overview` nhưng chỉ tính trong phạm vi tháng được chọn.
+            
+            **Mục đích:**
+            - Xem thống kê theo từng tháng để so sánh
+            - Phân tích xu hướng theo tháng
+            - Báo cáo tháng cho management
+            
+            **Ví dụ:** GET /dashboard/statistics/by-month?monthOffset=-1 (xem tháng trước)
+            """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {
@@ -749,8 +1127,28 @@ public class DashboardController {
 
     @GetMapping("/statistics/by-year")
     @Operation(
-            summary = "Lấy thống kê theo năm",
-            description = "Trả về thống kê theo năm. yearOffset: 0 = năm nay, -1 = năm trước, 1 = năm sau")
+            summary = "Lấy thống kê tổng quan theo năm cho Admin",
+            description =
+                    """
+            **Roles:** ADMIN hoặc STAFF
+            
+            Admin/Staff xem thống kê tổng quan của hệ thống theo năm.
+            
+            **Query Parameters:**
+            - `yearOffset`: Offset năm (mặc định: 0)
+              - `0`: Năm nay
+              - `-1`: Năm trước
+              - `1`: Năm sau
+            
+            **Response:** Tương tự như `/statistics/overview` nhưng chỉ tính trong phạm vi năm được chọn.
+            
+            **Mục đích:**
+            - Xem thống kê theo từng năm để so sánh
+            - Phân tích xu hướng theo năm
+            - Báo cáo năm cho management
+            
+            **Ví dụ:** GET /dashboard/statistics/by-year?yearOffset=-1 (xem năm trước)
+            """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
             value = {

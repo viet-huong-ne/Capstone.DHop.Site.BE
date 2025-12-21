@@ -160,9 +160,6 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "number_of_days")
     private Integer numberOfDays; // Số ngày muốn tập
 
-    @Column(name = "session_duration_minutes")
-    private Integer sessionDurationMinutes; // Thời lượng mỗi buổi (phút): 60, 90, 120
-
     @Column(name = "schedule_type", length = 50)
     private String scheduleType; // Loại lịch học (deprecated - không còn sử dụng)
 
@@ -191,7 +188,4 @@ public class Booking extends AbstractBaseModel {
 
     @Column(name = "student_gender", length = 20)
     private String studentGender; // Giới tính: MALE, FEMALE, BOTH
-
-    @Column(name = "location_option", length = 50)
-    private String locationOption; // Loại địa điểm: CUSTOMER_INPUT, CHOREOGRAPHER_RENT
 }
