@@ -42,8 +42,7 @@ public class JobPostExpirationScheduler {
         log.info("Checking for expired job posts at {}", now);
 
         // Tìm các job post đã hết hạn nhưng chưa được đánh dấu là EXPIRED
-        List<JobPost> expiredJobPosts = jobPostRepository.findByStatusAndExpiresAtBefore(
-                JobPostStatus.OPEN, now);
+        List<JobPost> expiredJobPosts = jobPostRepository.findByStatusAndExpiresAtBefore(JobPostStatus.OPEN, now);
 
         if (expiredJobPosts.isEmpty()) {
             log.info("No expired job posts found");
@@ -74,7 +73,8 @@ public class JobPostExpirationScheduler {
                 log.info("Sent expiration notification to customer {} for job post {}", customerUUID, jobPost.getId());
 
                 // Notify applicants (chỉ những người đã apply và chưa bị reject/withdraw)
-                if (jobPost.getApplications() != null && !jobPost.getApplications().isEmpty()) {
+                if (jobPost.getApplications() != null
+                        && !jobPost.getApplications().isEmpty()) {
                     for (JobApplication app : jobPost.getApplications()) {
                         if (app.getStatus() == JobApplicationStatus.APPLIED) {
                             String providerUUID = app.getProviderUser().getUserUUID();
@@ -88,7 +88,10 @@ public class JobPostExpirationScheduler {
                                     .build();
                             eventPublisher.publishEvent(
                                     new NotificationEvent(this, providerUUID, BOOKING_CANCELLED, providerNotification));
-                            log.info("Sent expiration notification to provider {} for job post {}", providerUUID, jobPost.getId());
+                            log.info(
+                                    "Sent expiration notification to provider {} for job post {}",
+                                    providerUUID,
+                                    jobPost.getId());
                         }
                     }
                 }
@@ -101,4 +104,3 @@ public class JobPostExpirationScheduler {
         log.info("Completed processing {} expired job posts", expiredJobPosts.size());
     }
 }
-

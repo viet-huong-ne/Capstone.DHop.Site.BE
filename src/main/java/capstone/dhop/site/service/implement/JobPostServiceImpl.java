@@ -206,8 +206,8 @@ class JobPostServiceImpl implements JobPostService {
         NotificationRequest notificationRequest = NotificationRequest.builder()
                 .title("Đã tạo công việc thành công")
                 .userUUID(customerUUID)
-                .message("Bạn đã tạo công việc: " + jobPost.getTitle()
-                        + ". Tin đăng sẽ hết hạn vào " + DateTimeUtils.format(jobPost.getExpiresAt()))
+                .message("Bạn đã tạo công việc: " + jobPost.getTitle() + ". Tin đăng sẽ hết hạn vào "
+                        + DateTimeUtils.format(jobPost.getExpiresAt()))
                 .type(NotificationType.success)
                 .link("/profile?tab=jobs&jobPostId=" + jobPost.getId())
                 .event(NEW_BOOKING)
@@ -1489,6 +1489,14 @@ class JobPostServiceImpl implements JobPostService {
             Hibernate.initialize(choreography.getAreas());
             Hibernate.initialize(choreography.getDanceTypes());
             Hibernate.initialize(choreography.getPerformances());
+            // Initialize videos and images for each Performance to avoid lazy initialization exception
+            if (choreography.getPerformances() != null
+                    && !choreography.getPerformances().isEmpty()) {
+                for (Performance performance : choreography.getPerformances()) {
+                    Hibernate.initialize(performance.getVideos());
+                    Hibernate.initialize(performance.getImages());
+                }
+            }
             Hibernate.initialize(choreography.getExtraServices());
         }
     }
@@ -1792,7 +1800,7 @@ class JobPostServiceImpl implements JobPostService {
             if (providerUser != null) {
                 // Initialize tất cả collections
                 initializeProviderProfileForSerialization(providerUser);
-                
+
                 // Force initialize ElementCollections một lần nữa để đảm bảo
                 // vì ElementCollections không thể được fetch bằng JOIN FETCH
                 Dancer dancer = providerUser.getDancer();
@@ -1805,7 +1813,7 @@ class JobPostServiceImpl implements JobPostService {
                         Hibernate.initialize(profile.getExperiences());
                     }
                 }
-                
+
                 Choreography choreography = providerUser.getChoreography();
                 if (choreography != null && choreography.getProfiles() != null) {
                     for (ChoreographerProfile profile : choreography.getProfiles()) {
@@ -1816,13 +1824,21 @@ class JobPostServiceImpl implements JobPostService {
                         Hibernate.initialize(profile.getExperiences());
                     }
                 }
+                // Initialize Performance videos and images
+                if (choreography != null
+                        && choreography.getPerformances() != null
+                        && !choreography.getPerformances().isEmpty()) {
+                    for (Performance performance : choreography.getPerformances()) {
+                        Hibernate.initialize(performance.getVideos());
+                        Hibernate.initialize(performance.getImages());
+                    }
+                }
             }
         }
 
         // Map sau khi đã initialize tất cả collections
-        List<JobApplicationResponse> applicationResponses = applications.stream()
-                .map(JobApplicationMapper::toResponse)
-                .collect(Collectors.toList());
+        List<JobApplicationResponse> applicationResponses =
+                applications.stream().map(JobApplicationMapper::toResponse).collect(Collectors.toList());
 
         return JobPostMapper.toDancerDetailResponse(jobPost, applicationResponses);
     }
@@ -1849,7 +1865,7 @@ class JobPostServiceImpl implements JobPostService {
             if (providerUser != null) {
                 // Initialize tất cả collections
                 initializeProviderProfileForSerialization(providerUser);
-                
+
                 // Force initialize ElementCollections một lần nữa để đảm bảo
                 // vì ElementCollections không thể được fetch bằng JOIN FETCH
                 Dancer dancer = providerUser.getDancer();
@@ -1862,7 +1878,7 @@ class JobPostServiceImpl implements JobPostService {
                         Hibernate.initialize(profile.getExperiences());
                     }
                 }
-                
+
                 Choreography choreography = providerUser.getChoreography();
                 if (choreography != null && choreography.getProfiles() != null) {
                     for (ChoreographerProfile profile : choreography.getProfiles()) {
@@ -1873,13 +1889,21 @@ class JobPostServiceImpl implements JobPostService {
                         Hibernate.initialize(profile.getExperiences());
                     }
                 }
+                // Initialize Performance videos and images
+                if (choreography != null
+                        && choreography.getPerformances() != null
+                        && !choreography.getPerformances().isEmpty()) {
+                    for (Performance performance : choreography.getPerformances()) {
+                        Hibernate.initialize(performance.getVideos());
+                        Hibernate.initialize(performance.getImages());
+                    }
+                }
             }
         }
 
         // Map sau khi đã initialize tất cả collections
-        List<JobApplicationResponse> applicationResponses = applications.stream()
-                .map(JobApplicationMapper::toResponse)
-                .collect(Collectors.toList());
+        List<JobApplicationResponse> applicationResponses =
+                applications.stream().map(JobApplicationMapper::toResponse).collect(Collectors.toList());
 
         return JobPostMapper.toChoreographerDetailResponse(jobPost, applicationResponses);
     }
