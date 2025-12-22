@@ -592,13 +592,13 @@ class BookingServiceImpl implements BookingService {
         // ====== Validation cho callTime ======
         if (request.getCallTime() != null) {
             LocalDateTime callTime = request.getCallTime();
-            
+
             // callTime không được quá 30 phút trước startDateTime
             LocalDateTime minCallTime = startDateTime.minusMinutes(30);
             if (callTime.isAfter(minCallTime) && callTime.isBefore(startDateTime)) {
                 throw new ApplicationException(ErrorConstant.CALL_TIME_TOO_EARLY);
             }
-            
+
             // callTime không được sau startDateTime
             if (callTime.isAfter(startDateTime)) {
                 throw new ApplicationException(ErrorConstant.CALL_TIME_AFTER_START);

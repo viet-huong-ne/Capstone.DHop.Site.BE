@@ -56,41 +56,41 @@ public class UserUnavailableController {
             description =
                     """
             **Roles:** DANCER, CHOREOGRAPHER (Provider đã đăng nhập)
-            
+
             Provider vô hiệu hóa tài khoản trong thời gian dài (tối thiểu 14 ngày). Sau khi vô hiệu hóa, phải đợi 14 ngày mới có thể kích hoạt lại.
-            
+
             **Request Body:**
             Gửi `LongTermDeactivationRequest` với:
             - `startDate`: Ngày bắt đầu vô hiệu hóa (yyyy-MM-dd, bắt buộc)
             - `reason`: Lý do vô hiệu hóa (optional)
-            
+
             **Validation:**
             - startDate phải trong tương lai
             - Không được có booking/session đã được confirm trong thời gian vô hiệu hóa
             - Thời gian vô hiệu hóa phải tối thiểu 14 ngày
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: "Vô hiệu hóa tài khoản dài hạn thành công"
             - `result`: Thông tin unavailable period vừa tạo
-            
+
             **Hành động:**
             - Tài khoản được vô hiệu hóa từ startDate
             - Không thể nhận booking mới trong thời gian này
             - Các booking đã có không bị ảnh hưởng
             - Phải đợi 14 ngày kể từ startDate mới có thể kích hoạt lại
-            
+
             **Mục đích:**
             - Provider nghỉ dài hạn (du lịch, nghỉ phép, etc.)
             - Tạm thời ngừng nhận booking mới
             - Bảo vệ Provider khỏi booking không mong muốn
-            
+
             **Lưu ý:**
             - Không thể hủy ngay sau khi tạo (phải đợi 14 ngày)
             - Nên cân nhắc kỹ trước khi vô hiệu hóa dài hạn
             - Có thể ảnh hưởng đến rating và uy tín của Provider
-            
+
             **Error Responses:**
             - `400 BAD_REQUEST`: Có booking/session trùng lịch hoặc startDate không hợp lệ
             """)
@@ -108,44 +108,44 @@ public class UserUnavailableController {
             description =
                     """
             **Roles:** DANCER, CHOREOGRAPHER (Provider đã đăng nhập)
-            
+
             Provider vô hiệu hóa tài khoản trong các ngày cụ thể trong tương lai (ví dụ: nghỉ lễ, nghỉ cuối tuần).
-            
+
             **Request Body:**
             Gửi `ShortTermDeactivationRequest` với:
             - `unavailableDates`: Danh sách các ngày muốn vô hiệu hóa (yyyy-MM-dd, bắt buộc)
             - `reason`: Lý do vô hiệu hóa (optional)
-            
+
             **Validation:**
             - Tất cả các ngày phải trong tương lai
             - Không được có booking/session đã được confirm trong các ngày này
             - Có thể chọn nhiều ngày không liên tiếp
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: "Vô hiệu hóa tài khoản ngắn hạn thành công"
             - `result`: Thông tin unavailable period vừa tạo
-            
+
             **Hành động:**
             - Tài khoản được vô hiệu hóa trong các ngày đã chọn
             - Không thể nhận booking mới trong các ngày này
             - Có thể hủy bất cứ lúc nào trước khi đến ngày
-            
+
             **Mục đích:**
             - Provider nghỉ trong các ngày cụ thể (lễ, cuối tuần, etc.)
             - Tránh nhận booking trong thời gian không thể làm việc
             - Linh hoạt hơn long-term (có thể hủy)
-            
+
             **Lưu ý:**
             - Có thể hủy bất cứ lúc nào trước khi đến ngày vô hiệu hóa
             - Có thể tạo nhiều short-term periods khác nhau
             - Không có thời gian chờ tối thiểu như long-term
-            
+
             **Ví dụ:**
             - Vô hiệu hóa các ngày lễ: ["2024-12-25", "2024-12-26"]
             - Vô hiệu hóa cuối tuần: ["2024-12-28", "2024-12-29"]
-            
+
             **Error Responses:**
             - `400 BAD_REQUEST`: Có booking/session trùng lịch hoặc ngày không hợp lệ
             """)
@@ -163,34 +163,34 @@ public class UserUnavailableController {
             description =
                     """
             **Roles:** DANCER, CHOREOGRAPHER (Provider đã đăng nhập)
-            
+
             Provider kích hoạt lại tài khoản sau khi đã vô hiệu hóa.
-            
+
             **Request Body:**
             Gửi `ReactivateAccountRequest` với:
             - `periodId`: ID của unavailable period muốn kích hoạt lại (bắt buộc)
-            
+
             **Validation:**
             - **Long-term:** Phải đợi 14 ngày kể từ startDate mới có thể kích hoạt lại
             - **Short-term:** Có thể kích hoạt lại bất cứ lúc nào (hủy unavailable period)
             - Period phải đang ở trạng thái ACTIVE
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: "Kích hoạt lại tài khoản thành công"
             - `result`: Thông tin period đã được cập nhật
-            
+
             **Hành động:**
             - Unavailable period được chuyển sang status COMPLETED hoặc CANCELLED
             - Tài khoản có thể nhận booking mới ngay lập tức
             - Provider có thể sử dụng hệ thống bình thường
-            
+
             **Lưu ý:**
             - Long-term: Phải đợi đủ 14 ngày, không thể kích hoạt sớm
             - Short-term: Có thể hủy bất cứ lúc nào
             - Sau khi kích hoạt lại, Provider có thể nhận booking ngay
-            
+
             **Error Responses:**
             - `400 BAD_REQUEST`: Chưa đủ 14 ngày (với long-term) hoặc period không ở trạng thái ACTIVE
             - `404 NOT_FOUND`: Không tìm thấy period với ID được cung cấp
@@ -209,39 +209,39 @@ public class UserUnavailableController {
             description =
                     """
             **Roles:** DANCER, CHOREOGRAPHER (Owner của unavailable period)
-            
+
             Provider hủy bỏ một kỳ vô hiệu hóa đã đặt trước đó.
-            
+
             **Path Parameters:**
             - `periodId`: ID của unavailable period muốn hủy (bắt buộc)
-            
+
             **Validation:**
             - Chỉ có thể hủy các period đang ở trạng thái ACTIVE
             - Chỉ owner của period mới có quyền hủy
             - Long-term: Không thể hủy trong 14 ngày đầu (phải dùng reactivate sau 14 ngày)
             - Short-term: Có thể hủy bất cứ lúc nào trước khi đến ngày
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: "Hủy vô hiệu hóa thành công"
             - `result`: Thông tin period đã được hủy
-            
+
             **Hành động:**
             - Period được chuyển sang status CANCELLED
             - Tài khoản có thể nhận booking mới ngay lập tức
             - Các ngày đã đặt vô hiệu hóa không còn hiệu lực
-            
+
             **Mục đích:**
             - Hủy kế hoạch vô hiệu hóa khi thay đổi ý định
             - Linh hoạt quản lý lịch trình
             - Tránh mất cơ hội nhận booking
-            
+
             **Lưu ý:**
             - Long-term: Không thể hủy trong 14 ngày đầu, phải đợi reactivate
             - Short-term: Có thể hủy tự do trước khi đến ngày
             - Sau khi hủy, có thể tạo period mới nếu cần
-            
+
             **Error Responses:**
             - `404 NOT_FOUND`: Không tìm thấy period
             - `400 BAD_REQUEST`: Không thể hủy (long-term trong 14 ngày đầu hoặc period không ở trạng thái ACTIVE)
@@ -261,9 +261,9 @@ public class UserUnavailableController {
             description =
                     """
             **Roles:** DANCER, CHOREOGRAPHER (Provider đã đăng nhập)
-            
+
             Provider xem danh sách tất cả các kỳ vô hiệu hóa của mình (bao gồm cả ACTIVE, CANCELLED, COMPLETED).
-            
+
             **Response:**
             Trả về `ResponseData` với danh sách unavailable periods, mỗi item chứa:
             - `id`: ID của period
@@ -274,12 +274,12 @@ public class UserUnavailableController {
             - `status`: Trạng thái (ACTIVE, CANCELLED, COMPLETED)
             - `reason`: Lý do vô hiệu hóa
             - `createdAt`, `updatedAt`: Thời gian tạo và cập nhật
-            
+
             **Mục đích:**
             - Provider xem lịch sử và kế hoạch vô hiệu hóa
             - Quản lý các kỳ đang active
             - Theo dõi các kỳ đã hoàn thành hoặc đã hủy
-            
+
             **Lưu ý:**
             - Danh sách được sắp xếp theo thời gian tạo (mới nhất trước)
             - Bao gồm tất cả các trạng thái để có cái nhìn toàn diện
