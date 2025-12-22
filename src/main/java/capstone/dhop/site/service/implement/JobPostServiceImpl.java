@@ -222,6 +222,7 @@ class JobPostServiceImpl implements JobPostService {
     public JobPostResponse updateJobPost(Long jobPostId, JobPostUpdateRequest request) {
         User currentUser = authService.getCurrentUser();
         JobPost jobPost = getJobPostOrThrow(jobPostId);
+        JobProviderType providerType = jobPost.getProviderType();
 
         // Check ownership
         validateOwnership(jobPost, currentUser);
@@ -266,111 +267,110 @@ class JobPostServiceImpl implements JobPostService {
             jobPost.setExpiresAt(request.getExpiresAt());
         }
 
-        // Update Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
-        if (request.getGoalId() != null) {
-            BookingGoal goal = bookingGoalRepository
-                    .findById(request.getGoalId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            // Không kiểm tra lại providerType của goal với jobPost ở đây để tránh lỗi
-            // không mong muốn khi dữ liệu đã được validate ở bước tạo job/goal.
-            // Chỉ cần đảm bảo goal đang active.
-            if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-            }
-            jobPost.setGoal(goal);
-        }
         if (request.getReferenceLink() != null) {
             jobPost.setReferenceLink(request.getReferenceLink());
         }
-        // danceGenre đã bị bỏ, sử dụng danceTypeIds thay thế (dùng chung cho cả DANCER và CHOREOGRAPHER)
-        if (request.getDanceTypeIds() != null) {
-            Set<DanceType> danceTypes = new LinkedHashSet<>();
-            for (Long danceTypeId : request.getDanceTypeIds()) {
-                DanceType danceType = danceTypeRepository
-                        .findById(danceTypeId)
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
-                // Validate dance type is active
-                if (danceType.getStatus() != null
-                        && !StatusEnum.DANCE_TYPE_ACTIVE
-                                .getName()
-                                .equals(danceType.getStatus().getStatusName())) {
+
+        // ==================== DANCER-specific updates ====================
+        if (providerType == JobProviderType.DANCER) {
+            // Goal cho DANCER: chỉ cần active, không ép providerType lại lần nữa
+            if (request.getGoalId() != null) {
+                BookingGoal goal = bookingGoalRepository
+                        .findById(request.getGoalId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                if (!goal.getIsActive()) {
                     throw new ApplicationException(ErrorConstant.INVALID_STATUS);
                 }
-                danceTypes.add(danceType);
+                jobPost.setGoal(goal);
             }
-            jobPost.setDanceTypes(danceTypes);
-        }
-        if (request.getSpecificSong() != null) {
-            jobPost.setSpecificSong(request.getSpecificSong());
-        }
-        if (request.getPerformanceDurationMinutes() != null) {
-            jobPost.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
-        }
-        // bookingType luôn là STANDARD_BOOKING cho job post DANCER, không cần update
-        // callTime đã bị bỏ, không cần update
-        if (request.getNumberOfPeople() != null) {
-            jobPost.setNumberOfPeople(request.getNumberOfPeople());
+            // danceTypeIds dùng chung nhưng ở DANCER thì chỉ update một lần
+            if (request.getDanceTypeIds() != null) {
+                Set<DanceType> danceTypes = new LinkedHashSet<>();
+                for (Long danceTypeId : request.getDanceTypeIds()) {
+                    DanceType danceType = danceTypeRepository
+                            .findById(danceTypeId)
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                    if (danceType.getStatus() != null
+                            && !StatusEnum.DANCE_TYPE_ACTIVE
+                                    .getName()
+                                    .equals(danceType.getStatus().getStatusName())) {
+                        throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    }
+                    danceTypes.add(danceType);
+                }
+                jobPost.setDanceTypes(danceTypes);
+            }
+            if (request.getSpecificSong() != null) {
+                jobPost.setSpecificSong(request.getSpecificSong());
+            }
+            if (request.getPerformanceDurationMinutes() != null) {
+                jobPost.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
+            }
+            // bookingType luôn là STANDARD_BOOKING cho job post DANCER, không cần update
+            if (request.getNumberOfPeople() != null) {
+                jobPost.setNumberOfPeople(request.getNumberOfPeople());
+            }
         }
 
-        // Update CHOREOGRAPHER-specific fields
-        if (request.getDanceTypeIds() != null) {
-            Set<DanceType> danceTypes = new LinkedHashSet<>();
-            for (Long danceTypeId : request.getDanceTypeIds()) {
-                DanceType danceType = danceTypeRepository
-                        .findById(danceTypeId)
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
-                // Validate dance type is active
-                if (danceType.getStatus() != null
-                        && !StatusEnum.DANCE_TYPE_ACTIVE
-                                .getName()
-                                .equals(danceType.getStatus().getStatusName())) {
+        // ==================== CHOREOGRAPHER-specific updates ====================
+        if (providerType == JobProviderType.CHOREOGRAPHER) {
+            // danceTypeIds dùng chung nhưng validate lại cho CHOREOGRAPHER
+            if (request.getDanceTypeIds() != null) {
+                Set<DanceType> danceTypes = new LinkedHashSet<>();
+                for (Long danceTypeId : request.getDanceTypeIds()) {
+                    DanceType danceType = danceTypeRepository
+                            .findById(danceTypeId)
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                    if (danceType.getStatus() != null
+                            && !StatusEnum.DANCE_TYPE_ACTIVE
+                                    .getName()
+                                    .equals(danceType.getStatus().getStatusName())) {
+                        throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    }
+                    danceTypes.add(danceType);
+                }
+                jobPost.setDanceTypes(danceTypes);
+            }
+
+            if (request.getGoalId() != null) {
+                BookingGoal goal = bookingGoalRepository
+                        .findById(request.getGoalId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                    throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+                }
+                if (!goal.getIsActive()) {
                     throw new ApplicationException(ErrorConstant.INVALID_STATUS);
                 }
-                danceTypes.add(danceType);
+                jobPost.setGoal(goal);
             }
-            jobPost.setDanceTypes(danceTypes);
-        }
-        if (request.getGoalId() != null) {
-            BookingGoal goal = bookingGoalRepository
-                    .findById(request.getGoalId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
-                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            if (request.getNumberOfStudents() != null) {
+                jobPost.setNumberOfStudents(request.getNumberOfStudents());
             }
-            if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            if (request.getAverageAge() != null) {
+                jobPost.setAverageAge(request.getAverageAge());
             }
-            jobPost.setGoal(goal);
-        }
-        if (request.getNumberOfStudents() != null) {
-            jobPost.setNumberOfStudents(request.getNumberOfStudents());
-        }
-        if (request.getAverageAge() != null) {
-            jobPost.setAverageAge(request.getAverageAge());
-        }
-        if (request.getStudentLevelId() != null) {
-            StudentLevel studentLevel = studentLevelRepository
-                    .findById(request.getStudentLevelId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
-            if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            if (request.getStudentLevelId() != null) {
+                StudentLevel studentLevel = studentLevelRepository
+                        .findById(request.getStudentLevelId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+                if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                    throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+                }
+                jobPost.setStudentLevel(studentLevel);
+                jobPost.setCurrentLevel(studentLevel.getName());
             }
-            if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
-                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            if (request.getStudentGender() != null) {
+                jobPost.setStudentGender(request.getStudentGender());
             }
-            jobPost.setStudentLevel(studentLevel);
-            // Tự động set currentLevel từ studentLevel.getName() khi có studentLevelId
-            jobPost.setCurrentLevel(studentLevel.getName());
-        }
-        if (request.getStudentGender() != null) {
-            jobPost.setStudentGender(request.getStudentGender());
         }
 
-        // Update desired song links if provided
+        // Update desired song links nếu được gửi (áp dụng cho cả 2 loại, vì cùng field)
         if (request.getDesiredSongLinks() != null) {
-            // Clear existing links
             jobPost.getDesiredSongLinks().clear();
-            // Add new links
             for (String songLink : request.getDesiredSongLinks()) {
                 JobPostDesiredSongLink link = JobPostDesiredSongLink.builder()
                         .jobPost(jobPost)
