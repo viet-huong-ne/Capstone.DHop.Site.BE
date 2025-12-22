@@ -135,8 +135,8 @@ class PerformanceServiceImpl implements PerformanceService {
                 .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
-        performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
-        performanceRepository.save(performance);
+        //performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
+        performanceRepository.delete(performance);
 
         return CommonMapper.successResponse("Xóa thành công", null);
     }
@@ -154,12 +154,16 @@ class PerformanceServiceImpl implements PerformanceService {
         List<Performance> performances = List.of();
 
         if (user.hasRole(RoleEnum.DANCER)) {
-            Dancer dancer = dancerRepository.findByUserId(user.getId()).orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+            Dancer dancer = dancerRepository
+                    .findByUserId(user.getId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
             if (dancer != null && dancer.getPerformances() != null) {
                 performances = dancer.getPerformances().stream().toList();
             }
         } else if (user.hasRole(RoleEnum.CHOREOGRAPHY)) {
-            Choreography choreography = choreographyRepository.findByUserId(user.getId()).orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+            Choreography choreography = choreographyRepository
+                    .findByUserId(user.getId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
             if (choreography != null && choreography.getPerformances() != null) {
                 performances = choreography.getPerformances().stream().toList();
             }
@@ -183,8 +187,7 @@ class PerformanceServiceImpl implements PerformanceService {
 
         // Check if performance is flagged
         Status currentStatus = performance.getStatus();
-        if (currentStatus == null
-                || !currentStatus.getStatusName().equals("PERFORMANCE_FLAGGED")) {
+        if (currentStatus == null || !currentStatus.getStatusName().equals("PERFORMANCE_FLAGGED")) {
             throw new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FLAGGED);
         }
 
@@ -226,7 +229,8 @@ class PerformanceServiceImpl implements PerformanceService {
     @Override
     @Transactional(readOnly = true)
     public List<PerformanceResponse> getAllPendingPerformances() {
-        List<Performance> performances = performanceRepository.findAllByStatusName(StatusEnum.PERFORMANCE_PENDING.getName());
+        List<Performance> performances =
+                performanceRepository.findAllByStatusName(StatusEnum.PERFORMANCE_PENDING.getName());
         return performances.stream().map(PerformanceMapper::from).toList();
     }
 

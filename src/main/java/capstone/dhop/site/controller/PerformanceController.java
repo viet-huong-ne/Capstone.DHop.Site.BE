@@ -214,7 +214,7 @@ class PerformanceController {
         return ResponseEntity.ok(performanceService.updatePerformance(performanceId, performanceRequest));
     }
 
-    @PatchMapping("/delete/{performanceId}")
+    @DeleteMapping("/delete/{performanceId}")
     @Operation(
             summary = "Xóa performance",
             description =
@@ -261,10 +261,10 @@ class PerformanceController {
             description =
                     """
             **Roles:** DANCER hoặc CHOREOGRAPHER
-            
-            Lấy danh sách tất cả performance của user hiện tại (bao gồm cả performance đã được approve, 
+
+            Lấy danh sách tất cả performance của user hiện tại (bao gồm cả performance đã được approve,
             đang chờ duyệt, hoặc bị flagged).
-            
+
             **Response:**
             Trả về danh sách `PerformanceResponse` với mỗi item chứa:
             - `id`: ID của performance
@@ -274,12 +274,12 @@ class PerformanceController {
             - `status`: Trạng thái của performance (ACTIVE, FLAGGED, INACTIVE)
             - `createdAt`: Thời gian tạo
             - `updatedAt`: Thời gian cập nhật
-            
+
             **Mục đích:**
             - Provider xem tất cả performance của mình
             - Quản lý portfolio cá nhân
             - Kiểm tra trạng thái của các performance
-            
+
             **Lưu ý:**
             - Trả về tất cả performance bất kể trạng thái
             - Nếu chưa có performance nào, trả về danh sách rỗng []
@@ -294,30 +294,30 @@ class PerformanceController {
             description =
                     """
             **Roles:** DANCER hoặc CHOREOGRAPHER (Owner của performance)
-            
+
             Provider gửi lại performance đã bị staff đánh dấu là PERFORMANCE_FLAGGED để xét duyệt lại.
-            
+
             **Path Parameters:**
             - `performanceId`: ID của performance cần gửi lại
-            
+
             **Validation:**
             - Chỉ owner của performance mới có quyền resubmit
             - Performance phải có status là PERFORMANCE_FLAGGED
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: Thông báo gửi lại thành công
-            
+
             **Hành động:**
             - Performance sẽ được set lại status thành PERFORMANCE_ACTIVE
             - Staff sẽ nhận được notification để review lại
-            
+
             **Mục đích:**
             - Provider có thể sửa chữa và gửi lại performance bị reject
             - Cải thiện chất lượng nội dung
             - Tăng cơ hội được approve
-            
+
             **Lưu ý:**
             - Chỉ có thể resubmit performance đã bị flagged
             - Nên cập nhật nội dung trước khi resubmit
@@ -332,35 +332,34 @@ class PerformanceController {
             description =
                     """
             **Roles:** STAFF
-            
+
             Staff approve hoặc deny performance của provider.
-            
+
             **Path Parameters:**
             - `performanceId`: ID của performance cần review
-            
+
             **Query Parameters:**
             - `action`: Hành động cần thực hiện (approve hoặc deny)
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: Thông báo review thành công
-            
+
             **Hành động:**
             - Nếu `action=approve`: Performance sẽ được set thành PERFORMANCE_ACTIVE
             - Nếu `action=deny`: Performance sẽ được set thành PERFORMANCE_FLAGGED
-            
+
             **Mục đích:**
             - Staff quản lý chất lượng nội dung trên platform
             - Đảm bảo performance phù hợp với tiêu chuẩn
             - Bảo vệ trải nghiệm người dùng
-            
+
             **Lưu ý:**
             - Chỉ staff mới có quyền review performance
             - Action phải là 'approve' hoặc 'deny'
             """)
-    ResponseEntity<ResponseData> reviewPerformance(
-            @PathVariable long performanceId, @RequestParam String action) {
+    ResponseEntity<ResponseData> reviewPerformance(@PathVariable long performanceId, @RequestParam String action) {
         return ResponseEntity.ok(performanceService.reviewPerformance(performanceId, action));
     }
 
@@ -370,9 +369,9 @@ class PerformanceController {
             description =
                     """
             **Roles:** STAFF
-            
+
             Staff lấy danh sách tất cả performance đang ở trạng thái PENDING để duyệt.
-            
+
             **Response:**
             Trả về danh sách `PerformanceResponse` với mỗi item chứa:
             - `id`: ID của performance
@@ -383,17 +382,17 @@ class PerformanceController {
             - `createdAt`: Thời gian tạo
             - `updatedAt`: Thời gian cập nhật
             - Thông tin dancer hoặc choreographer (owner của performance)
-            
+
             **Mục đích:**
             - Staff xem danh sách performance cần duyệt
             - Quản lý và kiểm duyệt nội dung
             - Đảm bảo chất lượng nội dung trên platform
-            
+
             **Lưu ý:**
             - Chỉ trả về các performance có status là PERFORMANCE_PENDING
             - Performance được sắp xếp theo thời gian tạo (mới nhất trước)
             - Nếu không có performance nào đang chờ duyệt, trả về danh sách rỗng []
-            
+
             **Luồng xử lý:**
             1. Staff xem danh sách performance pending
             2. Staff review từng performance

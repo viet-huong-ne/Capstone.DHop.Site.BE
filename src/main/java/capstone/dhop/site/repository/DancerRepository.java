@@ -19,8 +19,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
-    @Query(""" 
-                SELECT d FROM Dancer d 
+    @Query(
+            """
+                SELECT d FROM Dancer d
                     LEFT JOIN FETCH d.user u
                     LEFT JOIN FETCH d.performances perf
                     LEFT JOIN FETCH perf.videos
