@@ -8,6 +8,8 @@ public final class DateTimeUtils {
 
     public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     public static final DateTimeFormatter VN_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+    public static final DateTimeFormatter VN_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    public static final DateTimeFormatter VN_MONTH_FORMATTER = DateTimeFormatter.ofPattern("MM-yyyy");
 
     /**
      * Set JVM default timezone to Asia/Ho_Chi_Minh.
@@ -62,5 +64,39 @@ public final class DateTimeUtils {
     public static String format(LocalDateTime ldt) {
         if (ldt == null) return null;
         return ldt.atZone(VN_ZONE).format(VN_FORMATTER);
+    }
+
+    /**
+     * Format given LocalDate to dd-MM-yyyy.
+     * Uses VN timezone context for consistency with other date formatting methods.
+     */
+    public static String format(LocalDate date) {
+        if (date == null) return null;
+        return date.format(VN_DATE_FORMATTER);
+    }
+
+    /**
+     * Format given LocalDate to dd-MM-yyyy HH:mm by treating it as midnight in VN zone.
+     */
+    public static String formatWithTime(LocalDate date) {
+        if (date == null) return null;
+        return date.atStartOfDay(VN_ZONE).format(VN_FORMATTER);
+    }
+
+    /**
+     * Format given LocalDate to MM-yyyy (month format).
+     * Uses VN timezone context for consistency.
+     */
+    public static String formatMonth(LocalDate date) {
+        if (date == null) return null;
+        return date.format(VN_MONTH_FORMATTER);
+    }
+
+    /**
+     * Format date range label: "dd-MM-yyyy - dd-MM-yyyy"
+     */
+    public static String formatDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null) return "";
+        return format(startDate) + " - " + format(endDate);
     }
 }

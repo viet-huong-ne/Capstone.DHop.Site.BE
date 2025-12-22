@@ -413,11 +413,8 @@ public class DashboardServiceImpl implements DashboardService {
                         .endDate(finalEnd)
                         .label(
                                 finalStart.equals(finalEnd)
-                                        ? finalStart.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                                        : finalStart.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                                                + " - "
-                                                + finalEnd.format(
-                                                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                                        ? DateTimeUtils.format(finalStart)
+                                        : DateTimeUtils.formatDateRange(finalStart, finalEnd))
                         .build())
                 .formatted(ChoreographerDashboardResponse.FormattedValues.builder()
                         .totalRevenue(DashboardHelper.formatVND(totalRevenue))
@@ -814,11 +811,8 @@ public class DashboardServiceImpl implements DashboardService {
                         .endDate(finalEnd)
                         .label(
                                 finalStart.equals(finalEnd)
-                                        ? finalStart.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                                        : finalStart.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                                                + " - "
-                                                + finalEnd.format(
-                                                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                                        ? DateTimeUtils.format(finalStart)
+                                        : DateTimeUtils.formatDateRange(finalStart, finalEnd))
                         .build())
                 .danceCrewsFrequency(DancerDashboardResponse.DanceCrewsFrequency.builder()
                         .topCrews(topCrews)

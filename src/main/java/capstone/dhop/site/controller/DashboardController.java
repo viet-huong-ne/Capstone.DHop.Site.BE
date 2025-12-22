@@ -142,8 +142,8 @@ public class DashboardController {
                                                               "rejectedBookings": 0,
                                                               "comparison": {
                                                                 "previousPeriod": {
-                                                                  "startDate": "2024-01-01",
-                                                                  "endDate": "2024-01-31",
+                                                                  "startDate": "2025-01-01",
+                                                                  "endDate": "2025-01-31",
                                                                   "totalBookings": 130,
                                                                   "totalRevenue": 42000000,
                                                                   "totalCustomers": 40
@@ -194,9 +194,9 @@ public class DashboardController {
                                                                 "cancellationRate": 3.33
                                                               },
                                                               "period": {
-                                                                "startDate": "2024-02-01",
-                                                                "endDate": "2024-02-29",
-                                                                "label": "01/02/2024 - 29/02/2024"
+                                                                "startDate": "2025-02-01",
+                                                                "endDate": "2025-02-28",
+                                                                "label": "01-02-2025 - 28-02-2025"
                                                               },
                                                               "formatted": {
                                                                 "totalRevenue": "50,000,000 VND",
@@ -209,11 +209,13 @@ public class DashboardController {
                                                             """)))
             })
     ResponseEntity<ChoreographerDashboardResponse> getChoreographerDashboard(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate,
             @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE")
                     @RequestParam(required = false)
@@ -298,8 +300,8 @@ public class DashboardController {
                                                               "rejectedBookings": 0,
                                                               "comparison": {
                                                                 "previousPeriod": {
-                                                                  "startDate": "2024-01-01",
-                                                                  "endDate": "2024-01-31",
+                                                                  "startDate": "2025-01-01",
+                                                                  "endDate": "2025-01-31",
                                                                   "totalBookings": 100,
                                                                   "totalRevenue": 35000000,
                                                                   "totalCustomers": 30
@@ -344,9 +346,9 @@ public class DashboardController {
                                                                 "performanceCompletionRate": 83.33
                                                               },
                                                               "period": {
-                                                                "startDate": "2024-02-01",
-                                                                "endDate": "2024-02-29",
-                                                                "label": "01/02/2024 - 29/02/2024"
+                                                                "startDate": "2025-02-01",
+                                                                "endDate": "2025-02-28",
+                                                                "label": "01-02-2025 - 28-02-2025"
                                                               },
                                                               "formatted": {
                                                                 "totalRevenue": "40,000,000 VND",
@@ -358,11 +360,13 @@ public class DashboardController {
             })
     @PreAuthorize("hasRole('DANCER')")
     ResponseEntity<DancerDashboardResponse> getDancerDashboard(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate,
             @Parameter(description = "Lọc theo trạng thái booking", example = "BOOKING_COMPLETE")
                     @RequestParam(required = false)
@@ -420,11 +424,13 @@ public class DashboardController {
                                         schema = @Schema(implementation = FeedbackByRatingResponse.class)))
             })
     public ResponseEntity<FeedbackByRatingResponse> countFeedbackDancer(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.feedbackByRatingDancer(startDate, endDate));
@@ -452,7 +458,7 @@ public class DashboardController {
             Trả về danh sách `ChartResponse` với mỗi item chứa:
             - `date`: Ngày/tháng (yyyy-MM-dd hoặc yyyy-MM)
             - `value`: Giá trị doanh thu (VND)
-            - `dateLabel`: Label đã format để hiển thị (ví dụ: "01/02/2024")
+            - `dateLabel`: Label đã format để hiển thị (ví dụ: "01-02-2025")
             - `formattedValue`: Giá trị đã format ngắn gọn (ví dụ: "1.5M", "2M")
             - `valueLabel`: Giá trị đầy đủ đã format (ví dụ: "1,500,000 VND")
             - `dayOfWeek`: Thứ trong tuần (nếu type=day)
@@ -467,8 +473,8 @@ public class DashboardController {
             - So sánh doanh thu giữa các khoảng thời gian
             
             **Ví dụ sử dụng:**
-            - GET /dashboard/dancer/revenue-chart?startDate=2024-02-01&endDate=2024-02-29&type=day
-            - GET /dashboard/dancer/revenue-chart?startDate=2024-01-01&endDate=2024-12-31&type=month
+            - GET /dashboard/dancer/revenue-chart?startDate=2025-02-01&endDate=2025-02-28&type=day
+            - GET /dashboard/dancer/revenue-chart?startDate=2025-01-01&endDate=2025-12-31&type=month
             """)
     @PreAuthorize("hasRole('DANCER')")
     @ApiResponses(
@@ -482,11 +488,13 @@ public class DashboardController {
                                         schema = @Schema(implementation = ChartResponse.class)))
             })
     public ResponseEntity<List<ChartResponse>> revenueChartDancer(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
                     @RequestParam(required = false)
@@ -542,11 +550,13 @@ public class DashboardController {
                                         schema = @Schema(implementation = ChartResponse.class)))
             })
     public ResponseEntity<List<ChartResponse>> bookingChartDancer(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
                     @RequestParam(required = false)
@@ -629,11 +639,13 @@ public class DashboardController {
                                                             """)))
             })
     public ResponseEntity<FeedbackByRatingResponse> countFeedback(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate) {
         userSubscriptionService.requirePermission(VIEW_STATISTICS);
         return ResponseEntity.ok(dashboardService.feedbackByRating(startDate, endDate));
@@ -677,36 +689,38 @@ public class DashboardController {
                                                                 """
                                                             [
                                                               {
-                                                                "date": "2024-02-01",
+                                                                "date": "2025-02-01",
                                                                 "value": 1500000,
-                                                                "dateLabel": "01/02/2024",
+                                                                "dateLabel": "01-02-2025",
                                                                 "formattedValue": "1.5M",
                                                                 "valueLabel": "1,500,000 VND",
-                                                                "dayOfWeek": "THURSDAY",
+                                                                "dayOfWeek": "SATURDAY",
                                                                 "weekOfYear": 5,
                                                                 "month": 2,
-                                                                "year": 2024
+                                                                "year": 2025
                                                               },
                                                               {
-                                                                "date": "2024-02-02",
+                                                                "date": "2025-02-02",
                                                                 "value": 2000000,
-                                                                "dateLabel": "02/02/2024",
+                                                                "dateLabel": "02-02-2025",
                                                                 "formattedValue": "2M",
                                                                 "valueLabel": "2,000,000 VND",
-                                                                "dayOfWeek": "FRIDAY",
+                                                                "dayOfWeek": "SUNDAY",
                                                                 "weekOfYear": 5,
                                                                 "month": 2,
-                                                                "year": 2024
+                                                                "year": 2025
                                                               }
                                                             ]
                                                             """)))
             })
     public ResponseEntity<List<ChartResponse>> revenueChart(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
                     @RequestParam(required = false)
@@ -753,36 +767,38 @@ public class DashboardController {
                                                                 """
                                                             [
                                                               {
-                                                                "date": "2024-02-01",
+                                                                "date": "2025-02-01",
                                                                 "value": 5,
-                                                                "dateLabel": "01/02/2024",
+                                                                "dateLabel": "01-02-2025",
                                                                 "formattedValue": "5",
                                                                 "valueLabel": "5 bookings",
-                                                                "dayOfWeek": "THURSDAY",
+                                                                "dayOfWeek": "SATURDAY",
                                                                 "weekOfYear": 5,
                                                                 "month": 2,
-                                                                "year": 2024
+                                                                "year": 2025
                                                               },
                                                               {
-                                                                "date": "2024-02-02",
+                                                                "date": "2025-02-02",
                                                                 "value": 8,
-                                                                "dateLabel": "02/02/2024",
+                                                                "dateLabel": "02-02-2025",
                                                                 "formattedValue": "8",
                                                                 "valueLabel": "8 bookings",
-                                                                "dayOfWeek": "FRIDAY",
+                                                                "dayOfWeek": "SUNDAY",
                                                                 "weekOfYear": 5,
                                                                 "month": 2,
-                                                                "year": 2024
+                                                                "year": 2025
                                                               }
                                                             ]
                                                             """)))
             })
     public ResponseEntity<List<ChartResponse>> bookingChart(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01")
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29")
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28")
                     @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate,
             @Parameter(description = "Loại biểu đồ: 'day' (theo ngày) hoặc 'month' (theo tháng)", example = "day")
                     @RequestParam(required = false)
@@ -915,7 +931,7 @@ public class DashboardController {
             - Theo dõi xu hướng doanh thu
             - Tính toán các chỉ số trung bình
             
-            **Ví dụ:** GET /dashboard/statistics/revenue?startDate=2024-02-01&endDate=2024-02-29
+            **Ví dụ:** GET /dashboard/statistics/revenue?startDate=2025-02-01&endDate=2025-02-28
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
@@ -934,34 +950,34 @@ public class DashboardController {
                                                                 """
                                                             {
                                                               "dailyRevenue": {
-                                                                "2024-02-01": 5000000.0,
-                                                                "2024-02-02": 6000000.0,
-                                                                "2024-02-03": 4500000.0
+                                                                "2025-02-01": 5000000.0,
+                                                                "2025-02-02": 6000000.0,
+                                                                "2025-02-03": 4500000.0
                                                               },
                                                               "totalRevenue": 15500000.0,
                                                               "averageDailyRevenue": 5166666.67,
                                                               "minDailyRevenue": 4500000.0,
                                                               "maxDailyRevenue": 6000000.0,
-                                                              "bestRevenueDate": "2024-02-02",
-                                                              "worstRevenueDate": "2024-02-03",
+                                                              "bestRevenueDate": "2025-02-02",
+                                                              "worstRevenueDate": "2025-02-03",
                                                               "revenueTrend": 500000.0,
                                                               "trendDirection": "up",
                                                               "formattedTotalRevenue": "15,500,000 VND",
                                                               "formattedAverageRevenue": "5,166,667 VND",
                                                               "formattedMinRevenue": "4,500,000 VND",
                                                               "formattedMaxRevenue": "6,000,000 VND",
-                                                              "startDate": "2024-02-01",
-                                                              "endDate": "2024-02-03",
+                                                              "startDate": "2025-02-01",
+                                                              "endDate": "2025-02-03",
                                                               "totalDays": 3
                                                             }
                                                             """)))
             })
     public ResponseEntity<RevenueStatisticsDTO> getRevenueStatistics(
-            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2024-02-01", required = true)
+            @Parameter(description = "Ngày bắt đầu (yyyy-MM-dd)", example = "2025-02-01", required = true)
                     @RequestParam
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate startDate,
-            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2024-02-29", required = true)
+            @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28", required = true)
                     @RequestParam
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate endDate) {
@@ -1013,22 +1029,22 @@ public class DashboardController {
                                                                 """
                                                             {
                                                               "dailyGrowth": {
-                                                                "2024-02-01": 5,
-                                                                "2024-02-02": 8,
-                                                                "2024-02-03": 3
+                                                                "2025-02-01": 5,
+                                                                "2025-02-02": 8,
+                                                                "2025-02-03": 3
                                                               },
                                                               "totalNewUsers": 16,
                                                               "averageDailyGrowth": 5.33,
                                                               "maxDailyGrowth": 8,
                                                               "minDailyGrowth": 3,
-                                                              "peakGrowthDate": "2024-02-02",
-                                                              "lowestGrowthDate": "2024-02-03",
+                                                              "peakGrowthDate": "2025-02-02",
+                                                              "lowestGrowthDate": "2025-02-03",
                                                               "growthRate": 15.5,
                                                               "growthTrend": "up",
                                                               "formattedAverageGrowth": "5.33 users/day",
                                                               "days": 30,
-                                                              "startDate": "2024-01-02",
-                                                              "endDate": "2024-02-01"
+                                                              "startDate": "2025-01-02",
+                                                              "endDate": "2025-02-01"
                                                             }
                                                             """)))
             })
