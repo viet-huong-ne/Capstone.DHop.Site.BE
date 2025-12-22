@@ -9,7 +9,8 @@ import java.util.Locale;
 public class DashboardHelper {
 
     private static final NumberFormat VND_FORMAT = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#.##");
+    // Luôn hiển thị 2 chữ số thập phân và làm tròn (ví dụ: 66.6666 -> 66.67)
+    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.00");
 
     static {
         VND_FORMAT.setMaximumFractionDigits(0);
