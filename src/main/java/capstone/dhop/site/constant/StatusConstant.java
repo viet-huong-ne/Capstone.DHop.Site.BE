@@ -113,6 +113,7 @@ public class StatusConstant {
         public static final String ACTIVE = of(TYPE, "ACTIVE");
         public static final String INACTIVE = of(TYPE, "INACTIVE");
         public static final String FLAGGED = of(TYPE, "FLAGGED");
+        public static final String PENDING = of(TYPE, "PENDING");
     }
 
     public static class Subscription {
