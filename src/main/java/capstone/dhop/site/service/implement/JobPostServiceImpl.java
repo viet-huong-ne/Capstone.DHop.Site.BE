@@ -1296,9 +1296,10 @@ class JobPostServiceImpl implements JobPostService {
             builder.goal(jobPost.getGoal()) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                     .referenceLink(jobPost.getReferenceLink())
                     // Clone to avoid shared Hibernate collection between JobPost and Booking
-                    .danceTypes(jobPost.getDanceTypes() != null
-                            ? new LinkedHashSet<>(jobPost.getDanceTypes())
-                            : new LinkedHashSet<>())
+                    .danceTypes(
+                            jobPost.getDanceTypes() != null
+                                    ? new LinkedHashSet<>(jobPost.getDanceTypes())
+                                    : new LinkedHashSet<>())
                     .specificSong(jobPost.getSpecificSong())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
