@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public class DashboardHelper {
@@ -64,13 +63,14 @@ public class DashboardHelper {
 
     /**
      * Format date label cho chart
+     * Sử dụng DateTimeUtils để đồng bộ với timezone của server (VN zone)
      */
     public static String formatDateLabel(LocalDate date, String type) {
         if (date == null) return "";
         if ("month".equalsIgnoreCase(type)) {
-            return date.format(DateTimeFormatter.ofPattern("MM/yyyy"));
+            return DateTimeUtils.formatMonth(date);
         }
-        return date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        return DateTimeUtils.format(date);
     }
 
     /**
