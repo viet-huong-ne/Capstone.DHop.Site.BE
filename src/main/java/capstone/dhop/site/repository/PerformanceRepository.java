@@ -70,4 +70,20 @@ public interface PerformanceRepository extends JpaRepository<Performance, Long> 
             WHERE p.id = :performanceId AND p.choreographer.id = :userChoreographerId
             """)
     boolean belongsToChoreographer(long performanceId, long userChoreographerId);
+
+    @Query(
+            """
+            SELECT p FROM Performance p
+            LEFT JOIN FETCH p.status s
+            LEFT JOIN FETCH p.dancer d
+            LEFT JOIN FETCH d.user du
+            LEFT JOIN FETCH p.choreographer c
+            LEFT JOIN FETCH c.user cu
+            LEFT JOIN FETCH p.booking
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.images
+            WHERE s.statusName = :statusName
+            ORDER BY p.createdAt DESC
+            """)
+    List<Performance> findAllByStatusName(String statusName);
 }

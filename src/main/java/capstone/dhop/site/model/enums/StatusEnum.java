@@ -71,6 +71,7 @@ public enum StatusEnum {
     PERFORMANCE_ACTIVE(Performance.TYPE, Performance.ACTIVE, "Buổi biểu diễn đang hoạt động"),
     PERFORMANCE_INACTIVE(Performance.TYPE, Performance.INACTIVE, "Buổi biểu diễn không hoạt động"),
     PERFORMANCE_FLAGGED(Performance.TYPE, Performance.FLAGGED, "Buổi biểu diễn bị gắn cờ vi phạm"),
+    PERFORMANCE_PENDING(Performance.TYPE, Performance.PENDING,"Buổi biểu diễn chưa được duyệt"),
 
     // ================= SUBSCRIPTION =================
     SUBSCRIPTION_ACTIVE(Subscription.TYPE, Subscription.ACTIVE, "Gói đăng ký đang hoạt động"),

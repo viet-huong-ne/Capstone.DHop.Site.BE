@@ -18,4 +18,12 @@ public interface PerformanceService {
     ResponseData deletePerformance(long id);
 
     List<PerformanceResponse> getAllPerformanceOfDancer(long dancerId);
+
+    List<PerformanceResponse> getMyPerformances();
+
+    ResponseData resubmitPerformance(long id);
+
+    ResponseData reviewPerformance(long id, String action);
+
+    List<PerformanceResponse> getAllPendingPerformances();
 }
