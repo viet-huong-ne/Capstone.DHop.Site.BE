@@ -21,9 +21,11 @@ import capstone.dhop.site.model.enums.JobPostStatus;
 import capstone.dhop.site.model.enums.JobProviderType;
 import capstone.dhop.site.model.enums.NotificationType;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.JobPostService;
+import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
@@ -71,6 +73,9 @@ class JobPostServiceImpl implements JobPostService {
     private final StatusHelperService statusHelperService;
     private final AuthService authService;
     private final ApplicationEventPublisher eventPublisher;
+    private final PlatformFeeService platformFeeService;
+    private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
 
     // ==================== JOB POST MANAGEMENT (Customer) ====================
 
@@ -626,7 +631,7 @@ class JobPostServiceImpl implements JobPostService {
                 .title("Bạn đã được chọn")
                 .userUUID(providerUUID)
                 .message("Bạn đã được chọn cho công việc: " + jobPost.getTitle()
-                        + ". Vui lòng chờ khách hàng thanh toán.")
+                        + ". Hệ thống đã giữ tiền, vui lòng kích hoạt và triển khai.")
                 .type(NotificationType.success)
                 .link("/profile?tab=bookings&bookingId=" + booking.getId())
                 .event(NEW_BOOKING)
@@ -635,7 +640,7 @@ class JobPostServiceImpl implements JobPostService {
         eventPublisher.publishEvent(new NotificationEvent(this, providerUUID, NEW_BOOKING, notificationRequest));
 
         return AcceptApplicationResponse.builder()
-                .message("Đã chọn ứng viên. Vui lòng thanh toán để xác nhận booking.")
+                .message("Đã chọn ứng viên. Hệ thống đã giữ tiền, chờ provider kích hoạt.")
                 .booking(BookingResponse.convert(booking))
                 .build();
     }
@@ -1344,6 +1349,60 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         Booking booking = builder.build();
+
+        // ===================== PAYMENT (HOLD) LOGIC =====================
+        // Tính phí nền tảng và số tiền thực nhận của provider
+        BigDecimal totalPrice = price;
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice);
+        BigDecimal providerAmount = totalPrice.subtract(platformFee);
+
+        booking.setPrice(totalPrice);
+        booking.setBasePrice(providerAmount);
+        booking.setPlatformFee(platformFee);
+
+        // Kiểm tra ví khách hàng và trừ tiền ngay khi tạo booking
+        Wallet wallet = booking.getCustomer().getWallet();
+        if (wallet == null || wallet.getBalance() == null) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        }
+        if (wallet.getBalance().compareTo(totalPrice) < 0) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        }
+        wallet.setBalance(wallet.getBalance().subtract(totalPrice));
+
+        // Lưu booking trước để có ID tham chiếu cho transaction
+        booking = bookingRepository.save(booking);
+
+        // Tạo giao dịch HOLDING (giữ tiền)
+        Status holdStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+        WalletTransaction holdTransaction = WalletTransaction.builder()
+                .wallet(wallet)
+                .booking(booking)
+                .type(WalletTransactionType.HOLDING)
+                .amount(totalPrice)
+                .description("Giữ tiền booking từ job post #" + jobPost.getId())
+                .status(holdStatus)
+                .build();
+        if (wallet.getTransactions() == null) {
+            wallet.setTransactions(new LinkedHashSet<>());
+        }
+        wallet.getTransactions().add(holdTransaction);
+        walletTransactionRepository.save(holdTransaction);
+
+        // Tạo BookingTransaction (pending) để tracking
+        if (booking.getBookingTransactions() == null) {
+            booking.setBookingTransactions(new LinkedHashSet<>());
+        }
+        BookingTransaction bookingTransaction = BookingTransaction.builder()
+                .booking(booking)
+                .price(totalPrice)
+                .type("Booking từ job post đã giữ tiền, chờ provider kích hoạt")
+                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
+                .build();
+        booking.getBookingTransactions().add(bookingTransaction);
+
+        // Lưu lại ví sau khi trừ và thêm transaction
+        walletRepository.save(wallet);
         booking = bookingRepository.save(booking);
 
         // Copy training sessions from JobPost to Booking (if available)
