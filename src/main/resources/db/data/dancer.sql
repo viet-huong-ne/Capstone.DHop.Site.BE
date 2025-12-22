@@ -32,7 +32,22 @@ $$
              WHERE type = 'Locking'),
             (SELECT id
              FROM dance_type
-             WHERE type = 'Popping')
+             WHERE type = 'Popping'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'K-Pop'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Breakdance'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Popping'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Dancehall'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Jazz')
             ];
         dancer_names            TEXT[]   := ARRAY [
             'Lyric Crew', 'Storm Bboy', 'Fire Girls', 'Vogue Venus', 'K-pop Illusion',
@@ -40,23 +55,68 @@ $$
             'Hanoi Poppers', 'Locking Legends'
             ];
         extra_service_names     TEXT[]   := ARRAY [
-            'Biên đạo theo yêu cầu',
-            'Biểu diễn sự kiện',
-            'Tổ chức Workshop',
-            'Dạy kèm nhảy 1:1',
-            'Biên đạo tiệc cưới',
-            'Biên đạo MV/Quảng cáo',
-            'Biểu diễn flashmob',
-            'Dạy nhảy nhóm',
-            'Biên đạo show thời trang',
-            'Biểu diễn lễ hội',
+            'Huấn luyện văn nghệ Year End Party',
+            'Dàn dựng tiết mục ra mắt sản phẩm',
+            'Hoạt náo đầu giờ',
+            'Dàn dựng First Dance cho cô dâu chú rể',
+            'Nhảy tương tác màn hình LED tiệc cưới',
+            'Nhảy MV/Quảng cáo',
+            'Quay và dựng video Random Dance',
+            'Tổ chức K-Pop Random Dance Public',
+            'Nhảy trong show thời trang',
+            'Biểu diễn Battle đối kháng',
             'Biên đạo TikTok/Reels',
-            'Tổ chức team building nhảy'
+            'Dạy nhảy Breaking cho trẻ em',
+            'Múa đương đại kết hợp kể chuyện (Storytelling)',
+            'Workshop múa trị liệu (Dance Therapy)',
+            'Biểu diễn múa bóng (Shadow Dance)',
+            'Trại hè vũ đạo',
+            'Tìm kiếm và đào tạo tài năng nhí',
+            'Lớp nhảy kỹ năng cho bé',
+            'Booking KOLs/Dancer quảng bá thương hiệu',
+            'Livestream dạy nhảy theo trend',
+            'Sáng tạo Challenge nhảy cho nhãn hàng',
+            'Múa tương tác trống nước/trống hội',
+            'Biểu diễn múa sen/múa quạt nghệ thuật',
+            'Cho thuê cổ phục và đạo cụ múa',
+            'Huấn luyện Cardio Dance giảm cân',
+            'Sexy Dance đốt mỡ thừa',
+            'Tổ chức Marathon nhảy tập thể',
+            'Đào tạo dáng đi và thần thái Catwalk',
+            'Dàn dựng đội hình mẫu trình diễn',
+            'Chụp ảnh concept vũ đạo nghệ thuật',
+            'Đêm nhạc Salsa/Bachata Social Night',
+            'Dạy khiêu vũ cấp tốc',
+            'Biểu diễn Latin Show chuyên nghiệp',
+            'Cung cấp vũ công phụ họa (Backup Dancers)',
+            'Dịch vụ Mix nhạc/Remix nhạc nhảy',
+            'Tư vấn kịch bản chương trình nghệ thuật'
             ];
         exp_titles              TEXT[]   := ARRAY [
-            'Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator',
-            'Stage Manager', 'Creative Director', 'Dance Captain', 'Artistic Coordinator',
-            'Movement Coach', 'Show Producer', 'Talent Scout', 'Dance Therapist'
+            'Trưởng nhóm Biểu diễn',
+            'Quản lý Dự án Sự kiện',
+            'Chuyên viên Dàn dựng First Dance',
+            'Điều phối Sân khấu Tiệc cưới',
+            'Giám đốc Hình ảnh & Visual',
+            'Quản lý Truyền thông Fanpage',
+            'Đội trưởng Chuyên môn',
+            'Huấn luyện viên Battle',
+            'Biên kịch Múa',
+            'Chỉ đạo Nghệ thuật',
+            'Giáo viên Ươm mầm Tài năng',
+            'Trợ giảng Lớp nhảy',
+            'Nhà Sáng tạo Nội dung Nhảy',
+            'Chuyên viên Dựng Video Xu hướng',
+            'Quản lý Phục trang & Đạo cụ',
+            'Cố vấn Văn hóa & Vũ đạo',
+            'Huấn luyện viên Dance Fitness',
+            'Chuyên gia Tư vấn Hình thể',
+            'Huấn luyện viên Catwalk',
+            'Đạo diễn Sân khấu Thời trang',
+            'Người dẫn dắt Sàn nhảy',
+            'Giáo viên Khiêu vũ Giao tiếp',
+            'Kỹ thuật viên Âm nhạc',
+            'Trưởng bộ phận Hậu cần'
             ];
         exp_subjects            TEXT[]   := ARRAY [
             'Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping',
@@ -82,26 +142,67 @@ $$
             'https://picsum.photos/seed/choreo4/800/600'
             ];
         achievement_examples    TEXT[]   := ARRAY [
-            'Được trao giải Biên đạo xuất sắc nhất năm 2025',
-            'Tham gia Liên hoan Múa Quốc tế',
-            'Biên đạo múa hàng đầu của năm',
-            'Đạo diễn Thử thách Vũ đạo lan truyền',
-            'Giải nhất cuộc thi nhảy toàn quốc 2024',
-            'Biên đạo cho MV ca sĩ nổi tiếng',
-            'Huấn luyện viên chương trình truyền hình',
-            'Biểu diễn tại sự kiện quốc tế',
-            'Sáng lập học viện nhảy uy tín',
-            'Đạt chứng chỉ quốc tế về biên đạo',
-            'Giám khảo cuộc thi nhảy lớn',
-            'Biên đạo flashmob kỷ lục Việt Nam'
+            'Đối tác chiến lược của Top 10 tập đoàn lớn',
+            'Đạo diễn Lễ khai mạc Festival Biển 2025',
+            'Top 10 Dịch vụ Cưới được yêu thích nhất',
+            'Biên đạo First Dance cho đám cưới người nổi tiếng',
+            'Quán quân K-Pop Cover Contest toàn quốc',
+            'Đại diện Việt Nam thi đấu K-Pop thế giới',
+            'Vô địch giải đấu Street Dance Châu Á',
+            'Giám khảo khách mời Street Dance Vietnam',
+            'Huy chương Vàng Liên hoan Múa chuyên nghiệp',
+            'Vở diễn cháy vé tại Nhà hát Lớn',
+            'Trung tâm đào tạo Tài năng Nhí xuất sắc',
+            'Huấn luyện viên đội tuyển nhí Quốc gia',
+            'Creator của năm hạng mục Vũ đạo',
+            'Sở hữu Video nhảy đạt 50 triệu view',
+            'Bằng khen Bảo tồn Văn hóa Dân gian',
+            'Biểu diễn phục vụ Hội nghị Cấp cao APEC',
+            'Kỷ lục đồng diễn Zumba 1000 người',
+            'Đại sứ thương hiệu Sportswear 2025',
+            'Chỉ đạo Catwalk Tuần lễ Thời trang Quốc tế',
+            'Đạo diễn hình ảnh cho Hoa hậu Hoàn vũ',
+            'Cặp đôi Vô địch Salsa/Bachata Open',
+            'Cúp Vàng Khiêu vũ Thể thao Quốc gia',
+            'Nhà sản xuất Show vũ đạo xuất sắc',
+            'Đơn vị cung ứng nhân sự nghệ thuật uy tín nhất'
             ];
-        -- Team member names for crew dance groups
-        member_first_names      TEXT[]   := ARRAY [
-            'Minh', 'Huy', 'Linh', 'Trang', 'Khoa', 'Thảo', 'Đức', 'Mai', 'Tuấn', 'Ngọc',
-            'Phúc', 'Lan', 'Bình', 'Hồng', 'Sơn', 'Yến', 'Quang', 'Tâm', 'Hùng', 'Vy'
-            ];
-        member_last_names       TEXT[]   := ARRAY [
-            'Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Vũ', 'Đặng', 'Bùi', 'Đỗ', 'Ngô'
+        member_names TEXT[] := ARRAY [
+            -- Họ NGUYỄN (20)
+            'Nguyễn Văn Minh', 'Nguyễn Đức Huy', 'Nguyễn Thùy Linh', 'Nguyễn Thu Trang', 'Nguyễn Đăng Khoa',
+            'Nguyễn Phương Thảo', 'Nguyễn Minh Đức', 'Nguyễn Tuyết Mai', 'Nguyễn Anh Tuấn', 'Nguyễn Bảo Ngọc',
+            'Nguyễn Hoàng Phúc', 'Nguyễn Ngọc Lan', 'Nguyễn Thanh Bình', 'Nguyễn Thu Hồng', 'Nguyễn Thái Sơn',
+            'Nguyễn Hải Yến', 'Nguyễn Đăng Quang', 'Nguyễn Thanh Tâm', 'Nguyễn Mạnh Hùng', 'Nguyễn Thảo Vy',
+
+            -- Họ TRẦN (20)
+            'Trần Quang Minh', 'Trần Gia Huy', 'Trần Khánh Linh', 'Trần Đoan Trang', 'Trần Anh Khoa',
+            'Trần Thanh Thảo', 'Trần Hữu Đức', 'Trần Ngọc Mai', 'Trần Minh Tuấn', 'Trần Kim Ngọc',
+            'Trần Gia Phúc', 'Trần Phương Lan', 'Trần Hòa Bình', 'Trần Ánh Hồng', 'Trần Ngọc Sơn',
+            'Trần Kim Yến', 'Trần Nhật Quang', 'Trần Minh Tâm', 'Trần Quốc Hùng', 'Trần Khánh Vy',
+
+            -- Họ LÊ (20)
+            'Lê Tuấn Minh', 'Lê Quốc Huy', 'Lê Mỹ Linh', 'Lê Huyền Trang', 'Lê Minh Khoa',
+            'Lê Dạ Thảo', 'Lê Trọng Đức', 'Lê Thanh Mai', 'Lê Quốc Tuấn', 'Lê Bích Ngọc',
+            'Lê Tấn Phúc', 'Lê Mai Lan', 'Lê Thái Bình', 'Lê Minh Hồng', 'Lê Thanh Sơn',
+            'Lê Bảo Yến', 'Lê Minh Quang', 'Lê Thanh Tâm', 'Lê Việt Hùng', 'Lê Tường Vy',
+
+            -- Họ PHẠM (20)
+            'Phạm Nhật Minh', 'Phạm Bảo Huy', 'Phạm Trúc Linh', 'Phạm Quỳnh Trang', 'Phạm Đăng Khoa',
+            'Phạm Như Thảo', 'Phạm Tiến Đức', 'Phạm Hoàng Mai', 'Phạm Anh Tuấn', 'Phạm Minh Ngọc',
+            'Phạm Hữu Phúc', 'Phạm Ngọc Lan', 'Phạm Quý Bình', 'Phạm Thu Hồng', 'Phạm Hồng Sơn',
+            'Phạm Phi Yến', 'Phạm Đăng Quang', 'Phạm Băng Tâm', 'Phạm Tiến Hùng', 'Phạm Lan Vy',
+
+            -- Họ HOÀNG (20)
+            'Hoàng Văn Minh', 'Hoàng Gia Huy', 'Hoàng Ngọc Linh', 'Hoàng Đài Trang', 'Hoàng Anh Khoa',
+            'Hoàng Phương Thảo', 'Hoàng Việt Đức', 'Hoàng Tuyết Mai', 'Hoàng Minh Tuấn', 'Hoàng Lan Ngọc',
+            'Hoàng Thiên Phúc', 'Hoàng Tuyết Lan', 'Hoàng Thanh Bình', 'Hoàng Ánh Hồng', 'Hoàng Thái Sơn',
+            'Hoàng Nhã Yến', 'Hoàng Nhật Quang', 'Hoàng Mỹ Tâm', 'Hoàng Tuấn Hùng', 'Hoàng Thúy Vy',
+
+            -- Họ VŨ (19 tên - để chốt tổng 119)
+            'Vũ Đức Minh', 'Vũ Quang Huy', 'Vũ Diệu Linh', 'Vũ Thu Trang', 'Vũ Minh Khoa',
+            'Vũ Thanh Thảo', 'Vũ Anh Đức', 'Vũ Xuân Mai', 'Vũ Thanh Tuấn', 'Vũ Bảo Ngọc',
+            'Vũ Hoàng Phúc', 'Vũ Phương Lan', 'Vũ Thái Bình', 'Vũ Thu Hồng', 'Vũ Nam Sơn',
+            'Vũ Hoàng Yến', 'Vũ Minh Quang', 'Vũ Thanh Tâm', 'Vũ Quốc Hùng'
             ];
         member_descriptions     TEXT[]   := ARRAY [
             'Vũ công chính, chuyên Hip Hop',
@@ -153,7 +254,7 @@ $$
             LOOP
                 -- Check if user already exists
                 IF EXISTS (SELECT 1 FROM users WHERE email = 'dancer' || i || '@gmail.com') THEN
-                    RAISE NOTICE 'User dancer%d already exists, skipping.', i;
+                    RAISE NOTICE 'User dancer %d already exists, skipping.', i;
                     CONTINUE;
                 END IF;
 
@@ -284,7 +385,7 @@ $$
                         INSERT INTO crew_dance_group (dancer_id, dancer_name, sex, description, status_id, booking_id,
                                                       created_at, updated_at)
                         VALUES (new_dancer_id,
-                                member_last_names[1 + ((i + j) % 10)] || ' ' || member_first_names[1 + ((i + j) % 20)],
+                                member_names[1 + ((i + j) % 10)],
                                 (j % 2 = 0), -- alternating gender
                                 member_descriptions[1 + ((i + j) % 8)],
                                 crew_member_status_id,
