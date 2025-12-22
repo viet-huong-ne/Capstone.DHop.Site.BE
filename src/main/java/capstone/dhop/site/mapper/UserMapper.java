@@ -98,6 +98,8 @@ public class UserMapper {
                         .orElse(null))
                 .profileEmpty(profileEmpty)
                 .dancer(null)
+                .age(user.getAge())
+                .gender(user.getGender())
                 .build();
     }
 
@@ -118,6 +120,8 @@ public class UserMapper {
                         .orElse(null))
                 .profileEmpty(profileEmpty)
                 .choreography(null)
+                .gender(user.getGender())
+                .age(user.getAge())
                 .build();
     }
 
@@ -136,6 +140,8 @@ public class UserMapper {
                         .findFirst()
                         .orElse(null))
                 .profileEmpty(null)
+                .gender(user.getGender())
+                .age(user.getAge())
                 .build();
     }
 }
