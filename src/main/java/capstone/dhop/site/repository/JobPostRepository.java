@@ -48,7 +48,5 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
             AND jp.expiresAt IS NOT NULL
             AND jp.expiresAt < :now
             """)
-    List<JobPost> findByStatusAndExpiresAtBefore(
-            @Param("status") JobPostStatus status,
-            @Param("now") Instant now);
+    List<JobPost> findByStatusAndExpiresAtBefore(@Param("status") JobPostStatus status, @Param("now") Instant now);
 }

@@ -71,11 +71,11 @@ public class DashboardController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Biên đạo viên)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Biên đạo viên xem thống kê tổng quan về hoạt động giảng dạy của mình trong khoảng thời gian được chọn.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy từ đầu tháng hiện tại
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy đến hôm nay
@@ -91,7 +91,7 @@ public class DashboardController {
               - `SESSION_CANCELLED`: Đã hủy
               - `SESSION_NO_SHOW`: Không đến
             - `teachingHourStatus`: Filter theo trạng thái giờ dạy (optional) - Tương tự sessionStatus
-            
+
             **Response bao gồm:**
             - **Tổng quan:** totalBookings, totalCustomers, totalSessions, totalRevenue, totalTeachingHours
             - **Breakdown theo trạng thái:** pendingBookings, activeBookings, completedBookings, cancelledBookings, rejectedBookings
@@ -103,14 +103,14 @@ public class DashboardController {
             - **Performance Metrics:** averageRating, totalFeedbacks, responseTime, acceptanceRate, cancellationRate
             - **Period:** startDate, endDate, label (định dạng dễ đọc)
             - **Formatted:** Các giá trị đã được format (VND, giờ, etc.) để hiển thị trực tiếp
-            
+
             **Mục đích:**
             - Xem tổng quan hiệu suất giảng dạy trong khoảng thời gian
             - So sánh với kỳ trước để đánh giá tăng trưởng
             - Phân tích doanh thu, khách hàng, và đánh giá
             - Theo dõi tỷ lệ hoàn thành session và acceptance rate
-            
-            **Lưu ý:** 
+
+            **Lưu ý:**
             - Nếu không có startDate/endDate, hệ thống sẽ tự động lấy tháng hiện tại
             - Comparison period được tính tự động dựa trên period hiện tại (ví dụ: tháng này vs tháng trước)
             - Tất cả giá trị revenue đều tính bằng VND
@@ -238,11 +238,11 @@ public class DashboardController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Nhóm nhảy xem thống kê tổng quan về hoạt động biểu diễn của mình trong khoảng thời gian được chọn.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy từ đầu tháng hiện tại
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional) - Nếu không có, mặc định lấy đến hôm nay
@@ -252,7 +252,7 @@ public class DashboardController {
               - `BOOKING_ACTIVATE`: Đang thực hiện
               - `BOOKING_COMPLETED`: Đã hoàn thành
               - `BOOKING_CANCELLED`: Đã hủy
-            
+
             **Response bao gồm:**
             - **Tổng quan:** totalBookings, totalCustomers, totalRevenue, totalPerformances
             - **Breakdown theo trạng thái:** pendingBookings, activeBookings, completedBookings, cancelledBookings, rejectedBookings
@@ -263,13 +263,13 @@ public class DashboardController {
             - **Performance Metrics:** averageRating, totalFeedbacks, responseTime, acceptanceRate, cancellationRate, totalPerformances, performanceCompletionRate
             - **Period:** startDate, endDate, label
             - **Formatted:** Các giá trị đã được format (VND) để hiển thị trực tiếp
-            
+
             **Mục đích:**
             - Xem tổng quan hiệu suất biểu diễn trong khoảng thời gian
             - So sánh với kỳ trước để đánh giá tăng trưởng
             - Phân tích doanh thu và khách hàng
             - Theo dõi số lượng performances và tỷ lệ hoàn thành
-            
+
             **Lưu ý:**
             - totalPerformances: Tổng số lần biểu diễn đã hoàn thành
             - performanceCompletionRate: Tỷ lệ hoàn thành performance (completed / total bookings)
@@ -381,18 +381,18 @@ public class DashboardController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Nhóm nhảy xem phân tích chi tiết về feedback và đánh giá từ khách hàng trong khoảng thời gian được chọn.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
-            
+
             **Response bao gồm:**
             - **ratingCount:** Số lượng feedback theo từng mức rating (1, 2, 3, 4, 5 sao)
-            - **summary:** 
+            - **summary:**
               - totalFeedbacks: Tổng số feedback
               - averageRating: Điểm đánh giá trung bình
               - highestRating: Rating cao nhất
@@ -403,13 +403,13 @@ public class DashboardController {
             - **trend:** So sánh với kỳ trước
               - previousPeriod: averageRating, totalFeedbacks
               - change: ratingChange, feedbackChange, trend (up/down)
-            
+
             **Mục đích:**
             - Phân tích chất lượng dịch vụ dựa trên feedback
             - Xem phân bố rating để hiểu mức độ hài lòng của khách hàng
             - Theo dõi xu hướng cải thiện rating theo thời gian
             - Xác định các điểm cần cải thiện
-            
+
             **Lưu ý:** Chỉ tính các feedback đã được approve và hiển thị công khai.
             """)
     @PreAuthorize("hasRole('DANCER')")
@@ -442,18 +442,18 @@ public class DashboardController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Nhóm nhảy xem biểu đồ doanh thu theo thời gian để phân tích xu hướng và theo dõi tăng trưởng.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
             - `type`: Loại biểu đồ (optional)
               - `day`: Theo ngày (mặc định) - Trả về doanh thu từng ngày
               - `month`: Theo tháng - Trả về doanh thu từng tháng
-            
+
             **Response:**
             Trả về danh sách `ChartResponse` với mỗi item chứa:
             - `date`: Ngày/tháng (yyyy-MM-dd hoặc yyyy-MM)
@@ -465,13 +465,13 @@ public class DashboardController {
             - `weekOfYear`: Tuần trong năm (nếu type=day)
             - `month`: Tháng (1-12)
             - `year`: Năm
-            
+
             **Mục đích:**
             - Vẽ biểu đồ line chart doanh thu theo thời gian
             - Phân tích xu hướng tăng/giảm doanh thu
             - Xác định các ngày/tháng có doanh thu cao/thấp
             - So sánh doanh thu giữa các khoảng thời gian
-            
+
             **Ví dụ sử dụng:**
             - GET /dashboard/dancer/revenue-chart?startDate=2025-02-01&endDate=2025-02-28&type=day
             - GET /dashboard/dancer/revenue-chart?startDate=2025-01-01&endDate=2025-12-31&type=month
@@ -509,18 +509,18 @@ public class DashboardController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Nhóm nhảy xem biểu đồ số lượng booking theo thời gian để phân tích xu hướng nhận booking.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
             - `type`: Loại biểu đồ (optional)
               - `day`: Theo ngày (mặc định) - Trả về số booking từng ngày
               - `month`: Theo tháng - Trả về số booking từng tháng
-            
+
             **Response:**
             Trả về danh sách `ChartResponse` với mỗi item chứa:
             - `date`: Ngày/tháng
@@ -529,13 +529,13 @@ public class DashboardController {
             - `formattedValue`: Số lượng đã format (ví dụ: "5", "8")
             - `valueLabel`: Label đầy đủ (ví dụ: "5 bookings")
             - Các field metadata khác (dayOfWeek, weekOfYear, month, year)
-            
+
             **Mục đích:**
             - Vẽ biểu đồ bar/line chart số lượng booking theo thời gian
             - Phân tích xu hướng nhận booking (tăng/giảm)
             - Xác định các ngày/tháng có nhiều/ít booking
             - So sánh số lượng booking giữa các khoảng thời gian
-            
+
             **Lưu ý:** Chỉ tính các booking đã được accept (không tính rejected/cancelled).
             """)
     @PreAuthorize("hasRole('DANCER')")
@@ -571,17 +571,17 @@ public class DashboardController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Biên đạo viên)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Biên đạo viên xem phân tích chi tiết về feedback và đánh giá từ học viên trong khoảng thời gian được chọn.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
-            
+
             **Response:** Tương tự như `/dancer/feedback/count` nhưng cho biên đạo viên.
-            
+
             **Mục đích:**
             - Phân tích chất lượng giảng dạy dựa trên feedback
             - Xem phân bố rating để hiểu mức độ hài lòng của học viên
@@ -657,18 +657,18 @@ public class DashboardController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Biên đạo viên)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Biên đạo viên xem biểu đồ doanh thu theo thời gian để phân tích xu hướng và theo dõi tăng trưởng.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
             - `type`: Loại biểu đồ (optional) - `day` hoặc `month`
-            
+
             **Response:** Tương tự như `/dancer/revenue-chart` nhưng cho biên đạo viên.
-            
+
             **Mục đích:**
             - Vẽ biểu đồ line chart doanh thu theo thời gian
             - Phân tích xu hướng tăng/giảm doanh thu từ giảng dạy
@@ -735,18 +735,18 @@ public class DashboardController {
             description =
                     """
             **Roles:** CHOREOGRAPHER (Biên đạo viên)
-            
+
             **Yêu cầu:** Cần có subscription với quyền `VIEW_STATISTICS`
-            
+
             Biên đạo viên xem biểu đồ số lượng booking theo thời gian để phân tích xu hướng nhận booking.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, optional)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, optional)
             - `type`: Loại biểu đồ (optional) - `day` hoặc `month`
-            
+
             **Response:** Tương tự như `/dancer/booking-chart` nhưng cho biên đạo viên.
-            
+
             **Mục đích:**
             - Vẽ biểu đồ bar/line chart số lượng booking theo thời gian
             - Phân tích xu hướng nhận booking giảng dạy
@@ -836,9 +836,9 @@ public class DashboardController {
             description =
                     """
             **Roles:** ADMIN hoặc STAFF
-            
+
             Admin/Staff xem thống kê tổng quan của toàn hệ thống để theo dõi và quản lý.
-            
+
             **Response bao gồm:**
             - **Tổng quan người dùng:** totalUsers, totalDancers, totalChoreographers, activeUsers, inactiveUsers
             - **Tổng quan booking:** totalBookings, activeBookings, bookingsThisMonth
@@ -847,14 +847,14 @@ public class DashboardController {
             - **Tỷ lệ:** bookingCompletionRate
             - **Breakdown trạng thái:** bookingStatusBreakdown (pending, active, completed, cancelled)
             - **Thống kê tháng:** newUsersThisMonth, bookingsThisMonth
-            
+
             **Mục đích:**
             - Xem tổng quan tình trạng hệ thống
             - Theo dõi tăng trưởng người dùng và booking
             - Phân tích doanh thu tổng thể
             - Đánh giá hiệu suất hệ thống
-            
-            **Lưu ý:** 
+
+            **Lưu ý:**
             - Tất cả metrics được tính từ đầu hệ thống đến hiện tại
             - Growth rates được so sánh với tháng trước
             """)
@@ -910,13 +910,13 @@ public class DashboardController {
             description =
                     """
             **Roles:** ADMIN hoặc STAFF
-            
+
             Admin/Staff xem thống kê doanh thu chi tiết theo từng ngày trong khoảng thời gian được chọn.
-            
+
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, **bắt buộc**)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, **bắt buộc**)
-            
+
             **Response bao gồm:**
             - **dailyRevenue:** Map doanh thu theo từng ngày (key: "yyyy-MM-dd", value: VND)
             - **Tổng hợp:** totalRevenue, averageDailyRevenue, minDailyRevenue, maxDailyRevenue
@@ -924,13 +924,13 @@ public class DashboardController {
             - **Xu hướng:** revenueTrend (chênh lệch), trendDirection ("up"/"down")
             - **Formatted:** Các giá trị đã format (VND)
             - **Metadata:** startDate, endDate, totalDays
-            
+
             **Mục đích:**
             - Phân tích doanh thu theo từng ngày
             - Xác định ngày có doanh thu cao/thấp nhất
             - Theo dõi xu hướng doanh thu
             - Tính toán các chỉ số trung bình
-            
+
             **Ví dụ:** GET /dashboard/statistics/revenue?startDate=2025-02-01&endDate=2025-02-28
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
@@ -990,12 +990,12 @@ public class DashboardController {
             description =
                     """
             **Roles:** ADMIN hoặc STAFF
-            
+
             Admin/Staff xem thống kê tăng trưởng số lượng người dùng mới trong N ngày gần nhất.
-            
+
             **Query Parameters:**
             - `days`: Số ngày cần thống kê (mặc định: 30) - Tính từ hôm nay ngược lại
-            
+
             **Response bao gồm:**
             - **dailyGrowth:** Map số user mới theo từng ngày (key: "yyyy-MM-dd", value: số lượng)
             - **Tổng hợp:** totalNewUsers, averageDailyGrowth, maxDailyGrowth, minDailyGrowth
@@ -1003,13 +1003,13 @@ public class DashboardController {
             - **Xu hướng:** growthRate (%), growthTrend ("up"/"down")
             - **Formatted:** formattedAverageGrowth (ví dụ: "5.33 users/day")
             - **Metadata:** days, startDate, endDate
-            
+
             **Mục đích:**
             - Theo dõi tăng trưởng số lượng người dùng mới
             - Phân tích xu hướng đăng ký
             - Xác định ngày có nhiều/ít user đăng ký nhất
             - Đánh giá hiệu quả marketing/chiến dịch
-            
+
             **Ví dụ:** GET /dashboard/statistic/user-growth?days=30
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
@@ -1061,23 +1061,23 @@ public class DashboardController {
             description =
                     """
             **Roles:** ADMIN hoặc STAFF
-            
+
             Admin/Staff xem thống kê tổng quan của hệ thống theo tuần.
-            
+
             **Query Parameters:**
             - `weekOffset`: Offset tuần (mặc định: 0)
               - `0`: Tuần này (từ thứ 2 đến chủ nhật của tuần hiện tại)
               - `-1`: Tuần trước
               - `1`: Tuần sau
               - `-2`: 2 tuần trước, etc.
-            
+
             **Response:** Tương tự như `/statistics/overview` nhưng chỉ tính trong phạm vi tuần được chọn.
-            
+
             **Mục đích:**
             - Xem thống kê theo từng tuần để so sánh
             - Phân tích xu hướng theo tuần
             - Báo cáo tuần cho management
-            
+
             **Ví dụ:** GET /dashboard/statistics/by-week?weekOffset=-1 (xem tuần trước)
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
@@ -1104,23 +1104,23 @@ public class DashboardController {
             description =
                     """
             **Roles:** ADMIN hoặc STAFF
-            
+
             Admin/Staff xem thống kê tổng quan của hệ thống theo tháng.
-            
+
             **Query Parameters:**
             - `monthOffset`: Offset tháng (mặc định: 0)
               - `0`: Tháng này
               - `-1`: Tháng trước
               - `1`: Tháng sau
               - `-2`: 2 tháng trước, etc.
-            
+
             **Response:** Tương tự như `/statistics/overview` nhưng chỉ tính trong phạm vi tháng được chọn.
-            
+
             **Mục đích:**
             - Xem thống kê theo từng tháng để so sánh
             - Phân tích xu hướng theo tháng
             - Báo cáo tháng cho management
-            
+
             **Ví dụ:** GET /dashboard/statistics/by-month?monthOffset=-1 (xem tháng trước)
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
@@ -1147,22 +1147,22 @@ public class DashboardController {
             description =
                     """
             **Roles:** ADMIN hoặc STAFF
-            
+
             Admin/Staff xem thống kê tổng quan của hệ thống theo năm.
-            
+
             **Query Parameters:**
             - `yearOffset`: Offset năm (mặc định: 0)
               - `0`: Năm nay
               - `-1`: Năm trước
               - `1`: Năm sau
-            
+
             **Response:** Tương tự như `/statistics/overview` nhưng chỉ tính trong phạm vi năm được chọn.
-            
+
             **Mục đích:**
             - Xem thống kê theo từng năm để so sánh
             - Phân tích xu hướng theo năm
             - Báo cáo năm cho management
-            
+
             **Ví dụ:** GET /dashboard/statistics/by-year?yearOffset=-1 (xem năm trước)
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")

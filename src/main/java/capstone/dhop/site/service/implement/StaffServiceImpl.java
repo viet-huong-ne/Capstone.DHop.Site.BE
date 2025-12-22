@@ -137,7 +137,7 @@ class StaffServiceImpl implements StaffService {
             status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_ACTIVE);
             Status performanceStatus = statusHelperService.get(StatusEnum.PERFORMANCE_ACTIVE);
             user.setActive(true);
-            
+
             // Set all performances of the choreographer to PERFORMANCE_ACTIVE
             Set<Performance> performances = choreography.getPerformances();
             if (performances != null && !performances.isEmpty()) {
@@ -147,13 +147,13 @@ class StaffServiceImpl implements StaffService {
             status = statusHelperService.get(StatusEnum.CHOREOGRAPHER_DENY_APPROVAL);
             Status performanceStatus = statusHelperService.get(StatusEnum.PERFORMANCE_FLAGGED);
             user.setActive(false);
-            
+
             // Set all performances of the choreographer to PERFORMANCE_FLAGGED
             Set<Performance> performances = choreography.getPerformances();
             if (performances != null && !performances.isEmpty()) {
                 performances.forEach(performance -> performance.setStatus(performanceStatus));
             }
-            
+
             event = new NotificationEvent(
                     this, user.getUserUUID(), STAFF_REJECTED, staffApproval(user.getUserUUID(), action));
         }

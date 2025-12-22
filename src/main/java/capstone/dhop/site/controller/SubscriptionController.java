@@ -75,9 +75,9 @@ class SubscriptionController {
             description =
                     """
             **Roles:** Public (Không cần đăng nhập)
-            
+
             Lấy danh sách tất cả các gói đăng ký đang có trong hệ thống để Provider xem và chọn mua.
-            
+
             **Response:**
             Trả về danh sách `SubscriptionResponse` (không phân trang) với mỗi item chứa:
             - `id`: ID của gói đăng ký
@@ -87,12 +87,12 @@ class SubscriptionController {
             - `duration`: Thời hạn gói (ngày)
             - `permissions`: Danh sách quyền lợi của gói
             - `isActive`: Trạng thái active
-            
+
             **Mục đích:**
             - Provider xem các gói đăng ký có sẵn
             - So sánh giá và quyền lợi giữa các gói
             - Chọn gói phù hợp với nhu cầu
-            
+
             **Lưu ý:**
             - Chỉ hiển thị các gói đang active
             - Provider có thể mua nhiều gói cùng lúc
@@ -107,9 +107,9 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff tạo gói đăng ký mới trong hệ thống.
-            
+
             **Request Body:**
             Gửi `SubscriptionRequest` với:
             - `name`: Tên gói đăng ký (bắt buộc)
@@ -117,16 +117,16 @@ class SubscriptionController {
             - `price`: Giá gói (VND, bắt buộc)
             - `duration`: Thời hạn gói (ngày, bắt buộc)
             - `permissions`: Danh sách quyền lợi (permissions) của gói
-            
+
             **Response:**
             Trả về `SubscriptionResponse` với:
             - `code`: 201 (Created)
             - Thông tin gói đăng ký vừa tạo
-            
+
             **Mục đích:**
             - Tạo gói đăng ký mới để bán cho Provider
             - Định nghĩa quyền lợi và giá cả
-            
+
             **Lưu ý:**
             - Gói mới tạo sẽ có `isActive = true` mặc định
             - Cần định nghĩa rõ ràng permissions để Provider hiểu quyền lợi
@@ -143,18 +143,18 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff cập nhật thông tin của một gói đăng ký.
-            
+
             **Path Parameters:**
             - `id`: ID của gói đăng ký cần cập nhật
-            
+
             **Request Body:**
             Gửi `SubscriptionRequest` với các field muốn cập nhật
-            
+
             **Response:**
             Trả về `SubscriptionResponse` với thông tin đã cập nhật
-            
+
             **Lưu ý:**
             - Việc cập nhật không ảnh hưởng đến các user đã mua gói trước đó
             - Chỉ ảnh hưởng đến các user mua gói sau khi cập nhật
@@ -171,15 +171,15 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff xóa gói đăng ký khỏi hệ thống.
-            
+
             **Path Parameters:**
             - `id`: ID của gói đăng ký cần xóa
-            
+
             **Response:**
             - `204 No Content` nếu xóa thành công
-            
+
             **Lưu ý:**
             - Không thể xóa gói đang được sử dụng bởi user
             - Nên toggle inactive thay vì xóa nếu gói đang được sử dụng
@@ -196,15 +196,15 @@ class SubscriptionController {
             description =
                     """
             **Roles:** Public (Không cần đăng nhập)
-            
+
             Lấy thông tin chi tiết của một gói đăng ký cụ thể.
-            
+
             **Path Parameters:**
             - `id`: ID của gói đăng ký
-            
+
             **Response:**
             Trả về `SubscriptionResponse` với đầy đủ thông tin gói đăng ký
-            
+
             **Mục đích:**
             - Xem chi tiết gói trước khi quyết định mua
             - Hiển thị trên trang chi tiết gói
@@ -222,18 +222,18 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff thêm quyền lợi (permissions) vào một gói đăng ký đã tồn tại.
-            
+
             **Path Parameters:**
             - `id`: ID của gói đăng ký
-            
+
             **Request Body:**
             Gửi Set<SubscriptionPermissionRequest> với danh sách permissions muốn thêm
-            
+
             **Response:**
             Trả về `SubscriptionResponse` với danh sách permissions đã được cập nhật
-            
+
             **Lưu ý:**
             - Permissions được thêm vào danh sách hiện có (không thay thế)
             - User đã mua gói sẽ tự động có thêm quyền mới
@@ -250,16 +250,16 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff xóa một quyền lợi cụ thể khỏi gói đăng ký.
-            
+
             **Path Parameters:**
             - `id`: ID của gói đăng ký
             - `permission`: Tên quyền cần xóa (ví dụ: "VIEW_STATISTICS")
-            
+
             **Response:**
             Trả về `SubscriptionResponse` với danh sách permissions đã được cập nhật
-            
+
             **Lưu ý:**
             - User đã mua gói sẽ mất quyền này sau khi xóa
             - Cần cân nhắc kỹ trước khi xóa permission
@@ -276,23 +276,23 @@ class SubscriptionController {
             description =
                     """
             **Roles:** USER đã đăng nhập (DANCER hoặc CHOREOGRAPHER)
-            
+
             Provider mua một gói đăng ký để có quyền lợi tương ứng.
-            
+
             **Path Parameters:**
             - `id`: ID của gói đăng ký muốn mua
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `code`: 200 (OK)
             - `message`: Thông báo
             - `result`: Thông tin checkout URL hoặc payment link
-            
+
             **Luồng sau khi mua:**
             1. User được redirect đến trang thanh toán
             2. Thanh toán thành công → Gói được kích hoạt
             3. User có quyền lợi tương ứng với gói đã mua
-            
+
             **Lưu ý:**
             - Cần thanh toán để kích hoạt gói
             - Có thể mua nhiều gói cùng lúc
@@ -308,19 +308,19 @@ class SubscriptionController {
             description =
                     """
             **Roles:** USER đã đăng nhập
-            
+
             User xem thông tin các gói đăng ký mà mình đã mua và đang sử dụng.
-            
+
             **Response:**
             Trả về Set<UserSubscriptionResponse> với:
             - Danh sách các gói đang active
             - Thông tin từng gói: tên, quyền lợi, ngày hết hạn, trạng thái
-            
+
             **Mục đích:**
             - User xem các gói đang sử dụng
             - Kiểm tra quyền lợi hiện có
             - Xem ngày hết hạn để gia hạn
-            
+
             **Lưu ý:**
             - Chỉ trả về các gói đang active
             - Gói hết hạn sẽ không hiển thị
@@ -335,18 +335,18 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff xem danh sách các Provider (DANCER/CHOREOGRAPHER) đã mua gói VIP Membership.
-            
+
             **Query Parameters:**
             - `pageNo`: Số trang (mặc định: 1)
             - `pageSize`: Số items mỗi trang (mặc định: 20)
             - `role`: Filter theo role (optional) - `DANCER` hoặc `CHOREOGRAPHER`
             - `sortBy`: Sort field và direction (optional)
-            
+
             **Response:**
             Trả về `PageResponse` với danh sách `StaffUserSubscriptionResponse` và pagination
-            
+
             **Mục đích:**
             - Quản lý danh sách VIP members
             - Theo dõi user đã mua gói VIP
@@ -367,13 +367,13 @@ class SubscriptionController {
             description =
                     """
             **Roles:** STAFF, ADMIN
-            
+
             Staff xem danh sách các Provider đã mua gói Boost (đẩy tin).
-            
+
             **Query Parameters:** Tương tự như `/staff/vip`
-            
+
             **Response:** Tương tự như `/staff/vip`
-            
+
             **Mục đích:**
             - Quản lý danh sách user đã mua gói Boost
             - Theo dõi hiệu quả của gói Boost
@@ -393,24 +393,24 @@ class SubscriptionController {
             description =
                     """
             **Roles:** Public (Không cần đăng nhập)
-            
+
             Lấy danh sách các Provider đang mua gói Boost để hiển thị nổi bật trên homepage.
-            
+
             **Query Parameters:**
             - `role`: Filter theo role (optional) - `DANCER` hoặc `CHOREOGRAPHER`
             - `limit`: Số lượng performer muốn lấy (mặc định: 8, tối đa: 50)
-            
+
             **Response:**
             Trả về danh sách `BoostedPerformerResponse` với:
             - Thông tin Provider (DANCER hoặc CHOREOGRAPHER)
             - Avatar, tên, rating, etc.
             - Được sắp xếp theo độ ưu tiên Boost
-            
+
             **Mục đích:**
             - Hiển thị trên homepage để thu hút customer
             - Tăng khả năng tiếp cận cho Provider đã mua Boost
             - Tạo cơ hội tiếp thị cho Provider
-            
+
             **Lưu ý:**
             - Chỉ hiển thị các Provider đang có gói Boost active
             - Số lượng giới hạn để tránh làm homepage quá dài
@@ -427,9 +427,9 @@ class SubscriptionController {
             description =
                     """
             **Roles:** DANCER, CHOREOGRAPHER
-            
+
             Provider kiểm tra booking limit (giới hạn số lượng booking) của mình dựa trên gói subscription đang sử dụng.
-            
+
             **Response:**
             Trả về `ResponseData` với `BookingLimitResponse` chứa:
             - `currentActiveBookings`: Số lượng booking đang active hiện tại
@@ -437,12 +437,12 @@ class SubscriptionController {
             - `canAcceptNewBooking`: Có thể nhận booking mới không (true/false)
             - `subscriptionName`: Tên gói subscription đang sử dụng
             - `message`: Thông báo giải thích trạng thái
-            
+
             **Mục đích:**
             - Provider biết mình có thể nhận thêm booking không
             - Hiển thị thông báo khi đạt giới hạn
             - Khuyến khích nâng cấp gói để tăng booking limit
-            
+
             **Lưu ý:**
             - Booking limit phụ thuộc vào gói subscription
             - Gói cao cấp hơn thường có booking limit cao hơn hoặc không giới hạn
