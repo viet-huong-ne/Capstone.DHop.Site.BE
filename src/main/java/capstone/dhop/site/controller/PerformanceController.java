@@ -214,7 +214,7 @@ class PerformanceController {
         return ResponseEntity.ok(performanceService.updatePerformance(performanceId, performanceRequest));
     }
 
-    @PatchMapping("/delete/{performanceId}")
+    @DeleteMapping("/delete/{performanceId}")
     @Operation(
             summary = "Xóa performance",
             description =
