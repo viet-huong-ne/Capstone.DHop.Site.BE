@@ -356,18 +356,20 @@ class JobPostController {
             **Sau khi chấp nhận:**
             - Application được chọn → status = ACCEPTED
             - Tạo Booking với status = PENDING
+            - Hệ thống giữ tiền ngay lập tức (HOLD) giống luồng Booking thường: trừ ví khách, tạo transaction HOLDING
             - Giá booking = `proposedPrice` của ứng viên (hoặc `expectedPrice` nếu không có)
-            - Provider được thông báo
+            - Provider được thông báo, chờ provider kích hoạt (customer không cần bước thanh toán riêng)
 
             **Lưu ý:**
             - Chỉ có thể chấp nhận 1 ứng viên
-            - Sau khi chấp nhận, customer cần thanh toán để activate booking
-            - Sau khi thanh toán, tất cả applications sẽ bị xóa
+            - Không có bước thanh toán tách riêng: tiền đã được hold khi chấp nhận
+            - Khi provider kích hoạt/hoàn thành, hệ thống payout từ khoản hold
+            - Các application khác vẫn tồn tại để xem lịch sử (job post đóng)
 
             **Response:**
             ```json
             {
-              "message": "Đã chọn ứng viên. Vui lòng thanh toán để xác nhận booking.",
+              "message": "Đã chọn ứng viên. Hệ thống đã giữ tiền, chờ provider kích hoạt.",
               "booking": { ... booking info ... }
             }
             ```
