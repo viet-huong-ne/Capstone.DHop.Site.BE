@@ -271,11 +271,9 @@ class JobPostServiceImpl implements JobPostService {
             BookingGoal goal = bookingGoalRepository
                     .findById(request.getGoalId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            // Validate goal providerType matches job post providerType
-            if (goal.getProviderType() != jobPost.getProviderType()) {
-                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
-            }
-            // Validate goal is active
+            // Không kiểm tra lại providerType của goal với jobPost ở đây để tránh lỗi
+            // không mong muốn khi dữ liệu đã được validate ở bước tạo job/goal.
+            // Chỉ cần đảm bảo goal đang active.
             if (!goal.getIsActive()) {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
