@@ -124,18 +124,18 @@ public class BookingResponse {
 
     public static BookingResponse convert(final Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
-        if (booking.getCrewDanceGroups() != null) {
-            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+        if (booking.getCrewAssignments() != null) {
+            for (BookingCrewAssignment crew : booking.getCrewAssignments()) {
                 crewResponses.add(CrewDanceGroupResponse.builder()
                         .crewId(crew.getId())
-                        .dancerName(crew.getDancerName())
+                        .dancerName(crew.getCrew().getDancerName())
                         .dancerStatus(
-                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                                crew.getStatus() != null ? crew.getCrew().getStatus().getDescription() : null)
                         .statusEnumName(
-                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
-                        .sex(crew.isSex())
-                        .description(crew.getDescription())
-                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+                                crew.getStatus() != null ? crew.getCrew().getStatus().getStatusName() : null)
+                        .sex(crew.getCrew().isSex())
+                        .description(crew.getCrew().getDescription())
+                        .dancerId(crew.getCrew().getDancer() != null ? crew.getCrew().getDancer().getId() : null)
                         .build());
             }
         }

@@ -77,9 +77,16 @@ public class Booking extends AbstractBaseModel {
     @JoinColumn(name = "previous_status_id", nullable = false)
     private Status previousStatus;
 
+    // ❌ REMOVED: Direct relationship với CrewDanceGroup
+    // Giờ sử dụng bảng trung gian BookingCrewAssignment
+    // @Builder.Default
+    // @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    // private Set<CrewDanceGroup> crewDanceGroups = new LinkedHashSet<>();
+
+    // ✅ NEW: Relationship với BookingCrewAssignment (bảng trung gian)
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<CrewDanceGroup> crewDanceGroups = new LinkedHashSet<>();
+    private Set<BookingCrewAssignment> crewAssignments = new LinkedHashSet<>();
 
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)

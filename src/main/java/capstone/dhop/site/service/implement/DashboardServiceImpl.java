@@ -679,27 +679,27 @@ public class DashboardServiceImpl implements DashboardService {
         Long totalCrewAssignments = 0L;
 
         for (Booking booking : bookings) {
-            if (booking.getCrewDanceGroups() != null) {
-                for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+            if (booking.getCrewAssignments() != null) {
+                for (BookingCrewAssignment crew : booking.getCrewAssignments()) {
                     // Xác định ID của crew member riêng biệt
                     // Ưu tiên dùng originalCrew.getId() (crew member gốc), nếu không có thì dùng crew.getId()
                     Long crewMemberId = null;
                     String crewMemberName = null;
 
-                    if (crew.getOriginalCrew() != null && crew.getOriginalCrew().getId() != null) {
+                    if (crew.getCrew() != null && crew.getCrew().getId() != null) {
                         // Có link về crew member gốc -> dùng ID của crew member gốc
-                        crewMemberId = crew.getOriginalCrew().getId();
-                        crewMemberName = crew.getOriginalCrew().getDancerName();
+                        crewMemberId = crew.getCrew().getId();
+                        crewMemberName = crew.getCrew().getDancerName();
                     } else {
                         // Không có originalCrew -> dùng ID của crew trong booking này
                         crewMemberId = crew.getId();
-                        crewMemberName = crew.getDancerName();
+                        crewMemberName = crew.getCrew().getDancerName();
                     }
 
                     if (crewMemberId != null) {
                         // Lấy tên nhóm nhảy từ dancer chủ (tất cả crew đều thuộc cùng một dancer)
                         String danceCrewName =
-                                crew.getDancer() != null ? crew.getDancer().getDanceCrewName() : null;
+                                crew.getCrew().getDancer()  != null ? crew.getCrew().getDancer().getDanceCrewName()  : null;
 
                         DanceCrewStats stats = crewStatsMap.getOrDefault(
                                 crewMemberId, new DanceCrewStats(crewMemberId, danceCrewName, crewMemberName));

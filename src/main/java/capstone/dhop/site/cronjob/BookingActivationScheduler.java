@@ -5,15 +5,13 @@ import static capstone.dhop.site.model.enums.NotificationEventEnum.BOOKING_REMIN
 
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.mapper.NotificationMapper;
-import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.CrewDanceGroup;
-import capstone.dhop.site.model.Status;
-import capstone.dhop.site.model.Wallet;
-import capstone.dhop.site.model.WalletTransaction;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
+import capstone.dhop.site.repository.BookingCrewAssignmentRepository;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.WalletRepository;
+import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,7 +32,8 @@ public class BookingActivationScheduler {
     private final StatusHelperService statusHelperService;
     private final WalletRepository walletRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
-
+    private final BookingCrewAssignmentRepository bookingCrewAssignmentRepository;
+    private final CrewAvailabilityService crewAvailabilityService;
     // Chạy mỗi giờ để:
     // - Nhắc nhở mốc 6h/12h/18h kể từ khi ACTIVATE
     // - Tự động INACTIVATE sau 18h nếu dancer chưa bắt đầu (vẫn ACTIVATE)
@@ -64,14 +63,29 @@ public class BookingActivationScheduler {
 
                 // 2. Cập nhật status của crew members về DANCE_CREW_ACTIVE
                 Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-                if (booking.getCrewDanceGroups() != null) {
-                    for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-                        crew.setStatus(crewActiveStatus);
-                        // Nếu có link về member gốc, cập nhật status member gốc
-                        if (crew.getOriginalCrew() != null) {
-                            crew.getOriginalCrew().setStatus(crewActiveStatus);
+                if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+                    Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+
+                    for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
+                        // Update assignment status về CANCELLED
+                        assignment.setStatus(cancelledStatus);
+
+                        // Kiểm tra crew member có đang tham gia < 3 booking active không
+                        CrewDanceGroup crew = assignment.getCrew();
+                        if (crew != null) {
+                            long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+                            // Trừ 1 vì booking này đang bị cancel (assignment status đã update thành CANCELLED)
+                            long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
+
+                            // Nếu còn < 3 booking active thì set crew status về ACTIVE
+                            if (remainingBookings < 3) {
+                                crew.setStatus(crewActiveStatus);
+                                log.info("Auto-cancel: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
+                                        crew.getId(), remainingBookings);
+                            }
                         }
                     }
+                    bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());
                 }
 
                 // 3. Hoàn tiền cho customer

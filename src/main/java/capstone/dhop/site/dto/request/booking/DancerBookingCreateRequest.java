@@ -68,11 +68,11 @@ public class DancerBookingCreateRequest {
             description = "Mô tả chi tiết về yêu cầu booking")
     private String detail;
 
-    @Schema(
-            example = "[42, 43, 44]",
-            description =
-                    "Danh sách ID của các thành viên nhóm nhảy muốn chọn (optional - nếu không gửi, hệ thống sẽ tự động chọn)")
-    private List<@Positive(message = "Crew ID phải là số dương") Long> crewId;
+//    @Schema(
+//            example = "[42, 43, 44]",
+//            description =
+//                    "Danh sách ID của các thành viên nhóm nhảy muốn chọn (optional - nếu không gửi, hệ thống sẽ tự động chọn)")
+//    private List<@Positive(message = "Crew ID phải là số dương") Long> crewId;
 
     @NotNull(message = "Số lượng thành viên không được để trống")
     @Positive(message = "Số lượng thành viên phải lớn hơn 0")

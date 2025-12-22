@@ -5,10 +5,14 @@ import static capstone.dhop.site.model.enums.NotificationEventEnum.BOOKING_COMPL
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.BookingCrewAssignment;
+import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.repository.BookingCrewAssignmentRepository;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.service.interfaces.BookingPayoutService;
+import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -30,6 +34,8 @@ public class DancerBookingWorkDoneScheduler {
     private final StatusHelperService statusHelperService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final BookingPayoutService bookingPayoutService;
+    private final BookingCrewAssignmentRepository bookingCrewAssignmentRepository;
+    private final CrewAvailabilityService crewAvailabilityService;
 
     // Chạy mỗi giờ: auto-complete các booking dancer ở trạng thái WORK_DONE quá 12h (không ở complain)
     @Scheduled(cron = "0 15 * * * ?")
@@ -140,17 +146,34 @@ public class DancerBookingWorkDoneScheduler {
     }
 
     private void releaseCrewToActive(Booking booking) {
-        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-        if (booking.getCrewDanceGroups() == null) {
+        // ✅ Sử dụng BookingCrewAssignment và kiểm tra < 3 booking trước khi set ACTIVE
+        if (booking.getCrewAssignments() == null || booking.getCrewAssignments().isEmpty()) {
             return;
         }
-        booking.getCrewDanceGroups().forEach(crew -> {
-            crew.setStatus(crewActiveStatus);
-            crew.setBooking(null);
-            if (crew.getOriginalCrew() != null) {
-                crew.getOriginalCrew().setStatus(crewActiveStatus);
-                crew.getOriginalCrew().setBooking(null);
+        
+        Status completedStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        
+        booking.getCrewAssignments().forEach(assignment -> {
+            // Update assignment status thành COMPLETED
+            assignment.setStatus(completedStatus);
+            
+            // Kiểm tra crew member có đang tham gia < 3 booking active không
+            CrewDanceGroup crew = assignment.getCrew();
+            if (crew != null) {
+                long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+                // Trừ 1 vì booking này đang complete (assignment status đã update thành COMPLETED)
+                long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
+                
+                // Nếu còn < 3 booking active thì set crew status về ACTIVE
+                if (remainingBookings < 3) {
+                    crew.setStatus(crewActiveStatus);
+                    log.info("Auto-complete: Crew ID {} status set to ACTIVE (remaining active bookings: {})", 
+                        crew.getId(), remainingBookings);
+                }
             }
         });
+        
+        bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());
     }
 }

@@ -5,6 +5,7 @@ import static org.springframework.data.domain.PageRequest.of;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
@@ -86,6 +87,46 @@ class BookingController {
     public ResponseEntity<BookingResponse> bookingStatus(
             @RequestParam Long bookingId, @RequestParam String statusName) {
         BookingResponse response = bookingService.updateStatus(bookingId, statusName);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/dancer/accept")
+    @PreAuthorize("hasRole('DANCER')")
+    @Operation(
+            summary = "Accept booking DANCER và assign crew members",
+            description =
+                    """
+            **Roles:** DANCER (Chủ nhóm nhảy - Owner của booking)
+            
+            Dancer accept booking (PENDING → ACTIVATE) và assign crew members vào booking.
+            
+            **Request Body:**
+            ```json
+            {
+              "bookingId": 123,
+              "crewIds": [1, 2, 3, 4, 5]
+            }
+            ```
+            
+            **Điều kiện:**
+            - Booking phải ở trạng thái PENDING
+            - Chỉ owner (dancer của booking) mới có quyền accept
+            - Số lượng crew phải bằng với numberOfTeamMember trong booking
+            - Mỗi crew member tối đa 3 booking đang hoạt động cùng lúc (ACTIVATE, IN_PROGRESS, WORK_DONE)
+            - Crew members không được trùng lịch với booking khác
+            - Dancer chưa vượt quá booking limit
+            
+            **Response:**
+            Trả về `BookingResponse` với booking đã được cập nhật trạng thái ACTIVATE.
+            
+            **Lưu ý:**
+            - Customer sẽ nhận được notification khi booking được accept
+            - Crew members được assign thông qua bảng trung gian BookingCrewAssignment
+            - Nếu crew đã full 3 booking hoặc trùng lịch, hệ thống sẽ báo lỗi
+            """)
+    public ResponseEntity<BookingResponse> acceptDancerBooking(
+            @Valid @RequestBody DancerBookingAcceptRequest request) {
+        BookingResponse response = bookingService.acceptDancerBooking(request);
         return ResponseEntity.ok(response);
     }
 

@@ -90,22 +90,22 @@ public class DancerBookingCreateResponse {
     public static DancerBookingCreateResponse convert(final Booking booking) {
         // Convert CrewDanceGroups
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
-        if (booking.getCrewDanceGroups() != null
-                && !booking.getCrewDanceGroups().isEmpty()) {
-            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-                crewResponses.add(CrewDanceGroupResponse.builder()
-                        .crewId(crew.getId())
-                        .dancerName(crew.getDancerName())
-                        .dancerStatus(
-                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
-                        .statusEnumName(
-                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
-                        .sex(crew.isSex())
-                        .description(crew.getDescription())
-                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
-                        .build());
-            }
-        }
+//        if (booking.getCrewDanceGroups() != null
+//                && !booking.getCrewDanceGroups().isEmpty()) {
+//            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+//                crewResponses.add(CrewDanceGroupResponse.builder()
+//                        .crewId(crew.getId())
+//                        .dancerName(crew.getDancerName())
+//                        .dancerStatus(
+//                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+//                        .statusEnumName(
+//                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+//                        .sex(crew.isSex())
+//                        .description(crew.getDescription())
+//                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+//                        .build());
+//            }
+//        }
 
         // Convert BookingExtraServices
         Set<BookingExtraServiceResponse> extraServicesResponse = new LinkedHashSet<>();
