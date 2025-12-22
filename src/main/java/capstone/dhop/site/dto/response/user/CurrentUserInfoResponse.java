@@ -15,6 +15,7 @@ public class CurrentUserInfoResponse {
     private Long id;
     private String userUUID;
     private Integer age;
+    private boolean gender;
     private String avatar;
     private String email;
     private String name;
