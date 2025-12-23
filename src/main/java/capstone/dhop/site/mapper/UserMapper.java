@@ -5,10 +5,10 @@ import capstone.dhop.site.dto.response.user.UserDetailResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.model.enums.RoleEnum;
-import org.springframework.stereotype.Component;
-
+import capstone.dhop.site.model.enums.StatusEnum;
 import java.math.BigDecimal;
 import java.util.stream.Stream;
+import org.springframework.stereotype.Component;
 
 @Component
 public class UserMapper {
@@ -24,6 +24,7 @@ public class UserMapper {
                         .findFirst()
                         .orElse(null))
                 .status(user.getStatus().getStatusName())
+                .banned(StatusEnum.USER_BANNED.getName().equals(user.getStatus().getStatusName()))
                 .build();
     }
 

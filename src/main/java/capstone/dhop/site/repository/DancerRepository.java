@@ -62,6 +62,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             """
                     SELECT d FROM Dancer d
                     LEFT JOIN FETCH d.user u
+                    LEFT JOIN FETCH u.userSubscriptions us
+                    LEFT JOIN FETCH us.subscription
                     LEFT JOIN FETCH d.performances perf
                     LEFT JOIN FETCH perf.videos
                     LEFT JOIN FETCH perf.images

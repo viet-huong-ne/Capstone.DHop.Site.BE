@@ -239,6 +239,10 @@ public enum ErrorConstant {
     CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND(
             400, "Nhóm nhảy không đủ số lượng theo nhu cầu của khách hàng", HttpStatus.BAD_REQUEST),
     TIME_RANGE_BETWEEN_TWO_SESSION(400, "Hai buổi tập không được cách xa nhau quá 1 tuần", HttpStatus.BAD_REQUEST),
+    CANNOT_BAN_USER_WITH_ACTIVE_BOOKING(
+            400,
+            "Không thể cấm người dùng này vì họ đang có booking đang trong quá trình thực hiện (ACTIVATE, IN_PROGRESS, WORK_DONE). Vui lòng đợi booking hoàn thành hoặc hủy booking trước khi cấm.",
+            HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

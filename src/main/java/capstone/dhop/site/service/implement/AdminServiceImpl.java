@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
 import capstone.dhop.site.dto.response.admin.SettlePlatformFeesResponse;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
+import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.Permission;
 import capstone.dhop.site.model.Role;
 import capstone.dhop.site.model.User;
@@ -19,6 +20,7 @@ import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -169,10 +171,25 @@ class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    @Transactional
     public void banUser(Long id) {
         User user = userRepository
                 .findUserById(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+
+        // Chỉ áp dụng logic kiểm tra booking cho CHOREOGRAPHER và DANCER
+        boolean isProvider = user.hasRole(RoleEnum.CHOREOGRAPHY) || user.hasRole(RoleEnum.DANCER);
+
+        if (isProvider) {
+            // Kiểm tra xem user có booking đang active không
+            List<Booking> activeBookings = bookingRepository.findActiveBookingsByProviderUserId(user.getId());
+
+            if (!activeBookings.isEmpty()) {
+                throw new ApplicationException(ErrorConstant.CANNOT_BAN_USER_WITH_ACTIVE_BOOKING);
+            }
+        }
+
+        // Cho phép ban user
         user.setStatus(statusHelperService.get(StatusEnum.USER_BANNED));
         userRepository.save(user);
     }
