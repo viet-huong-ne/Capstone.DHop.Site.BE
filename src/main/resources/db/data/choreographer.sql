@@ -23,7 +23,7 @@ $$
         choreography_count      INT;
         -- Use first 4 areas from the database (safer approach)
         area_ids                BIGINT[];
-        dance_type_ids          BIGINT[] := ARRAY [
+        dance_type_ids          BIGINT[] :=  ARRAY [
             (SELECT id
              FROM dance_type
              WHERE type = 'Hip Hop'),
@@ -35,17 +35,53 @@ $$
              WHERE type = 'Locking'),
             (SELECT id
              FROM dance_type
-             WHERE type = 'Popping')
+             WHERE type = 'Popping'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'K-Pop'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Breakdance'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Popping'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Dancehall'),
+            (SELECT id
+             FROM dance_type
+             WHERE type = 'Jazz')
             ];
         choreographer_names     TEXT[]   := ARRAY [
             'Choreo Master', 'Dance Guru', 'Move Maker', 'Rhythm King', 'Groove Expert',
             'Beat Bender', 'Style Sage', 'Flow Creator', 'Sync Star', 'Tempo Titan',
             'Harmony Hero', 'Cadence Chief'
             ];
-        exp_titles              TEXT[]   := ARRAY [
-            'Lead Choreographer', 'Dance Instructor', 'Performance Director', 'Workshop Facilitator',
-            'Stage Manager', 'Creative Director', 'Dance Captain', 'Artistic Coordinator',
-            'Movement Coach', 'Show Producer', 'Talent Scout', 'Dance Therapist'
+        exp_titles TEXT[] := ARRAY [
+            'Giám đốc Sáng tạo',
+            'Biên đạo Thương mại',
+            'Chuyên gia Vũ đạo Cưới',
+            'Huấn luyện viên Cặp đôi',
+            'Tổng Đạo diễn Sân khấu',
+            'Điều phối Biểu diễn',
+            'Đấu thủ Chuyên nghiệp',
+            'Cố vấn Văn hóa Đường phố',
+            'Nghệ sĩ Múa Đương đại',
+            'Biên kịch Múa',
+            'Người tạo Xu hướng',
+            'Nhà sáng tạo Nội dung Số',
+            'Chuyên gia Sư phạm Múa',
+            'Người ươm mầm Tài năng',
+            'Nhà nghiên cứu Dân gian',
+            'Cố vấn Văn hóa',
+            'Chuyên gia Phong cách Biểu diễn',
+            'Biên đạo Hình thể',
+            'Đạo diễn Chuyển động',
+            'Chuyên gia Ngôn ngữ Hình thể',
+            'Huấn luyện viên Cấp cao',
+            'Chuyên gia Wellness',
+            'Giảng viên Vũ đạo',
+            'Nhà phân tích Chuyển động'
             ];
         exp_subjects            TEXT[]   := ARRAY [
             'Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping',
@@ -71,32 +107,67 @@ $$
             'https://picsum.photos/seed/choreo4/800/600'
             ];
         achievement_examples    TEXT[]   := ARRAY [
-            'Được trao giải Biên đạo xuất sắc nhất năm 2025',
-            'Tham gia Liên hoan Múa Quốc tế',
-            'Biên đạo múa hàng đầu của năm',
-            'Đạo diễn Thử thách Vũ đạo lan truyền',
-            'Giải nhất cuộc thi biên đạo toàn quốc 2024',
-            'Biên đạo cho MV ca sĩ nổi tiếng',
-            'Huấn luyện viên chương trình truyền hình',
-            'Biểu diễn tại sự kiện quốc tế',
-            'Sáng lập học viện biên đạo uy tín',
-            'Đạt chứng chỉ quốc tế về biên đạo',
-            'Giám khảo cuộc thi nhảy lớn',
-            'Biên đạo flashmob kỷ lục Việt Nam'
+            'Biên đạo cho MV Top 1 Trending YouTube',
+            'Giải thưởng Vũ đạo xuất sắc nhất MAMA 2025',
+            'Đã hướng dẫn thành công hơn 500 cặp đôi',
+            'Được tạp chí Cưới vinh danh Dịch vụ tiêu biểu',
+            'Tổng biên đạo Lễ khai mạc Đại hội Thể thao',
+            'Đối tác vàng của các Agency sự kiện hàng đầu',
+            'Vô địch giải đấu Red Bull Dance Your Style',
+            'Giám khảo chuyên môn giải Hip-hop Quốc gia',
+            'Nhận tài trợ Quỹ văn hóa cho dự án múa',
+            'Tổ chức triển lãm nghệ thuật múa cá nhân',
+            'Sáng tạo Challenge đạt 1 tỷ lượt xem',
+            'Giải thưởng TikTok Master hạng mục Dance',
+            'Huấn luyện viên Quán quân Tài năng nhí',
+            'Nhận giải Cống hiến giáo dục nghệ thuật',
+            'Nghệ nhân ưu tú bảo tồn điệu múa cổ',
+            'Đại diện Việt Nam tại Festival Di sản',
+            'Sáng lập cộng đồng High Heels lớn nhất VN',
+            'Biên đạo phần thi hình thể Hoa hậu Hoàn vũ',
+            'Đạo diễn chuyển động cho bìa tạp chí Vogue',
+            'Cố vấn hình thể cho phim điện ảnh doanh thu cao',
+            'Chứng chỉ Master Trainer quốc tế',
+            'Người truyền cảm hứng Fitness của năm',
+            'Thạc sĩ chuyên ngành Biên đạo múa',
+            'Công bố công trình nghiên cứu về chuyển động học'
             ];
         extra_service_names     TEXT[]   := ARRAY [
-            'Biên đạo riêng',
-            'Tổ chức Workshop biên đạo',
-            'Huấn luyện biểu diễn',
-            'Tư vấn chuyên môn Online',
+            'Casting vũ công cho dự án',
+            'Chỉ đạo diễn xuất trước ống kính',
+            'Dàn dựng Intro/Ending điểm nhấn',
+            'Tổng duyệt chương trình (Rehearsal Director)',
             'Dàn dựng sân khấu & Đội hình',
-            'Dàn dựng bài thi đấu',
+            'Thiết kế Visual LED tương tác nhảy',
             'Biên đạo MV/Quảng cáo',
             'Biên đạo tiệc cưới',
-            'Tư vấn phong cách biểu diễn',
-            'Biên đạo show thời trang',
+            'Giám sát chạy sân khấu (Stage Running)',
+            'Phân tích chiến thuật Battle',
             'Biên đạo TikTok/Reels',
-            'Huấn luyện nhóm nhảy'
+            'Huấn luyện nhóm nhảy',
+            'Workshop cảm nhạc (Musicality)',
+            'Tư vấn ý tưởng kịch bản (Concept)',
+            'Hướng dẫn múa ngẫu hứng (Improvisation)',
+            'Dàn dựng múa bóng/múa tương tác',
+            'Tư vấn kịch bản bắt Trend',
+            'Quay và Edit video nhảy ngắn',
+            'Khai phá tiềm năng nhí',
+            'Dàn dựng bài thi tài năng trường học',
+            'Lớp kỹ năng mềm qua vũ đạo',
+            'Hướng dẫn kỹ thuật đạo cụ dân tộc',
+            'Cách tân động tác truyền thống',
+            'Chỉnh dáng đi và tạo dáng (Posing)',
+            'Quay Video Concept nghệ thuật',
+            'Workshop giải phóng hình thể',
+            'Tạo dáng chụp ảnh Lookbook',
+            'Chỉ đạo chuyển động cho TVC/Diễn viên',
+            'Huấn luyện ngôn ngữ cơ thể cho MC',
+            'Thiết kế lộ trình tập giảm cân',
+            'Tư vấn dinh dưỡng kèm tập nhảy',
+            'Playlist nhạc tập luyện độc quyền',
+            'Sửa lỗi kỹ thuật chuyên sâu (Correction)',
+            'Đánh giá năng lực định kỳ',
+            'Lớp bổ trợ thể lực vũ đạo'
             ];
     BEGIN
         -- Get first 4 available areas from the database

@@ -1,11 +1,22 @@
 package capstone.dhop.site.dto.response.dancer;
 
+import capstone.dhop.site.dto.response.DanceTypeResponse;
+import capstone.dhop.site.dto.response.area.AreaResponse;
+import capstone.dhop.site.dto.response.performance.PerformanceResponse;
+import capstone.dhop.site.mapper.AreaMapper;
+import capstone.dhop.site.mapper.DanceTypeMapper;
+import capstone.dhop.site.mapper.DancerProfileMapper;
+import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.Dancer;
-import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Getter
 @Builder
@@ -37,26 +48,13 @@ public class DancerResponse {
 
     private String avatar; // Avatar của dancer
 
-    public DancerResponse(
-            Long id,
-            String about,
-            String danceGroupName,
-            BigDecimal price,
-            Integer teamSize,
-            Integer yearExperience,
-            String bankAccount,
-            String businessLicense,
-            String status) {
-        this.id = id;
-        this.about = about;
-        this.danceGroupName = danceGroupName;
-        this.price = price;
-        this.teamSize = teamSize;
-        this.yearExperience = yearExperience;
-        this.bankAccount = bankAccount;
-        this.businessLicense = businessLicense;
-        this.status = status;
-    }
+    private Set<AreaResponse> area;
+
+    private Set<DanceTypeResponse> danceType;
+
+    private List<PerformanceResponse> performances;
+
+    private List<DancerProfileResponse> profiles;
 
     public static DancerResponse buildDancerResponse(Dancer response) {
         return DancerResponse.builder()
@@ -72,6 +70,10 @@ public class DancerResponse {
                 .userUUID(response.getUser().getUserUUID())
                 .status(response.getStatus().getStatusName())
                 .avatar(response.getUser() != null ? response.getUser().getAvatar() : null)
+                .area(response.getAreas() != null ? response.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet()) : null)
+                .danceType(response.getDanceTypes() != null ? response.getDanceTypes().stream().map(DanceTypeMapper::build).collect(Collectors.toSet()) : null)
+                .performances(response.getPerformances() != null ? response.getPerformances().stream().map(PerformanceMapper::from).toList() : null)
+                .profiles(response.getProfiles() != null ? response.getProfiles().stream().map(DancerProfileMapper::build).toList() : null)
                 .build();
     }
 }
