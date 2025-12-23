@@ -17,8 +17,6 @@ import capstone.dhop.site.dto.response.booking.DancerBookingCreateResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingPageResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingScheduleResponse;
 import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
-import capstone.dhop.site.model.Booking;
-import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -221,25 +219,9 @@ class BookingController {
             **Mục đích:** Xem chi tiết booking để quản lý, theo dõi tiến độ, hoặc xác nhận thông tin.
             """)
     public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
-        Booking booking = bookingService.getBookingById(bookingId);
-        BookingResponse response = BookingResponse.convert(booking);
-
-        // Xác định provider (dancer/choreographer) để set cờ canAccept*
-        User providerUser = null;
-        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
-            providerUser = booking.getDancer().getUser();
-        } else if (booking.getChoreography() != null
-                && booking.getChoreography().getUser() != null) {
-            providerUser = booking.getChoreography().getUser();
-        }
-
-        if (providerUser != null) {
-            boolean canAccept = bookingLimitService.canAcceptNewBooking(providerUser);
-            response.setCanAcceptNewBooking(canAccept);
-            response.setCanAcceptBooking(canAccept);
-        }
-
-        return ResponseEntity.ok(response);
+        // Lấy chi tiết booking và map sang DTO trong transactional context
+        BookingResponse bookingResponse = bookingService.getBookingDetailById(bookingId);
+        return ResponseEntity.ok(bookingResponse);
     }
 
     @GetMapping("/dancers")
