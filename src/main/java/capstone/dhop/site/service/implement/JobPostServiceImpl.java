@@ -845,12 +845,15 @@ class JobPostServiceImpl implements JobPostService {
         application = jobApplicationRepository.save(application);
         log.info("User {} applied to job post {}", currentUser.getId(), jobPostId);
 
-        // Force initialize lazy collections before serialization to avoid LazyInitializationException
-        // Reload application with full profile fetch to ensure all lazy collections are loaded
-        application = jobApplicationRepository
-                .findByIdWithFullProfile(application.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        // Initialize lazy collections trực tiếp trên entity đã save
+        // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
+        // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
+        
+        // Đảm bảo jobPost và các relationships được initialize
+        if (application.getJobPost() != null) {
+            Hibernate.initialize(application.getJobPost().getPostedBy());
+        }
 
         // Notify customer
         String customerUUID = jobPost.getPostedBy().getUserUUID();

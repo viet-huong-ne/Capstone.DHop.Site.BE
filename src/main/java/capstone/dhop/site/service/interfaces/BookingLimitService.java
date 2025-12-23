@@ -38,6 +38,13 @@ public interface BookingLimitService {
     BookingLimitInfo getBookingLimitInfo(User user);
 
     /**
+     * Kiểm tra batch xem nhiều users có thể nhận booking mới không (tối ưu N+1 queries)
+     * @param users Danh sách users cần kiểm tra
+     * @return Map với key là userId, value là true nếu có thể nhận booking mới
+     */
+    java.util.Map<Long, Boolean> canAcceptNewBookingBatch(java.util.List<User> users);
+
+    /**
      * DTO chứa thông tin booking limit
      */
     record BookingLimitInfo(

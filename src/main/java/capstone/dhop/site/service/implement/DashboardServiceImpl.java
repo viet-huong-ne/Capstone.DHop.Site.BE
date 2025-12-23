@@ -1799,21 +1799,35 @@ public class DashboardServiceImpl implements DashboardService {
         Instant prevEnd =
                 prevEndDate.atTime(23, 59, 59).atZone(DateTimeUtils.VN_ZONE).toInstant();
 
-        // Total counts
-        Long totalUsers = userRepository.count();
-        Long totalDancers = dancerRepository.count();
-        Long totalChoreographers = choreographyRepository.count();
-        Long totalBookings = bookingRepository.count();
-
         // Current period - filter by date range
-        Long newUsers = userRepository.findByCreatedAtAfter(start).stream()
+        // Total users created in period
+        Long totalUsers = userRepository.findAll().stream()
                 .filter(u -> {
                     if (u.getCreatedAt() == null) return false;
-                    return !u.getCreatedAt().isAfter(end);
+                    return !u.getCreatedAt().isBefore(start)
+                            && !u.getCreatedAt().isAfter(end);
                 })
                 .count();
-        Long bookings = bookingRepository.countByCreatedAtAfter(start);
-        // Filter bookings by end date
+
+        // Total dancers created in period
+        Long totalDancers = dancerRepository.findAll().stream()
+                .filter(d -> {
+                    if (d.getCreatedAt() == null) return false;
+                    return !d.getCreatedAt().isBefore(start)
+                            && !d.getCreatedAt().isAfter(end);
+                })
+                .count();
+
+        // Total choreographers created in period
+        Long totalChoreographers = choreographyRepository.findAll().stream()
+                .filter(c -> {
+                    if (c.getCreatedAt() == null) return false;
+                    return !c.getCreatedAt().isBefore(start)
+                            && !c.getCreatedAt().isAfter(end);
+                })
+                .count();
+
+        // Filter bookings by date range
         List<Booking> periodBookings = bookingRepository.findAll().stream()
                 .filter(b -> {
                     if (b.getCreatedAt() == null) return false;
@@ -1821,15 +1835,21 @@ public class DashboardServiceImpl implements DashboardService {
                             && !b.getCreatedAt().isAfter(end);
                 })
                 .toList();
-        bookings = (long) periodBookings.size();
+        Long totalBookings = (long) periodBookings.size();
+
+        // New users in period
+        Long newUsers = totalUsers; // Same as totalUsers for the period
 
         // Previous period - filter by date range
-        Long prevNewUsers = userRepository.findByCreatedAtAfter(prevStart).stream()
+        Long prevTotalUsers = userRepository.findAll().stream()
                 .filter(u -> {
                     if (u.getCreatedAt() == null) return false;
-                    return !u.getCreatedAt().isAfter(prevEnd);
+                    return !u.getCreatedAt().isBefore(prevStart)
+                            && !u.getCreatedAt().isAfter(prevEnd);
                 })
                 .count();
+        Long prevNewUsers = prevTotalUsers; // Same as prevTotalUsers for the period
+
         List<Booking> prevPeriodBookings = bookingRepository.findAll().stream()
                 .filter(b -> {
                     if (b.getCreatedAt() == null) return false;
@@ -1840,31 +1860,50 @@ public class DashboardServiceImpl implements DashboardService {
         Long prevBookings = (long) prevPeriodBookings.size();
 
         // Revenue - Tính revenue theo period từ transaction để tính growth rate
+        // CHỈ TÍNH REVENUE TỪ BOOKING ĐÃ COMPLETED
         BigDecimal periodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
+                .filter(tx -> tx.getBooking() != null
+                        && tx.getBooking().getStatus() != null
+                        && StatusEnum.BOOKING_COMPLETE.getName()
+                                .equals(tx.getBooking().getStatus().getStatusName()))
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         BigDecimal prevPeriodRevenue = walletTransactionRepository.findPlatformFeeBetween(prevStart, prevEnd).stream()
+                .filter(tx -> tx.getBooking() != null
+                        && tx.getBooking().getStatus() != null
+                        && StatusEnum.BOOKING_COMPLETE.getName()
+                                .equals(tx.getBooking().getStatus().getStatusName()))
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // Chỉ tính doanh thu từ booking để tính average per booking trong period
         BigDecimal bookingPeriodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
-                .filter(tx -> tx.getBooking() != null)
+                .filter(tx -> tx.getBooking() != null
+                        && tx.getBooking().getStatus() != null
+                        && StatusEnum.BOOKING_COMPLETE.getName()
+                                .equals(tx.getBooking().getStatus().getStatusName()))
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Active users
+        // Active users - Users that are active (có thể giữ nguyên hoặc filter theo activity trong period)
+        // Giữ nguyên logic hiện tại vì active là trạng thái hiện tại, không phải theo period
         Long activeUsers =
                 userRepository.findAll().stream().filter(User::isActive).count();
-        Long inactiveUsers = totalUsers - activeUsers;
+        Long inactiveUsers = userRepository.count() - activeUsers;
 
         // Growth percentages
         Double userGrowthPercent = DashboardHelper.calculatePercentChange(newUsers, prevNewUsers);
-        Double bookingGrowthPercent = DashboardHelper.calculatePercentChange(bookings, prevBookings);
+        Double bookingGrowthPercent = DashboardHelper.calculatePercentChange(totalBookings, prevBookings);
         Double revenueGrowthPercent = DashboardHelper.calculatePercentChange(periodRevenue, prevPeriodRevenue);
 
-        // Booking metrics
-        Long completedBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLETE.toString());
+        // Booking metrics - Filter by status AND date range
+        Long completedBookings = periodBookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && StatusEnum.BOOKING_COMPLETE.getName()
+                                .equals(b.getStatus().getStatusName()))
+                .count();
+
         Double bookingCompletionRate =
                 totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
 
@@ -1872,12 +1911,32 @@ public class DashboardServiceImpl implements DashboardService {
                 ? bookingPeriodRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        // Booking status breakdown
-        Long pendingBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_PENDING.toString());
-        Long activeBookingCount = bookingRepository.countByStatus(StatusEnum.BOOKING_ACTIVATE.toString())
-                + bookingRepository.countByStatus(StatusEnum.BOOKING_IN_PROGRESS.toString());
-        Long cancelledBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_CANCELLED.toString());
-        Long complainBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLAIN.toString());
+        // Booking status breakdown - Filter by status AND date range
+        Long pendingBookings = periodBookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && StatusEnum.BOOKING_PENDING.getName()
+                                .equals(b.getStatus().getStatusName()))
+                .count();
+
+        Long activeBookingCount = periodBookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && (StatusEnum.BOOKING_ACTIVATE.getName()
+                                        .equals(b.getStatus().getStatusName())
+                                || StatusEnum.BOOKING_IN_PROGRESS.getName()
+                                        .equals(b.getStatus().getStatusName())))
+                .count();
+
+        Long cancelledBookings = periodBookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && StatusEnum.BOOKING_CANCELLED.getName()
+                                .equals(b.getStatus().getStatusName()))
+                .count();
+
+        Long complainBookings = periodBookings.stream()
+                .filter(b -> b.getStatus() != null
+                        && StatusEnum.BOOKING_COMPLAIN.getName()
+                                .equals(b.getStatus().getStatusName()))
+                .count();
 
         return DashboardStatisticsDTO.builder()
                 .totalUsers(totalUsers)
@@ -1886,7 +1945,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .totalBookings(totalBookings)
                 .activeBookings(activeBookingCount)
                 .newUsersThisMonth(newUsers) // Reuse field name
-                .bookingsThisMonth(bookings) // Reuse field name
+                .bookingsThisMonth(totalBookings) // Reuse field name - use totalBookings for the period
                 .totalRevenue(periodRevenue.doubleValue()) // Sửa: dùng periodRevenue thay vì totalRevenue (balance)
                 .activeUsers(activeUsers)
                 .inactiveUsers(inactiveUsers)

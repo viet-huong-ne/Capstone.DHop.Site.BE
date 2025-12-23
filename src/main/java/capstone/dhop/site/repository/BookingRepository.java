@@ -259,4 +259,32 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     WHERE  b.choreography IS NOT NULL
 """)
     List<Booking> findChoreographerBooking();
+
+    @Query(
+            """
+            SELECT d.user.id, COUNT(b.id)
+            FROM Booking b
+            INNER JOIN b.dancer d
+            INNER JOIN b.status s
+            WHERE d.user.id IN :userIds
+            AND s.statusName IN :activeStatuses
+            GROUP BY d.user.id
+            """)
+    List<Object[]> countDancerBookingsByUserIds(
+            @org.springframework.data.repository.query.Param("userIds") List<Long> userIds,
+            @org.springframework.data.repository.query.Param("activeStatuses") java.util.Set<String> activeStatuses);
+
+    @Query(
+            """
+            SELECT c.user.id, COUNT(b.id)
+            FROM Booking b
+            INNER JOIN b.choreography c
+            INNER JOIN b.status s
+            WHERE c.user.id IN :userIds
+            AND s.statusName IN :activeStatuses
+            GROUP BY c.user.id
+            """)
+    List<Object[]> countChoreographerBookingsByUserIds(
+            @org.springframework.data.repository.query.Param("userIds") List<Long> userIds,
+            @org.springframework.data.repository.query.Param("activeStatuses") java.util.Set<String> activeStatuses);
 }

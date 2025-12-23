@@ -85,4 +85,24 @@ public interface UserSubscriptionRepository extends JpaRepository<UserSubscripti
             @Param("statusName") String statusName,
             @Param("role") String role,
             Pageable pageable);
+
+    @Query(
+            """
+            SELECT u.id, MAX(CASE WHEN sp.permission = :vipPermission THEN sp.value ELSE NULL END),
+                   MAX(CASE WHEN sp.permission = :basePermission THEN sp.value ELSE NULL END)
+            FROM UserSubscription us
+            INNER JOIN us.user u
+            INNER JOIN us.subscription sub
+            INNER JOIN us.status s
+            LEFT JOIN sub.permissions sp
+            WHERE u.id IN :userIds
+            AND s.statusName = :activeStatus
+            AND (sp.permission = :vipPermission OR sp.permission = :basePermission)
+            GROUP BY u.id
+            """)
+    List<Object[]> getBookingLimitsByUserIds(
+            @Param("userIds") List<Long> userIds,
+            @Param("activeStatus") String activeStatus,
+            @Param("vipPermission") String vipPermission,
+            @Param("basePermission") String basePermission);
 }

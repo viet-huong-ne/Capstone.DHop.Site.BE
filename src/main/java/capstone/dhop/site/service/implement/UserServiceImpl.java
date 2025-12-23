@@ -235,20 +235,21 @@ class UserServiceImpl implements UserService {
 
         Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
 
+        // Batch check booking limits để tránh N+1 queries
+        Map<Long, Boolean> bookingLimitMap = bookingLimitService.canAcceptNewBookingBatch(users);
+
         List<UserResponse> responses = userIds.stream()
                 .map(userId -> {
                     User user = userMap.get(userId);
                     if (user == null) return null;
 
                     Double rounded = Math.round(avgMap.getOrDefault(userId, 0.0) * 10.0) / 10.0;
+                    boolean canAccept = bookingLimitMap.getOrDefault(userId, false);
 
                     if (roleEnum == RoleEnum.DANCER) {
                         Dancer dancer = dancerMap.get(userId);
                         UserResponse userResponse = UserMapper.buildUserResponseWithDancerProfile(user, dancer == null);
                         userResponse.setAverageRating(rounded);
-
-                        // Check booking limit
-                        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
                         userResponse.setCanAcceptNewBooking(canAccept);
 
                         if (dancer != null) {
@@ -267,9 +268,6 @@ class UserServiceImpl implements UserService {
                         UserResponse userResponse =
                                 UserMapper.buildUserResponseWithChoreographerProfile(user, choreography == null);
                         userResponse.setAverageRating(rounded);
-
-                        // Check booking limit
-                        boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
                         userResponse.setCanAcceptNewBooking(canAccept);
 
                         if (choreography != null) {
