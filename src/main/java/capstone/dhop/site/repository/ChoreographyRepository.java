@@ -161,6 +161,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
             """
                 SELECT DISTINCT c FROM Choreography c
                 LEFT JOIN FETCH c.user u
+                LEFT JOIN FETCH u.userSubscriptions us
+                LEFT JOIN FETCH us.subscription
                 LEFT JOIN FETCH u.wallet
                 LEFT JOIN FETCH u.dancer
                 LEFT JOIN FETCH c.areas

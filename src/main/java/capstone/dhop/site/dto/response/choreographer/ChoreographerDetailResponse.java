@@ -54,4 +54,7 @@ public class ChoreographerDetailResponse {
     private List<ExtraServiceResponse> extraServices;
 
     private Boolean canAcceptNewBooking; // Có thể nhận booking mới không (dựa trên booking limit)
+
+    // Danh sách tên gói subscription đang active của user (ví dụ: VIP, BASE)
+    private List<String> subscriptions;
 }

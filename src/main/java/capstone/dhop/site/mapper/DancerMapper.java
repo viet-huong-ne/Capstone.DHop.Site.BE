@@ -8,6 +8,8 @@ import capstone.dhop.site.dto.response.extra_service.ExtraServiceResponse;
 import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
+import capstone.dhop.site.model.UserSubscription;
+import capstone.dhop.site.model.enums.StatusEnum;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -42,6 +44,20 @@ public class DancerMapper {
                         .build())
                 .toList();
 
+        // Lấy danh sách subscription đang active của user (ví dụ VIP, BASE)
+        List<String> activeSubscriptions = dancer.getUser() != null
+                ? dancer.getUser().getUserSubscriptions().stream()
+                        .filter(us -> Boolean.TRUE.equals(us.getIsActive()))
+                        .filter(us -> us.getStatus() != null
+                                && StatusEnum.USER_SUBSCRIPTION_ACTIVE
+                                        .getName()
+                                        .equals(us.getStatus().getStatusName()))
+                        .map(UserSubscription::getSubscription)
+                        .filter(sub -> sub != null && sub.getName() != null)
+                        .map(sub -> sub.getName())
+                        .toList()
+                : List.of();
+
         return DancerDetailResponse.builder()
                 .dancerId(dancer.getId())
                 .uuid(dancer.getUser() != null ? dancer.getUser().getUserUUID() : null)
@@ -60,6 +76,7 @@ public class DancerMapper {
                 .profiles(profileResponses)
                 .extraServices(extraServices)
                 .crews(crewResponses)
+                .subscriptions(activeSubscriptions)
                 .build();
     }
 
