@@ -841,9 +841,11 @@ public class DashboardController {
 
             **Response bao gồm:**
             - **Tổng quan người dùng:** totalUsers, totalDancers, totalChoreographers, activeUsers, inactiveUsers
+            - **Người dùng hoạt động trong kỳ:** activeUsersInPeriod (distinct user có booking/giao dịch trong khoảng)
             - **Tổng quan booking:** totalBookings, activeBookings, bookingsThisMonth
             - **Doanh thu:** totalRevenue, averageRevenuePerBooking, formattedTotalRevenue, formattedAverageRevenue
             - **Tăng trưởng:** userGrowthPercent, bookingGrowthPercent, revenueGrowthPercent
+            - **Tăng trưởng active:** activeUsersGrowthPercent (so sánh với kỳ trước)
             - **Tỷ lệ:** bookingCompletionRate
             - **Breakdown trạng thái:** bookingStatusBreakdown (pending, active, completed, cancelled)
             - **Thống kê tháng:** newUsersThisMonth, bookingsThisMonth
