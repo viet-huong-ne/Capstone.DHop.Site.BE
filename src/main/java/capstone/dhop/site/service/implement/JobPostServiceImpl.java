@@ -55,6 +55,7 @@ import org.springframework.transaction.annotation.Transactional;
 class JobPostServiceImpl implements JobPostService {
 
     private static final int DEFAULT_EXPIRY_DAYS = 7;
+    private static final int SAFE_EVENT_BUFFER_HOURS = 48;
 
     // Status codes blocking schedule (chỉ check các booking đang thực sự làm việc)
     private static final Set<String> BLOCKING_STATUSES =
@@ -98,11 +99,13 @@ class JobPostServiceImpl implements JobPostService {
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
         }
 
-        // Set default expiry if not provided
-        Instant expiresAt = request.getExpiresAt();
-        if (expiresAt == null) {
-            expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+        if (providerType == JobProviderType.DANCER
+                && (request.getEventDate() == null || request.getStartTime() == null)) {
+            throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
         }
+
+        Instant expiresAt =
+                resolveExpiresAtWithSafeBuffer(request.getEventDate(), request.getStartTime(), request.getExpiresAt());
 
         StudentLevel studentLevel = null;
         if (request.getStudentLevelId() != null) {
@@ -237,6 +240,21 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.JOB_POST_CANNOT_EDIT);
         }
 
+        LocalDate targetEventDate =
+                request.getEventDate() != null ? request.getEventDate() : jobPost.getEventDate();
+        LocalTime targetStartTime =
+                request.getStartTime() != null ? request.getStartTime() : jobPost.getStartTime();
+
+        if (providerType == JobProviderType.DANCER
+                && (targetEventDate == null || targetStartTime == null)) {
+            throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
+        }
+
+        Instant adjustedExpiresAt = resolveExpiresAtWithSafeBuffer(
+                providerType == JobProviderType.DANCER ? targetEventDate : null,
+                providerType == JobProviderType.DANCER ? targetStartTime : null,
+                request.getExpiresAt() != null ? request.getExpiresAt() : jobPost.getExpiresAt());
+
         // Update fields if provided
         if (request.getTitle() != null) {
             jobPost.setTitle(request.getTitle());
@@ -268,9 +286,7 @@ class JobPostServiceImpl implements JobPostService {
         if (request.getLocationText() != null) {
             jobPost.setLocationText(request.getLocationText());
         }
-        if (request.getExpiresAt() != null) {
-            jobPost.setExpiresAt(request.getExpiresAt());
-        }
+        jobPost.setExpiresAt(adjustedExpiresAt);
 
         if (request.getReferenceLink() != null) {
             jobPost.setReferenceLink(request.getReferenceLink());
@@ -1600,6 +1616,32 @@ class JobPostServiceImpl implements JobPostService {
         }
     }
 
+    private Instant resolveExpiresAtWithSafeBuffer(
+            LocalDate eventDate, LocalTime startTime, Instant requestedExpiresAt) {
+        Instant defaultExpiry =
+                requestedExpiresAt != null
+                        ? requestedExpiresAt
+                        : Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+
+        if (eventDate == null || startTime == null) {
+            return defaultExpiry;
+        }
+
+        LocalDateTime eventDateTime = LocalDateTime.of(eventDate, startTime);
+        Instant eventInstant = eventDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant hardLimit = eventInstant.minusSeconds(SAFE_EVENT_BUFFER_HOURS * 60L * 60L);
+
+        if (hardLimit.isBefore(Instant.now())) {
+            throw new ApplicationException(ErrorConstant.JOB_POST_EVENT_TOO_SOON);
+        }
+
+        if (requestedExpiresAt == null || requestedExpiresAt.isAfter(hardLimit)) {
+            return hardLimit;
+        }
+
+        return requestedExpiresAt;
+    }
+
     /**
      * Force initialize lazy collections của provider profile để tránh LazyInitializationException khi serialize JSON.
      * Phải được gọi trong transaction (@Transactional).
@@ -1693,11 +1735,12 @@ class JobPostServiceImpl implements JobPostService {
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
         }
 
-        // Set default expiry if not provided
-        Instant expiresAt = request.getExpiresAt();
-        if (expiresAt == null) {
-            expiresAt = Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+        if (request.getEventDate() == null || request.getStartTime() == null) {
+            throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
         }
+
+        Instant expiresAt = resolveExpiresAtWithSafeBuffer(
+                request.getEventDate(), request.getStartTime(), request.getExpiresAt());
 
         // Validate and get DanceTypes if danceTypeIds provided
         Set<DanceType> danceTypes = new LinkedHashSet<>();

@@ -187,6 +187,8 @@ public enum ErrorConstant {
     JOB_POST_CANNOT_EDIT(400, "Chỉ có thể chỉnh sửa công việc khi đang mở", HttpStatus.BAD_REQUEST),
     JOB_POST_CANNOT_DELETE(400, "Không thể xóa công việc vì đã có ứng viên được chọn", HttpStatus.BAD_REQUEST),
     JOB_POST_NOT_OWNER(403, "Bạn không có quyền thao tác với công việc này", HttpStatus.FORBIDDEN),
+    JOB_POST_EVENT_TOO_SOON(
+            400, "Sự kiện diễn ra trong vòng 48 giờ tới. Không thể đăng tin.", HttpStatus.BAD_REQUEST),
     JOB_APPLICATION_NOT_FOUND(404, "Không tìm thấy đơn ứng tuyển", HttpStatus.NOT_FOUND),
     JOB_APPLICATION_ALREADY_EXISTS(400, "Bạn đã ứng tuyển công việc này rồi", HttpStatus.BAD_REQUEST),
     JOB_APPLICATION_SCHEDULE_CONFLICT(
