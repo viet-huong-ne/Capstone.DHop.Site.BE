@@ -2,6 +2,7 @@ package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
@@ -20,6 +21,11 @@ import org.springframework.data.domain.Pageable;
 
 public interface BookingService {
     BookingResponse updateStatus(Long bookingId, String status);
+
+    /**
+     * Dancer accept booking và assign crew members (PENDING → ACTIVATE)
+     */
+    BookingResponse acceptDancerBooking(DancerBookingAcceptRequest request);
 
     List<BookingResponse> getChoreographyBooking();
 

@@ -19,7 +19,7 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             SELECT c FROM CrewDanceGroup c
             LEFT JOIN FETCH c.status
             WHERE c.dancer.id = :dancerId
-            AND c.booking IS NULL
+            AND c.status.statusName = "DANCE_CREW_ACTIVE"
             """)
     List<CrewDanceGroup> findByDancerIdAndBookingIsNull(@Param("dancerId") Long dancerId);
 
@@ -28,7 +28,6 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             SELECT c FROM CrewDanceGroup c
             LEFT JOIN FETCH c.status
             WHERE c.dancer.id = :dancerId
-            AND c.originalCrew IS NULL
             """)
     List<CrewDanceGroup> findByDancerId(@Param("dancerId") Long dancerId);
 
@@ -37,7 +36,6 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             SELECT c FROM CrewDanceGroup c
             LEFT JOIN FETCH c.status
             WHERE c.dancer.id = :dancerId
-            AND c.originalCrew IS NULL
             AND (:status IS NULL OR c.status.statusName = :status)
             """)
     Page<CrewDanceGroup> findByDancerIdAndStatus(

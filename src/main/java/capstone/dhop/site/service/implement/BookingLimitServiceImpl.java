@@ -8,7 +8,7 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingRepository;
 import capstone.dhop.site.repository.UserSubscriptionRepository;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
-import java.util.Set;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -164,5 +164,70 @@ public class BookingLimitServiceImpl implements BookingLimitService {
         }
 
         return new BookingLimitInfo(currentCount, limit, canAccept, subscriptionName);
+    }
+
+    @Override
+    public Map<Long, Boolean> canAcceptNewBookingBatch(List<User> users) {
+        if (users == null || users.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        List<Long> userIds = users.stream().map(User::getId).toList();
+
+        // 1. Lấy booking counts cho dancer và choreographer trong 2 queries
+        List<Object[]> dancerBookingCounts =
+                bookingRepository.countDancerBookingsByUserIds(userIds, ACTIVE_BOOKING_STATUSES);
+        List<Object[]> choreographerBookingCounts =
+                bookingRepository.countChoreographerBookingsByUserIds(userIds, ACTIVE_BOOKING_STATUSES);
+
+        // Convert to Map: userId -> booking count
+        Map<Long, Long> bookingCountMap = new HashMap<>();
+        for (Object[] row : dancerBookingCounts) {
+            Long userId = ((Number) row[0]).longValue();
+            Long count = ((Number) row[1]).longValue();
+            bookingCountMap.put(userId, bookingCountMap.getOrDefault(userId, 0L) + count);
+        }
+        for (Object[] row : choreographerBookingCounts) {
+            Long userId = ((Number) row[0]).longValue();
+            Long count = ((Number) row[1]).longValue();
+            bookingCountMap.put(userId, bookingCountMap.getOrDefault(userId, 0L) + count);
+        }
+
+        // 2. Lấy booking limits trong 1 query
+        List<Object[]> bookingLimitRows = userSubscriptionRepository.getBookingLimitsByUserIds(
+                userIds,
+                StatusConstant.UserSubscription.ACTIVE,
+                StatusConstant.Subscription.VIP_MAX_BOOKING,
+                StatusConstant.Subscription.BASE_MAX_BOOKING);
+
+        // Convert to Map: userId -> booking limit (ưu tiên VIP_MAX_BOOKING)
+        Map<Long, Integer> bookingLimitMap = new HashMap<>();
+        for (Object[] row : bookingLimitRows) {
+            Long userId = ((Number) row[0]).longValue();
+            Integer vipLimit = row[1] != null ? ((Number) row[1]).intValue() : null;
+            Integer baseLimit = row[2] != null ? ((Number) row[2]).intValue() : null;
+
+            // Ưu tiên VIP_MAX_BOOKING, nếu không có thì lấy BASE_MAX_BOOKING
+            Integer limit = vipLimit != null ? vipLimit : baseLimit;
+            if (limit != null) {
+                bookingLimitMap.put(userId, limit);
+            }
+        }
+
+        // 3. Tính toán canAccept cho tất cả users
+        Map<Long, Boolean> result = new HashMap<>();
+        for (User user : users) {
+            Long userId = user.getId();
+            long activeCount = bookingCountMap.getOrDefault(userId, 0L);
+            Integer limit = bookingLimitMap.get(userId);
+
+            if (limit == null) {
+                result.put(userId, false);
+            } else {
+                result.put(userId, (activeCount + 1) <= limit);
+            }
+        }
+
+        return result;
     }
 }

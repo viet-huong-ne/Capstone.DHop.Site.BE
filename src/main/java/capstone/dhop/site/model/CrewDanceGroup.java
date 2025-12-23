@@ -1,6 +1,8 @@
 package capstone.dhop.site.model;
 
 import jakarta.persistence.*;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import lombok.*;
 
 @Builder
@@ -12,9 +14,10 @@ import lombok.*;
 @Table(name = "crew_dance_group")
 public class CrewDanceGroup extends AbstractBaseModel {
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "booking_id")
-    private Booking booking;
+    // ❌ REMOVED: FK booking_id - Giờ sử dụng bảng trung gian BookingCrewAssignment
+    // @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // @JoinColumn(name = "booking_id")
+    // private Booking booking;
 
     @Column(name = "dancer_name", nullable = false)
     private String dancerName;
@@ -33,7 +36,13 @@ public class CrewDanceGroup extends AbstractBaseModel {
     @JoinColumn(name = "dancer_id", nullable = false)
     private Dancer dancer;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "original_crew_id")
-    private CrewDanceGroup originalCrew; // Link về member gốc trong dancer.crewDanceGroups
+    // ❌ REMOVED: original_crew_id - Không còn cần clone crew
+    // @ManyToOne(fetch = FetchType.LAZY)
+    // @JoinColumn(name = "original_crew_id")
+    // private CrewDanceGroup originalCrew;
+
+    // ✅ NEW: Relationship với BookingCrewAssignment (bảng trung gian)
+    @Builder.Default
+    @OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<BookingCrewAssignment> bookingAssignments = new LinkedHashSet<>();
 }
