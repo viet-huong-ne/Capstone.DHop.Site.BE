@@ -1,9 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
-import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
-import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
-
 import capstone.dhop.site.dto.request.chat.SearchUserRequest;
 import capstone.dhop.site.dto.request.user.UserFilterRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateRequest;
@@ -17,11 +13,7 @@ import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
-import capstone.dhop.site.model.ChoreographerProfile;
-import capstone.dhop.site.model.Choreography;
-import capstone.dhop.site.model.Dancer;
-import capstone.dhop.site.model.DancerProfile;
-import capstone.dhop.site.model.User;
+import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
 import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
@@ -29,9 +21,6 @@ import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.UserService;
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
@@ -42,6 +31,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static capstone.dhop.site.constant.StatusConstant.Subscription.BASE_PUSH_DURATION;
+import static capstone.dhop.site.constant.StatusConstant.Subscription.VIP_PUSH_DURATION;
+import static capstone.dhop.site.model.enums.StatusEnum.USER_SUBSCRIPTION_ACTIVE;
 
 @Service
 @RequiredArgsConstructor
@@ -65,7 +62,11 @@ class UserServiceImpl implements UserService {
     @Override
     public Page<UserDetailResponse> getAllUser() {
         List<User> users = userRepository.findAllUsers();
-        return new PageImpl<>(users.stream().map(UserMapper::from).toList());
+        return new PageImpl<>(users.stream()
+                .filter(user -> !user.hasRole(RoleEnum.STAFF))
+                .filter(user -> !user.hasRole(RoleEnum.ADMIN))
+                .map(UserMapper::from)
+                .toList());
     }
 
     @Override
