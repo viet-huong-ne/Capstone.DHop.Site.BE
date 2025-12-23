@@ -28,9 +28,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                 "crewAssignments.status",
                 "danceTypes",
                 "dancer",
+                "dancer.user",
+                "dancer.status",
                 "dancer.performances",
                 "dancer.performances.videos",
-                "dancer.performances.images"
+                "dancer.performances.images",
+                "dancer.profiles",
+                "dancer.profiles.videos",
+                "dancer.profiles.images",
+                "dancer.profiles.achievements",
+                "dancer.profiles.experiences",
+                "dancer.areas",
+                "dancer.danceTypes"
             })
     @Query(
             """
