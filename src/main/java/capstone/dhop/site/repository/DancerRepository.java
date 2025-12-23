@@ -19,35 +19,49 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
-    @Query(
-            """
-                SELECT d FROM Dancer d
-                    LEFT JOIN FETCH d.user u
-                    LEFT JOIN FETCH d.performances perf
-                    LEFT JOIN FETCH perf.videos
-                    LEFT JOIN FETCH perf.images
-                    LEFT JOIN FETCH d.status
-                    LEFT JOIN FETCH d.extraServices
-                    LEFT JOIN FETCH d.profiles p
-                    LEFT JOIN FETCH p.experiences
-                    LEFT JOIN FETCH p.videos
-                    LEFT JOIN FETCH p.images
-                    LEFT JOIN FETCH p.achievements
-                WHERE d.user.id = :id""")
+    @Query(""" 
+            SELECT d FROM Dancer d 
+                LEFT JOIN FETCH d.user u
+                LEFT JOIN FETCH d.performances perf
+                LEFT JOIN FETCH perf.videos
+                LEFT JOIN FETCH perf.images
+                LEFT JOIN FETCH d.status
+                LEFT JOIN FETCH d.extraServices
+                LEFT JOIN FETCH d.profiles p
+                LEFT JOIN FETCH p.experiences
+                LEFT JOIN FETCH p.videos
+                LEFT JOIN FETCH p.images
+                LEFT JOIN FETCH p.achievements
+            WHERE d.user.id = :id""")
     Optional<Dancer> findByUserId(Long id);
 
-    @Query(
-            """
-                    SELECT new capstone.dhop.site.dto.response.dancer.DancerResponse(
-                        d.id, d.about, d.danceCrewName, d.price, d.teamSize,
-                        d.yearExperience, d.bankAccount, d.businessLicense, s.statusName
-                    )
-                    FROM Dancer d
-                    JOIN d.status s
-                    WHERE d.status = :status
-                    """)
-    Page<DancerResponse> findAllPendingApprovalDancers(Status status, Pageable pageable);
+    @Query("""
+            SELECT DISTINCT c FROM Dancer c
+            LEFT JOIN FETCH c.user u
+            LEFT JOIN FETCH u.wallet
+            LEFT JOIN FETCH u.dancer
+            LEFT JOIN FETCH c.areas
+            LEFT JOIN FETCH c.danceTypes dt
+            LEFT JOIN FETCH dt.status
+            LEFT JOIN FETCH c.performances p
+            LEFT JOIN FETCH p.videos
+            LEFT JOIN FETCH p.status
+            LEFT JOIN FETCH p.images
+            LEFT JOIN FETCH c.status
+            LEFT JOIN FETCH c.profiles pr
+            LEFT JOIN FETCH pr.videos
+            LEFT JOIN FETCH pr.experiences
+            LEFT JOIN FETCH pr.images
+            LEFT JOIN FETCH pr.achievements
+            WHERE c.status.statusName = :statusName
+            """)
+    Page<Dancer> findAllPendingApprovalDancers(String statusName, Pageable pageable);
 
     @Query(
             """
