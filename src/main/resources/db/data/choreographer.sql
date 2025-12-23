@@ -227,7 +227,7 @@ $$
                 -- Create choreography
                 INSERT INTO choreography (nick_name, about, price, year_experience, status_id, user_id, bank_account,
                                           identification_document, business_license, vector_synced, created_at,
-                                          updated_at)
+                                          updated_at, identification_code, address)
                 VALUES (choreographer_names[i],
                         'Professional choreographer specializing in creative dance routines and performances',
                         6000000 + (i * 300000),
@@ -237,7 +237,7 @@ $$
                         '97042200' || LPAD(i::text, 10, '0'),
                         'https://picsum.photos/seed/id_choreo_' || i || '/800/600',
                         'https://picsum.photos/seed/license_choreo_' || i || '/800/600',
-                        NULL, NOW(), NOW())
+                        NULL, NOW(), NOW(), LPAD((floor(random() * 1e12))::bigint::text, 12, '0'), '')
                 RETURNING id INTO new_choreography_id;
 
                 -- Areas (2 distinct per choreographer, only if areas exist)

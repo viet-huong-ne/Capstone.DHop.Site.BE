@@ -167,7 +167,7 @@ $$
             'Nhà sản xuất Show vũ đạo xuất sắc',
             'Đơn vị cung ứng nhân sự nghệ thuật uy tín nhất'
             ];
-        member_names TEXT[] := ARRAY [
+        member_names            TEXT[]   := ARRAY [
             -- Họ NGUYỄN (20)
             'Nguyễn Văn Minh', 'Nguyễn Đức Huy', 'Nguyễn Thùy Linh', 'Nguyễn Thu Trang', 'Nguyễn Đăng Khoa',
             'Nguyễn Phương Thảo', 'Nguyễn Minh Đức', 'Nguyễn Tuyết Mai', 'Nguyễn Anh Tuấn', 'Nguyễn Bảo Ngọc',
@@ -279,11 +279,10 @@ $$
                 INSERT INTO users_roles (user_id, role_id)
                 VALUES (new_user_id, dancer_role_id)
                 ON CONFLICT (user_id, role_id) DO NOTHING;
-
                 -- Increase team_size so crews are larger (range 8..12)
                 INSERT INTO dancer (user_id, status_id, dance_crew_name, price, team_size, year_experience, about,
                                     bank_account, identification_document, business_license, created_at, updated_at,
-                                    vector_synced)
+                                    vector_synced, identification_code)
                 VALUES (new_user_id, dancer_status_id,
                         dancer_names[i],
                         5000000 + (i * 500000),
@@ -292,7 +291,8 @@ $$
                         'Đội ngũ vũ công chuyên nghiệp - sẵn sàng cho các sự kiện',
                         '97042200' || LPAD(i::text, 10, '0'),
                         'https://picsum.photos/seed/id_' || i || '/800/600',
-                        'https://picsum.photos/seed/license_' || i || '/800/600', NOW(), NOW(), null)
+                        'https://picsum.photos/seed/license_' || i || '/800/600', NOW(), NOW(), null,
+                        LPAD((floor(random() * 1e12))::bigint::text, 12, '0'))
                 RETURNING id INTO new_dancer_id;
 
                 -- Insert work areas (only if areas exist)
@@ -382,14 +382,13 @@ $$
                 member_count := 8 + (i % 5); -- matches team_size formula
                 FOR j IN 1..member_count
                     LOOP
-                        INSERT INTO crew_dance_group (dancer_id, dancer_name, sex, description, status_id, booking_id,
+                        INSERT INTO crew_dance_group (dancer_id, dancer_name, sex, description, status_id,
                                                       created_at, updated_at)
                         VALUES (new_dancer_id,
                                 member_names[1 + ((i + j) % 10)],
                                 (j % 2 = 0), -- alternating gender
                                 member_descriptions[1 + ((i + j) % 8)],
                                 crew_member_status_id,
-                                NULL, -- no booking yet, this is the original member
                                 NOW(), NOW());
                     END LOOP;
 
