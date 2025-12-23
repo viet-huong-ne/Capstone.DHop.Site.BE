@@ -1670,7 +1670,7 @@ class BookingServiceImpl implements BookingService {
                 // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
                 LocalDateTime minStartTime = now.plusWeeks(1);
                 if (startDateTime.isBefore(minStartTime)) {
-                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    throw new ApplicationException(ErrorConstant.SHOW_STANDARD_MIN);
                 }
             }
         }
