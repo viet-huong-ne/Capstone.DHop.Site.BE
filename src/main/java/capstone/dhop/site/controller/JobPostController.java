@@ -361,8 +361,7 @@ class JobPostController {
     public ResponseEntity<ResponseData> getJobPostApplicationDetail(
             @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
             @Parameter(description = "ID của application", example = "10") @PathVariable Long applicationId) {
-        JobApplicationResponse response =
-                jobPostService.getApplicationForCustomer(jobPostId, applicationId);
+        JobApplicationResponse response = jobPostService.getApplicationForCustomer(jobPostId, applicationId);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Thành công")

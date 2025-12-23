@@ -32,4 +32,3 @@ public class CrewAvailabilityResponse {
         private String unavailableReason; // Lý do không available
     }
 }
-

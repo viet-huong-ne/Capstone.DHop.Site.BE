@@ -3,7 +3,7 @@ package capstone.dhop.site.constant;
 /**
  * Constants for crew management operations
  * Contains configuration values, limits, and rules for crew members
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -27,7 +27,7 @@ public final class CrewConstant {
         public static final int VIP_TIER_MAX_CREW = 15;
         public static final int PREMIUM_TIER_MAX_CREW = 30;
         public static final int MAX_CREW_BOOKINGS = 3;
-        
+
         private CrewConstraints() {}
     }
 
@@ -39,7 +39,7 @@ public final class CrewConstant {
         public static final String INACTIVE = "DANCE_CREW_INACTIVE";
         public static final String WORK = "DANCE_CREW_WORK";
         public static final String SUSPENDED = "DANCE_CREW_SUSPENDED";
-        
+
         private CrewStatus() {}
     }
 
@@ -51,7 +51,7 @@ public final class CrewConstant {
         public static final boolean FEMALE = false;
         public static final String MALE_DISPLAY = "Nam";
         public static final String FEMALE_DISPLAY = "Nữ";
-        
+
         private Gender() {}
     }
 
@@ -69,7 +69,7 @@ public final class CrewConstant {
         public static final String CREW_BOOKING_CONFLICT = "Crew has booking conflict";
         public static final String DUPLICATE_CREW_SELECTION = "Duplicate crew member selected";
         public static final String INSUFFICIENT_CREW = "Insufficient crew members";
-        
+
         private ValidationMessages() {}
     }
 
@@ -83,7 +83,7 @@ public final class CrewConstant {
         public static final String SORT_BY_CREATED_DATE = "createdDate";
         public static final String SORT_BY_AVAILABILITY = "availability";
         public static final String SORT_BY_BOOKING_COUNT = "bookingCount";
-        
+
         private SortOptions() {}
     }
 
@@ -95,7 +95,7 @@ public final class CrewConstant {
         public static final String FILTER_GENDER = "gender";
         public static final String FILTER_AVAILABLE = "available";
         public static final String FILTER_BOOKING_COUNT = "bookingCount";
-        
+
         private FilterOptions() {}
     }
 
@@ -110,7 +110,7 @@ public final class CrewConstant {
         public static final String MEDIUM = "MEDIUM";
         public static final String HIGH = "HIGH";
         public static final String FULL = "FULL";
-        
+
         private UtilizationLevels() {}
     }
 
@@ -122,7 +122,7 @@ public final class CrewConstant {
         public static final int MEDIUM_PRIORITY = 2;
         public static final int LOW_PRIORITY = 3;
         public static final int NORMAL_PRIORITY = 2;
-        
+
         private AssignmentPriority() {}
     }
 
@@ -135,7 +135,7 @@ public final class CrewConstant {
         public static final int AVERAGE = 3;
         public static final int BELOW_AVERAGE = 2;
         public static final int POOR = 1;
-        
+
         private PerformanceRating() {}
     }
 
@@ -148,7 +148,7 @@ public final class CrewConstant {
         public static final String CREW_STATUS_CHANGED = "CREW_STATUS_CHANGED";
         public static final String CREW_BOOKING_REMINDER = "CREW_BOOKING_REMINDER";
         public static final String CREW_LIMIT_WARNING = "CREW_LIMIT_WARNING";
-        
+
         private NotificationEvents() {}
     }
 
@@ -162,7 +162,7 @@ public final class CrewConstant {
         public static final String AVAILABLE_CREW = "availableCrew";
         public static final String UTILIZATION_RATE = "utilizationRate";
         public static final String AVERAGE_BOOKINGS = "averageBookings";
-        
+
         private StatisticsTypes() {}
     }
 
@@ -174,7 +174,7 @@ public final class CrewConstant {
         public static final String DESCRIPTION = "description";
         public static final String STATUS = "status";
         public static final String GENDER = "gender";
-        
+
         private SearchFields() {}
     }
 
@@ -189,7 +189,7 @@ public final class CrewConstant {
         public static final String DESCRIPTION = "Description";
         public static final String ACTIVE_BOOKINGS = "Active Bookings";
         public static final String CREATED_DATE = "Created Date";
-        
+
         private ExportColumns() {}
     }
 
@@ -200,7 +200,7 @@ public final class CrewConstant {
         public static final int CHECK_WINDOW_DAYS = 7; // Check availability for next 7 days
         public static final int CONFLICT_BUFFER_MINUTES = 30; // Buffer time between bookings
         public static final int MIN_BOOKING_GAP_HOURS = 1; // Minimum gap between bookings
-        
+
         private AvailabilityWindows() {}
     }
 
@@ -212,7 +212,7 @@ public final class CrewConstant {
         public static final int MAX_BULK_UPDATE = 50;
         public static final int MAX_BULK_DELETE = 20;
         public static final int MAX_BULK_ASSIGN = 10;
-        
+
         private BulkOperationLimits() {}
     }
 
@@ -223,7 +223,7 @@ public final class CrewConstant {
         public static final String DISPLAY_FORMAT_FULL = "FULL"; // Name + Gender + Status
         public static final String DISPLAY_FORMAT_SHORT = "SHORT"; // Name only
         public static final String DISPLAY_FORMAT_WITH_STATS = "WITH_STATS"; // Name + Booking count
-        
+
         private DisplayPreferences() {}
     }
 
@@ -237,7 +237,7 @@ public final class CrewConstant {
         public static final String ASSIGNED = "ASSIGNED";
         public static final String UNASSIGNED = "UNASSIGNED";
         public static final String STATUS_CHANGED = "STATUS_CHANGED";
-        
+
         private AuditActions() {}
     }
 
@@ -250,8 +250,7 @@ public final class CrewConstant {
         public static final String CREW_AVAILABLE_PREFIX = "crew:available:";
         public static final String CREW_STATS_PREFIX = "crew:stats:";
         public static final int CACHE_TTL_MINUTES = 10;
-        
+
         private CacheKeys() {}
     }
 }
-

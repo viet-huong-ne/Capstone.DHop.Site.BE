@@ -36,4 +36,3 @@ public class BookingCrewAssignment extends AbstractBaseModel {
     @Column(name = "assigned_by_user_id")
     private Long assignedByUserId; // User ID của dancer owner
 }
-

@@ -130,12 +130,19 @@ public class BookingResponse {
                         .crewId(crew.getId())
                         .dancerName(crew.getCrew().getDancerName())
                         .dancerStatus(
-                                crew.getStatus() != null ? crew.getCrew().getStatus().getDescription() : null)
+                                crew.getStatus() != null
+                                        ? crew.getCrew().getStatus().getDescription()
+                                        : null)
                         .statusEnumName(
-                                crew.getStatus() != null ? crew.getCrew().getStatus().getStatusName() : null)
+                                crew.getStatus() != null
+                                        ? crew.getCrew().getStatus().getStatusName()
+                                        : null)
                         .sex(crew.getCrew().isSex())
                         .description(crew.getCrew().getDescription())
-                        .dancerId(crew.getCrew().getDancer() != null ? crew.getCrew().getDancer().getId() : null)
+                        .dancerId(
+                                crew.getCrew().getDancer() != null
+                                        ? crew.getCrew().getDancer().getId()
+                                        : null)
                         .build());
             }
         }

@@ -231,10 +231,12 @@ public enum ErrorConstant {
             HttpStatus.BAD_REQUEST),
     PERFORMANCE_NOT_FLAGGED(400, "Performance không ở trạng thái bị đánh dấu", HttpStatus.BAD_REQUEST),
     INVALID_ACTION(400, "Hành động không hợp lệ", HttpStatus.BAD_REQUEST),
-    CREW_MEMBERS_IS_NOT_EQUAL_WITH_BOOKING(400,"Bạn cần gán đủ thành viên nhóm theo đơn khách hàng đã đặt", HttpStatus.BAD_REQUEST),
+    CREW_MEMBERS_IS_NOT_EQUAL_WITH_BOOKING(
+            400, "Bạn cần gán đủ thành viên nhóm theo đơn khách hàng đã đặt", HttpStatus.BAD_REQUEST),
     CREW_MEMBERS_NOT_READY_TO_RECIVE_BOOKING(400, "thành viên này không sẵn sàng để nhận đơn", HttpStatus.BAD_REQUEST),
     CREW_SCHEDULE_WAS_FULL_BOOKING(400, "có thành viên đang tham gia 3 đơn cùng lúc", HttpStatus.BAD_REQUEST),
-    CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND(400, "Nhóm nhảy không đủ số lượng theo nhu cầu của khách hàng", HttpStatus.BAD_REQUEST),
+    CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND(
+            400, "Nhóm nhảy không đủ số lượng theo nhu cầu của khách hàng", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

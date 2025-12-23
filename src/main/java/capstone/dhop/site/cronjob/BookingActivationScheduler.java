@@ -63,7 +63,8 @@ public class BookingActivationScheduler {
 
                 // 2. Cập nhật status của crew members về DANCE_CREW_ACTIVE
                 Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-                if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+                if (booking.getCrewAssignments() != null
+                        && !booking.getCrewAssignments().isEmpty()) {
                     Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
 
                     for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
@@ -80,8 +81,10 @@ public class BookingActivationScheduler {
                             // Nếu còn < 3 booking active thì set crew status về ACTIVE
                             if (remainingBookings < 3) {
                                 crew.setStatus(crewActiveStatus);
-                                log.info("Auto-cancel: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
-                                        crew.getId(), remainingBookings);
+                                log.info(
+                                        "Auto-cancel: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
+                                        crew.getId(),
+                                        remainingBookings);
                             }
                         }
                     }

@@ -82,6 +82,19 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
 
     @Query(
             """
+            SELECT COALESCE(SUM(wt.amount), 0)
+            FROM WalletTransaction wt
+            JOIN wt.booking b
+            JOIN b.status s
+            WHERE wt.platformWallet IS NOT NULL
+              AND wt.type = capstone.dhop.site.model.enums.WalletTransactionType.PLATFORM_FEE
+              AND wt.createdAt BETWEEN :start AND :end
+              AND s.statusName = 'BOOKING_COMPLETE'
+            """)
+    BigDecimal sumPlatformFeeOfCompletedBookingsBetween(@Param("start") Instant start, @Param("end") Instant end);
+
+    @Query(
+            """
             SELECT DISTINCT w.user.id
             FROM WalletTransaction wt
             JOIN wt.wallet w

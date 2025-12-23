@@ -135,7 +135,7 @@ class PerformanceServiceImpl implements PerformanceService {
                 .findByPerformanceId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.PERFORMANCE_NOT_FOUND));
 
-        //performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
+        // performance.setStatus(statusHelperService.get(StatusEnum.PERFORMANCE_INACTIVE));
         performanceRepository.delete(performance);
 
         return CommonMapper.successResponse("Xóa thành công", null);

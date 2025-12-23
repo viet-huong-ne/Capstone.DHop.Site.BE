@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * Helper class for notification operations
  * Provides methods for building notification messages and metadata
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -41,8 +41,9 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildBookingCreatedMessage(Long bookingId, String dancerName, Instant startTime) {
-        return String.format("Booking #%d với %s đã được tạo. Thời gian: %s",
-            bookingId, dancerName, DateTimeUtils.format(startTime));
+        return String.format(
+                "Booking #%d với %s đã được tạo. Thời gian: %s",
+                bookingId, dancerName, DateTimeUtils.format(startTime));
     }
 
     /**
@@ -52,8 +53,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildBookingAcceptedMessage(Long bookingId, String dancerName) {
-        return String.format("Dancer %s đã chấp nhận booking #%d của bạn", 
-            dancerName, bookingId);
+        return String.format("Dancer %s đã chấp nhận booking #%d của bạn", dancerName, bookingId);
     }
 
     /**
@@ -63,8 +63,8 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildBookingRejectedMessage(Long bookingId, String dancerName) {
-        return String.format("Dancer %s đã từ chối booking #%d. Số tiền đã được hoàn lại vào ví của bạn", 
-            dancerName, bookingId);
+        return String.format(
+                "Dancer %s đã từ chối booking #%d. Số tiền đã được hoàn lại vào ví của bạn", dancerName, bookingId);
     }
 
     /**
@@ -74,8 +74,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildBookingStartedMessage(Long bookingId, String dancerName) {
-        return String.format("Dancer %s đã bắt đầu công việc cho booking #%d", 
-            dancerName, bookingId);
+        return String.format("Dancer %s đã bắt đầu công việc cho booking #%d", dancerName, bookingId);
     }
 
     /**
@@ -85,8 +84,8 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildBookingCompletedMessage(Long bookingId, String dancerName) {
-        return String.format("Dancer %s đã hoàn thành công việc cho booking #%d. Vui lòng xác nhận", 
-            dancerName, bookingId);
+        return String.format(
+                "Dancer %s đã hoàn thành công việc cho booking #%d. Vui lòng xác nhận", dancerName, bookingId);
     }
 
     /**
@@ -106,8 +105,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildPaymentReceivedMessage(String amount, Long bookingId) {
-        return String.format("Bạn đã nhận được thanh toán %s từ booking #%d", 
-            amount, bookingId);
+        return String.format("Bạn đã nhận được thanh toán %s từ booking #%d", amount, bookingId);
     }
 
     /**
@@ -117,8 +115,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildRefundProcessedMessage(String amount, Long bookingId) {
-        return String.format("Số tiền %s đã được hoàn lại cho booking #%d", 
-            amount, bookingId);
+        return String.format("Số tiền %s đã được hoàn lại cho booking #%d", amount, bookingId);
     }
 
     /**
@@ -128,8 +125,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildBookingReminderMessage(Long bookingId, long hoursUntilStart) {
-        return String.format("Nhắc nhở: Booking #%d sẽ bắt đầu trong %d giờ nữa", 
-            bookingId, hoursUntilStart);
+        return String.format("Nhắc nhở: Booking #%d sẽ bắt đầu trong %d giờ nữa", bookingId, hoursUntilStart);
     }
 
     /**
@@ -139,8 +135,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildFeedbackReceivedMessage(Long bookingId, int rating) {
-        return String.format("Bạn đã nhận được đánh giá %d sao cho booking #%d", 
-            rating, bookingId);
+        return String.format("Bạn đã nhận được đánh giá %d sao cho booking #%d", rating, bookingId);
     }
 
     /**
@@ -150,8 +145,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildCrewAssignedMessage(String crewName, Long bookingId) {
-        return String.format("Thành viên %s đã được phân công cho booking #%d", 
-            crewName, bookingId);
+        return String.format("Thành viên %s đã được phân công cho booking #%d", crewName, bookingId);
     }
 
     /**
@@ -160,8 +154,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildSubscriptionExpiringMessage(int daysRemaining) {
-        return String.format("Gói đăng ký của bạn sẽ hết hạn trong %d ngày nữa", 
-            daysRemaining);
+        return String.format("Gói đăng ký của bạn sẽ hết hạn trong %d ngày nữa", daysRemaining);
     }
 
     /**
@@ -171,8 +164,7 @@ public final class NotificationHelper {
      * @return Notification message
      */
     public static String buildWalletBalanceLowMessage(String currentBalance, String threshold) {
-        return String.format("Số dư ví của bạn (%s) thấp hơn ngưỡng tối thiểu (%s)", 
-            currentBalance, threshold);
+        return String.format("Số dư ví của bạn (%s) thấp hơn ngưỡng tối thiểu (%s)", currentBalance, threshold);
     }
 
     /**
@@ -261,22 +253,19 @@ public final class NotificationHelper {
      * @param metadata Additional metadata
      * @return Complete notification data map
      */
-    public static Map<String, Object> buildNotificationData(String title,
-                                                             String message,
-                                                             String type,
-                                                             String priority,
-                                                             Map<String, Object> metadata) {
+    public static Map<String, Object> buildNotificationData(
+            String title, String message, String type, String priority, Map<String, Object> metadata) {
         Map<String, Object> data = new HashMap<>();
         data.put("title", title);
         data.put("message", message);
         data.put("type", type);
         data.put("priority", priority);
         data.put("timestamp", DateTimeUtils.getCurrentInstant());
-        
+
         if (metadata != null && !metadata.isEmpty()) {
             data.put("metadata", metadata);
         }
-        
+
         return data;
     }
 
@@ -357,4 +346,3 @@ public final class NotificationHelper {
         return String.format("%s: %s", senderName, truncateForPreview(preview, 50));
     }
 }
-

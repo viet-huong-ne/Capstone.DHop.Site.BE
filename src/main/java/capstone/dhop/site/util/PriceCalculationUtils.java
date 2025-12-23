@@ -3,13 +3,12 @@ package capstone.dhop.site.util;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Utility class for price calculations
  * Provides methods for calculating booking prices, fees, discounts, and commissions
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -19,19 +18,19 @@ public final class PriceCalculationUtils {
     // Platform fee percentages
     private static final BigDecimal DEFAULT_PLATFORM_FEE_PERCENTAGE = new BigDecimal("10.00"); // 10%
     private static final BigDecimal VIP_PLATFORM_FEE_PERCENTAGE = new BigDecimal("5.00"); // 5%
-    
+
     // Tax rates
     private static final BigDecimal VAT_RATE = new BigDecimal("10.00"); // 10% VAT
-    
+
     // Discount limits
     private static final BigDecimal MAX_DISCOUNT_PERCENTAGE = new BigDecimal("50.00"); // 50%
-    
+
     // Urgent booking surcharge
     private static final BigDecimal URGENT_BOOKING_SURCHARGE = new BigDecimal("20.00"); // 20%
-    
+
     // Minimum price thresholds
     private static final BigDecimal MIN_BOOKING_PRICE = new BigDecimal("100000"); // 100k VND
-    
+
     // Rounding settings
     private static final int PRICE_SCALE = 2;
     private static final RoundingMode PRICE_ROUNDING_MODE = RoundingMode.HALF_UP;
@@ -51,7 +50,7 @@ public final class PriceCalculationUtils {
         if (bookingPrice == null || bookingPrice.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        
+
         BigDecimal feePercentage = isVipUser ? VIP_PLATFORM_FEE_PERCENTAGE : DEFAULT_PLATFORM_FEE_PERCENTAGE;
         return calculatePercentage(bookingPrice, feePercentage);
     }
@@ -65,7 +64,7 @@ public final class PriceCalculationUtils {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        
+
         return calculatePercentage(amount, VAT_RATE);
     }
 
@@ -79,11 +78,11 @@ public final class PriceCalculationUtils {
         if (originalPrice == null || originalPrice.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        
+
         if (discountPercentage == null || discountPercentage.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        
+
         // Cap discount at maximum percentage
         BigDecimal cappedDiscount = discountPercentage.min(MAX_DISCOUNT_PERCENTAGE);
         return calculatePercentage(originalPrice, cappedDiscount);
@@ -109,7 +108,7 @@ public final class PriceCalculationUtils {
         if (basePrice == null || basePrice.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
-        
+
         return calculatePercentage(basePrice, URGENT_BOOKING_SURCHARGE);
     }
 
@@ -123,11 +122,11 @@ public final class PriceCalculationUtils {
         if (basePrice == null) {
             return BigDecimal.ZERO;
         }
-        
+
         if (!isUrgent) {
             return basePrice;
         }
-        
+
         BigDecimal surcharge = calculateUrgentSurcharge(basePrice);
         return basePrice.add(surcharge);
     }
@@ -142,11 +141,11 @@ public final class PriceCalculationUtils {
         if (bookingPrice == null) {
             return BigDecimal.ZERO;
         }
-        
+
         if (platformFee == null) {
             return bookingPrice;
         }
-        
+
         return bookingPrice.subtract(platformFee).max(BigDecimal.ZERO);
     }
 
@@ -160,7 +159,7 @@ public final class PriceCalculationUtils {
         if (unitPrice == null || quantity == null || quantity <= 0) {
             return BigDecimal.ZERO;
         }
-        
+
         return unitPrice.multiply(new BigDecimal(quantity)).setScale(PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
 
@@ -175,11 +174,11 @@ public final class PriceCalculationUtils {
         if (totalPrice == null || startTime == null || endTime == null) {
             return BigDecimal.ZERO;
         }
-        
-        BigDecimal hours = DateTimeUtils.hoursBetween(startTime, endTime) > 0 
-            ? new BigDecimal(DateTimeUtils.hoursBetween(startTime, endTime))
-            : BigDecimal.ONE;
-        
+
+        BigDecimal hours = DateTimeUtils.hoursBetween(startTime, endTime) > 0
+                ? new BigDecimal(DateTimeUtils.hoursBetween(startTime, endTime))
+                : BigDecimal.ONE;
+
         return totalPrice.divide(hours, PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
 
@@ -194,10 +193,10 @@ public final class PriceCalculationUtils {
         if (hourlyRate == null || startTime == null || endTime == null) {
             return BigDecimal.ZERO;
         }
-        
+
         long minutes = DateTimeUtils.minutesBetween(startTime, endTime);
         BigDecimal hours = new BigDecimal(minutes).divide(new BigDecimal("60"), PRICE_SCALE, PRICE_ROUNDING_MODE);
-        
+
         return hourlyRate.multiply(hours).setScale(PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
 
@@ -211,9 +210,8 @@ public final class PriceCalculationUtils {
         if (amount == null || percentage == null) {
             return BigDecimal.ZERO;
         }
-        
-        return amount.multiply(percentage)
-            .divide(new BigDecimal("100"), PRICE_SCALE, PRICE_ROUNDING_MODE);
+
+        return amount.multiply(percentage).divide(new BigDecimal("100"), PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
 
     /**
@@ -225,7 +223,7 @@ public final class PriceCalculationUtils {
         if (price == null) {
             return BigDecimal.ZERO;
         }
-        
+
         return price.setScale(PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
 
@@ -238,7 +236,7 @@ public final class PriceCalculationUtils {
         if (price == null) {
             return BigDecimal.ZERO;
         }
-        
+
         BigDecimal thousand = new BigDecimal("1000");
         return price.divide(thousand, 0, RoundingMode.UP).multiply(thousand);
     }
@@ -260,30 +258,29 @@ public final class PriceCalculationUtils {
      * @param cancellationTime Cancellation time
      * @return Refund amount
      */
-    public static BigDecimal calculateRefundAmount(BigDecimal bookingPrice, 
-                                                    Instant startTime, 
-                                                    Instant cancellationTime) {
+    public static BigDecimal calculateRefundAmount(
+            BigDecimal bookingPrice, Instant startTime, Instant cancellationTime) {
         if (bookingPrice == null || startTime == null || cancellationTime == null) {
             return BigDecimal.ZERO;
         }
-        
+
         long hoursUntilStart = DateTimeUtils.hoursBetween(cancellationTime, startTime);
-        
+
         // Full refund if cancelled more than 48 hours before
         if (hoursUntilStart >= 48) {
             return bookingPrice;
         }
-        
+
         // 50% refund if cancelled 24-48 hours before
         if (hoursUntilStart >= 24) {
             return bookingPrice.multiply(new BigDecimal("0.5")).setScale(PRICE_SCALE, PRICE_ROUNDING_MODE);
         }
-        
+
         // 25% refund if cancelled 12-24 hours before
         if (hoursUntilStart >= 12) {
             return bookingPrice.multiply(new BigDecimal("0.25")).setScale(PRICE_SCALE, PRICE_ROUNDING_MODE);
         }
-        
+
         // No refund if cancelled less than 12 hours before
         return BigDecimal.ZERO;
     }
@@ -298,19 +295,19 @@ public final class PriceCalculationUtils {
         if (bookingPrice == null) {
             return BigDecimal.ZERO;
         }
-        
+
         if (hoursUntilStart >= 48) {
             return BigDecimal.ZERO; // No penalty
         }
-        
+
         if (hoursUntilStart >= 24) {
             return calculatePercentage(bookingPrice, new BigDecimal("10")); // 10% penalty
         }
-        
+
         if (hoursUntilStart >= 12) {
             return calculatePercentage(bookingPrice, new BigDecimal("25")); // 25% penalty
         }
-        
+
         return calculatePercentage(bookingPrice, new BigDecimal("50")); // 50% penalty
     }
 
@@ -333,7 +330,7 @@ public final class PriceCalculationUtils {
         if (priceBeforeTax == null) {
             return BigDecimal.ZERO;
         }
-        
+
         BigDecimal taxAmount = calculateVAT(priceBeforeTax);
         return priceBeforeTax.add(taxAmount);
     }
@@ -347,7 +344,7 @@ public final class PriceCalculationUtils {
         if (totalPrice == null) {
             return BigDecimal.ZERO;
         }
-        
+
         BigDecimal divisor = BigDecimal.ONE.add(VAT_RATE.divide(new BigDecimal("100"), 4, PRICE_ROUNDING_MODE));
         return totalPrice.divide(divisor, PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
@@ -360,36 +357,34 @@ public final class PriceCalculationUtils {
      * @param discountPercentage Discount percentage
      * @return Total cost
      */
-    public static BigDecimal calculateTotalBookingCost(BigDecimal basePrice,
-                                                        BigDecimal extraServicesTotal,
-                                                        boolean isUrgent,
-                                                        BigDecimal discountPercentage) {
+    public static BigDecimal calculateTotalBookingCost(
+            BigDecimal basePrice, BigDecimal extraServicesTotal, boolean isUrgent, BigDecimal discountPercentage) {
         if (basePrice == null) {
             return BigDecimal.ZERO;
         }
-        
+
         // Start with base price
         BigDecimal total = basePrice;
-        
+
         // Add extra services
         if (extraServicesTotal != null && extraServicesTotal.compareTo(BigDecimal.ZERO) > 0) {
             total = total.add(extraServicesTotal);
         }
-        
+
         // Add urgent surcharge
         if (isUrgent) {
             BigDecimal surcharge = calculateUrgentSurcharge(total);
             total = total.add(surcharge);
         }
-        
+
         // Apply discount
         if (discountPercentage != null && discountPercentage.compareTo(BigDecimal.ZERO) > 0) {
             total = applyDiscount(total, discountPercentage);
         }
-        
+
         // Ensure minimum price
         total = total.max(MIN_BOOKING_PRICE);
-        
+
         return roundPrice(total);
     }
 
@@ -402,29 +397,29 @@ public final class PriceCalculationUtils {
      * @param platformFee Platform fee
      * @return Price breakdown map
      */
-    public static PriceBreakdown createPriceBreakdown(BigDecimal basePrice,
-                                                       BigDecimal extraServicesTotal,
-                                                       BigDecimal urgentSurcharge,
-                                                       BigDecimal discount,
-                                                       BigDecimal platformFee) {
+    public static PriceBreakdown createPriceBreakdown(
+            BigDecimal basePrice,
+            BigDecimal extraServicesTotal,
+            BigDecimal urgentSurcharge,
+            BigDecimal discount,
+            BigDecimal platformFee) {
         PriceBreakdown breakdown = new PriceBreakdown();
         breakdown.setBasePrice(basePrice != null ? basePrice : BigDecimal.ZERO);
         breakdown.setExtraServicesTotal(extraServicesTotal != null ? extraServicesTotal : BigDecimal.ZERO);
         breakdown.setUrgentSurcharge(urgentSurcharge != null ? urgentSurcharge : BigDecimal.ZERO);
         breakdown.setDiscount(discount != null ? discount : BigDecimal.ZERO);
         breakdown.setPlatformFee(platformFee != null ? platformFee : BigDecimal.ZERO);
-        
-        BigDecimal subtotal = breakdown.getBasePrice()
-            .add(breakdown.getExtraServicesTotal())
-            .add(breakdown.getUrgentSurcharge());
+
+        BigDecimal subtotal =
+                breakdown.getBasePrice().add(breakdown.getExtraServicesTotal()).add(breakdown.getUrgentSurcharge());
         breakdown.setSubtotal(subtotal);
-        
+
         BigDecimal total = subtotal.subtract(breakdown.getDiscount());
         breakdown.setTotal(roundPrice(total));
-        
+
         BigDecimal payoutAmount = breakdown.getTotal().subtract(breakdown.getPlatformFee());
         breakdown.setPayoutAmount(roundPrice(payoutAmount));
-        
+
         return breakdown;
     }
 
@@ -437,7 +432,7 @@ public final class PriceCalculationUtils {
         if (price == null) {
             return false;
         }
-        
+
         return price.compareTo(MIN_BOOKING_PRICE) >= 0;
     }
 
@@ -452,7 +447,7 @@ public final class PriceCalculationUtils {
         if (price1 == null || price2 == null) {
             return false;
         }
-        
+
         BigDecimal difference = price1.subtract(price2).abs();
         return difference.compareTo(tolerance) <= 0;
     }
@@ -466,17 +461,15 @@ public final class PriceCalculationUtils {
         if (prices == null || prices.isEmpty()) {
             return BigDecimal.ZERO;
         }
-        
-        BigDecimal sum = prices.stream()
-            .filter(price -> price != null)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
+
+        BigDecimal sum = prices.stream().filter(price -> price != null).reduce(BigDecimal.ZERO, BigDecimal::add);
+
         int count = (int) prices.stream().filter(price -> price != null).count();
-        
+
         if (count == 0) {
             return BigDecimal.ZERO;
         }
-        
+
         return sum.divide(new BigDecimal(count), PRICE_SCALE, PRICE_ROUNDING_MODE);
     }
 
@@ -493,29 +486,68 @@ public final class PriceCalculationUtils {
         private BigDecimal platformFee;
         private BigDecimal payoutAmount;
 
-        public BigDecimal getBasePrice() { return basePrice; }
-        public void setBasePrice(BigDecimal basePrice) { this.basePrice = basePrice; }
-        
-        public BigDecimal getExtraServicesTotal() { return extraServicesTotal; }
-        public void setExtraServicesTotal(BigDecimal extraServicesTotal) { this.extraServicesTotal = extraServicesTotal; }
-        
-        public BigDecimal getUrgentSurcharge() { return urgentSurcharge; }
-        public void setUrgentSurcharge(BigDecimal urgentSurcharge) { this.urgentSurcharge = urgentSurcharge; }
-        
-        public BigDecimal getDiscount() { return discount; }
-        public void setDiscount(BigDecimal discount) { this.discount = discount; }
-        
-        public BigDecimal getSubtotal() { return subtotal; }
-        public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
-        
-        public BigDecimal getTotal() { return total; }
-        public void setTotal(BigDecimal total) { this.total = total; }
-        
-        public BigDecimal getPlatformFee() { return platformFee; }
-        public void setPlatformFee(BigDecimal platformFee) { this.platformFee = platformFee; }
-        
-        public BigDecimal getPayoutAmount() { return payoutAmount; }
-        public void setPayoutAmount(BigDecimal payoutAmount) { this.payoutAmount = payoutAmount; }
+        public BigDecimal getBasePrice() {
+            return basePrice;
+        }
+
+        public void setBasePrice(BigDecimal basePrice) {
+            this.basePrice = basePrice;
+        }
+
+        public BigDecimal getExtraServicesTotal() {
+            return extraServicesTotal;
+        }
+
+        public void setExtraServicesTotal(BigDecimal extraServicesTotal) {
+            this.extraServicesTotal = extraServicesTotal;
+        }
+
+        public BigDecimal getUrgentSurcharge() {
+            return urgentSurcharge;
+        }
+
+        public void setUrgentSurcharge(BigDecimal urgentSurcharge) {
+            this.urgentSurcharge = urgentSurcharge;
+        }
+
+        public BigDecimal getDiscount() {
+            return discount;
+        }
+
+        public void setDiscount(BigDecimal discount) {
+            this.discount = discount;
+        }
+
+        public BigDecimal getSubtotal() {
+            return subtotal;
+        }
+
+        public void setSubtotal(BigDecimal subtotal) {
+            this.subtotal = subtotal;
+        }
+
+        public BigDecimal getTotal() {
+            return total;
+        }
+
+        public void setTotal(BigDecimal total) {
+            this.total = total;
+        }
+
+        public BigDecimal getPlatformFee() {
+            return platformFee;
+        }
+
+        public void setPlatformFee(BigDecimal platformFee) {
+            this.platformFee = platformFee;
+        }
+
+        public BigDecimal getPayoutAmount() {
+            return payoutAmount;
+        }
+
+        public void setPayoutAmount(BigDecimal payoutAmount) {
+            this.payoutAmount = payoutAmount;
+        }
     }
 }
-

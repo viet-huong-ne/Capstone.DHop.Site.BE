@@ -9,7 +9,6 @@ import capstone.dhop.site.mapper.AreaMapper;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
-import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
@@ -90,22 +89,22 @@ public class DancerBookingCreateResponse {
     public static DancerBookingCreateResponse convert(final Booking booking) {
         // Convert CrewDanceGroups
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
-//        if (booking.getCrewDanceGroups() != null
-//                && !booking.getCrewDanceGroups().isEmpty()) {
-//            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-//                crewResponses.add(CrewDanceGroupResponse.builder()
-//                        .crewId(crew.getId())
-//                        .dancerName(crew.getDancerName())
-//                        .dancerStatus(
-//                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
-//                        .statusEnumName(
-//                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
-//                        .sex(crew.isSex())
-//                        .description(crew.getDescription())
-//                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
-//                        .build());
-//            }
-//        }
+        //        if (booking.getCrewDanceGroups() != null
+        //                && !booking.getCrewDanceGroups().isEmpty()) {
+        //            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+        //                crewResponses.add(CrewDanceGroupResponse.builder()
+        //                        .crewId(crew.getId())
+        //                        .dancerName(crew.getDancerName())
+        //                        .dancerStatus(
+        //                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+        //                        .statusEnumName(
+        //                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+        //                        .sex(crew.isSex())
+        //                        .description(crew.getDescription())
+        //                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+        //                        .build());
+        //            }
+        //        }
 
         // Convert BookingExtraServices
         Set<BookingExtraServiceResponse> extraServicesResponse = new LinkedHashSet<>();
