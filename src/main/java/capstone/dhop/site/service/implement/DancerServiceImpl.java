@@ -1076,9 +1076,9 @@ class DancerServiceImpl implements DancerService {
             }
         }
 
-        // Hard delete: dọn bảng trung gian trước để tránh lỗi FK
+        // Hard delete: xóa assignment trước, rồi xóa crew bằng JPQL để tránh bypass
         bookingCrewAssignmentRepository.deleteByCrewIds(request.getCrewIds());
-        crewDanceGroupRepository.deleteAllById(request.getCrewIds());
+        crewDanceGroupRepository.deleteByIds(request.getCrewIds());
     }
 
     @Override
