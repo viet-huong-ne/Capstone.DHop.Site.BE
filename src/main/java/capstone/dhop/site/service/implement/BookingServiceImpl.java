@@ -165,6 +165,26 @@ class BookingServiceImpl implements BookingService {
         // Lưu tất cả assignments
         bookingCrewAssignmentRepository.saveAll(assignments);
 
+        // ✅ Cập nhật status của crew dựa trên số booking active
+        Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
+        Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        
+        for (BookingCrewAssignment assignment : assignments) {
+            CrewDanceGroup crew = assignment.getCrew();
+            if (crew != null) {
+                long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+                if (activeBookingCount >= 2) {
+                    crew.setStatus(crewWorkStatus);
+                    log.info("Accept booking: Crew ID {} status set to WORK (active bookings: {})", 
+                        crew.getId(), activeBookingCount);
+                } else {
+                    crew.setStatus(crewActiveStatus);
+                    log.info("Accept booking: Crew ID {} status set to ACTIVE (active bookings: {})", 
+                        crew.getId(), activeBookingCount);
+                }
+            }
+        }
+
         // Validation cho dancer booking theo bookingNature (giống logic cũ)
         if (booking.getStartTime() != null) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
@@ -1158,7 +1178,7 @@ class BookingServiceImpl implements BookingService {
                 long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime)
                         .toDays();
                 if (daysBetween > 7) {
-                    throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+                    throw new ApplicationException(ErrorConstant.TIME_RANGE_BETWEEN_TWO_SESSION);
                 }
             }
 
@@ -1339,28 +1359,34 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Cập nhật status của crew assignments về CANCELLED (nếu có - cho dancer booking)
-        // ✅ Sử dụng BookingCrewAssignment và kiểm tra < 3 booking trước khi set ACTIVE
+        // ✅ Sử dụng BookingCrewAssignment và cập nhật status dựa trên số booking còn lại
         List<BookingCrewAssignment> assignments =
                 bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
         Status cancelStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
         Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
 
         for (BookingCrewAssignment assignment : assignments) {
             // Update assignment status về CANCELLED
             assignment.setStatus(cancelStatus);
 
-            // Kiểm tra crew member có đang tham gia < 3 booking active không
+            // ✅ Cập nhật status của crew dựa trên số booking còn lại
             CrewDanceGroup crew = assignment.getCrew();
             if (crew != null) {
                 long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                 // Trừ 1 vì booking này đang bị cancel
                 long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
 
-                // Nếu còn < 3 booking active thì set crew status về ACTIVE
                 if (remainingBookings < 3) {
                     crew.setStatus(crewActiveStatus);
                     log.info(
                             "Cancel booking: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
+                            crew.getId(),
+                            remainingBookings);
+                } else {
+                    crew.setStatus(crewWorkStatus);
+                    log.info(
+                            "Cancel booking: Crew ID {} status remains WORK (remaining active bookings: {})",
                             crew.getId(),
                             remainingBookings);
                 }
@@ -1797,23 +1823,29 @@ class BookingServiceImpl implements BookingService {
 
         Status completedStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
         Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
+        Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
 
         // Update assignment status thành COMPLETED
         for (BookingCrewAssignment assignment : assignments) {
             assignment.setStatus(completedStatus);
 
-            // Kiểm tra crew có < 3 booking active không
+            // ✅ Cập nhật status của crew dựa trên số booking còn lại
             CrewDanceGroup crew = assignment.getCrew();
             if (crew != null) {
                 long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                 // Trừ 1 vì booking này đang complete
                 long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
 
-                // Nếu còn < 3 booking active thì set crew status về ACTIVE
                 if (remainingBookings < 3) {
                     crew.setStatus(crewActiveStatus);
                     log.info(
                             "Release crew: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
+                            crew.getId(),
+                            remainingBookings);
+                } else {
+                    crew.setStatus(crewWorkStatus);
+                    log.info(
+                            "Release crew: Crew ID {} status remains WORK (remaining active bookings: {})",
                             crew.getId(),
                             remainingBookings);
                 }
