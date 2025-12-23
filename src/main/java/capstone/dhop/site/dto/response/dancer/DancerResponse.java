@@ -8,15 +8,14 @@ import capstone.dhop.site.mapper.DanceTypeMapper;
 import capstone.dhop.site.mapper.DancerProfileMapper;
 import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.Dancer;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
 @Builder
@@ -70,10 +69,30 @@ public class DancerResponse {
                 .userUUID(response.getUser().getUserUUID())
                 .status(response.getStatus().getStatusName())
                 .avatar(response.getUser() != null ? response.getUser().getAvatar() : null)
-                .area(response.getAreas() != null ? response.getAreas().stream().map(AreaMapper::from).collect(Collectors.toSet()) : null)
-                .danceType(response.getDanceTypes() != null ? response.getDanceTypes().stream().map(DanceTypeMapper::build).collect(Collectors.toSet()) : null)
-                .performances(response.getPerformances() != null ? response.getPerformances().stream().map(PerformanceMapper::from).toList() : null)
-                .profiles(response.getProfiles() != null ? response.getProfiles().stream().map(DancerProfileMapper::build).toList() : null)
+                .area(
+                        response.getAreas() != null
+                                ? response.getAreas().stream()
+                                        .map(AreaMapper::from)
+                                        .collect(Collectors.toSet())
+                                : null)
+                .danceType(
+                        response.getDanceTypes() != null
+                                ? response.getDanceTypes().stream()
+                                        .map(DanceTypeMapper::build)
+                                        .collect(Collectors.toSet())
+                                : null)
+                .performances(
+                        response.getPerformances() != null
+                                ? response.getPerformances().stream()
+                                        .map(PerformanceMapper::from)
+                                        .toList()
+                                : null)
+                .profiles(
+                        response.getProfiles() != null
+                                ? response.getProfiles().stream()
+                                        .map(DancerProfileMapper::build)
+                                        .toList()
+                                : null)
                 .build();
     }
 }

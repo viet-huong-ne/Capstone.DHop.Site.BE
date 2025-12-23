@@ -1,9 +1,7 @@
 package capstone.dhop.site.repository;
 
-import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
-import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,14 +17,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
-    @Query(""" 
-            SELECT d FROM Dancer d 
+    @Query(
+            """
+            SELECT d FROM Dancer d
                 LEFT JOIN FETCH d.user u
                 LEFT JOIN FETCH d.performances perf
                 LEFT JOIN FETCH perf.videos
@@ -41,7 +35,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             WHERE d.user.id = :id""")
     Optional<Dancer> findByUserId(Long id);
 
-    @Query("""
+    @Query(
+            """
             SELECT DISTINCT c FROM Dancer c
             LEFT JOIN FETCH c.user u
             LEFT JOIN FETCH u.wallet

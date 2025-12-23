@@ -1,5 +1,9 @@
 package capstone.dhop.site.service.implement;
 
+import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
+import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
+
 import capstone.dhop.site.dto.PageResponse;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.staff.ApprovalAction;
@@ -19,7 +23,6 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.nosql.ChatMessage;
 import capstone.dhop.site.model.nosql.Conversation;
 import capstone.dhop.site.repository.ChoreographyRepository;
-import capstone.dhop.site.repository.ComplainRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.repository.UserRepository;
 import capstone.dhop.site.repository.nosql.ChatRepository;
@@ -28,12 +31,6 @@ import capstone.dhop.site.service.interfaces.ChatService;
 import capstone.dhop.site.service.interfaces.PaginationService;
 import capstone.dhop.site.service.interfaces.StaffService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -41,10 +38,11 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static capstone.dhop.site.mapper.NotificationMapper.staffApproval;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_APPROVED;
-import static capstone.dhop.site.model.enums.NotificationEventEnum.STAFF_REJECTED;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -65,11 +63,12 @@ class StaffServiceImpl implements StaffService {
     @Transactional(readOnly = true)
     public PageResponse<List<DancerResponse>> getPendingDancers(int pageNo, int pageSize, String sortBy) {
 
-        String status = statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL).getStatusName();
+        String status =
+                statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL).getStatusName();
 
-        return paginationService.getPaginatedResponse(pageNo, pageSize, sortBy, pageable ->
-                dancerRepository.findAllPendingApprovalDancers(status, pageable)
-                        .map(DancerResponse::buildDancerResponse));
+        return paginationService.getPaginatedResponse(pageNo, pageSize, sortBy, pageable -> dancerRepository
+                .findAllPendingApprovalDancers(status, pageable)
+                .map(DancerResponse::buildDancerResponse));
     }
 
     @Override
