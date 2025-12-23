@@ -176,8 +176,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
 
         Long returningCustomers = totalCustomers - newCustomers;
-        Double retentionRate =
-                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0;
+        Double retentionRate = DashboardHelper.roundTwoDecimals(
+                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0);
 
         // === 3. SESSIONS ===
         List<TrainingSession> allSessions = trainingSessionRepository.getAllByChoreographerId(choreographyId);
@@ -218,7 +218,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .average()
                 .orElse(0.0);
 
-        Double completionRate = totalSessions > 0 ? (completedSessions.doubleValue() / totalSessions) * 100 : 0.0;
+        Double completionRate = DashboardHelper.roundTwoDecimals(
+                totalSessions > 0 ? (completedSessions.doubleValue() / totalSessions) * 100 : 0.0);
 
         // === 4. REVENUE ===
         BigDecimal totalRevenue = BigDecimal.ZERO;
@@ -306,9 +307,11 @@ public class DashboardServiceImpl implements DashboardService {
                             || StatusEnum.BOOKING_COMPLETE.getName().equals(s);
                 })
                 .count();
-        Double acceptanceRate = totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double acceptanceRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
-        Double cancellationRate = totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double cancellationRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         // === 7. Comparison with Previous Period ===
         Long previousBookings = (long) previousPeriodBookings.size();
@@ -560,8 +563,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
 
         Long returningCustomers = totalCustomers - newCustomers;
-        Double retentionRate =
-                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0;
+        Double retentionRate = DashboardHelper.roundTwoDecimals(
+                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0);
 
         // === 3. REVENUE ===
         BigDecimal totalRevenue = BigDecimal.ZERO;
@@ -636,12 +639,14 @@ public class DashboardServiceImpl implements DashboardService {
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
-        Double acceptanceRate = totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double acceptanceRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
-        Double cancellationRate = totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double cancellationRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
-        Double performanceCompletionRate =
-                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double performanceCompletionRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         // === 6. Comparison with Previous Period ===
         Long previousBookings = (long) previousPeriodBookings.size();
@@ -721,9 +726,9 @@ public class DashboardServiceImpl implements DashboardService {
         List<DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem> topCrews =
                 crewStatsMap.values().stream()
                         .map(stats -> {
-                            Double completionRate = stats.bookingCount > 0
+                            Double completionRate = DashboardHelper.roundTwoDecimals(stats.bookingCount > 0
                                     ? (stats.completedBookings.doubleValue() / stats.bookingCount) * 100
-                                    : 0.0;
+                                    : 0.0);
                             return DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem.builder()
                                     .dancerId(stats.dancerId)
                                     .dancerName(stats.dancerName)
@@ -1520,8 +1525,8 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Tính booking completion rate
         Long completedBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLETE.toString());
-        Double bookingCompletionRate =
-                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double bookingCompletionRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         // Tính average revenue per booking
         BigDecimal averageRevenuePerBooking = completedBookings > 0
@@ -1904,8 +1909,8 @@ public class DashboardServiceImpl implements DashboardService {
                                 .equals(b.getStatus().getStatusName()))
                 .count();
 
-        Double bookingCompletionRate =
-                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double bookingCompletionRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         BigDecimal averageRevenuePerBooking = completedBookings > 0
                 ? bookingPeriodRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
