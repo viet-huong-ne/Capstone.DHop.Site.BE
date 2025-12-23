@@ -99,4 +99,319 @@ public final class DateTimeUtils {
         if (startDate == null || endDate == null) return "";
         return format(startDate) + " - " + format(endDate);
     }
+
+    /**
+     * Parse string to LocalDate with dd-MM-yyyy format
+     * @param dateString Date string in dd-MM-yyyy format
+     * @return LocalDate object or null if parsing fails
+     */
+    public static LocalDate parseDate(String dateString) {
+        if (dateString == null || dateString.trim().isEmpty()) return null;
+        try {
+            return LocalDate.parse(dateString, VN_DATE_FORMATTER);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Parse string to LocalDateTime with dd-MM-yyyy HH:mm format
+     * @param dateTimeString DateTime string in dd-MM-yyyy HH:mm format
+     * @return LocalDateTime object or null if parsing fails
+     */
+    public static LocalDateTime parseDateTime(String dateTimeString) {
+        if (dateTimeString == null || dateTimeString.trim().isEmpty()) return null;
+        try {
+            return LocalDateTime.parse(dateTimeString, VN_FORMATTER);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Check if given instant is in the past
+     * @param instant Instant to check
+     * @return true if instant is before now
+     */
+    public static boolean isInPast(Instant instant) {
+        if (instant == null) return false;
+        return instant.isBefore(Instant.now());
+    }
+
+    /**
+     * Check if given instant is in the future
+     * @param instant Instant to check
+     * @return true if instant is after now
+     */
+    public static boolean isInFuture(Instant instant) {
+        if (instant == null) return false;
+        return instant.isAfter(Instant.now());
+    }
+
+    /**
+     * Check if given LocalDate is today in VN timezone
+     * @param date Date to check
+     * @return true if date is today
+     */
+    public static boolean isToday(LocalDate date) {
+        if (date == null) return false;
+        return date.equals(LocalDate.now(VN_ZONE));
+    }
+
+    /**
+     * Check if given LocalDate is in the past
+     * @param date Date to check
+     * @return true if date is before today
+     */
+    public static boolean isDateInPast(LocalDate date) {
+        if (date == null) return false;
+        return date.isBefore(LocalDate.now(VN_ZONE));
+    }
+
+    /**
+     * Check if given LocalDate is in the future
+     * @param date Date to check
+     * @return true if date is after today
+     */
+    public static boolean isDateInFuture(LocalDate date) {
+        if (date == null) return false;
+        return date.isAfter(LocalDate.now(VN_ZONE));
+    }
+
+    /**
+     * Get start of day instant for given date in VN timezone
+     * @param date Local date
+     * @return Instant representing start of day
+     */
+    public static Instant getStartOfDay(LocalDate date) {
+        if (date == null) return null;
+        return date.atStartOfDay(VN_ZONE).toInstant();
+    }
+
+    /**
+     * Get end of day instant for given date in VN timezone
+     * @param date Local date
+     * @return Instant representing end of day (23:59:59.999)
+     */
+    public static Instant getEndOfDay(LocalDate date) {
+        if (date == null) return null;
+        return date.atTime(23, 59, 59, 999999999).atZone(VN_ZONE).toInstant();
+    }
+
+    /**
+     * Calculate days between two instants
+     * @param start Start instant
+     * @param end End instant
+     * @return Number of days between the two instants
+     */
+    public static long daysBetween(Instant start, Instant end) {
+        if (start == null || end == null) return 0;
+        LocalDate startDate = start.atZone(VN_ZONE).toLocalDate();
+        LocalDate endDate = end.atZone(VN_ZONE).toLocalDate();
+        return java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate);
+    }
+
+    /**
+     * Calculate hours between two instants
+     * @param start Start instant
+     * @param end End instant
+     * @return Number of hours between the two instants
+     */
+    public static long hoursBetween(Instant start, Instant end) {
+        if (start == null || end == null) return 0;
+        return java.time.Duration.between(start, end).toHours();
+    }
+
+    /**
+     * Calculate minutes between two instants
+     * @param start Start instant
+     * @param end End instant
+     * @return Number of minutes between the two instants
+     */
+    public static long minutesBetween(Instant start, Instant end) {
+        if (start == null || end == null) return 0;
+        return java.time.Duration.between(start, end).toMinutes();
+    }
+
+    /**
+     * Add days to instant
+     * @param instant Base instant
+     * @param days Number of days to add
+     * @return New instant with days added
+     */
+    public static Instant addDays(Instant instant, long days) {
+        if (instant == null) return null;
+        return instant.plus(java.time.Duration.ofDays(days));
+    }
+
+    /**
+     * Add hours to instant
+     * @param instant Base instant
+     * @param hours Number of hours to add
+     * @return New instant with hours added
+     */
+    public static Instant addHours(Instant instant, long hours) {
+        if (instant == null) return null;
+        return instant.plus(java.time.Duration.ofHours(hours));
+    }
+
+    /**
+     * Add minutes to instant
+     * @param instant Base instant
+     * @param minutes Number of minutes to add
+     * @return New instant with minutes added
+     */
+    public static Instant addMinutes(Instant instant, long minutes) {
+        if (instant == null) return null;
+        return instant.plus(java.time.Duration.ofMinutes(minutes));
+    }
+
+    /**
+     * Check if two time ranges overlap
+     * @param start1 Start of first range
+     * @param end1 End of first range
+     * @param start2 Start of second range
+     * @param end2 End of second range
+     * @return true if ranges overlap
+     */
+    public static boolean isTimeRangeOverlap(Instant start1, Instant end1, Instant start2, Instant end2) {
+        if (start1 == null || end1 == null || start2 == null || end2 == null) return false;
+        return start1.isBefore(end2) && start2.isBefore(end1);
+    }
+
+    /**
+     * Get current date in VN timezone
+     * @return Current LocalDate in VN timezone
+     */
+    public static LocalDate getCurrentDate() {
+        return LocalDate.now(VN_ZONE);
+    }
+
+    /**
+     * Get current datetime in VN timezone
+     * @return Current LocalDateTime in VN timezone
+     */
+    public static LocalDateTime getCurrentDateTime() {
+        return LocalDateTime.now(VN_ZONE);
+    }
+
+    /**
+     * Get current instant
+     * @return Current Instant
+     */
+    public static Instant getCurrentInstant() {
+        return Instant.now();
+    }
+
+    /**
+     * Convert LocalDateTime to Instant in VN timezone
+     * @param localDateTime Local date time
+     * @return Instant representation
+     */
+    public static Instant toInstant(LocalDateTime localDateTime) {
+        if (localDateTime == null) return null;
+        return localDateTime.atZone(VN_ZONE).toInstant();
+    }
+
+    /**
+     * Convert LocalDate to Instant (start of day) in VN timezone
+     * @param localDate Local date
+     * @return Instant representation of start of day
+     */
+    public static Instant toInstant(LocalDate localDate) {
+        if (localDate == null) return null;
+        return localDate.atStartOfDay(VN_ZONE).toInstant();
+    }
+
+    /**
+     * Convert Instant to LocalDateTime in VN timezone
+     * @param instant Instant
+     * @return LocalDateTime in VN timezone
+     */
+    public static LocalDateTime toLocalDateTime(Instant instant) {
+        if (instant == null) return null;
+        return LocalDateTime.ofInstant(instant, VN_ZONE);
+    }
+
+    /**
+     * Convert Instant to LocalDate in VN timezone
+     * @param instant Instant
+     * @return LocalDate in VN timezone
+     */
+    public static LocalDate toLocalDate(Instant instant) {
+        if (instant == null) return null;
+        return instant.atZone(VN_ZONE).toLocalDate();
+    }
+
+    /**
+     * Check if instant is within time range
+     * @param instant Instant to check
+     * @param start Start of range
+     * @param end End of range
+     * @return true if instant is within range (inclusive)
+     */
+    public static boolean isWithinRange(Instant instant, Instant start, Instant end) {
+        if (instant == null || start == null || end == null) return false;
+        return !instant.isBefore(start) && !instant.isAfter(end);
+    }
+
+    /**
+     * Get first day of month for given date
+     * @param date Date
+     * @return First day of the month
+     */
+    public static LocalDate getFirstDayOfMonth(LocalDate date) {
+        if (date == null) return null;
+        return date.withDayOfMonth(1);
+    }
+
+    /**
+     * Get last day of month for given date
+     * @param date Date
+     * @return Last day of the month
+     */
+    public static LocalDate getLastDayOfMonth(LocalDate date) {
+        if (date == null) return null;
+        return date.withDayOfMonth(date.lengthOfMonth());
+    }
+
+    /**
+     * Format duration in minutes to human-readable string
+     * @param minutes Duration in minutes
+     * @return Formatted string like "2 giờ 30 phút"
+     */
+    public static String formatDuration(long minutes) {
+        if (minutes < 0) return "0 phút";
+        long hours = minutes / 60;
+        long remainingMinutes = minutes % 60;
+
+        if (hours > 0 && remainingMinutes > 0) {
+            return hours + " giờ " + remainingMinutes + " phút";
+        } else if (hours > 0) {
+            return hours + " giờ";
+        } else {
+            return remainingMinutes + " phút";
+        }
+    }
+
+    /**
+     * Format instant to time only (HH:mm)
+     * @param instant Instant to format
+     * @return Time string in HH:mm format
+     */
+    public static String formatTimeOnly(Instant instant) {
+        if (instant == null) return null;
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+        return instant.atZone(VN_ZONE).format(timeFormatter);
+    }
+
+    /**
+     * Format instant to date only (dd-MM-yyyy)
+     * @param instant Instant to format
+     * @return Date string in dd-MM-yyyy format
+     */
+    public static String formatDateOnly(Instant instant) {
+        if (instant == null) return null;
+        return instant.atZone(VN_ZONE).toLocalDate().format(VN_DATE_FORMATTER);
+    }
 }

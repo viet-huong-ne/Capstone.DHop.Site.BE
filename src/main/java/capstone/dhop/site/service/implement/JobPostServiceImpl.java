@@ -670,11 +670,15 @@ class JobPostServiceImpl implements JobPostService {
 
         log.info("Rejected application {} for job post {}", applicationId, jobPostId);
 
-        // Reload application with full profile fetch and initialize lazy collections
-        application = jobApplicationRepository
-                .findByIdWithFullProfile(application.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        // Initialize lazy collections trực tiếp trên entity đã save
+        // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
+        // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
+
+        // Đảm bảo jobPost và các relationships được initialize
+        if (application.getJobPost() != null) {
+            Hibernate.initialize(application.getJobPost().getPostedBy());
+        }
 
         // Notify provider
         String providerUUID = application.getProviderUser().getUserUUID();
@@ -845,12 +849,15 @@ class JobPostServiceImpl implements JobPostService {
         application = jobApplicationRepository.save(application);
         log.info("User {} applied to job post {}", currentUser.getId(), jobPostId);
 
-        // Force initialize lazy collections before serialization to avoid LazyInitializationException
-        // Reload application with full profile fetch to ensure all lazy collections are loaded
-        application = jobApplicationRepository
-                .findByIdWithFullProfile(application.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        // Initialize lazy collections trực tiếp trên entity đã save
+        // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
+        // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
+
+        // Đảm bảo jobPost và các relationships được initialize
+        if (application.getJobPost() != null) {
+            Hibernate.initialize(application.getJobPost().getPostedBy());
+        }
 
         // Notify customer
         String customerUUID = jobPost.getPostedBy().getUserUUID();
@@ -891,11 +898,15 @@ class JobPostServiceImpl implements JobPostService {
         application = jobApplicationRepository.save(application);
         log.info("User {} withdrew application {}", currentUser.getId(), applicationId);
 
-        // Reload application with full profile fetch and initialize lazy collections
-        application = jobApplicationRepository
-                .findByIdWithFullProfile(application.getId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+        // Initialize lazy collections trực tiếp trên entity đã save
+        // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
+        // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
+
+        // Đảm bảo jobPost và các relationships được initialize
+        if (application.getJobPost() != null) {
+            Hibernate.initialize(application.getJobPost().getPostedBy());
+        }
 
         // Notify customer khi provider rút đơn
         String customerUUID = jobPost.getPostedBy().getUserUUID();
@@ -909,6 +920,90 @@ class JobPostServiceImpl implements JobPostService {
                 .build();
         eventPublisher.publishEvent(new NotificationEvent(this, customerUUID, BOOKING_CANCELLED, notificationRequest));
 
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobApplicationResponse getApplicationForProvider(Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findByIdWithFullProfile(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Check ownership (provider)
+        if (application.getProviderUser() == null
+                || !application.getProviderUser().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        initializeProviderProfileForSerialization(application.getProviderUser());
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse updateApplication(Long applicationId, JobApplicationCreateRequest request) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findById(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Check ownership (provider)
+        if (application.getProviderUser() == null
+                || !application.getProviderUser().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Only allow update when application still APPLIED and job post OPEN
+        JobPost jobPost = application.getJobPost();
+        if (application.getStatus() != JobApplicationStatus.APPLIED
+                || jobPost == null
+                || jobPost.getStatus() != JobPostStatus.OPEN) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Update fields if provided
+        if (request.getCoverNote() != null) {
+            application.setCoverNote(request.getCoverNote());
+        }
+        if (request.getProposedPrice() != null) {
+            application.setProposedPrice(request.getProposedPrice());
+        }
+
+        application = jobApplicationRepository.save(application);
+        initializeProviderProfileForSerialization(application.getProviderUser());
+        if (application.getJobPost() != null) {
+            Hibernate.initialize(application.getJobPost().getPostedBy());
+        }
+
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobApplicationResponse getApplicationForCustomer(Long jobPostId, Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findByIdWithFullProfile(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Validate job post matching
+        if (application.getJobPost() == null
+                || !application.getJobPost().getId().equals(jobPostId)) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND);
+        }
+
+        // Check ownership (customer)
+        if (application.getJobPost().getPostedBy() == null
+                || !application.getJobPost().getPostedBy().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        initializeProviderProfileForSerialization(application.getProviderUser());
         return JobApplicationMapper.toResponse(application);
     }
 
@@ -1296,9 +1391,10 @@ class JobPostServiceImpl implements JobPostService {
             builder.goal(jobPost.getGoal()) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                     .referenceLink(jobPost.getReferenceLink())
                     // Clone to avoid shared Hibernate collection between JobPost and Booking
-                    .danceTypes(jobPost.getDanceTypes() != null
-                            ? new LinkedHashSet<>(jobPost.getDanceTypes())
-                            : new LinkedHashSet<>())
+                    .danceTypes(
+                            jobPost.getDanceTypes() != null
+                                    ? new LinkedHashSet<>(jobPost.getDanceTypes())
+                                    : new LinkedHashSet<>())
                     .specificSong(jobPost.getSpecificSong())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")

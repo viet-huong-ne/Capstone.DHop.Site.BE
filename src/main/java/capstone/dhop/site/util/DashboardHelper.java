@@ -121,4 +121,12 @@ public class DashboardHelper {
         }
         return sb.toString();
     }
+
+    /**
+     * Làm tròn về 2 chữ số thập phân, trả về 0 nếu null.
+     */
+    public static double roundTwoDecimals(Double value) {
+        if (value == null) return 0.0;
+        return Math.round(value * 100.0) / 100.0;
+    }
 }

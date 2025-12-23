@@ -19,11 +19,13 @@ public class DashboardStatisticsDTO {
     // Additional statistics
     private Long activeUsers;
     private Long inactiveUsers;
+    private Long activeUsersInPeriod;
 
     // Growth percentages
     private Double userGrowthPercent;
     private Double bookingGrowthPercent;
     private Double revenueGrowthPercent;
+    private Double activeUsersGrowthPercent;
 
     // Ratios
     private Double bookingCompletionRate;

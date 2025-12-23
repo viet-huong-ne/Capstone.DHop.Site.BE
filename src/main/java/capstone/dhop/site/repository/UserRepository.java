@@ -153,10 +153,14 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             """)
     Long countByCreatedAtAfter(Instant monthAgo);
 
+    Long countByCreatedAtBetween(Instant start, Instant end);
+
     @Query("""
             SELECT u FROM User u WHERE u.createdAt >= :monthAgo
             """)
     List<User> findByCreatedAtAfter(Instant monthAgo);
+
+    Long countByActiveTrue();
 
     @Query("""
             SELECT u FROM User u WHERE u.token =  :fcmToken

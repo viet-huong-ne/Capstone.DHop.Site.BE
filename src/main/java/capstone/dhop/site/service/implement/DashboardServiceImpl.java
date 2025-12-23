@@ -13,8 +13,6 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.DashboardService;
-import capstone.dhop.site.service.interfaces.PlatformWalletService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.util.DashboardHelper;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
@@ -23,8 +21,10 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,13 +41,9 @@ public class DashboardServiceImpl implements DashboardService {
     private final AuthService authService;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final TrainingSessionRepository trainingSessionRepository;
-    private final WalletRepository walletRepository;
     private final DancerRepository dancerRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final ChoreographyRepository choreographyRepository;
-    private final PlatformWalletRepository platformWalletRepository;
-    private final StatusHelperService statusHelperService;
-    private final PlatformWalletService platformWalletService;
 
     private boolean inRange(LocalDateTime value, LocalDateTime start, LocalDateTime end) {
         if (value == null) return false;
@@ -176,8 +172,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
 
         Long returningCustomers = totalCustomers - newCustomers;
-        Double retentionRate =
-                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0;
+        Double retentionRate = DashboardHelper.roundTwoDecimals(
+                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0);
 
         // === 3. SESSIONS ===
         List<TrainingSession> allSessions = trainingSessionRepository.getAllByChoreographerId(choreographyId);
@@ -218,7 +214,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .average()
                 .orElse(0.0);
 
-        Double completionRate = totalSessions > 0 ? (completedSessions.doubleValue() / totalSessions) * 100 : 0.0;
+        Double completionRate = DashboardHelper.roundTwoDecimals(
+                totalSessions > 0 ? (completedSessions.doubleValue() / totalSessions) * 100 : 0.0);
 
         // === 4. REVENUE ===
         BigDecimal totalRevenue = BigDecimal.ZERO;
@@ -306,9 +303,11 @@ public class DashboardServiceImpl implements DashboardService {
                             || StatusEnum.BOOKING_COMPLETE.getName().equals(s);
                 })
                 .count();
-        Double acceptanceRate = totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double acceptanceRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
-        Double cancellationRate = totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double cancellationRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         // === 7. Comparison with Previous Period ===
         Long previousBookings = (long) previousPeriodBookings.size();
@@ -560,8 +559,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .count();
 
         Long returningCustomers = totalCustomers - newCustomers;
-        Double retentionRate =
-                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0;
+        Double retentionRate = DashboardHelper.roundTwoDecimals(
+                previousCustomers > 0 ? (returningCustomers.doubleValue() / previousCustomers) * 100 : 0.0);
 
         // === 3. REVENUE ===
         BigDecimal totalRevenue = BigDecimal.ZERO;
@@ -636,12 +635,14 @@ public class DashboardServiceImpl implements DashboardService {
                                 .getName()
                                 .equals(b.getStatus().getStatusName()))
                 .count();
-        Double acceptanceRate = totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double acceptanceRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (acceptedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
-        Double cancellationRate = totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double cancellationRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (cancelledBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
-        Double performanceCompletionRate =
-                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double performanceCompletionRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         // === 6. Comparison with Previous Period ===
         Long previousBookings = (long) previousPeriodBookings.size();
@@ -679,27 +680,28 @@ public class DashboardServiceImpl implements DashboardService {
         Long totalCrewAssignments = 0L;
 
         for (Booking booking : bookings) {
-            if (booking.getCrewDanceGroups() != null) {
-                for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
+            if (booking.getCrewAssignments() != null) {
+                for (BookingCrewAssignment crew : booking.getCrewAssignments()) {
                     // Xác định ID của crew member riêng biệt
                     // Ưu tiên dùng originalCrew.getId() (crew member gốc), nếu không có thì dùng crew.getId()
                     Long crewMemberId = null;
                     String crewMemberName = null;
 
-                    if (crew.getOriginalCrew() != null && crew.getOriginalCrew().getId() != null) {
+                    if (crew.getCrew() != null && crew.getCrew().getId() != null) {
                         // Có link về crew member gốc -> dùng ID của crew member gốc
-                        crewMemberId = crew.getOriginalCrew().getId();
-                        crewMemberName = crew.getOriginalCrew().getDancerName();
+                        crewMemberId = crew.getCrew().getId();
+                        crewMemberName = crew.getCrew().getDancerName();
                     } else {
                         // Không có originalCrew -> dùng ID của crew trong booking này
                         crewMemberId = crew.getId();
-                        crewMemberName = crew.getDancerName();
+                        crewMemberName = crew.getCrew().getDancerName();
                     }
 
                     if (crewMemberId != null) {
                         // Lấy tên nhóm nhảy từ dancer chủ (tất cả crew đều thuộc cùng một dancer)
-                        String danceCrewName =
-                                crew.getDancer() != null ? crew.getDancer().getDanceCrewName() : null;
+                        String danceCrewName = crew.getCrew().getDancer() != null
+                                ? crew.getCrew().getDancer().getDanceCrewName()
+                                : null;
 
                         DanceCrewStats stats = crewStatsMap.getOrDefault(
                                 crewMemberId, new DanceCrewStats(crewMemberId, danceCrewName, crewMemberName));
@@ -721,9 +723,10 @@ public class DashboardServiceImpl implements DashboardService {
         List<DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem> topCrews =
                 crewStatsMap.values().stream()
                         .map(stats -> {
-                            Double completionRate = stats.bookingCount > 0
-                                    ? (stats.completedBookings.doubleValue() / stats.bookingCount) * 100
-                                    : 0.0;
+                            Double completionRate = DashboardHelper.roundTwoDecimals(
+                                    stats.bookingCount > 0
+                                            ? (stats.completedBookings.doubleValue() / stats.bookingCount) * 100
+                                            : 0.0);
                             return DancerDashboardResponse.DanceCrewsFrequency.DanceCrewFrequencyItem.builder()
                                     .dancerId(stats.dancerId)
                                     .dancerName(stats.dancerName)
@@ -1520,8 +1523,8 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Tính booking completion rate
         Long completedBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLETE.toString());
-        Double bookingCompletionRate =
-                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        Double bookingCompletionRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         // Tính average revenue per booking
         BigDecimal averageRevenuePerBooking = completedBookings > 0
@@ -1799,85 +1802,68 @@ public class DashboardServiceImpl implements DashboardService {
         Instant prevEnd =
                 prevEndDate.atTime(23, 59, 59).atZone(DateTimeUtils.VN_ZONE).toInstant();
 
-        // Total counts
-        Long totalUsers = userRepository.count();
-        Long totalDancers = dancerRepository.count();
-        Long totalChoreographers = choreographyRepository.count();
-        Long totalBookings = bookingRepository.count();
+        // Current period - dùng query count thay vì load toàn bộ
+        Long totalUsers = userRepository.countByCreatedAtBetween(start, end);
+        Long totalDancers = dancerRepository.countByCreatedAtBetween(start, end);
+        Long totalChoreographers = choreographyRepository.countByCreatedAtBetween(start, end);
+        Long totalBookings = bookingRepository.countByCreatedAtBetween(start, end);
 
-        // Current period - filter by date range
-        Long newUsers = userRepository.findByCreatedAtAfter(start).stream()
-                .filter(u -> {
-                    if (u.getCreatedAt() == null) return false;
-                    return !u.getCreatedAt().isAfter(end);
-                })
-                .count();
-        Long bookings = bookingRepository.countByCreatedAtAfter(start);
-        // Filter bookings by end date
-        List<Booking> periodBookings = bookingRepository.findAll().stream()
-                .filter(b -> {
-                    if (b.getCreatedAt() == null) return false;
-                    return !b.getCreatedAt().isBefore(start)
-                            && !b.getCreatedAt().isAfter(end);
-                })
-                .toList();
-        bookings = (long) periodBookings.size();
+        Long newUsers = totalUsers; // tổng user tạo mới trong kỳ
 
-        // Previous period - filter by date range
-        Long prevNewUsers = userRepository.findByCreatedAtAfter(prevStart).stream()
-                .filter(u -> {
-                    if (u.getCreatedAt() == null) return false;
-                    return !u.getCreatedAt().isAfter(prevEnd);
-                })
-                .count();
-        List<Booking> prevPeriodBookings = bookingRepository.findAll().stream()
-                .filter(b -> {
-                    if (b.getCreatedAt() == null) return false;
-                    return !b.getCreatedAt().isBefore(prevStart)
-                            && !b.getCreatedAt().isAfter(prevEnd);
-                })
-                .toList();
-        Long prevBookings = (long) prevPeriodBookings.size();
+        // Previous period
+        Long prevTotalUsers = userRepository.countByCreatedAtBetween(prevStart, prevEnd);
+        Long prevNewUsers = prevTotalUsers;
+        Long prevBookings = bookingRepository.countByCreatedAtBetween(prevStart, prevEnd);
 
-        // Revenue - Tính revenue theo period từ transaction để tính growth rate
-        BigDecimal periodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
-                .map(WalletTransaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal prevPeriodRevenue = walletTransactionRepository.findPlatformFeeBetween(prevStart, prevEnd).stream()
-                .map(WalletTransaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Revenue - tính trực tiếp bằng SUM, chỉ booking completed
+        BigDecimal periodRevenue = walletTransactionRepository.sumPlatformFeeOfCompletedBookingsBetween(start, end);
+        BigDecimal prevPeriodRevenue =
+                walletTransactionRepository.sumPlatformFeeOfCompletedBookingsBetween(prevStart, prevEnd);
+        BigDecimal bookingPeriodRevenue = periodRevenue;
 
-        // Chỉ tính doanh thu từ booking để tính average per booking trong period
-        BigDecimal bookingPeriodRevenue = walletTransactionRepository.findPlatformFeeBetween(start, end).stream()
-                .filter(tx -> tx.getBooking() != null)
-                .map(WalletTransaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Active users in period (distinct users who booked or transacted)
+        Set<Long> activeUserIds = new HashSet<>(bookingRepository.findDistinctUserIdsInBookingsBetween(start, end));
+        activeUserIds.addAll(walletTransactionRepository.findDistinctUserIdsBetween(start, end));
+        Long activeUsersInPeriod = (long) activeUserIds.size();
 
-        // Active users
-        Long activeUsers =
-                userRepository.findAll().stream().filter(User::isActive).count();
-        Long inactiveUsers = totalUsers - activeUsers;
+        Set<Long> prevActiveUserIds =
+                new HashSet<>(bookingRepository.findDistinctUserIdsInBookingsBetween(prevStart, prevEnd));
+        prevActiveUserIds.addAll(walletTransactionRepository.findDistinctUserIdsBetween(prevStart, prevEnd));
+        Long prevActiveUsersInPeriod = (long) prevActiveUserIds.size();
+
+        // Active users - Users that are active (có thể giữ nguyên hoặc filter theo activity trong period)
+        // Giữ nguyên logic hiện tại vì active là trạng thái hiện tại, không phải theo period
+        Long activeUsers = userRepository.countByActiveTrue();
+        Long inactiveUsers = userRepository.count() - activeUsers;
 
         // Growth percentages
         Double userGrowthPercent = DashboardHelper.calculatePercentChange(newUsers, prevNewUsers);
-        Double bookingGrowthPercent = DashboardHelper.calculatePercentChange(bookings, prevBookings);
+        Double bookingGrowthPercent = DashboardHelper.calculatePercentChange(totalBookings, prevBookings);
         Double revenueGrowthPercent = DashboardHelper.calculatePercentChange(periodRevenue, prevPeriodRevenue);
+        Double activeUsersGrowthPercent =
+                DashboardHelper.calculatePercentChange(activeUsersInPeriod, prevActiveUsersInPeriod);
 
-        // Booking metrics
-        Long completedBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLETE.toString());
-        Double bookingCompletionRate =
-                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0;
+        // Booking metrics - dùng count theo status + thời gian
+        Long completedBookings =
+                bookingRepository.countByStatusAndCreatedAtBetween(StatusEnum.BOOKING_COMPLETE.getName(), start, end);
+
+        Double bookingCompletionRate = DashboardHelper.roundTwoDecimals(
+                totalBookings > 0 ? (completedBookings.doubleValue() / totalBookings) * 100 : 0.0);
 
         BigDecimal averageRevenuePerBooking = completedBookings > 0
                 ? bookingPeriodRevenue.divide(BigDecimal.valueOf(completedBookings), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        // Booking status breakdown
-        Long pendingBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_PENDING.toString());
-        Long activeBookingCount = bookingRepository.countByStatus(StatusEnum.BOOKING_ACTIVATE.toString())
-                + bookingRepository.countByStatus(StatusEnum.BOOKING_IN_PROGRESS.toString());
-        Long cancelledBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_CANCELLED.toString());
-        Long complainBookings = bookingRepository.countByStatus(StatusEnum.BOOKING_COMPLAIN.toString());
+        Long pendingBookings =
+                bookingRepository.countByStatusAndCreatedAtBetween(StatusEnum.BOOKING_PENDING.getName(), start, end);
+        Long activeBookingCount =
+                bookingRepository.countByStatusAndCreatedAtBetween(StatusEnum.BOOKING_ACTIVATE.getName(), start, end)
+                        + bookingRepository.countByStatusAndCreatedAtBetween(
+                                StatusEnum.BOOKING_IN_PROGRESS.getName(), start, end);
+        Long cancelledBookings =
+                bookingRepository.countByStatusAndCreatedAtBetween(StatusEnum.BOOKING_CANCELLED.getName(), start, end);
+        Long complainBookings =
+                bookingRepository.countByStatusAndCreatedAtBetween(StatusEnum.BOOKING_COMPLAIN.getName(), start, end);
 
         return DashboardStatisticsDTO.builder()
                 .totalUsers(totalUsers)
@@ -1886,13 +1872,15 @@ public class DashboardServiceImpl implements DashboardService {
                 .totalBookings(totalBookings)
                 .activeBookings(activeBookingCount)
                 .newUsersThisMonth(newUsers) // Reuse field name
-                .bookingsThisMonth(bookings) // Reuse field name
+                .bookingsThisMonth(totalBookings) // Reuse field name - use totalBookings for the period
                 .totalRevenue(periodRevenue.doubleValue()) // Sửa: dùng periodRevenue thay vì totalRevenue (balance)
                 .activeUsers(activeUsers)
                 .inactiveUsers(inactiveUsers)
+                .activeUsersInPeriod(activeUsersInPeriod)
                 .userGrowthPercent(userGrowthPercent)
                 .bookingGrowthPercent(bookingGrowthPercent)
                 .revenueGrowthPercent(revenueGrowthPercent)
+                .activeUsersGrowthPercent(activeUsersGrowthPercent)
                 .bookingCompletionRate(bookingCompletionRate)
                 .averageRevenuePerBooking(averageRevenuePerBooking.doubleValue())
                 .formattedTotalRevenue(DashboardHelper.formatVND(periodRevenue))

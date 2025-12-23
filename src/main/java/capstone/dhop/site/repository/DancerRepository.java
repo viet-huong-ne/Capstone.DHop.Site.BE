@@ -6,6 +6,7 @@ import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.Status;
 import capstone.dhop.site.model.User;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,8 +20,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DancerRepository extends JpaRepository<Dancer, Long> {
-    @Query(""" 
-                SELECT d FROM Dancer d 
+    @Query(
+            """
+                SELECT d FROM Dancer d
                     LEFT JOIN FETCH d.user u
                     LEFT JOIN FETCH d.performances perf
                     LEFT JOIN FETCH perf.videos
@@ -96,6 +98,8 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     WHERE d.user.userUUID = :userUUID
                     """)
     Optional<Dancer> findByUserUUID(String userUUID);
+
+    Long countByCreatedAtBetween(Instant start, Instant end);
 
     @EntityGraph(
             attributePaths = {
