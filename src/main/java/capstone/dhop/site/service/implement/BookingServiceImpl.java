@@ -168,19 +168,23 @@ class BookingServiceImpl implements BookingService {
         // ✅ Cập nhật status của crew dựa trên số booking active
         Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
         Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-        
+
         for (BookingCrewAssignment assignment : assignments) {
             CrewDanceGroup crew = assignment.getCrew();
             if (crew != null) {
                 long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                 if (activeBookingCount >= 2) {
                     crew.setStatus(crewWorkStatus);
-                    log.info("Accept booking: Crew ID {} status set to WORK (active bookings: {})", 
-                        crew.getId(), activeBookingCount);
+                    log.info(
+                            "Accept booking: Crew ID {} status set to WORK (active bookings: {})",
+                            crew.getId(),
+                            activeBookingCount);
                 } else {
                     crew.setStatus(crewActiveStatus);
-                    log.info("Accept booking: Crew ID {} status set to ACTIVE (active bookings: {})", 
-                        crew.getId(), activeBookingCount);
+                    log.info(
+                            "Accept booking: Crew ID {} status set to ACTIVE (active bookings: {})",
+                            crew.getId(),
+                            activeBookingCount);
                 }
             }
         }

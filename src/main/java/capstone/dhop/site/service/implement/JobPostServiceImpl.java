@@ -240,13 +240,10 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.JOB_POST_CANNOT_EDIT);
         }
 
-        LocalDate targetEventDate =
-                request.getEventDate() != null ? request.getEventDate() : jobPost.getEventDate();
-        LocalTime targetStartTime =
-                request.getStartTime() != null ? request.getStartTime() : jobPost.getStartTime();
+        LocalDate targetEventDate = request.getEventDate() != null ? request.getEventDate() : jobPost.getEventDate();
+        LocalTime targetStartTime = request.getStartTime() != null ? request.getStartTime() : jobPost.getStartTime();
 
-        if (providerType == JobProviderType.DANCER
-                && (targetEventDate == null || targetStartTime == null)) {
+        if (providerType == JobProviderType.DANCER && (targetEventDate == null || targetStartTime == null)) {
             throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
         }
 
@@ -1618,10 +1615,9 @@ class JobPostServiceImpl implements JobPostService {
 
     private Instant resolveExpiresAtWithSafeBuffer(
             LocalDate eventDate, LocalTime startTime, Instant requestedExpiresAt) {
-        Instant defaultExpiry =
-                requestedExpiresAt != null
-                        ? requestedExpiresAt
-                        : Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
+        Instant defaultExpiry = requestedExpiresAt != null
+                ? requestedExpiresAt
+                : Instant.now().plusSeconds(DEFAULT_EXPIRY_DAYS * 24 * 60 * 60L);
 
         if (eventDate == null || startTime == null) {
             return defaultExpiry;
@@ -1739,8 +1735,8 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
         }
 
-        Instant expiresAt = resolveExpiresAtWithSafeBuffer(
-                request.getEventDate(), request.getStartTime(), request.getExpiresAt());
+        Instant expiresAt =
+                resolveExpiresAtWithSafeBuffer(request.getEventDate(), request.getStartTime(), request.getExpiresAt());
 
         // Validate and get DanceTypes if danceTypeIds provided
         Set<DanceType> danceTypes = new LinkedHashSet<>();

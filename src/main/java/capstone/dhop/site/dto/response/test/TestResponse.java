@@ -1,6 +1,7 @@
 package capstone.dhop.site.dto.response.test;
 
 import capstone.dhop.site.dto.response.booking.BookingResponse;
+import capstone.dhop.site.dto.response.booking.TotalPriceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,4 +18,5 @@ public class TestResponse {
     private TrainingSessionResponse session;
     private Integer count;
     private java.util.List<Long> affectedIds;
+    private TotalPriceResponse totalPrice;
 }

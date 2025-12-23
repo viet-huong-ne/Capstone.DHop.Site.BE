@@ -1402,7 +1402,7 @@ class DancerServiceImpl implements DancerService {
         // ✅ Tạo BookingCrewAssignment thay vì set crew.setBooking()
         List<BookingCrewAssignment> newAssignments = new ArrayList<>();
         Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
-        
+
         for (CrewDanceGroup selectedCrew : selectedCrews) {
             BookingCrewAssignment newAssignment = BookingCrewAssignment.builder()
                     .booking(booking)
@@ -1420,12 +1420,16 @@ class DancerServiceImpl implements DancerService {
             long activeBookingCount = crewAvailabilityService.countActiveBookings(selectedCrew.getId());
             if (activeBookingCount >= 3) {
                 selectedCrew.setStatus(crewWorkStatus);
-                log.info("Assign members: Crew ID {} status set to WORK (active bookings: {})", 
-                    selectedCrew.getId(), activeBookingCount);
+                log.info(
+                        "Assign members: Crew ID {} status set to WORK (active bookings: {})",
+                        selectedCrew.getId(),
+                        activeBookingCount);
             } else {
                 selectedCrew.setStatus(crewActive);
-                log.info("Assign members: Crew ID {} status set to ACTIVE (active bookings: {})", 
-                    selectedCrew.getId(), activeBookingCount);
+                log.info(
+                        "Assign members: Crew ID {} status set to ACTIVE (active bookings: {})",
+                        selectedCrew.getId(),
+                        activeBookingCount);
             }
         }
 
