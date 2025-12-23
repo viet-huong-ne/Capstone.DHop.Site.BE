@@ -13,4 +13,5 @@ public class UserDetailResponse {
     private String email;
     private String avatar;
     private RoleEnum role;
+    private String status;
 }
