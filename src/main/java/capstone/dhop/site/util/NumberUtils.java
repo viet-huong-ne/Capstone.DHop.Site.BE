@@ -9,7 +9,7 @@ import java.util.Locale;
 /**
  * Utility class for number operations and formatting
  * Provides reusable methods for number manipulation and calculation
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -133,8 +133,7 @@ public final class NumberUtils {
         if (part == null || total == null || total.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
         }
-        return part.multiply(new BigDecimal("100"))
-                   .divide(total, 2, RoundingMode.HALF_UP);
+        return part.multiply(new BigDecimal("100")).divide(total, 2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -367,17 +366,17 @@ public final class NumberUtils {
      */
     public static BigDecimal average(BigDecimal... values) {
         if (values == null || values.length == 0) return BigDecimal.ZERO;
-        
+
         BigDecimal sum = BigDecimal.ZERO;
         int count = 0;
-        
+
         for (BigDecimal value : values) {
             if (value != null) {
                 sum = sum.add(value);
                 count++;
             }
         }
-        
+
         if (count == 0) return BigDecimal.ZERO;
         return sum.divide(new BigDecimal(count), 2, RoundingMode.HALF_UP);
     }
@@ -389,7 +388,7 @@ public final class NumberUtils {
      */
     public static BigDecimal sum(BigDecimal... values) {
         if (values == null || values.length == 0) return BigDecimal.ZERO;
-        
+
         BigDecimal sum = BigDecimal.ZERO;
         for (BigDecimal value : values) {
             if (value != null) {
@@ -432,14 +431,14 @@ public final class NumberUtils {
      */
     public static String toOrdinal(int number) {
         if (number <= 0) return String.valueOf(number);
-        
+
         int mod100 = number % 100;
         int mod10 = number % 10;
-        
+
         if (mod100 >= 11 && mod100 <= 13) {
             return number + "th";
         }
-        
+
         return switch (mod10) {
             case 1 -> number + "st";
             case 2 -> number + "nd";
@@ -457,15 +456,15 @@ public final class NumberUtils {
      */
     public static BigDecimal calculateCompoundInterest(BigDecimal principal, BigDecimal rate, int periods) {
         if (principal == null || rate == null || periods <= 0) return principal;
-        
+
         BigDecimal rateDecimal = rate.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP);
         BigDecimal onePlusRate = BigDecimal.ONE.add(rateDecimal);
-        
+
         BigDecimal result = principal;
         for (int i = 0; i < periods; i++) {
             result = result.multiply(onePlusRate);
         }
-        
+
         return result.setScale(2, RoundingMode.HALF_UP);
     }
 
@@ -476,10 +475,10 @@ public final class NumberUtils {
      */
     public static String formatFileSize(long bytes) {
         if (bytes < 1024) return bytes + " B";
-        
+
         int exp = (int) (Math.log(bytes) / Math.log(1024));
         String pre = "KMGTPE".charAt(exp - 1) + "";
-        
+
         return String.format("%.1f %sB", bytes / Math.pow(1024, exp), pre);
     }
 
@@ -490,7 +489,7 @@ public final class NumberUtils {
      * @return Random number
      */
     public static int random(int min, int max) {
-        return min + (int)(Math.random() * ((max - min) + 1));
+        return min + (int) (Math.random() * ((max - min) + 1));
     }
 
     /**
@@ -501,9 +500,7 @@ public final class NumberUtils {
      * @return Random BigDecimal
      */
     public static BigDecimal random(BigDecimal min, BigDecimal max, int scale) {
-        BigDecimal randomBigDecimal = min.add(
-            BigDecimal.valueOf(Math.random()).multiply(max.subtract(min))
-        );
+        BigDecimal randomBigDecimal = min.add(BigDecimal.valueOf(Math.random()).multiply(max.subtract(min)));
         return randomBigDecimal.setScale(scale, RoundingMode.HALF_UP);
     }
 
@@ -533,7 +530,7 @@ public final class NumberUtils {
     public static long factorial(int n) {
         if (n < 0) throw new IllegalArgumentException("Number must be non-negative");
         if (n == 0 || n == 1) return 1;
-        
+
         long result = 1;
         for (int i = 2; i <= n; i++) {
             result *= i;
@@ -550,7 +547,7 @@ public final class NumberUtils {
         if (number <= 1) return false;
         if (number <= 3) return true;
         if (number % 2 == 0 || number % 3 == 0) return false;
-        
+
         for (int i = 5; i * i <= number; i += 6) {
             if (number % i == 0 || number % (i + 2) == 0) {
                 return false;
@@ -585,4 +582,3 @@ public final class NumberUtils {
         return Math.abs(a * b) / gcd(a, b);
     }
 }
-

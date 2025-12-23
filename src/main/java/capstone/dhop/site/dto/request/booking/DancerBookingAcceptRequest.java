@@ -23,4 +23,3 @@ public class DancerBookingAcceptRequest {
     @NotEmpty(message = "Danh sách crew members không được để trống")
     private List<Long> crewIds; // Danh sách ID của crew members được assign vào booking
 }
-

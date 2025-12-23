@@ -384,7 +384,7 @@ public final class DateTimeUtils {
         if (minutes < 0) return "0 phút";
         long hours = minutes / 60;
         long remainingMinutes = minutes % 60;
-        
+
         if (hours > 0 && remainingMinutes > 0) {
             return hours + " giờ " + remainingMinutes + " phút";
         } else if (hours > 0) {

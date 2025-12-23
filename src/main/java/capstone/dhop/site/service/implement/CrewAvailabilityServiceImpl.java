@@ -132,15 +132,10 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
     @Transactional(readOnly = true)
     public CrewAvailabilityResponse getCrewAvailabilityByDate(Long dancerId, LocalDate bookingDate) {
         // Convert LocalDate sang Instant (start of day và end of day)
-        Instant startOfDay = bookingDate
-                .atStartOfDay(DateTimeUtils.VN_ZONE)
-                .toInstant();
-        Instant endOfDay = bookingDate
-                .plusDays(1)
-                .atStartOfDay(DateTimeUtils.VN_ZONE)
-                .toInstant();
+        Instant startOfDay = bookingDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
+        Instant endOfDay =
+                bookingDate.plusDays(1).atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
 
         return getCrewAvailability(dancerId, startOfDay, endOfDay);
     }
 }
-

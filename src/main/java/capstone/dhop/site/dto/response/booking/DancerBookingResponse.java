@@ -113,7 +113,8 @@ public class DancerBookingResponse {
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
-        if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+        if (booking.getCrewAssignments() != null
+                && !booking.getCrewAssignments().isEmpty()) {
             for (capstone.dhop.site.model.BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
@@ -126,7 +127,8 @@ public class DancerBookingResponse {
                                     crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
                             .sex(crew.isSex())
                             .description(crew.getDescription())
-                            .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+                            .dancerId(
+                                    crew.getDancer() != null ? crew.getDancer().getId() : null)
                             .build());
                 }
             }

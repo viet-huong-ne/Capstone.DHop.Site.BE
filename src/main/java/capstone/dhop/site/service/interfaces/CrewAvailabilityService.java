@@ -53,4 +53,3 @@ public interface CrewAvailabilityService {
      */
     CrewAvailabilityResponse getCrewAvailabilityByDate(Long dancerId, LocalDate bookingDate);
 }
-

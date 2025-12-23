@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 /**
  * Utility class for string manipulation operations
  * Provides reusable methods for common string operations
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -74,11 +74,9 @@ public final class StringUtils {
      */
     public static String capitalizeWords(String str) {
         if (isEmpty(str)) return str;
-        
+
         String[] words = str.split("\\s+");
-        return Arrays.stream(words)
-            .map(StringUtils::capitalize)
-            .collect(Collectors.joining(" "));
+        return Arrays.stream(words).map(StringUtils::capitalize).collect(Collectors.joining(" "));
     }
 
     /**
@@ -88,10 +86,10 @@ public final class StringUtils {
      */
     public static String toSnakeCase(String str) {
         if (isEmpty(str)) return str;
-        
+
         return str.replaceAll("([a-z])([A-Z])", "$1_$2")
-                  .replaceAll("([A-Z])([A-Z][a-z])", "$1_$2")
-                  .toLowerCase();
+                .replaceAll("([A-Z])([A-Z][a-z])", "$1_$2")
+                .toLowerCase();
     }
 
     /**
@@ -101,10 +99,10 @@ public final class StringUtils {
      */
     public static String toCamelCase(String str) {
         if (isEmpty(str)) return str;
-        
+
         String[] words = str.split("[_\\s-]+");
         if (words.length == 0) return str;
-        
+
         StringBuilder result = new StringBuilder(words[0].toLowerCase());
         for (int i = 1; i < words.length; i++) {
             result.append(capitalize(words[i]));
@@ -119,7 +117,7 @@ public final class StringUtils {
      */
     public static String toPascalCase(String str) {
         if (isEmpty(str)) return str;
-        
+
         String camelCase = toCamelCase(str);
         return Character.toUpperCase(camelCase.charAt(0)) + camelCase.substring(1);
     }
@@ -131,11 +129,9 @@ public final class StringUtils {
      */
     public static String removeDiacritics(String str) {
         if (isEmpty(str)) return str;
-        
+
         String normalized = Normalizer.normalize(str, Normalizer.Form.NFD);
-        return normalized.replaceAll("\\p{M}", "")
-                        .replace('đ', 'd')
-                        .replace('Đ', 'D');
+        return normalized.replaceAll("\\p{M}", "").replace('đ', 'd').replace('Đ', 'D');
     }
 
     /**
@@ -146,7 +142,7 @@ public final class StringUtils {
      */
     public static String truncate(String str, int maxLength) {
         if (isEmpty(str) || str.length() <= maxLength) return str;
-        
+
         if (maxLength <= 3) return str.substring(0, maxLength);
         return str.substring(0, maxLength - 3) + "...";
     }
@@ -160,7 +156,7 @@ public final class StringUtils {
      */
     public static String truncate(String str, int maxLength, String suffix) {
         if (isEmpty(str) || str.length() <= maxLength) return str;
-        
+
         int suffixLength = suffix != null ? suffix.length() : 0;
         if (maxLength <= suffixLength) return str.substring(0, maxLength);
         return str.substring(0, maxLength - suffixLength) + suffix;
@@ -176,7 +172,7 @@ public final class StringUtils {
     public static String padLeft(String str, int length, char padChar) {
         if (str == null) str = "";
         if (str.length() >= length) return str;
-        
+
         return String.valueOf(padChar).repeat(length - str.length()) + str;
     }
 
@@ -190,7 +186,7 @@ public final class StringUtils {
     public static String padRight(String str, int length, char padChar) {
         if (str == null) str = "";
         if (str.length() >= length) return str;
-        
+
         return str + String.valueOf(padChar).repeat(length - str.length());
     }
 
@@ -212,7 +208,7 @@ public final class StringUtils {
      */
     public static int countOccurrences(String str, String substring) {
         if (isEmpty(str) || isEmpty(substring)) return 0;
-        
+
         int count = 0;
         int index = 0;
         while ((index = str.indexOf(substring, index)) != -1) {
@@ -272,11 +268,11 @@ public final class StringUtils {
      */
     public static List<String> splitAndTrim(String str, String delimiter) {
         if (isEmpty(str)) return List.of();
-        
+
         return Arrays.stream(str.split(delimiter))
-            .map(String::trim)
-            .filter(s -> !s.isEmpty())
-            .collect(Collectors.toList());
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
     }
 
     /**
@@ -341,11 +337,11 @@ public final class StringUtils {
      */
     public static String mask(String str, int visibleChars, char maskChar) {
         if (isEmpty(str) || str.length() <= visibleChars * 2) return str;
-        
+
         int maskLength = str.length() - (visibleChars * 2);
-        return str.substring(0, visibleChars) 
-             + String.valueOf(maskChar).repeat(maskLength)
-             + str.substring(str.length() - visibleChars);
+        return str.substring(0, visibleChars)
+                + String.valueOf(maskChar).repeat(maskLength)
+                + str.substring(str.length() - visibleChars);
     }
 
     /**
@@ -356,10 +352,10 @@ public final class StringUtils {
      */
     public static String maskEmail(String email) {
         if (isEmpty(email) || !email.contains("@")) return email;
-        
+
         String[] parts = email.split("@");
         if (parts[0].length() <= 1) return email;
-        
+
         return parts[0].charAt(0) + "******@" + parts[1];
     }
 
@@ -371,7 +367,7 @@ public final class StringUtils {
      */
     public static String maskPhone(String phone) {
         if (isEmpty(phone) || phone.length() <= 4) return phone;
-        
+
         int maskLength = phone.length() - 4;
         return "*".repeat(maskLength) + phone.substring(phone.length() - 4);
     }
@@ -385,7 +381,7 @@ public final class StringUtils {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder sb = new StringBuilder(length);
         java.util.Random random = new java.util.Random();
-        
+
         for (int i = 0; i < length; i++) {
             sb.append(chars.charAt(random.nextInt(chars.length())));
         }
@@ -400,7 +396,7 @@ public final class StringUtils {
     public static String randomNumeric(int length) {
         StringBuilder sb = new StringBuilder(length);
         java.util.Random random = new java.util.Random();
-        
+
         for (int i = 0; i < length; i++) {
             sb.append(random.nextInt(10));
         }
@@ -426,13 +422,13 @@ public final class StringUtils {
      */
     public static String toSlug(String str) {
         if (isEmpty(str)) return str;
-        
+
         return removeDiacritics(str)
-            .toLowerCase()
-            .replaceAll("[^a-z0-9\\s-]", "")
-            .trim()
-            .replaceAll("\\s+", "-")
-            .replaceAll("-+", "-");
+                .toLowerCase()
+                .replaceAll("[^a-z0-9\\s-]", "")
+                .trim()
+                .replaceAll("\\s+", "-")
+                .replaceAll("-+", "-");
     }
 
     /**
@@ -443,11 +439,11 @@ public final class StringUtils {
      */
     public static String wrapText(String text, int lineWidth) {
         if (isEmpty(text) || lineWidth <= 0) return text;
-        
+
         StringBuilder wrapped = new StringBuilder();
         String[] words = text.split("\\s+");
         int currentLineLength = 0;
-        
+
         for (String word : words) {
             if (currentLineLength + word.length() > lineWidth && currentLineLength > 0) {
                 wrapped.append("\n");
@@ -460,8 +456,7 @@ public final class StringUtils {
             wrapped.append(word);
             currentLineLength += word.length();
         }
-        
+
         return wrapped.toString();
     }
 }
-

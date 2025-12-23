@@ -4,6 +4,7 @@ import capstone.dhop.site.model.ChoreographerProfile;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.User;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -90,6 +91,8 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
 
     @Query("SELECT ch FROM Choreography ch LEFT JOIN ch.user u WHERE u.userUUID = :userUUID")
     Optional<Choreography> findByUserUUID(String userUUID);
+
+    Long countByCreatedAtBetween(Instant start, Instant end);
 
     @Modifying
     @Query(

@@ -42,7 +42,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Implementation of DancerService interface
- * 
+ *
  * <p>This service handles all business logic related to dancer operations including:
  * <ul>
  *   <li>Dancer profile management (update information, profile, etc.)</li>
@@ -52,7 +52,7 @@ import org.springframework.stereotype.Service;
  *   <li>Wallet and transaction operations for bookings</li>
  *   <li>Notification events for booking status changes</li>
  * </ul>
- * 
+ *
  * <p><b>Key Features:</b>
  * <ul>
  *   <li>Comprehensive booking status management with validation</li>
@@ -62,11 +62,11 @@ import org.springframework.stereotype.Service;
  *   <li>Real-time crew status updates</li>
  *   <li>Integration with notification system</li>
  * </ul>
- * 
+ *
  * <p><b>Transaction Management:</b>
  * All public methods are transactional to ensure data consistency.
  * Booking operations involve multiple entity updates that must be atomic.
- * 
+ *
  * <p><b>Validation:</b>
  * Extensive validation is performed for:
  * <ul>
@@ -76,7 +76,7 @@ import org.springframework.stereotype.Service;
  *   <li>Crew availability and limits</li>
  *   <li>Subscription tier constraints</li>
  * </ul>
- * 
+ *
  * @author DHop Development Team
  * @version 2.0
  * @since 2024
@@ -90,66 +90,66 @@ import org.springframework.stereotype.Service;
 @Slf4j(topic = "Dancer Service")
 @org.springframework.transaction.annotation.Transactional
 class DancerServiceImpl implements DancerService {
-    
+
     // ==================== Repository Dependencies ====================
-    
+
     /** Repository for dancer entity operations */
     private final DancerRepository dancerRepository;
-    
+
     /** Repository for user entity operations */
     private final UserRepository userRepository;
-    
+
     /** Repository for crew dance group operations */
     private final CrewDanceGroupRepository crewDanceGroupRepository;
-    
+
     /** Repository for booking entity operations */
     private final BookingRepository bookingRepository;
-    
+
     /** Repository for status entity operations */
     private final StatusRepository statusRepository;
-    
+
     /** Repository for wallet entity operations */
     private final WalletRepository walletRepository;
-    
+
     /** Repository for wallet transaction operations */
     private final WalletTransactionRepository walletTransactionRepository;
-    
+
     /** Repository for booking feedback operations */
     private final BookingFeedbackRepository bookingFeedbackRepository;
-    
+
     /** Repository for booking crew assignment operations */
     private final BookingCrewAssignmentRepository bookingCrewAssignmentRepository;
-    
+
     // ==================== Service Dependencies ====================
-    
+
     /** Service for status helper operations */
     private final StatusHelperService statusHelperService;
-    
+
     /** Service for booking limit management */
     private final BookingLimitService bookingLimitService;
-    
+
     /** Service for user unavailable date management */
     private final UserUnavailableService userUnavailableService;
-    
+
     /** Service for authentication operations */
     private final AuthService authService;
-    
+
     /** Service for crew availability management */
     private final CrewAvailabilityService crewAvailabilityService;
-    
+
     // ==================== Other Dependencies ====================
-    
+
     /** Event publisher for application events (notifications) */
     private final ApplicationEventPublisher applicationEventPublisher;
 
     // ==================== Profile Management Methods ====================
-    
+
     /**
      * Update dancer profile information
-     * 
+     *
      * <p>Updates the dancer's profile with biographical information, performances,
      * achievements, and experiences. If no profile exists, creates a new one.
-     * 
+     *
      * <p><b>Process:</b>
      * <ol>
      *   <li>Retrieve authenticated dancer by user UUID</li>
@@ -157,14 +157,14 @@ class DancerServiceImpl implements DancerService {
      *   <li>Create or retrieve existing profile</li>
      *   <li>Update performances, achievements, and experiences</li>
      * </ol>
-     * 
+     *
      * <p><b>Validation:</b>
      * <ul>
      *   <li>User must be authenticated</li>
      *   <li>User must have dancer role</li>
      *   <li>Dancer must exist in database</li>
      * </ul>
-     * 
+     *
      * @param request UserUpdateProfile containing profile information to update
      *                - bio: Biographical information
      *                - performances: List of performance records
@@ -179,12 +179,12 @@ class DancerServiceImpl implements DancerService {
     public void dancerUpdateProfile(UserUpdateProfile request) {
         // Get authenticated user UUID from security context
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        
+
         // Retrieve dancer entity
         Dancer dancer = dancerRepository
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
-        
+
         // Update biographical information
         dancer.setAbout(request.getBio());
 
@@ -203,17 +203,17 @@ class DancerServiceImpl implements DancerService {
         profile.updatePerformances(request.getPerformances());
         profile.updateAchievements(request.getAchievements());
         profile.updateExperiences(request.getExperiences());
-        
+
         log.info("Updated profile for dancer ID: {}, user UUID: {}", dancer.getId(), userUUID);
     }
 
     /**
      * Update dancer basic information
-     * 
+     *
      * <p>Updates dancer's basic information including user details (name, avatar, phone),
      * dancer-specific details (group name, price, team size, bank account), and associated
      * data (dance types, service areas).
-     * 
+     *
      * <p><b>Process:</b>
      * <ol>
      *   <li>Retrieve authenticated dancer</li>
@@ -223,7 +223,7 @@ class DancerServiceImpl implements DancerService {
      *   <li>Replace service area associations</li>
      *   <li>Publish user profile update event for real-time sync</li>
      * </ol>
-     * 
+     *
      * <p><b>Validation:</b>
      * <ul>
      *   <li>User must be authenticated dancer</li>
@@ -232,14 +232,14 @@ class DancerServiceImpl implements DancerService {
      *   <li>Phone number format validation</li>
      *   <li>Bank account format validation</li>
      * </ul>
-     * 
+     *
      * <p><b>Side Effects:</b>
      * <ul>
      *   <li>All existing dance type associations are replaced</li>
      *   <li>All existing area associations are replaced</li>
      *   <li>UserProfileUpdateEvent is published</li>
      * </ul>
-     * 
+     *
      * @param request DancerUpdateRequest containing information to update
      *                - name: Dancer's display name
      *                - avatar: Profile avatar URL
@@ -291,22 +291,26 @@ class DancerServiceImpl implements DancerService {
         // Publish profile update event for real-time synchronization
         applicationEventPublisher.publishEvent(
                 new UserProfileUpdateEvent(this, user.getUserUUID(), user.getAvatar(), user.getName()));
-        
-        log.info("Updated information for dancer ID: {}, name: {}, price: {}, team size: {}", 
-                 dancer.getId(), request.getName(), request.getPrice(), request.getTeamSize());
+
+        log.info(
+                "Updated information for dancer ID: {}, name: {}, price: {}, team size: {}",
+                dancer.getId(),
+                request.getName(),
+                request.getPrice(),
+                request.getTeamSize());
     }
 
     // ==================== Booking Management Methods ====================
-    
+
     /**
      * Accept a booking request
-     * 
+     *
      * <p>Dancer accepts a pending booking request and changes its status to ACTIVATE.
      * This is the first step in the booking workflow after a customer creates a booking.
-     * 
+     *
      * <p><b>Booking Status Flow:</b>
      * PENDING → <b>ACTIVATE</b> → IN_PROGRESS → WORK_DONE → COMPLETE
-     * 
+     *
      * <p><b>Process:</b>
      * <ol>
      *   <li>Validate booking exists and is in PENDING status</li>
@@ -317,7 +321,7 @@ class DancerServiceImpl implements DancerService {
      *   <li>Set activation timestamp (48-hour window starts)</li>
      *   <li>Send notification to customer</li>
      * </ol>
-     * 
+     *
      * <p><b>Validation Rules:</b>
      * <ul>
      *   <li>Booking must exist</li>
@@ -327,7 +331,7 @@ class DancerServiceImpl implements DancerService {
      *   <li>Dancer must not be unavailable on booking date</li>
      *   <li>Booking nature timing requirements must be met</li>
      * </ul>
-     * 
+     *
      * <p><b>Booking Limits by Tier:</b>
      * <ul>
      *   <li>Free: 3 concurrent bookings</li>
@@ -335,14 +339,14 @@ class DancerServiceImpl implements DancerService {
      *   <li>VIP: 10 concurrent bookings</li>
      *   <li>Premium: 20 concurrent bookings</li>
      * </ul>
-     * 
+     *
      * <p><b>Time Windows:</b>
      * <ul>
      *   <li>URGENT bookings: Must be accepted at least 16 hours before start</li>
      *   <li>STANDARD bookings: Must be accepted at least 1 week before start</li>
      *   <li>After acceptance: 48-hour window to start work</li>
      * </ul>
-     * 
+     *
      * <p><b>Side Effects:</b>
      * <ul>
      *   <li>Booking status changes to ACTIVATE</li>
@@ -350,7 +354,7 @@ class DancerServiceImpl implements DancerService {
      *   <li>BOOKING_ACCEPTED notification sent to customer</li>
      *   <li>Crew members remain in ACTIVE status (not yet WORK)</li>
      * </ul>
-     * 
+     *
      * @param request DancerSetStatusBookingRequest containing:
      *                - bookingId: ID of booking to accept
      * @return DancerSetStatusBookingResponse containing:
@@ -445,13 +449,13 @@ class DancerServiceImpl implements DancerService {
 
     /**
      * Reject a booking request
-     * 
+     *
      * <p>Dancer rejects a pending booking request. The booking status changes to INACTIVATE,
      * and the customer receives a full refund of the held payment.
-     * 
+     *
      * <p><b>Booking Status Flow:</b>
      * PENDING → <b>INACTIVATE</b> (rejected)
-     * 
+     *
      * <p><b>Process:</b>
      * <ol>
      *   <li>Validate booking exists and is in PENDING status</li>
@@ -464,14 +468,14 @@ class DancerServiceImpl implements DancerService {
      *   <li>Update booking status to INACTIVATE</li>
      *   <li>Send notification to customer</li>
      * </ol>
-     * 
+     *
      * <p><b>Validation Rules:</b>
      * <ul>
      *   <li>Booking must exist</li>
      *   <li>Booking status must be PENDING</li>
      *   <li>Only assigned dancer can reject</li>
      * </ul>
-     * 
+     *
      * <p><b>Refund Processing:</b>
      * <ul>
      *   <li>Full booking amount is refunded to customer wallet</li>
@@ -479,14 +483,14 @@ class DancerServiceImpl implements DancerService {
      *   <li>New REFUND transaction is created with description</li>
      *   <li>Wallet balance is updated immediately</li>
      * </ul>
-     * 
+     *
      * <p><b>Crew Management:</b>
      * <ul>
      *   <li>Crew assignments are marked as CANCELLED</li>
      *   <li>Crew members with < 3 active bookings return to ACTIVE status</li>
      *   <li>Availability is recalculated for each crew member</li>
      * </ul>
-     * 
+     *
      * <p><b>Side Effects:</b>
      * <ul>
      *   <li>Booking status changes to INACTIVATE</li>
@@ -496,7 +500,7 @@ class DancerServiceImpl implements DancerService {
      *   <li>Crew statuses may change to ACTIVE</li>
      *   <li>BOOKING_CANCELLED notification sent to customer</li>
      * </ul>
-     * 
+     *
      * @param request DancerSetStatusBookingRequest containing:
      *                - bookingId: ID of booking to reject
      * @return DancerSetStatusBookingResponse containing:
@@ -593,26 +597,29 @@ class DancerServiceImpl implements DancerService {
 
         // 6. Cập nhật status của crew assignments về CANCELLED (nếu có)
         // ✅ Sử dụng BookingCrewAssignment và kiểm tra < 3 booking trước khi set ACTIVE
-        if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+        if (booking.getCrewAssignments() != null
+                && !booking.getCrewAssignments().isEmpty()) {
             Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
             Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-            
+
             for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                 // Update assignment status về CANCELLED
                 assignment.setStatus(cancelledStatus);
-                
+
                 // Kiểm tra crew member có đang tham gia < 3 booking active không
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     // Trừ 1 vì booking này đang bị reject
                     long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
-                    
+
                     // Nếu còn < 3 booking active thì set crew status về ACTIVE
                     if (remainingBookings < 3) {
                         crew.setStatus(crewActiveStatus);
-                        log.info("Reject booking: Crew ID {} status set to ACTIVE (remaining active bookings: {})", 
-                            crew.getId(), remainingBookings);
+                        log.info(
+                                "Reject booking: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
+                                crew.getId(),
+                                remainingBookings);
                     }
                 }
             }
@@ -684,11 +691,13 @@ class DancerServiceImpl implements DancerService {
         // 5. Cập nhật status của crew members thành DANCE_CREW_WORK khi bắt đầu làm việc
         // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
         Status crewWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_WORK);
-        if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+        if (booking.getCrewAssignments() != null
+                && !booking.getCrewAssignments().isEmpty()) {
             for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
-                    String oldStatus = crew.getStatus() != null ? crew.getStatus().getStatusName() : "null";
+                    String oldStatus =
+                            crew.getStatus() != null ? crew.getStatus().getStatusName() : "null";
                     crew.setStatus(crewWorkStatus);
                     log.info(
                             "Crew ID: {} status changed: {} → {} (Booking ID: {} - Start Work)",
@@ -762,7 +771,9 @@ class DancerServiceImpl implements DancerService {
         // ✅ Không cần filter booking == null vì đã xóa FK
         long activeCrewCount = dancer.getCrewDanceGroups().stream()
                 .filter(crew -> crew.getStatus() != null
-                        && StatusEnum.DANCE_CREW_ACTIVE.getName().equals(crew.getStatus().getStatusName()))
+                        && StatusEnum.DANCE_CREW_ACTIVE
+                                .getName()
+                                .equals(crew.getStatus().getStatusName()))
                 .count();
 
         log.info(
@@ -932,13 +943,29 @@ class DancerServiceImpl implements DancerService {
 
         // 3. Kiểm tra crew có đang tham gia booking active không (qua BookingCrewAssignment)
         // ✅ Sử dụng bookingAssignments thay vì kiểm tra booking FK
-        if (crewMember.getBookingAssignments() != null && !crewMember.getBookingAssignments().isEmpty()) {
+        if (crewMember.getBookingAssignments() != null
+                && !crewMember.getBookingAssignments().isEmpty()) {
             boolean hasActiveAssignment = crewMember.getBookingAssignments().stream()
                     .anyMatch(assignment -> assignment.getBooking() != null
                             && assignment.getBooking().getStatus() != null
-                            && (StatusEnum.BOOKING_ACTIVATE.getName().equals(assignment.getBooking().getStatus().getStatusName())
-                                || StatusEnum.BOOKING_IN_PROGRESS.getName().equals(assignment.getBooking().getStatus().getStatusName())
-                                || StatusEnum.BOOKING_WORK_DONE.getName().equals(assignment.getBooking().getStatus().getStatusName())));
+                            && (StatusEnum.BOOKING_ACTIVATE
+                                            .getName()
+                                            .equals(assignment
+                                                    .getBooking()
+                                                    .getStatus()
+                                                    .getStatusName())
+                                    || StatusEnum.BOOKING_IN_PROGRESS
+                                            .getName()
+                                            .equals(assignment
+                                                    .getBooking()
+                                                    .getStatus()
+                                                    .getStatusName())
+                                    || StatusEnum.BOOKING_WORK_DONE
+                                            .getName()
+                                            .equals(assignment
+                                                    .getBooking()
+                                                    .getStatus()
+                                                    .getStatusName())));
             if (hasActiveAssignment) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
@@ -1003,62 +1030,54 @@ class DancerServiceImpl implements DancerService {
     public void deleteCrewMember(CrewMemberDeleteRequest request) {
 
         // ====== VALIDATION ======
-        // 1. Validate crewIds không null/empty
         if (request.getCrewIds() == null || request.getCrewIds().isEmpty()) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
         }
 
-        // 2. Lấy Dancer đang đăng nhập
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         Dancer dancer = dancerRepository
                 .findByUserUUID(userUUID)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // 3. Lấy danh sách booking blocking của dancer để check trùng lịch
         Set<String> blockingStatuses = Set.of(
                 StatusEnum.BOOKING_PENDING.getName(),
                 StatusEnum.BOOKING_ACTIVATE.getName(),
                 StatusEnum.BOOKING_IN_PROGRESS.getName(),
                 StatusEnum.BOOKING_WORK_DONE.getName());
 
-        List<Booking> blockingBookings = bookingRepository
-                .findByDancerUserId(dancer.getUser().getId())
-                .stream()
-                .filter(b -> b.getStatus() != null
-                        && blockingStatuses.contains(b.getStatus().getStatusName()))
-                .toList();
+        // Load đầy đủ entities để kiểm tra và hard delete an toàn
+        List<CrewDanceGroup> crews = crewDanceGroupRepository.findAllById(request.getCrewIds());
+        if (crews.size() != request.getCrewIds().size()) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND);
+        }
 
-        // 4. Kiểm tra quyền sở hữu và validation cho từng crew
-        for (Long crewId : request.getCrewIds()) {
-            CrewDanceGroup crewMember = crewDanceGroupRepository
-                    .findById(crewId)
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
-
+        for (CrewDanceGroup crewMember : crews) {
             if (!crewMember.getDancer().getId().equals(dancer.getId())) {
                 throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
             }
 
-            // ====== VALIDATION: Không cho xóa khi crew đang làm việc ======
-            // 4.1. Kiểm tra status đang WORK thì không cho xóa
             if (crewMember.getStatus() != null
-                    && crewMember.getStatus().getStatusName().equals(StatusEnum.DANCE_CREW_WORK.getName())) {
+                    && StatusEnum.DANCE_CREW_WORK
+                            .getName()
+                            .equals(crewMember.getStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
 
-            // 4.2. Kiểm tra crew có đang tham gia booking active không (qua BookingCrewAssignment)
-            // ✅ Sử dụng bookingAssignments thay vì booking FK
-            if (crewMember.getBookingAssignments() != null && !crewMember.getBookingAssignments().isEmpty()) {
+            if (crewMember.getBookingAssignments() != null
+                    && !crewMember.getBookingAssignments().isEmpty()) {
                 boolean hasActiveAssignment = crewMember.getBookingAssignments().stream()
                         .anyMatch(assignment -> assignment.getBooking() != null
                                 && assignment.getBooking().getStatus() != null
-                                && blockingStatuses.contains(assignment.getBooking().getStatus().getStatusName()));
+                                && blockingStatuses.contains(
+                                        assignment.getBooking().getStatus().getStatusName()));
                 if (hasActiveAssignment) {
                     throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
                 }
             }
         }
 
-        // 5. Xóa
+        // Hard delete: dọn bảng trung gian trước để tránh lỗi FK
+        bookingCrewAssignmentRepository.deleteByCrewIds(request.getCrewIds());
         crewDanceGroupRepository.deleteAllById(request.getCrewIds());
     }
 
@@ -1103,7 +1122,8 @@ class DancerServiceImpl implements DancerService {
                     // Convert CrewDanceGroups từ BookingCrewAssignment
                     // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
                     Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
-                    if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+                    if (booking.getCrewAssignments() != null
+                            && !booking.getCrewAssignments().isEmpty()) {
                         for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                             CrewDanceGroup crew = assignment.getCrew();
                             if (crew != null) {
@@ -1215,25 +1235,30 @@ class DancerServiceImpl implements DancerService {
 
         // Cập nhật trạng thái crew members về DANCE_CREW_ACTIVE qua BookingCrewAssignment
         // ✅ Kiểm tra crew có < 3 booking active trước khi set ACTIVE
-        if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+        if (booking.getCrewAssignments() != null
+                && !booking.getCrewAssignments().isEmpty()) {
             Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
             Status workDoneAssignmentStatus = statusHelperService.get(StatusEnum.BOOKING_WORK_DONE);
-            
+
             for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
                     // Update assignment status (giữ nguyên, không cần update vì booking đang WORK_DONE)
                     // assignment.setStatus(workDoneAssignmentStatus);
-                    
+
                     // Kiểm tra crew có đang tham gia < 3 booking active không
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     // Booking này đang WORK_DONE, sẽ còn active cho đến khi COMPLETE
-                    
+
                     // Chỉ set ACTIVE nếu crew không đang WORK ở booking khác
-                    if (!StatusEnum.DANCE_CREW_WORK.getName().equals(crew.getStatus().getStatusName())) {
+                    if (!StatusEnum.DANCE_CREW_WORK
+                            .getName()
+                            .equals(crew.getStatus().getStatusName())) {
                         crew.setStatus(crewActiveStatus);
-                        log.info("Complete work: Crew ID {} status set to ACTIVE (active bookings: {})", 
-                            crew.getId(), activeBookingCount);
+                        log.info(
+                                "Complete work: Crew ID {} status set to ACTIVE (active bookings: {})",
+                                crew.getId(),
+                                activeBookingCount);
                     }
                 }
             }
@@ -1341,7 +1366,7 @@ class DancerServiceImpl implements DancerService {
             if (crewAvailabilityService.hasScheduleConflict(crew.getId(), startInstant, endInstant)) {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
             }
-            
+
             // Kiểm tra crew chưa vượt quá 3 booking active
             if (!crewAvailabilityService.canAcceptNewBooking(crew.getId())) {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
@@ -1350,12 +1375,12 @@ class DancerServiceImpl implements DancerService {
 
         // 8. Xóa assignments cũ (set status = CANCELLED hoặc delete)
         // ✅ Sử dụng BookingCrewAssignment thay vì set crew.setBooking(null)
-        List<BookingCrewAssignment> currentAssignments = 
-            bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
-        
+        List<BookingCrewAssignment> currentAssignments =
+                bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
+
         Status cancelledAssignmentStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
         Status crewActive = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-        
+
         // Update status của assignments cũ về CANCELLED và release crew
         for (BookingCrewAssignment oldAssignment : currentAssignments) {
             oldAssignment.setStatus(cancelledAssignmentStatus);
@@ -1378,7 +1403,7 @@ class DancerServiceImpl implements DancerService {
                     .assignedByUserId(dancer.getUser().getId())
                     .build();
             newAssignments.add(newAssignment);
-            
+
             // Set crew status về ACTIVE (sẽ chuyển sang WORK khi start work)
             selectedCrew.setStatus(crewActive);
         }
@@ -1405,7 +1430,7 @@ class DancerServiceImpl implements DancerService {
             return false;
         }
         return booking.getCrewAssignments().stream()
-                .anyMatch(assignment -> assignment.getCrew() != null 
+                .anyMatch(assignment -> assignment.getCrew() != null
                         && assignment.getCrew().getId().equals(crew.getId()));
     }
 

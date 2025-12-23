@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 /**
  * Utility class for collection operations
  * Provides reusable methods for working with collections
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -121,9 +121,7 @@ public final class CollectionUtils {
      */
     public static <T> List<T> filter(Collection<T> collection, Predicate<T> predicate) {
         if (isEmpty(collection)) return new ArrayList<>();
-        return collection.stream()
-            .filter(predicate)
-            .collect(Collectors.toList());
+        return collection.stream().filter(predicate).collect(Collectors.toList());
     }
 
     /**
@@ -136,9 +134,7 @@ public final class CollectionUtils {
      */
     public static <T, R> List<R> map(Collection<T> collection, Function<T, R> mapper) {
         if (isEmpty(collection)) return new ArrayList<>();
-        return collection.stream()
-            .map(mapper)
-            .collect(Collectors.toList());
+        return collection.stream().map(mapper).collect(Collectors.toList());
     }
 
     /**
@@ -151,8 +147,7 @@ public final class CollectionUtils {
      */
     public static <K, V> Map<K, List<V>> groupBy(Collection<V> collection, Function<V, K> keyExtractor) {
         if (isEmpty(collection)) return new HashMap<>();
-        return collection.stream()
-            .collect(Collectors.groupingBy(keyExtractor));
+        return collection.stream().collect(Collectors.groupingBy(keyExtractor));
     }
 
     /**
@@ -165,8 +160,7 @@ public final class CollectionUtils {
      */
     public static <K, V> Map<K, V> toMap(Collection<V> collection, Function<V, K> keyExtractor) {
         if (isEmpty(collection)) return new HashMap<>();
-        return collection.stream()
-            .collect(Collectors.toMap(keyExtractor, Function.identity(), (v1, v2) -> v1));
+        return collection.stream().collect(Collectors.toMap(keyExtractor, Function.identity(), (v1, v2) -> v1));
     }
 
     /**
@@ -179,12 +173,10 @@ public final class CollectionUtils {
      * @param <V> Value type
      * @return Map
      */
-    public static <T, K, V> Map<K, V> toMap(Collection<T> collection, 
-                                             Function<T, K> keyExtractor,
-                                             Function<T, V> valueExtractor) {
+    public static <T, K, V> Map<K, V> toMap(
+            Collection<T> collection, Function<T, K> keyExtractor, Function<T, V> valueExtractor) {
         if (isEmpty(collection)) return new HashMap<>();
-        return collection.stream()
-            .collect(Collectors.toMap(keyExtractor, valueExtractor, (v1, v2) -> v1));
+        return collection.stream().collect(Collectors.toMap(keyExtractor, valueExtractor, (v1, v2) -> v1));
     }
 
     /**
@@ -207,14 +199,14 @@ public final class CollectionUtils {
      */
     public static <T> List<List<T>> partition(Collection<T> collection, int chunkSize) {
         if (isEmpty(collection) || chunkSize <= 0) return new ArrayList<>();
-        
+
         List<T> list = new ArrayList<>(collection);
         List<List<T>> partitions = new ArrayList<>();
-        
+
         for (int i = 0; i < list.size(); i += chunkSize) {
             partitions.add(list.subList(i, Math.min(i + chunkSize, list.size())));
         }
-        
+
         return partitions;
     }
 
@@ -227,10 +219,7 @@ public final class CollectionUtils {
      */
     public static <T> T findFirst(Collection<T> collection, Predicate<T> predicate) {
         if (isEmpty(collection)) return null;
-        return collection.stream()
-            .filter(predicate)
-            .findFirst()
-            .orElse(null);
+        return collection.stream().filter(predicate).findFirst().orElse(null);
     }
 
     /**
@@ -289,9 +278,7 @@ public final class CollectionUtils {
      */
     public static <T extends Comparable<T>> List<T> sort(Collection<T> collection) {
         if (isEmpty(collection)) return new ArrayList<>();
-        return collection.stream()
-            .sorted()
-            .collect(Collectors.toList());
+        return collection.stream().sorted().collect(Collectors.toList());
     }
 
     /**
@@ -303,9 +290,7 @@ public final class CollectionUtils {
      */
     public static <T> List<T> sort(Collection<T> collection, Comparator<T> comparator) {
         if (isEmpty(collection)) return new ArrayList<>();
-        return collection.stream()
-            .sorted(comparator)
-            .collect(Collectors.toList());
+        return collection.stream().sorted(comparator).collect(Collectors.toList());
     }
 
     /**
@@ -344,7 +329,7 @@ public final class CollectionUtils {
      */
     public static <T> Set<T> intersection(Collection<T> collection1, Collection<T> collection2) {
         if (isEmpty(collection1) || isEmpty(collection2)) return new HashSet<>();
-        
+
         Set<T> result = new HashSet<>(collection1);
         result.retainAll(collection2);
         return result;
@@ -359,7 +344,7 @@ public final class CollectionUtils {
      */
     public static <T> Set<T> difference(Collection<T> collection1, Collection<T> collection2) {
         if (isEmpty(collection1)) return new HashSet<>();
-        
+
         Set<T> result = new HashSet<>(collection1);
         if (isNotEmpty(collection2)) {
             result.removeAll(collection2);
@@ -376,9 +361,9 @@ public final class CollectionUtils {
     public static <T> List<T> flatten(Collection<? extends Collection<T>> collections) {
         if (isEmpty(collections)) return new ArrayList<>();
         return collections.stream()
-            .filter(Objects::nonNull)
-            .flatMap(Collection::stream)
-            .collect(Collectors.toList());
+                .filter(Objects::nonNull)
+                .flatMap(Collection::stream)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -390,9 +375,7 @@ public final class CollectionUtils {
      */
     public static <T> List<T> take(Collection<T> collection, int n) {
         if (isEmpty(collection) || n <= 0) return new ArrayList<>();
-        return collection.stream()
-            .limit(n)
-            .collect(Collectors.toList());
+        return collection.stream().limit(n).collect(Collectors.toList());
     }
 
     /**
@@ -404,9 +387,7 @@ public final class CollectionUtils {
      */
     public static <T> List<T> skip(Collection<T> collection, int n) {
         if (isEmpty(collection) || n < 0) return new ArrayList<>(collection);
-        return collection.stream()
-            .skip(n)
-            .collect(Collectors.toList());
+        return collection.stream().skip(n).collect(Collectors.toList());
     }
 
     /**
@@ -420,7 +401,7 @@ public final class CollectionUtils {
         if (collection1 == collection2) return true;
         if (collection1 == null || collection2 == null) return false;
         if (collection1.size() != collection2.size()) return false;
-        
+
         return new HashSet<>(collection1).equals(new HashSet<>(collection2));
     }
 
@@ -514,9 +495,9 @@ public final class CollectionUtils {
     public static <T> String join(Collection<T> collection, String delimiter) {
         if (isEmpty(collection)) return "";
         return collection.stream()
-            .filter(Objects::nonNull)
-            .map(Object::toString)
-            .collect(Collectors.joining(delimiter != null ? delimiter : ""));
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .collect(Collectors.joining(delimiter != null ? delimiter : ""));
     }
 
     /**
@@ -556,4 +537,3 @@ public final class CollectionUtils {
         return collection.toArray(arraySupplier.apply(collection.size()));
     }
 }
-

@@ -65,26 +65,29 @@ public class BookingScheduler {
 
                 // Cập nhật status của crew assignments về CANCELLED (nếu có - cho dancer booking)
                 // ✅ Sử dụng BookingCrewAssignment và kiểm tra < 3 booking trước khi set ACTIVE
-                if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+                if (booking.getCrewAssignments() != null
+                        && !booking.getCrewAssignments().isEmpty()) {
                     Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
                     Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
-                    
+
                     for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                         // Update assignment status về CANCELLED
                         assignment.setStatus(cancelledStatus);
-                        
+
                         // Kiểm tra crew member có đang tham gia < 3 booking active không
                         CrewDanceGroup crew = assignment.getCrew();
                         if (crew != null) {
                             long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                             // Trừ 1 vì booking này đang bị cancel (assignment status đã update thành CANCELLED)
                             long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
-                            
+
                             // Nếu còn < 3 booking active thì set crew status về ACTIVE
                             if (remainingBookings < 3) {
                                 crew.setStatus(crewActiveStatus);
-                                log.info("Auto-cancel: Crew ID {} status set to ACTIVE (remaining active bookings: {})", 
-                                    crew.getId(), remainingBookings);
+                                log.info(
+                                        "Auto-cancel: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
+                                        crew.getId(),
+                                        remainingBookings);
                             }
                         }
                     }

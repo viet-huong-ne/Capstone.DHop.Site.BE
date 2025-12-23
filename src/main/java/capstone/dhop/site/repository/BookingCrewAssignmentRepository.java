@@ -4,6 +4,7 @@ import capstone.dhop.site.model.BookingCrewAssignment;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,7 +16,8 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
      * Đếm số lượng booking đang active của một crew member
      * Active statuses: BOOKING_ACTIVATE, BOOKING_IN_PROGRESS, BOOKING_WORK_DONE
      */
-    @Query("""
+    @Query(
+            """
             SELECT COUNT(bca)
             FROM BookingCrewAssignment bca
             WHERE bca.crew.id = :crewId
@@ -26,7 +28,8 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
     /**
      * Lấy tất cả assignments của một booking
      */
-    @Query("""
+    @Query(
+            """
             SELECT bca
             FROM BookingCrewAssignment bca
             LEFT JOIN FETCH bca.crew c
@@ -39,7 +42,8 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
     /**
      * Lấy tất cả booking assignments của crew member trong các trạng thái active
      */
-    @Query("""
+    @Query(
+            """
             SELECT bca
             FROM BookingCrewAssignment bca
             LEFT JOIN FETCH bca.booking b
@@ -53,7 +57,8 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
      * Kiểm tra xem crew có conflict lịch không
      * Trả về số lượng booking trùng lịch
      */
-    @Query("""
+    @Query(
+            """
             SELECT COUNT(bca)
             FROM BookingCrewAssignment bca
             WHERE bca.crew.id = :crewId
@@ -67,12 +72,20 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
     /**
      * Kiểm tra xem crew đã được assign vào booking chưa
      */
-    @Query("""
+    @Query(
+            """
             SELECT COUNT(bca) > 0
             FROM BookingCrewAssignment bca
             WHERE bca.booking.id = :bookingId
             AND bca.crew.id = :crewId
             """)
     boolean existsByBookingIdAndCrewId(@Param("bookingId") Long bookingId, @Param("crewId") Long crewId);
-}
 
+    /**
+     * Xóa tất cả assignment theo danh sách crewIds
+     * Dùng cho hard delete crew để tránh vướng FK
+     */
+    @Modifying
+    @Query("DELETE FROM BookingCrewAssignment bca WHERE bca.crew.id IN :crewIds")
+    void deleteByCrewIds(@Param("crewIds") List<Long> crewIds);
+}

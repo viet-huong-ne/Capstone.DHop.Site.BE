@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * Utility class for common validation operations
  * Provides reusable validation methods for various data types
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -17,21 +17,13 @@ import java.util.regex.Pattern;
 public final class ValidationUtils {
 
     // Regex patterns
-    private static final Pattern EMAIL_PATTERN = Pattern.compile(
-        "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
-    );
-    
-    private static final Pattern PHONE_PATTERN = Pattern.compile(
-        "^(\\+84|0)[0-9]{9,10}$"
-    );
-    
-    private static final Pattern BANK_ACCOUNT_PATTERN = Pattern.compile(
-        "^[0-9]{6,20}$"
-    );
-    
-    private static final Pattern USERNAME_PATTERN = Pattern.compile(
-        "^[a-zA-Z0-9._-]{3,50}$"
-    );
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^(\\+84|0)[0-9]{9,10}$");
+
+    private static final Pattern BANK_ACCOUNT_PATTERN = Pattern.compile("^[0-9]{6,20}$");
+
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9._-]{3,50}$");
 
     // Private constructor to prevent instantiation
     private ValidationUtils() {
@@ -304,8 +296,7 @@ public final class ValidationUtils {
      */
     public static boolean isValidPercentage(BigDecimal percentage) {
         if (percentage == null) return false;
-        return percentage.compareTo(BigDecimal.ZERO) >= 0 
-            && percentage.compareTo(new BigDecimal("100")) <= 0;
+        return percentage.compareTo(BigDecimal.ZERO) >= 0 && percentage.compareTo(new BigDecimal("100")) <= 0;
     }
 
     /**
@@ -358,7 +349,7 @@ public final class ValidationUtils {
     public static String normalizePhone(String phone) {
         if (isNullOrEmpty(phone)) return null;
         String cleaned = phone.trim().replaceAll("[^0-9+]", "");
-        
+
         if (cleaned.startsWith("0")) {
             return "+84" + cleaned.substring(1);
         } else if (cleaned.startsWith("84")) {
@@ -461,4 +452,3 @@ public final class ValidationUtils {
         return minutes != null && minutes > 0;
     }
 }
-

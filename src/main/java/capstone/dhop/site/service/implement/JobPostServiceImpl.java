@@ -674,7 +674,7 @@ class JobPostServiceImpl implements JobPostService {
         // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
         // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
-        
+
         // Đảm bảo jobPost và các relationships được initialize
         if (application.getJobPost() != null) {
             Hibernate.initialize(application.getJobPost().getPostedBy());
@@ -853,7 +853,7 @@ class JobPostServiceImpl implements JobPostService {
         // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
         // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
-        
+
         // Đảm bảo jobPost và các relationships được initialize
         if (application.getJobPost() != null) {
             Hibernate.initialize(application.getJobPost().getPostedBy());
@@ -902,7 +902,7 @@ class JobPostServiceImpl implements JobPostService {
         // Không cần reload vì entity đã có đầy đủ thông tin cần thiết
         // Chỉ cần initialize lazy collections của providerUser để tránh LazyInitializationException
         initializeProviderProfileForSerialization(application.getProviderUser());
-        
+
         // Đảm bảo jobPost và các relationships được initialize
         if (application.getJobPost() != null) {
             Hibernate.initialize(application.getJobPost().getPostedBy());
@@ -992,7 +992,8 @@ class JobPostServiceImpl implements JobPostService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
 
         // Validate job post matching
-        if (application.getJobPost() == null || !application.getJobPost().getId().equals(jobPostId)) {
+        if (application.getJobPost() == null
+                || !application.getJobPost().getId().equals(jobPostId)) {
             throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND);
         }
 

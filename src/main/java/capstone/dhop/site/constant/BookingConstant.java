@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 /**
  * Constants for booking-related operations
  * Contains configuration values, limits, and rules for bookings
- * 
+ *
  * @author DHop Development Team
  * @version 1.0
  * @since 2024
@@ -31,7 +31,7 @@ public final class BookingConstant {
         public static final int CANCELLATION_FULL_REFUND_HOURS = 48;
         public static final int CANCELLATION_HALF_REFUND_HOURS = 24;
         public static final int CANCELLATION_QUARTER_REFUND_HOURS = 12;
-        
+
         private TimeConstraints() {}
     }
 
@@ -45,7 +45,7 @@ public final class BookingConstant {
         public static final BigDecimal MAX_TIP_AMOUNT = new BigDecimal("10000000"); // 10M VND
         public static final BigDecimal DEFAULT_PLATFORM_FEE_PERCENTAGE = new BigDecimal("10.00"); // 10%
         public static final BigDecimal VIP_PLATFORM_FEE_PERCENTAGE = new BigDecimal("5.00"); // 5%
-        
+
         private PriceConstraints() {}
     }
 
@@ -59,7 +59,7 @@ public final class BookingConstant {
         public static final int SOLO_PERFORMANCE_SIZE = 1;
         public static final int DUO_PERFORMANCE_SIZE = 2;
         public static final int GROUP_PERFORMANCE_MIN_SIZE = 3;
-        
+
         private TeamSizeConstraints() {}
     }
 
@@ -70,7 +70,7 @@ public final class BookingConstant {
         public static final String URGENT = "URGENT";
         public static final String STANDARD = "STANDARD";
         public static final String SCHEDULED = "SCHEDULED";
-        
+
         private BookingNature() {}
     }
 
@@ -83,7 +83,7 @@ public final class BookingConstant {
         public static final String TRAINING = "TRAINING";
         public static final String PERFORMANCE = "PERFORMANCE";
         public static final String WORKSHOP = "WORKSHOP";
-        
+
         private BookingType() {}
     }
 
@@ -95,7 +95,7 @@ public final class BookingConstant {
         public static final BigDecimal HALF_REFUND = new BigDecimal("50.00");
         public static final BigDecimal QUARTER_REFUND = new BigDecimal("25.00");
         public static final BigDecimal NO_REFUND = BigDecimal.ZERO;
-        
+
         private RefundPercentages() {}
     }
 
@@ -107,7 +107,7 @@ public final class BookingConstant {
         public static final BigDecimal LOW_PENALTY = new BigDecimal("10.00");
         public static final BigDecimal MEDIUM_PENALTY = new BigDecimal("25.00");
         public static final BigDecimal HIGH_PENALTY = new BigDecimal("50.00");
-        
+
         private PenaltyPercentages() {}
     }
 
@@ -120,7 +120,7 @@ public final class BookingConstant {
         public static final int VIP_TIER_MAX_BOOKINGS = 10;
         public static final int PREMIUM_TIER_MAX_BOOKINGS = 20;
         public static final int UNLIMITED_BOOKINGS = Integer.MAX_VALUE;
-        
+
         private BookingLimits() {}
     }
 
@@ -132,7 +132,7 @@ public final class BookingConstant {
         public static final int MAX_QUANTITY = 100;
         public static final BigDecimal MIN_SERVICE_PRICE = new BigDecimal("10000"); // 10k VND
         public static final BigDecimal MAX_SERVICE_PRICE = new BigDecimal("10000000"); // 10M VND
-        
+
         private ExtraServiceConstraints() {}
     }
 
@@ -151,7 +151,7 @@ public final class BookingConstant {
         public static final String BOOKING_CANNOT_BE_MODIFIED = "Booking cannot be modified";
         public static final String SCHEDULE_CONFLICT = "Schedule conflict detected";
         public static final String ACTIVATION_EXPIRED = "Activation window expired";
-        
+
         private ValidationMessages() {}
     }
 
@@ -166,7 +166,7 @@ public final class BookingConstant {
         public static final String BOOKING_COMPLETED = "BOOKING_COMPLETED";
         public static final String BOOKING_CANCELLED = "BOOKING_CANCELLED";
         public static final String BOOKING_FEEDBACK_RECEIVED = "BOOKING_FEEDBACK_RECEIVED";
-        
+
         private NotificationEvents() {}
     }
 
@@ -181,7 +181,7 @@ public final class BookingConstant {
         public static final String FILTER_DANCER = "dancer";
         public static final String FILTER_CUSTOMER = "customer";
         public static final String FILTER_NATURE = "nature";
-        
+
         private SearchFilters() {}
     }
 
@@ -195,7 +195,7 @@ public final class BookingConstant {
         public static final String SORT_BY_PRICE_DESC = "priceDesc";
         public static final String SORT_BY_STATUS = "status";
         public static final String SORT_BY_CREATED_DATE = "createdDate";
-        
+
         private SortOptions() {}
     }
 
@@ -207,7 +207,7 @@ public final class BookingConstant {
         public static final int MAX_PAGE_SIZE = 100;
         public static final int MIN_PAGE_SIZE = 1;
         public static final int DEFAULT_PAGE_NUMBER = 0;
-        
+
         private Pagination() {}
     }
 
@@ -221,7 +221,7 @@ public final class BookingConstant {
         public static final String QUARTERLY = "QUARTERLY";
         public static final String YEARLY = "YEARLY";
         public static final String ALL_TIME = "ALL_TIME";
-        
+
         private StatisticsPeriods() {}
     }
 
@@ -238,7 +238,7 @@ public final class BookingConstant {
         public static final int AVERAGE_RATING = 3;
         public static final int POOR_RATING = 2;
         public static final int VERY_POOR_RATING = 1;
-        
+
         private FeedbackConstraints() {}
     }
 
@@ -251,7 +251,7 @@ public final class BookingConstant {
         public static final int REMINDER_6_HOURS = 6;
         public static final int REMINDER_3_HOURS = 3;
         public static final int REMINDER_1_HOUR = 1;
-        
+
         private ReminderTimes() {}
     }
 
@@ -265,7 +265,7 @@ public final class BookingConstant {
         public static final String PAYOUT = "PAYOUT";
         public static final String FEE = "FEE";
         public static final String TIP = "TIP";
-        
+
         private TransactionTypes() {}
     }
 
@@ -277,7 +277,7 @@ public final class BookingConstant {
         public static final String EXCEL = "EXCEL";
         public static final String CSV = "CSV";
         public static final String JSON = "JSON";
-        
+
         private ExportFormats() {}
     }
 
@@ -290,8 +290,7 @@ public final class BookingConstant {
         public static final String BOOKING_STATS_PREFIX = "booking:stats:";
         public static final String BOOKING_COUNT_PREFIX = "booking:count:";
         public static final int CACHE_TTL_MINUTES = 15;
-        
+
         private CacheKeys() {}
     }
 }
-
