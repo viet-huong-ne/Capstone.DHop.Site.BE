@@ -13,8 +13,6 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.DashboardService;
-import capstone.dhop.site.service.interfaces.PlatformWalletService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.util.DashboardHelper;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
@@ -41,13 +39,9 @@ public class DashboardServiceImpl implements DashboardService {
     private final AuthService authService;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final TrainingSessionRepository trainingSessionRepository;
-    private final WalletRepository walletRepository;
     private final DancerRepository dancerRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final ChoreographyRepository choreographyRepository;
-    private final PlatformWalletRepository platformWalletRepository;
-    private final StatusHelperService statusHelperService;
-    private final PlatformWalletService platformWalletService;
 
     private boolean inRange(LocalDateTime value, LocalDateTime start, LocalDateTime end) {
         if (value == null) return false;

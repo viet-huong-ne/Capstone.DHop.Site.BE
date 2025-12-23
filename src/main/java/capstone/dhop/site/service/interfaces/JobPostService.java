@@ -140,6 +140,32 @@ public interface JobPostService {
     JobApplicationPageResponse getMyApplications(String status, Pageable pageable);
 
     /**
+     * Provider xem chi tiết application của mình.
+     *
+     * @param applicationId ID của application
+     * @return JobApplicationResponse
+     */
+    JobApplicationResponse getApplicationForProvider(Long applicationId);
+
+    /**
+     * Provider cập nhật application (coverNote/proposedPrice) khi còn APPLIED và job post còn OPEN.
+     *
+     * @param applicationId ID của application
+     * @param request dữ liệu cập nhật
+     * @return JobApplicationResponse
+     */
+    JobApplicationResponse updateApplication(Long applicationId, JobApplicationCreateRequest request);
+
+    /**
+     * Customer xem chi tiết application thuộc job post của mình.
+     *
+     * @param jobPostId ID job post
+     * @param applicationId ID application
+     * @return JobApplicationResponse
+     */
+    JobApplicationResponse getApplicationForCustomer(Long jobPostId, Long applicationId);
+
+    /**
      * Lấy danh sách Job Posts CHOREOGRAPHER mà biên đạo đã apply.
      *
      * @param status filter theo application status (optional)
