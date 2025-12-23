@@ -112,19 +112,23 @@ public class DancerBookingResponse {
 
     public static DancerBookingResponse fromBooking(Booking booking) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
-        if (booking.getCrewDanceGroups() != null) {
-            for (CrewDanceGroup crew : booking.getCrewDanceGroups()) {
-                crewResponses.add(CrewDanceGroupResponse.builder()
-                        .crewId(crew.getId())
-                        .dancerName(crew.getDancerName())
-                        .dancerStatus(
-                                crew.getStatus() != null ? crew.getStatus().getDescription() : null)
-                        .statusEnumName(
-                                crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
-                        .sex(crew.isSex())
-                        .description(crew.getDescription())
-                        .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
-                        .build());
+        // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
+        if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+            for (capstone.dhop.site.model.BookingCrewAssignment assignment : booking.getCrewAssignments()) {
+                CrewDanceGroup crew = assignment.getCrew();
+                if (crew != null) {
+                    crewResponses.add(CrewDanceGroupResponse.builder()
+                            .crewId(crew.getId())
+                            .dancerName(crew.getDancerName())
+                            .dancerStatus(
+                                    crew.getStatus() != null ? crew.getStatus().getDescription() : null)
+                            .statusEnumName(
+                                    crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
+                            .sex(crew.isSex())
+                            .description(crew.getDescription())
+                            .dancerId(crew.getDancer() != null ? crew.getDancer().getId() : null)
+                            .build());
+                }
             }
         }
 

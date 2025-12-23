@@ -23,7 +23,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.area
                     LEFT JOIN FETCH b.bookingExtraServices be
                     LEFT JOIN FETCH be.extraService
-                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH b.crewAssignments cd
+                    LEFT JOIN FETCH cd.crew cr 
+                    LEFT JOIN FETCH cr.status                    
                     LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.danceTypes
                     WHERE du.id = :userId
@@ -41,7 +43,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.dancer d
                     LEFT JOIN FETCH d.status
                     LEFT JOIN FETCH d.user
-                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH b.crewAssignments cd
+                    LEFT JOIN FETCH cd.crew cr 
+                    LEFT JOIN FETCH cr.status                    
                     LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.area
                     LEFT JOIN FETCH b.bookingExtraServices be
@@ -76,7 +80,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.dancer d
                     LEFT JOIN FETCH d.status
                     LEFT JOIN FETCH d.user
-                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH b.crewAssignments cd
+                    LEFT JOIN FETCH cd.crew cr 
+                    LEFT JOIN FETCH cr.status                    
                     LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.area
                     LEFT JOIN FETCH b.bookingExtraServices be
@@ -119,7 +125,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.area
                     LEFT JOIN FETCH b.bookingExtraServices be
                     LEFT JOIN FETCH be.extraService
-                    LEFT JOIN FETCH b.crewDanceGroups cd
+                    LEFT JOIN FETCH b.crewAssignments cd
+                    LEFT JOIN FETCH cd.crew cr 
+                    LEFT JOIN FETCH cr.status                    
                     LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.bookingFeedbacks bf
                     LEFT JOIN FETCH bf.fromUser
@@ -154,7 +162,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH d.user
             LEFT JOIN FETCH b.customer c
             LEFT JOIN FETCH c.wallet
-            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH b.crewAssignments cd
+            LEFT JOIN FETCH cd.crew cr 
             LEFT JOIN FETCH cd.status
             WHERE b.status.statusName = 'BOOKING_ACTIVATE'
             AND b.activatedAt IS NOT NULL
@@ -164,18 +173,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query(
             """
-            SELECT b FROM Booking b
-            LEFT JOIN FETCH b.status
-            LEFT JOIN FETCH b.dancer d
-            LEFT JOIN FETCH d.user
-            LEFT JOIN FETCH b.customer c
-            LEFT JOIN FETCH c.wallet
-            LEFT JOIN FETCH b.crewDanceGroups cd
-            LEFT JOIN FETCH cd.status
-            WHERE b.status.statusName = 'BOOKING_ACTIVATE'
-            AND b.dancer IS NOT NULL
-            AND b.activatedAt IS NOT NULL
-            """)
+                    SELECT b FROM Booking b
+                    LEFT JOIN FETCH b.status
+                    LEFT JOIN FETCH b.dancer d
+                    LEFT JOIN FETCH d.user
+                    LEFT JOIN FETCH b.customer c
+                    LEFT JOIN FETCH c.wallet
+                    LEFT JOIN FETCH b.crewAssignments cd
+                    LEFT JOIN FETCH cd.crew cr 
+                    LEFT JOIN FETCH cr.status                    
+                    LEFT JOIN FETCH cd.status
+                    WHERE b.status.statusName = 'BOOKING_ACTIVATE'
+                    AND b.dancer IS NOT NULL
+                    AND b.activatedAt IS NOT NULL
+                    """)
     List<Booking> findAllActivatedDancer();
 
     @Query(
@@ -186,8 +197,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH d.user
             LEFT JOIN FETCH b.customer c
             LEFT JOIN FETCH c.wallet
-            LEFT JOIN FETCH b.crewDanceGroups cd
+            LEFT JOIN FETCH b.crewAssignments cd
+            LEFT JOIN FETCH cd.crew cr 
             LEFT JOIN FETCH cd.status
+            LEFT JOIN FETCH cr.status                             
             WHERE b.status.statusName = 'BOOKING_ACTIVATE'
             AND b.dancer IS NOT NULL
             AND b.activatedAt IS NOT NULL
