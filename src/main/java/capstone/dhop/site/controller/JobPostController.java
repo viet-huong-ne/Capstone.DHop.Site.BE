@@ -343,6 +343,33 @@ class JobPostController {
                 .build());
     }
 
+    @GetMapping("/{jobPostId}/applications/{applicationId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Xem chi tiết một application (Customer owner)",
+            description =
+                    """
+            **Roles:** USER (Owner job post)
+
+            Customer xem chi tiết một application cụ thể thuộc job post của mình (bao gồm profile provider).
+            """)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Thành công"),
+        @ApiResponse(responseCode = "403", description = "Không có quyền"),
+        @ApiResponse(responseCode = "404", description = "Không tìm thấy")
+    })
+    public ResponseEntity<ResponseData> getJobPostApplicationDetail(
+            @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
+            @Parameter(description = "ID của application", example = "10") @PathVariable Long applicationId) {
+        JobApplicationResponse response =
+                jobPostService.getApplicationForCustomer(jobPostId, applicationId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
     @PostMapping("/{jobPostId}/applications/{applicationId}/accept")
     @PreAuthorize("hasRole('USER')")
     @Operation(
@@ -518,6 +545,58 @@ class JobPostController {
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Đã rút đơn ứng tuyển")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/applications/{applicationId}")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHY')")
+    @Operation(
+            summary = "Xem chi tiết đơn ứng tuyển của tôi (Provider)",
+            description =
+                    """
+            **Roles:** DANCER hoặc CHOREOGRAPHER (Owner application)
+
+            Provider xem chi tiết một application mà họ đã gửi.
+            """)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Thành công"),
+        @ApiResponse(responseCode = "403", description = "Không có quyền"),
+        @ApiResponse(responseCode = "404", description = "Không tìm thấy")
+    })
+    public ResponseEntity<ResponseData> getMyApplicationDetail(
+            @Parameter(description = "ID của application", example = "1") @PathVariable Long applicationId) {
+        JobApplicationResponse response = jobPostService.getApplicationForProvider(applicationId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Thành công")
+                .result(response)
+                .build());
+    }
+
+    @PutMapping("/applications/{applicationId}")
+    @PreAuthorize("hasAnyRole('DANCER', 'CHOREOGRAPHY')")
+    @Operation(
+            summary = "Cập nhật đơn ứng tuyển (Provider)",
+            description =
+                    """
+            **Roles:** DANCER hoặc CHOREOGRAPHER (Owner application)
+
+            Provider chỉnh sửa coverNote hoặc proposedPrice khi application còn trạng thái APPLIED và job post vẫn OPEN.
+            """)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Cập nhật thành công"),
+        @ApiResponse(responseCode = "400", description = "Status không hợp lệ hoặc job post không mở"),
+        @ApiResponse(responseCode = "403", description = "Không có quyền"),
+        @ApiResponse(responseCode = "404", description = "Không tìm thấy")
+    })
+    public ResponseEntity<ResponseData> updateMyApplication(
+            @Parameter(description = "ID của application", example = "1") @PathVariable Long applicationId,
+            @Valid @RequestBody JobApplicationCreateRequest request) {
+        JobApplicationResponse response = jobPostService.updateApplication(applicationId, request);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(200)
+                .message("Cập nhật đơn ứng tuyển thành công")
                 .result(response)
                 .build());
     }

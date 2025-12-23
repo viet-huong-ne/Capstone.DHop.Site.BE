@@ -925,6 +925,89 @@ class JobPostServiceImpl implements JobPostService {
 
     @Override
     @Transactional(readOnly = true)
+    public JobApplicationResponse getApplicationForProvider(Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findByIdWithFullProfile(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Check ownership (provider)
+        if (application.getProviderUser() == null
+                || !application.getProviderUser().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        initializeProviderProfileForSerialization(application.getProviderUser());
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse updateApplication(Long applicationId, JobApplicationCreateRequest request) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findById(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Check ownership (provider)
+        if (application.getProviderUser() == null
+                || !application.getProviderUser().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Only allow update when application still APPLIED and job post OPEN
+        JobPost jobPost = application.getJobPost();
+        if (application.getStatus() != JobApplicationStatus.APPLIED
+                || jobPost == null
+                || jobPost.getStatus() != JobPostStatus.OPEN) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Update fields if provided
+        if (request.getCoverNote() != null) {
+            application.setCoverNote(request.getCoverNote());
+        }
+        if (request.getProposedPrice() != null) {
+            application.setProposedPrice(request.getProposedPrice());
+        }
+
+        application = jobApplicationRepository.save(application);
+        initializeProviderProfileForSerialization(application.getProviderUser());
+        if (application.getJobPost() != null) {
+            Hibernate.initialize(application.getJobPost().getPostedBy());
+        }
+
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobApplicationResponse getApplicationForCustomer(Long jobPostId, Long applicationId) {
+        User currentUser = authService.getCurrentUser();
+
+        JobApplication application = jobApplicationRepository
+                .findByIdWithFullProfile(applicationId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND));
+
+        // Validate job post matching
+        if (application.getJobPost() == null || !application.getJobPost().getId().equals(jobPostId)) {
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_FOUND);
+        }
+
+        // Check ownership (customer)
+        if (application.getJobPost().getPostedBy() == null
+                || !application.getJobPost().getPostedBy().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        initializeProviderProfileForSerialization(application.getProviderUser());
+        return JobApplicationMapper.toResponse(application);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public JobApplicationPageResponse getMyApplications(String status, Pageable pageable) {
         User currentUser = authService.getCurrentUser();
 

@@ -79,4 +79,14 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
       AND wt.createdAt BETWEEN :start AND :end
 """)
     List<WalletTransaction> findPlatformFeeBetween(@Param("start") Instant start, @Param("end") Instant end);
+
+    @Query(
+            """
+            SELECT DISTINCT w.user.id
+            FROM WalletTransaction wt
+            JOIN wt.wallet w
+            WHERE wt.createdAt BETWEEN :start AND :end
+            AND w.user IS NOT NULL
+            """)
+    List<Long> findDistinctUserIdsBetween(@Param("start") Instant start, @Param("end") Instant end);
 }

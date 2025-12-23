@@ -13,8 +13,6 @@ import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.DashboardService;
-import capstone.dhop.site.service.interfaces.PlatformWalletService;
-import capstone.dhop.site.service.interfaces.StatusHelperService;
 import capstone.dhop.site.util.DashboardHelper;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
@@ -23,8 +21,10 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,13 +41,9 @@ public class DashboardServiceImpl implements DashboardService {
     private final AuthService authService;
     private final BookingFeedbackRepository bookingFeedbackRepository;
     private final TrainingSessionRepository trainingSessionRepository;
-    private final WalletRepository walletRepository;
     private final DancerRepository dancerRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final ChoreographyRepository choreographyRepository;
-    private final PlatformWalletRepository platformWalletRepository;
-    private final StatusHelperService statusHelperService;
-    private final PlatformWalletService platformWalletService;
 
     private boolean inRange(LocalDateTime value, LocalDateTime start, LocalDateTime end) {
         if (value == null) return false;
@@ -1891,6 +1887,16 @@ public class DashboardServiceImpl implements DashboardService {
                 .map(WalletTransaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // Active users in period (distinct users who booked or transacted)
+        Set<Long> activeUserIds = new HashSet<>(bookingRepository.findDistinctUserIdsInBookingsBetween(start, end));
+        activeUserIds.addAll(walletTransactionRepository.findDistinctUserIdsBetween(start, end));
+        Long activeUsersInPeriod = (long) activeUserIds.size();
+
+        Set<Long> prevActiveUserIds =
+                new HashSet<>(bookingRepository.findDistinctUserIdsInBookingsBetween(prevStart, prevEnd));
+        prevActiveUserIds.addAll(walletTransactionRepository.findDistinctUserIdsBetween(prevStart, prevEnd));
+        Long prevActiveUsersInPeriod = (long) prevActiveUserIds.size();
+
         // Active users - Users that are active (có thể giữ nguyên hoặc filter theo activity trong period)
         // Giữ nguyên logic hiện tại vì active là trạng thái hiện tại, không phải theo period
         Long activeUsers =
@@ -1901,6 +1907,8 @@ public class DashboardServiceImpl implements DashboardService {
         Double userGrowthPercent = DashboardHelper.calculatePercentChange(newUsers, prevNewUsers);
         Double bookingGrowthPercent = DashboardHelper.calculatePercentChange(totalBookings, prevBookings);
         Double revenueGrowthPercent = DashboardHelper.calculatePercentChange(periodRevenue, prevPeriodRevenue);
+        Double activeUsersGrowthPercent =
+                DashboardHelper.calculatePercentChange(activeUsersInPeriod, prevActiveUsersInPeriod);
 
         // Booking metrics - Filter by status AND date range
         Long completedBookings = periodBookings.stream()
@@ -1954,9 +1962,11 @@ public class DashboardServiceImpl implements DashboardService {
                 .totalRevenue(periodRevenue.doubleValue()) // Sửa: dùng periodRevenue thay vì totalRevenue (balance)
                 .activeUsers(activeUsers)
                 .inactiveUsers(inactiveUsers)
+                .activeUsersInPeriod(activeUsersInPeriod)
                 .userGrowthPercent(userGrowthPercent)
                 .bookingGrowthPercent(bookingGrowthPercent)
                 .revenueGrowthPercent(revenueGrowthPercent)
+                .activeUsersGrowthPercent(activeUsersGrowthPercent)
                 .bookingCompletionRate(bookingCompletionRate)
                 .averageRevenuePerBooking(averageRevenuePerBooking.doubleValue())
                 .formattedTotalRevenue(DashboardHelper.formatVND(periodRevenue))

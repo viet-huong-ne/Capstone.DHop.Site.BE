@@ -1,9 +1,9 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -287,4 +287,30 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Object[]> countChoreographerBookingsByUserIds(
             @org.springframework.data.repository.query.Param("userIds") List<Long> userIds,
             @org.springframework.data.repository.query.Param("activeStatuses") java.util.Set<String> activeStatuses);
+
+    @Query(
+            value =
+                    """
+            SELECT DISTINCT id FROM (
+                SELECT b.customer_id AS id
+                FROM booking b
+                WHERE b.created_at BETWEEN :start AND :end AND b.customer_id IS NOT NULL
+                UNION
+                SELECT du.id AS id
+                FROM booking b
+                JOIN dancer d ON b.dancer_id = d.id
+                JOIN users du ON d.user_id = du.id
+                WHERE b.created_at BETWEEN :start AND :end
+                UNION
+                SELECT cu.id AS id
+                FROM booking b
+                JOIN choreography ch ON b.choreography_id = ch.id
+                JOIN users cu ON ch.user_id = cu.id
+                WHERE b.created_at BETWEEN :start AND :end
+            ) AS active_users
+            """,
+            nativeQuery = true)
+    List<Long> findDistinctUserIdsInBookingsBetween(
+            @org.springframework.data.repository.query.Param("start") Instant start,
+            @org.springframework.data.repository.query.Param("end") Instant end);
 }
