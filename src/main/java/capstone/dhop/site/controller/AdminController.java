@@ -226,9 +226,12 @@ class AdminController {
             **Path Parameters:**
             - `userId`: ID user
             """)
-    ResponseEntity<Void> reActiveUser(@PathVariable Long userId) {
+    ResponseEntity<ResponseData> reActiveUser(@PathVariable Long userId) {
         adminService.reactiveUser(userId);
-        return noContent().build();
+        return ok(ResponseData.builder()
+                .message("Cho phép người dùng sử dụng nển tảng, Thành công")
+                .code(200)
+                .build());
     }
 
     @PatchMapping("/users/{userId}/ban")
@@ -244,9 +247,12 @@ class AdminController {
             **Path Parameters:**
             - `userId`: ID user
             """)
-    ResponseEntity<Void> banUser(@PathVariable Long userId) {
+    ResponseEntity<ResponseData> banUser(@PathVariable Long userId) {
         adminService.banUser(userId);
-        return noContent().build();
+        return ok(ResponseData.builder()
+                .message("Cấm người dùng sử dụng nển tảng, Thành công")
+                .code(200)
+                .build());
     }
 
     @PostMapping("/users/{userId}/delete")

@@ -6,6 +6,9 @@ $$
         i                       INT;
         profile_id              BIGINT;
         dancer_role_id          BIGINT;
+        performed_status_id     BIGINT   := (SELECT id
+                                             FROM status
+                                             WHERE status_name = 'PERFORMANCE_ACTIVE');
         active_status_id        BIGINT   := (SELECT id
                                              FROM status
                                              WHERE status_name = 'USER_ACTIVE');
@@ -365,7 +368,7 @@ $$
                                                  updated_at)
                         VALUES ('Sample performance ' || j || ' by ' || dancer_names[i],
                                 'Showcase dancer skills',
-                                active_status_id,
+                                performed_status_id,
                                 new_dancer_id, NOW(), NOW())
                         RETURNING id INTO performance_id;
 
