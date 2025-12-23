@@ -4,6 +4,8 @@ import capstone.dhop.site.model.Booking;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,26 +15,32 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             "SELECT b FROM Booking b WHERE b.choreography.user.id = :userId OR b.customer.id = :userId ORDER BY b.createdAt DESC")
     List<Booking> findByUserId(Long userId);
 
-    @Query(
-            """
-                            SELECT b FROM Booking b
-                            LEFT JOIN FETCH b.status
-                    INNER JOIN b.dancer d
-                    INNER JOIN d.user du
-                    LEFT JOIN FETCH b.customer cu
-                    LEFT JOIN FETCH cu.roles
-                    LEFT JOIN FETCH b.area
-                    LEFT JOIN FETCH b.bookingExtraServices be
-                    LEFT JOIN FETCH be.extraService
-                    LEFT JOIN FETCH b.crewAssignments cd
-                    LEFT JOIN FETCH cd.crew cr
-                    LEFT JOIN FETCH cr.status
-                    LEFT JOIN FETCH cd.status
-                    LEFT JOIN FETCH b.danceTypes
-                    WHERE du.id = :userId
-                    ORDER BY b.createdAt DESC
-                    """)
-    List<Booking> findByDancerUserId(Long userId);
+    @EntityGraph(attributePaths = {
+            "status",
+            "customer",
+            "customer.roles",
+            "area",
+            "bookingExtraServices",
+            "bookingExtraServices.extraService",
+            "crewAssignments",
+            "crewAssignments.crew",
+            "crewAssignments.crew.status",
+            "crewAssignments.status",
+            "danceTypes",
+            "dancer",
+            "dancer.performances",
+            "dancer.performances.videos",
+            "dancer.performances.images"
+    })
+    @Query("""
+    SELECT b FROM Booking b
+    JOIN b.dancer d
+    JOIN d.user du
+    WHERE du.id = :userId
+    ORDER BY b.createdAt DESC
+    """)
+    List<Booking> findByDancerUserId(@Param("userId") Long userId);
+
 
     @Query(
             """
@@ -134,6 +142,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH bf.fromUser
                     LEFT JOIN FETCH bf.toUser
                     LEFT JOIN FETCH bf.status
+                    LEFT JOIN FETCH d.performances dpe
+                    LEFT JOIN FETCH dpe.videos
+                    LEFT JOIN FETCH dpe.images
                     WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
                     ORDER BY b.createdAt DESC
                     """)
