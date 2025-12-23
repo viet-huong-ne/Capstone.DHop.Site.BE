@@ -230,7 +230,7 @@ $$
                                           updated_at, identification_code, address)
                 VALUES (choreographer_names[i],
                         'Professional choreographer specializing in creative dance routines and performances',
-                        6000000 + (i * 300000),
+                        60000 + (i * 3000),
                         4 + (i % 6),
                         choreographer_status_id,
                         new_user_id,
@@ -260,7 +260,7 @@ $$
                                                    created_at)
                         VALUES (extra_service_names[1 + ((i + j) % 12)],
                                 'Dịch vụ chuyên nghiệp - ' || extra_service_names[1 + ((i + j) % 12)],
-                                1000000 + (j * 200000),
+                                10000 + (j * 2000),
                                 extra_service_status_id,
                                 new_choreography_id, NOW(), NOW());
                     END LOOP;

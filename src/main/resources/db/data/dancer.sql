@@ -288,7 +288,7 @@ $$
                                     vector_synced, identification_code)
                 VALUES (new_user_id, dancer_status_id,
                         dancer_names[i],
-                        5000000 + (i * 500000),
+                        60000 + (i * 3000),
                         8 + (i % 5),
                         3 + (i % 8),
                         'Đội ngũ vũ công chuyên nghiệp - sẵn sàng cho các sự kiện',
@@ -318,7 +318,7 @@ $$
                                                    updated_at)
                         VALUES (extra_service_names[1 + ((i + j) % 12)],
                                 'Dịch vụ chuyên nghiệp - ' || extra_service_names[1 + ((i + j) % 12)],
-                                1000000 + (j * 200000),
+                                10000 + (j * 2000),
                                 extra_service_status_id,
                                 new_dancer_id, NOW(), NOW());
                     END LOOP;
