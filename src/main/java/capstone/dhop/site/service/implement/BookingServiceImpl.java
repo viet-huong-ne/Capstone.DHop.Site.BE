@@ -1473,6 +1473,34 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public BookingResponse getBookingDetailById(Long bookingId) {
+        Booking booking = bookingRepository
+                .findBookingById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Map sang DTO trong transactional context để tránh LazyInitializationException
+        BookingResponse response = BookingResponse.convert(booking);
+
+        // Xác định provider (dancer/choreographer) để set cờ canAccept*
+        User providerUser = null;
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            providerUser = booking.getDancer().getUser();
+        } else if (booking.getChoreography() != null
+                && booking.getChoreography().getUser() != null) {
+            providerUser = booking.getChoreography().getUser();
+        }
+
+        if (providerUser != null) {
+            boolean canAccept = bookingLimitService.canAcceptNewBooking(providerUser);
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
+        }
+
+        return response;
+    }
+
+    @Override
     public TotalPriceResponse getChoreographerBookingTotalPrice(ChoreographyBookingRequest request) {
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
         Choreography choreography = choreographyRepository

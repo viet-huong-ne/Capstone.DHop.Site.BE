@@ -53,6 +53,18 @@ public interface BookingService {
 
     Booking getBookingById(Long bookingId);
 
+    /**
+     * Lấy chi tiết một booking theo ID và map sang BookingResponse.
+     *
+     * <p>Method này thực hiện mapping DTO bên trong transactional context để tránh
+     * LazyInitializationException khi truy cập các quan hệ lazy (Status, TrainingSession,
+     * Feedback, Crew, v.v.) sau khi session đã đóng.
+     *
+     * @param bookingId ID của booking cần lấy chi tiết
+     * @return BookingResponse đã được map đầy đủ
+     */
+    BookingResponse getBookingDetailById(Long bookingId);
+
     TotalPriceResponse getChoreographerBookingTotalPrice(ChoreographyBookingRequest request);
 
     TotalPriceResponse getDancerBookingTotalPrice(DancerBookingPriceRequest request);
