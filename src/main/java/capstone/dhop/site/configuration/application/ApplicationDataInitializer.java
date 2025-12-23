@@ -43,6 +43,8 @@ class ApplicationDataInitializer implements CommandLineRunner {
             adminService.initData("db/data/dancer.sql");
             adminService.initData("db/data/choreographer.sql");
             adminService.initData("db/data/users.sql");
+            adminService.initData("db/data/booking_goal.sql");
+            adminService.initData("db/data/student_level.sql");
         }
     }
 

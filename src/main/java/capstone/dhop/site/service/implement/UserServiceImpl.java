@@ -19,6 +19,7 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.*;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.enums.RoleEnum;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingFeedbackRepository;
 import capstone.dhop.site.repository.ChoreographyRepository;
 import capstone.dhop.site.repository.DancerRepository;
@@ -73,6 +74,10 @@ class UserServiceImpl implements UserService {
         String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findUsersByName("%" + request.getKeyword() + "%").stream()
                 .filter(user -> !user.getUserUUID().equals(userUUID))
+                .filter(user -> user.getStatus() == null
+                        || !StatusEnum.USER_BANNED
+                                .getName()
+                                .equals(user.getStatus().getStatusName()))
                 .map(UserMapper::from)
                 .toList();
     }
@@ -198,7 +203,12 @@ class UserServiceImpl implements UserService {
                 .collect(Collectors.toMap(
                         r -> ((Number) r[0]).longValue(), r -> r[1] == null ? 0.0 : ((Number) r[1]).doubleValue()));
 
-        List<User> users = userRepository.findBasicUsersByIds(userIds);
+        List<User> users = userRepository.findBasicUsersByIds(userIds).stream()
+                .filter(user -> user.getStatus() == null
+                        || !StatusEnum.USER_BANNED
+                                .getName()
+                                .equals(user.getStatus().getStatusName()))
+                .toList();
 
         final Map<Long, Dancer> dancerMap;
         final Map<Long, Choreography> choreographyMap;

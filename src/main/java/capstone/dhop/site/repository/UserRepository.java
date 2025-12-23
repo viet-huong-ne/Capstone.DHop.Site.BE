@@ -53,8 +53,14 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     """)
     Optional<User> findUserById(Long id);
 
-    @EntityGraph(attributePaths = {"roles", "choreography", "dancer", "wallet"})
-    @Query("SELECT u FROM User u WHERE LOWER(u.name) LIKE LOWER(:name)")
+    @EntityGraph(attributePaths = {"roles", "choreography", "dancer", "wallet", "status"})
+    @Query(
+            """
+        SELECT u FROM User u
+        LEFT JOIN FETCH u.status s
+        WHERE LOWER(u.name) LIKE LOWER(:name)
+        AND (s.statusName IS NULL OR s.statusName != 'USER_BANNED')
+        """)
     List<User> findUsersByName(@Param("name") String name);
 
     @Modifying
@@ -95,8 +101,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             SELECT u.id
             FROM User u
             JOIN u.roles r
-            LEFT JOIN u.userSubscriptions us ON us.status.statusName = :activeStatus
-            LEFT JOIN us.subscription sub
+            LEFT JOIN u.status us
+            LEFT JOIN u.userSubscriptions usub ON usub.status.statusName = :activeStatus
+            LEFT JOIN usub.subscription sub
             LEFT JOIN sub.permissions sp
             LEFT JOIN u.dancer d
             LEFT JOIN d.areas da
@@ -129,11 +136,12 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                     (:roleEnum = 'CHOREOGRAPHY' AND cs.statusName = :choreographerStatus)
                 )
                 AND u.active = true
+                AND (us.statusName IS NULL OR us.statusName != 'USER_BANNED')
                 GROUP BY u.id
                 ORDER BY
                         MAX(CASE WHEN sp.permission IN :vipPermissions THEN 2
                                     WHEN sp.permission IN :basePermissions THEN 1 ELSE 0 END) DESC,
-                        MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN us.createdAt ELSE NULL END) DESC NULLS LAST
+                        MAX(CASE WHEN sp.permission IN :allBoostPermissions THEN usub.createdAt ELSE NULL END) DESC NULLS LAST
             """)
     Page<Long> findUserIdsByRoleWithPriority(
             @Param("roleEnum") RoleEnum roleEnum,
