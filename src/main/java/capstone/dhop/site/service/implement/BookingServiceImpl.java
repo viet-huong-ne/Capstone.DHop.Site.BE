@@ -34,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -533,6 +534,23 @@ class BookingServiceImpl implements BookingService {
 
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
+            // Initialize lazy collections within transaction to avoid LazyInitializationException
+            // This ensures all data is loaded before the transaction ends and Jackson serializes
+            if (booking.getDancer() != null) {
+                Hibernate.initialize(booking.getDancer().getProfiles());
+                if (booking.getDancer().getProfiles() != null) {
+                    booking.getDancer().getProfiles().forEach(profile -> {
+                        // Access ElementCollection fields to force initialization
+                        // ElementCollections are lazy-loaded and need to be accessed within transaction
+                        // Note: Lazy proxies are never null, they're just uninitialized
+                        profile.getVideos().size(); // Force load videos collection
+                        profile.getImages().size(); // Force load images collection
+                        profile.getAchievements().size(); // Force load achievements collection
+                        profile.getExperiences().size(); // Force load experiences collection
+                    });
+                }
+            }
+            
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
             BookingFeedback feedback = feedbackMap.get(booking.getId());
             if (feedback != null) {
