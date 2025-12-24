@@ -472,15 +472,67 @@ class ComplainServiceImpl implements ComplainService {
 
         User currentUser = authService.getCurrentUser();
 
-        // 3. Tính tổng tiền booking (final price - đã bao gồm platform fee)
-        BigDecimal totalAmount = resolveRefundBaseAmount(complain);
+        // 3. KIỂM TRA TRẠNG THÁI BOOKING
+        String bookingStatusName = booking.getStatus().getStatusName();
 
-        // 4. Tính số tiền cho từng phần
+        // Nếu booking đã hoàn thành → KHÔNG cho phép hoàn tiền qua complain
+        if (StatusEnum.BOOKING_COMPLETE.getName().equals(bookingStatusName)) {
+            throw new ApplicationException(ErrorConstant.CANNOT_REFUND_COMPLETED_BOOKING);
+        }
+
+        // 4. Tìm HOLDING transaction của booking (tiền đang được giữ)
+        Wallet customerWallet = booking.getCustomer().getWallet();
+        if (customerWallet == null) {
+            throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
+        }
+
+        WalletTransaction holdingTransaction = customerWallet.getTransactions().stream()
+                .filter(tx -> tx.getBooking() != null
+                        && tx.getBooking().getId().equals(booking.getId())
+                        && tx.getType() == WalletTransactionType.HOLDING)
+                .findFirst()
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.HOLDING_TRANSACTION_NOT_FOUND));
+
+        // Đảm bảo HOLDING transaction chưa được xử lý
+        String holdingStatusName = holdingTransaction.getStatus() != null
+                ? holdingTransaction.getStatus().getStatusName()
+                : null;
+        if (StatusEnum.BOOKING_TRANSACTION_REFUNDED.getName().equals(holdingStatusName)
+                || StatusEnum.WALLET_STATUS_BOOKING_PAYED.getName().equals(holdingStatusName)) {
+            throw new ApplicationException(ErrorConstant.HOLDING_TRANSACTION_ALREADY_PROCESSED);
+        }
+
+        // 5. Lấy tổng tiền từ HOLDING transaction
+        BigDecimal totalAmount = holdingTransaction.getAmount();
+        if (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApplicationException(ErrorConstant.INVALID_HOLDING_AMOUNT);
+        }
+
+        // 6. Tính số tiền cho từng phần
         BigDecimal platformAmount = calculateRefundAmount(totalAmount, platform);
         BigDecimal providerAmount = calculateRefundAmount(totalAmount, provider);
         BigDecimal customerAmount = calculateRefundAmount(totalAmount, customer);
 
-        // 5. Xác định User của Provider (dancer hoặc choreographer)
+        // 7. Đảm bảo tổng tiền chia = tổng tiền HOLDING (xử lý làm tròn)
+        BigDecimal totalDistributed = platformAmount.add(providerAmount).add(customerAmount);
+        BigDecimal difference = totalAmount.subtract(totalDistributed);
+
+        // Nếu có chênh lệch do làm tròn, điều chỉnh vào customerAmount
+        if (difference.abs().compareTo(new BigDecimal("0.01")) > 0) {
+            log.warn("Rounding difference detected: {} for booking {}. Adjusting customer amount.",
+                    difference, booking.getId());
+            customerAmount = customerAmount.add(difference);
+        }
+
+        // Final validation: đảm bảo tổng = totalAmount
+        BigDecimal finalTotal = platformAmount.add(providerAmount).add(customerAmount);
+        if (finalTotal.compareTo(totalAmount) != 0) {
+            log.error("Refund amount mismatch for booking {}: totalAmount={}, distributed={}",
+                    booking.getId(), totalAmount, finalTotal);
+            throw new ApplicationException(ErrorConstant.REFUND_AMOUNT_MISMATCH);
+        }
+
+        // 8. Xác định User của Provider (dancer hoặc choreographer)
         User providerUser = null;
         if (booking.getDancer() != null) {
             providerUser = booking.getDancer().getUser();
@@ -488,24 +540,22 @@ class ComplainServiceImpl implements ComplainService {
             providerUser = booking.getChoreography().getUser();
         }
 
-        // 6. Xử lý hoàn tiền cho từng bên
+        // 9. Xử lý hoàn tiền cho từng bên (TẤT CẢ ĐỀU CỘNG VÀO WALLET - từ HOLDING transaction)
         WalletTransaction platformTransaction = null;
         WalletTransaction providerTransaction = null;
         WalletTransaction customerTransaction = null;
 
-        // 6.1. Hoàn tiền cho Platform (nếu có) - vào platform wallet (chung cho tất cả staff)
+        // 9.1. Hoàn tiền cho Platform (nếu có) - CỘNG vào platform wallet
         if (platformAmount.compareTo(BigDecimal.ZERO) > 0) {
-            // Sử dụng platform wallet (chung cho toàn bộ nền tảng)
-            // Tất cả staff khi xử lý complain đều dùng chung ví này
             PlatformWallet platformWallet = platformFeeService.getPlatformWallet();
             if (platformWallet == null) {
                 throw new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND);
             }
-            platformTransaction = processRefundToPlatformWallet(
+            platformTransaction = processRefundToPlatformWalletFromHolding(
                     booking, platformWallet, platformAmount, platform, "Hoàn tiền platform fee từ khiếu nại");
         }
 
-        // 6.2. Hoàn tiền cho Provider (nếu có)
+        // 9.2. Hoàn tiền cho Provider (nếu có) - CỘNG vào provider wallet
         if (providerAmount.compareTo(BigDecimal.ZERO) > 0 && providerUser != null) {
             Wallet providerWallet = providerUser.getWallet();
             if (providerWallet == null) {
@@ -515,18 +565,18 @@ class ComplainServiceImpl implements ComplainService {
                     booking, providerWallet, providerAmount, provider, "Hoàn tiền cho nhóm nhảy/biên đạo từ khiếu nại");
         }
 
-        // 6.3. Hoàn tiền cho Customer (khách đặt booking, KHÔNG phụ thuộc người tạo complain)
+        // 9.3. Hoàn tiền cho Customer (phần còn lại) - CỘNG vào customer wallet
         if (customerAmount.compareTo(BigDecimal.ZERO) > 0) {
-            Wallet customerWallet =
-                    booking.getCustomer() != null ? booking.getCustomer().getWallet() : null;
-            if (customerWallet == null) {
-                throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
-            }
             customerTransaction = processRefundToWallet(
                     booking, customerWallet, customerAmount, customer, "Hoàn tiền cho khách hàng từ khiếu nại");
         }
 
-        // 7. Lưu thông tin vào Complain
+        // 10. Update HOLDING transaction status thành REFUNDED (QUAN TRỌNG: tránh xử lý lại)
+        Status refundedStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+        holdingTransaction.setStatus(refundedStatus);
+        walletTransactionRepository.save(holdingTransaction);
+
+        // 11. Lưu thông tin vào Complain
         complain.setPlatformRefundPercentage(platform);
         complain.setPlatformRefundAmount(platformAmount);
         complain.setPlatformRefundTransaction(platformTransaction);
@@ -539,7 +589,7 @@ class ComplainServiceImpl implements ComplainService {
         complain.setCustomerRefundAmount(customerAmount);
         complain.setCustomerRefundTransaction(customerTransaction);
 
-        // 8. Xác định trạng thái booking mới
+        // 12. Xác định trạng thái booking mới
         Status newBookingStatus;
         String bookingStatusDescription;
 
@@ -562,16 +612,21 @@ class ComplainServiceImpl implements ComplainService {
             }
         }
 
-        // 9. Cập nhật trạng thái complain
+        // 13. Cập nhật trạng thái complain
         Status completedStatus = statusHelperService.get(StatusEnum.COMPLAIN_COMPLETED);
         complain.setStatus(completedStatus);
         complain.setProcessByUser(currentUser);
         complain.setResolutionNote(request.getResolutionNote());
         complainRepository.save(complain);
 
-        // 10. Cập nhật trạng thái booking
+        // 14. Cập nhật trạng thái booking (QUAN TRỌNG: không phải BOOKING_COMPLETED)
         booking.setStatus(newBookingStatus);
         bookingRepository.save(booking);
+
+        // Validate: đảm bảo status không phải BOOKING_COMPLETE để tránh payout
+        if (StatusEnum.BOOKING_COMPLETE.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.INVALID_BOOKING_STATUS_AFTER_REFUND);
+        }
 
         // 11. Gửi notifications
         if (complain.getFromUser() != null) {
@@ -583,15 +638,20 @@ class ComplainServiceImpl implements ComplainService {
                     NotificationMapper.complainCompletedForUser(complain.getId(), booking.getId(), fromUserUUID)));
         }
 
+        // 15. Log để audit
         log.info(
-                "Complain completed for booking ID: {} by staff: {} with refunds - Platform: {}, Provider: {}, Customer: {}",
+                "Complain refund completed for booking ID: {} by staff: {}. "
+                        + "Total: {}, Platform: {} ({}%), Provider: {} ({}%), Customer: {} ({}%). "
+                        + "Holding transaction ID: {} marked as REFUNDED.",
                 booking.getId(),
                 currentUser.getUserUUID(),
-                platformAmount,
-                providerAmount,
-                customerAmount);
+                totalAmount,
+                platformAmount, platform,
+                providerAmount, provider,
+                customerAmount, customer,
+                holdingTransaction.getId());
 
-        // 12. Build response
+        // 16. Build response
         return CompleteComplainResponse.builder()
                 .id(complain.getId())
                 .bookingId(booking.getId())
@@ -1169,8 +1229,57 @@ class ComplainServiceImpl implements ComplainService {
     }
 
     /**
-     * Process refund to platform wallet
+     * Process refund to platform wallet from HOLDING transaction (CỘNG vào wallet)
+     * Sử dụng khi booking chưa hoàn thành, tiền đang HOLDING
      */
+    private WalletTransaction processRefundToPlatformWalletFromHolding(
+            Booking booking,
+            PlatformWallet platformWallet,
+            BigDecimal refundAmount,
+            Integer refundPercentage,
+            String descriptionPrefix) {
+        if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+
+        if (platformWallet == null) {
+            throw new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND);
+        }
+
+        // CỘNG tiền vào platform wallet (từ HOLDING transaction)
+        BigDecimal currentBalance = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
+        platformWallet.setBalance(currentBalance.add(refundAmount));
+        platformWalletRepository.save(platformWallet);
+
+        // Tạo wallet transaction
+        Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+        String description = String.format(
+                "%s - Booking #%d - %d%% (%s)",
+                descriptionPrefix, booking.getId(), refundPercentage != null ? refundPercentage : 0, refundAmount);
+
+        WalletTransaction refundTransaction = WalletTransaction.builder()
+                .platformWallet(platformWallet)
+                .booking(booking)
+                .type(WalletTransactionType.REFUND)
+                .amount(refundAmount)
+                .description(description)
+                .status(refundStatus)
+                .build();
+
+        refundTransaction = walletTransactionRepository.save(refundTransaction);
+
+        log.info(
+                "Platform refund processed: {} ({}%) to platform wallet {} for booking ID: {}",
+                refundAmount, refundPercentage, platformWallet.getId(), booking.getId());
+
+        return refundTransaction;
+    }
+
+    /**
+     * Process refund to platform wallet (TRỪ từ wallet)
+     * @deprecated Sử dụng processRefundToPlatformWalletFromHolding cho booking chưa hoàn thành
+     */
+    @Deprecated
     private WalletTransaction processRefundToPlatformWallet(
             Booking booking,
             PlatformWallet platformWallet,

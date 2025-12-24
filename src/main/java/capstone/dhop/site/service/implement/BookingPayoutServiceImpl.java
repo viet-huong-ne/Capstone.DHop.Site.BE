@@ -86,10 +86,24 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                 .findFirst()
                 .orElse(null);
 
-        // Cập nhật trạng thái của WalletTransaction HOLDING thành PAYED (nếu tìm thấy)
+        // Cập nhật trạng thái của WalletTransaction HOLDING thành PAYED (nếu tìm thấy và chưa được xử lý)
         if (holdingTransaction != null) {
-            Status payedStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_PAYED);
-            holdingTransaction.setStatus(payedStatus);
+            String currentStatus = holdingTransaction.getStatus() != null
+                    ? holdingTransaction.getStatus().getStatusName()
+                    : null;
+
+            // Chỉ update nếu chưa được xử lý (chưa REFUNDED hoặc PAYED)
+            if (!StatusEnum.BOOKING_TRANSACTION_REFUNDED.getName().equals(currentStatus)
+                    && !StatusEnum.WALLET_STATUS_BOOKING_PAYED.getName().equals(currentStatus)) {
+                Status payedStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_PAYED);
+                holdingTransaction.setStatus(payedStatus);
+                walletTransactionRepository.save(holdingTransaction);
+            } else {
+                log.warn(
+                        "HOLDING transaction for booking {} already processed with status: {}. Skipping status update.",
+                        booking.getId(),
+                        currentStatus);
+            }
         }
 
         // ====== PHẦN 1: Chuyển basePrice vào ví dancer ======
@@ -197,10 +211,24 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                 .findFirst()
                 .orElse(null);
 
-        // Cập nhật trạng thái của WalletTransaction HOLDING thành PAYED (nếu tìm thấy)
+        // Cập nhật trạng thái của WalletTransaction HOLDING thành PAYED (nếu tìm thấy và chưa được xử lý)
         if (holdingTransaction != null) {
-            Status payedStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_PAYED);
-            holdingTransaction.setStatus(payedStatus);
+            String currentStatus = holdingTransaction.getStatus() != null
+                    ? holdingTransaction.getStatus().getStatusName()
+                    : null;
+
+            // Chỉ update nếu chưa được xử lý (chưa REFUNDED hoặc PAYED)
+            if (!StatusEnum.BOOKING_TRANSACTION_REFUNDED.getName().equals(currentStatus)
+                    && !StatusEnum.WALLET_STATUS_BOOKING_PAYED.getName().equals(currentStatus)) {
+                Status payedStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_PAYED);
+                holdingTransaction.setStatus(payedStatus);
+                walletTransactionRepository.save(holdingTransaction);
+            } else {
+                log.warn(
+                        "HOLDING transaction for booking {} already processed with status: {}. Skipping status update.",
+                        booking.getId(),
+                        currentStatus);
+            }
         }
 
         // ====== PHẦN 1: Chuyển basePrice vào ví choreographer ======

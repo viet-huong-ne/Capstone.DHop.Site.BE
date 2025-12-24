@@ -243,6 +243,30 @@ public enum ErrorConstant {
             400,
             "Không thể cấm người dùng này vì họ đang có booking đang trong quá trình thực hiện (ACTIVATE, IN_PROGRESS, WORK_DONE). Vui lòng đợi booking hoàn thành hoặc hủy booking trước khi cấm.",
             HttpStatus.BAD_REQUEST),
+    CANNOT_REFUND_COMPLETED_BOOKING(
+            400,
+            "Không thể hoàn tiền cho booking đã hoàn thành. Vui lòng xử lý thủ công.",
+            HttpStatus.BAD_REQUEST),
+    HOLDING_TRANSACTION_NOT_FOUND(
+            404,
+            "Không tìm thấy giao dịch HOLDING của booking này.",
+            HttpStatus.NOT_FOUND),
+    HOLDING_TRANSACTION_ALREADY_PROCESSED(
+            400,
+            "Giao dịch HOLDING đã được xử lý, không thể hoàn tiền lại.",
+            HttpStatus.BAD_REQUEST),
+    INVALID_HOLDING_AMOUNT(
+            400,
+            "Số tiền HOLDING không hợp lệ.",
+            HttpStatus.BAD_REQUEST),
+    REFUND_AMOUNT_MISMATCH(
+            400,
+            "Tổng tiền hoàn không khớp với số tiền HOLDING.",
+            HttpStatus.BAD_REQUEST),
+    INVALID_BOOKING_STATUS_AFTER_REFUND(
+            400,
+            "Trạng thái booking sau khi hoàn tiền không hợp lệ.",
+            HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;
