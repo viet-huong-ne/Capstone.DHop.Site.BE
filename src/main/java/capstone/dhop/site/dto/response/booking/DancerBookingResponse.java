@@ -110,7 +110,12 @@ public class DancerBookingResponse {
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
-    public static DancerBookingResponse fromBooking(Booking booking) {
+    /**
+     * Convert Booking to DancerBookingResponse với option includeDetails
+     * @param booking Booking entity
+     * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     */
+    public static DancerBookingResponse fromBooking(Booking booking, boolean includeDetails) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
         if (booking.getCrewAssignments() != null
@@ -153,6 +158,14 @@ public class DancerBookingResponse {
                         .build()
                 : null;
 
+        // Chọn method build dancer response dựa trên includeDetails
+        DancerResponse dancerResponse = null;
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            dancerResponse = includeDetails
+                    ? DancerResponse.buildDancerResponse(booking.getDancer())  // Full details
+                    : DancerResponse.buildDancerResponseForListView(booking.getDancer());  // List view
+        }
+
         return DancerBookingResponse.builder()
                 .id(booking.getId())
                 .address(booking.getAddress())
@@ -170,15 +183,11 @@ public class DancerBookingResponse {
                 .numberOfTeamMember(booking.getNumberOfTeamMember())
                 .price(booking.getPrice())
                 .dancerName(booking.getDancer() != null ? booking.getDancer().getDanceCrewName() : null)
-                .dancer(
-                        booking.getDancer() != null && booking.getDancer().getUser() != null
-                                ? DancerResponse.buildDancerResponse(booking.getDancer())
-                                : null)
+                .dancer(dancerResponse)
                 .area(areaResponse)
                 .customer(booking.getCustomer() != null ? UserMapper.buildUserResponse(booking.getCustomer()) : null)
                 .bookingExtraServices(extraServices)
                 .crewDanceGroups(crewResponses)
-                .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
                 // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
                 .goalId(booking.getGoal() != null ? booking.getGoal().getId() : null)
                 .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
@@ -211,5 +220,13 @@ public class DancerBookingResponse {
                                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
                                 : new LinkedHashSet<>())
                 .build();
+    }
+
+    /**
+     * Convert Booking to DancerBookingResponse với đầy đủ details (backward compatibility)
+     * Sử dụng method này cho detail view
+     */
+    public static DancerBookingResponse fromBooking(Booking booking) {
+        return fromBooking(booking, true);  // Default include details
     }
 }

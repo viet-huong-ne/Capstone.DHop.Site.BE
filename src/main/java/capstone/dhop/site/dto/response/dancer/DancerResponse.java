@@ -95,4 +95,39 @@ public class DancerResponse {
                                 : null)
                 .build();
     }
+
+    /**
+     * Build DancerResponse for list view - không load performances và profiles để tối ưu performance
+     * Sử dụng method này cho các API get list để tránh load quá nhiều dữ liệu không cần thiết
+     */
+    public static DancerResponse buildDancerResponseForListView(Dancer response) {
+        return DancerResponse.builder()
+                .userId(response.getUser().getId())
+                .id(response.getId())
+                .about(response.getAbout())
+                .danceGroupName(response.getDanceCrewName())
+                .teamSize(response.getTeamSize())
+                .bankAccount(response.getBankAccount())
+                .businessLicense(response.getBusinessLicense())
+                .price(response.getPrice())
+                .yearExperience(response.getYearExperience())
+                .userUUID(response.getUser().getUserUUID())
+                .status(response.getStatus().getStatusName())
+                .avatar(response.getUser() != null ? response.getUser().getAvatar() : null)
+                .area(
+                        response.getAreas() != null
+                                ? response.getAreas().stream()
+                                        .map(AreaMapper::from)
+                                        .collect(Collectors.toSet())
+                                : null)
+                .danceType(
+                        response.getDanceTypes() != null
+                                ? response.getDanceTypes().stream()
+                                        .map(DanceTypeMapper::build)
+                                        .collect(Collectors.toSet())
+                                : null)
+                .performances(null)  // Không load performances cho list view để tối ưu performance
+                .profiles(null)      // Không load profiles cho list view để tối ưu performance
+                .build();
+    }
 }

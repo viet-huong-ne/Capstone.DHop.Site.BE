@@ -63,30 +63,9 @@ class ChoreographyServiceImpl implements ChoreographyService {
         List<TrainingSession> choreographyBookingSchedule =
                 trainingSessionRepository.getChoreographyBookingSchedule(id, startTime, endTime);
 
-        // Initialize lazy collections for booking.dancer to avoid LazyInitializationException
-        for (TrainingSession session : choreographyBookingSchedule) {
-            if (session.getBooking() != null && session.getBooking().getDancer() != null) {
-                Hibernate.initialize(session.getBooking().getDancer().getProfiles());
-                Hibernate.initialize(session.getBooking().getDancer().getPerformances());
-                if (session.getBooking().getDancer().getProfiles() != null) {
-                    session.getBooking().getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (session.getBooking().getDancer().getPerformances() != null) {
-                    session.getBooking().getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
-            }
-        }
-
+        // List view - không cần initialize performances/profiles, dùng includeDetails = false
         return choreographyBookingSchedule.stream()
-                .map(TrainingSessionMapper::buildTrainingSession)
+                .map(session -> TrainingSessionMapper.buildTrainingSession(session, false))  // List view - không load performances/profiles
                 .toList();
     }
 

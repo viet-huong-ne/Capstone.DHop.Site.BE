@@ -122,7 +122,12 @@ public class BookingResponse {
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
-    public static BookingResponse convert(final Booking booking) {
+    /**
+     * Convert Booking to BookingResponse với option includeDetails
+     * @param booking Booking entity
+     * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     */
+    public static BookingResponse convert(final Booking booking, boolean includeDetails) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         if (booking.getCrewAssignments() != null) {
             for (BookingCrewAssignment crew : booking.getCrewAssignments()) {
@@ -188,6 +193,14 @@ public class BookingResponse {
             }
         }
 
+        // Chọn method build dancer response dựa trên includeDetails
+        DancerResponse dancerResponse = null;
+        if (booking.getDancer() != null) {
+            dancerResponse = includeDetails
+                    ? DancerResponse.buildDancerResponse(booking.getDancer())  // Full details
+                    : DancerResponse.buildDancerResponseForListView(booking.getDancer());  // List view
+        }
+
         return BookingResponse.builder()
                 .id(booking.getId())
                 .jobPostId(booking.getJobPost() != null ? booking.getJobPost().getId() : null)
@@ -213,7 +226,7 @@ public class BookingResponse {
                         booking.getChoreography() != null
                                 ? ChoreographyResponse.mappingToDto(booking.getChoreography())
                                 : null)
-                .dancer(booking.getDancer() != null ? DancerResponse.buildDancerResponse(booking.getDancer()) : null)
+                .dancer(dancerResponse)
                 .bookingExtraServices(extraServicesResponse)
                 .trainingSessions(trainingSessionResponses)
                 .crewDanceGroups(crewResponses)
@@ -290,5 +303,13 @@ public class BookingResponse {
                                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
                                 : new LinkedHashSet<>())
                 .build();
+    }
+
+    /**
+     * Convert Booking to BookingResponse với đầy đủ details (backward compatibility)
+     * Sử dụng method này cho detail view
+     */
+    public static BookingResponse convert(final Booking booking) {
+        return convert(booking, true);  // Default include details
     }
 }
