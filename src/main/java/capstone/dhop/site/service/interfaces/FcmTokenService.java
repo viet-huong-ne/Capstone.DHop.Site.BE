@@ -11,5 +11,5 @@ public interface FcmTokenService {
     /**
      * Remove FCM token for current user
      */
-    void removeToken(String token);
+    void removeToken();
 }

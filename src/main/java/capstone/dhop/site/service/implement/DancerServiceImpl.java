@@ -1369,7 +1369,7 @@ class DancerServiceImpl implements DancerService {
 
         // Kiểm tra trùng lịch cho từng crew member (sử dụng CrewAvailabilityService)
         for (CrewDanceGroup crew : selectedCrews) {
-            // ✅ Sử dụng CrewAvailabilityService để check conflict
+            //  Sử dụng CrewAvailabilityService để check conflict
             if (crewAvailabilityService.hasScheduleConflict(crew.getId(), startInstant, endInstant)) {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
             }
@@ -1381,7 +1381,7 @@ class DancerServiceImpl implements DancerService {
         }
 
         // 8. Xóa assignments cũ (set status = CANCELLED hoặc delete)
-        // ✅ Sử dụng BookingCrewAssignment thay vì set crew.setBooking(null)
+        //  Sử dụng BookingCrewAssignment thay vì set crew.setBooking(null)
         List<BookingCrewAssignment> currentAssignments =
                 bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
 

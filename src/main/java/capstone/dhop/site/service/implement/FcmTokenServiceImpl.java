@@ -57,7 +57,7 @@ class FcmTokenServiceImpl implements FcmTokenService {
 
     @Override
     @Transactional
-    public void removeToken(String token) {
+    public void removeToken() {
         User currentUser = authService.getCurrentUser();
         if (currentUser == null) {
             throw new IllegalStateException("User not authenticated");
