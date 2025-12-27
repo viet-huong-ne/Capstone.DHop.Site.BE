@@ -1,6 +1,11 @@
 package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
+import capstone.dhop.site.model.BookingCrewAssignment;
+import capstone.dhop.site.model.BookingDesiredSongLink;
+import capstone.dhop.site.model.BookingExtraService;
+import capstone.dhop.site.model.BookingFeedback;
+import capstone.dhop.site.model.TrainingSession;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -444,6 +449,38 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @org.springframework.data.repository.query.Param("userIds") List<Long> userIds,
             @org.springframework.data.repository.query.Param("activeStatuses") java.util.Set<String> activeStatuses);
 
+    /**
+     * Count active dancer bookings for a single user (optimized for canAcceptNewBooking)
+     */
+    @Query(
+            """
+            SELECT COUNT(b.id)
+            FROM Booking b
+            INNER JOIN b.dancer d
+            INNER JOIN b.status s
+            WHERE d.user.id = :userId
+            AND s.statusName IN :activeStatuses
+            """)
+    Long countActiveDancerBookingsByUserId(
+            @Param("userId") Long userId,
+            @Param("activeStatuses") java.util.Set<String> activeStatuses);
+
+    /**
+     * Count active choreographer bookings for a single user (optimized for canAcceptNewBooking)
+     */
+    @Query(
+            """
+            SELECT COUNT(b.id)
+            FROM Booking b
+            INNER JOIN b.choreography c
+            INNER JOIN b.status s
+            WHERE c.user.id = :userId
+            AND s.statusName IN :activeStatuses
+            """)
+    Long countActiveChoreographerBookingsByUserId(
+            @Param("userId") Long userId,
+            @Param("activeStatuses") java.util.Set<String> activeStatuses);
+
     @Query(
             value =
                     """
@@ -478,4 +515,133 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     Long countByStatusAndCreatedAtBetween(
             @Param("status") String status, @Param("start") Instant start, @Param("end") Instant end);
+
+    // ============================================
+    // Optimized queries for list view (minimal JOIN FETCH)
+    // ============================================
+
+    /**
+     * Query tối giản cho list view - chỉ load relationships cần thiết, không load collections
+     * Tránh Cartesian product từ multiple OneToMany joins
+     */
+    @Query(
+            """
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.choreography c
+            LEFT JOIN FETCH c.status
+            LEFT JOIN FETCH c.user
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.customer cu
+            LEFT JOIN FETCH cu.roles
+            LEFT JOIN FETCH b.area
+            LEFT JOIN FETCH b.goal
+            LEFT JOIN FETCH b.studentLevel
+            LEFT JOIN FETCH b.danceTypes
+            WHERE (c.user.id = :userId OR cu.id = :userId)
+            AND (:status IS NULL OR b.status.statusName = :status)
+            ORDER BY b.createdAt DESC
+            """)
+    List<Booking> findBookingsForListView(@Param("userId") Long userId, @Param("status") String status);
+
+    /**
+     * Query tối giản cho dancer bookings list view
+     */
+    @Query(
+            """
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user du
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH b.customer cu
+            LEFT JOIN FETCH cu.roles
+            LEFT JOIN FETCH b.area
+            LEFT JOIN FETCH b.goal
+            LEFT JOIN FETCH b.danceTypes
+            WHERE du.id = :userId
+            AND (:status IS NULL OR b.status.statusName = :status)
+            ORDER BY b.createdAt DESC
+            """)
+    List<Booking> findDancerBookingsForListView(@Param("userId") Long userId, @Param("status") String status);
+
+    /**
+     * Query tối giản cho customer dancer bookings list view
+     */
+    @Query(
+            """
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user du
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH b.customer cu
+            LEFT JOIN FETCH cu.roles
+            LEFT JOIN FETCH b.area
+            LEFT JOIN FETCH b.goal
+            LEFT JOIN FETCH b.danceTypes
+            WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
+            AND (:status IS NULL OR b.status.statusName = :status)
+            ORDER BY b.createdAt DESC
+            """)
+    List<Booking> findCustomerDancerBookingsForListView(@Param("customerUserId") Long customerUserId, @Param("status") String status);
+
+    // ============================================
+    // Batch queries for collections (load separately)
+    // ============================================
+
+    /**
+     * Load bookingFeedbacks by booking IDs (batch query)
+     */
+    @Query("""
+        SELECT bf FROM BookingFeedback bf
+        LEFT JOIN FETCH bf.toUser
+        LEFT JOIN FETCH bf.fromUser
+        LEFT JOIN FETCH bf.status
+        WHERE bf.booking.id IN :bookingIds
+        """)
+    List<BookingFeedback> findFeedbacksByBookingIds(@Param("bookingIds") List<Long> bookingIds);
+
+    /**
+     * Load trainingSessions by booking IDs (batch query)
+     */
+    @Query("""
+        SELECT ts FROM TrainingSession ts
+        LEFT JOIN FETCH ts.status
+        WHERE ts.booking.id IN :bookingIds
+        """)
+    List<TrainingSession> findSessionsByBookingIds(@Param("bookingIds") List<Long> bookingIds);
+
+    /**
+     * Load crewAssignments by booking IDs (batch query)
+     */
+    @Query("""
+        SELECT cd FROM BookingCrewAssignment cd
+        LEFT JOIN FETCH cd.crew cr
+        LEFT JOIN FETCH cr.status
+        LEFT JOIN FETCH cd.status
+        WHERE cd.booking.id IN :bookingIds
+        """)
+    List<BookingCrewAssignment> findCrewAssignmentsByBookingIds(@Param("bookingIds") List<Long> bookingIds);
+
+    /**
+     * Load bookingExtraServices by booking IDs (batch query)
+     */
+    @Query("""
+        SELECT be FROM BookingExtraService be
+        LEFT JOIN FETCH be.extraService
+        WHERE be.booking.id IN :bookingIds
+        """)
+    List<BookingExtraService> findExtraServicesByBookingIds(@Param("bookingIds") List<Long> bookingIds);
+
+    /**
+     * Load bookingDesiredSongLinks by booking IDs (batch query)
+     */
+    @Query("""
+        SELECT bdsl FROM BookingDesiredSongLink bdsl
+        WHERE bdsl.booking.id IN :bookingIds
+        """)
+    List<BookingDesiredSongLink> findDesiredSongLinksByBookingIds(@Param("bookingIds") List<Long> bookingIds);
 }

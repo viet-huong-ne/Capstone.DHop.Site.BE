@@ -71,6 +71,61 @@ class BookingServiceImpl implements BookingService {
     private final CrewAvailabilityService crewAvailabilityService;
     private final BookingCrewAssignmentRepository bookingCrewAssignmentRepository;
 
+    /**
+     * Helper method: Load collections (feedbacks, sessions, crew, services, songLinks) by booking IDs
+     * và map vào bookings để tránh N+1 queries
+     */
+    private void loadAndMapCollectionsToBookings(List<Booking> bookings) {
+        if (bookings == null || bookings.isEmpty()) {
+            return;
+        }
+
+        List<Long> bookingIds = bookings.stream()
+                .map(Booking::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        if (bookingIds.isEmpty()) {
+            return;
+        }
+
+        // Load collections bằng batch queries
+        List<BookingFeedback> feedbacks = bookingRepository.findFeedbacksByBookingIds(bookingIds);
+        List<TrainingSession> sessions = bookingRepository.findSessionsByBookingIds(bookingIds);
+        List<BookingCrewAssignment> crewAssignments = bookingRepository.findCrewAssignmentsByBookingIds(bookingIds);
+        List<BookingExtraService> extraServices = bookingRepository.findExtraServicesByBookingIds(bookingIds);
+        List<BookingDesiredSongLink> songLinks = bookingRepository.findDesiredSongLinksByBookingIds(bookingIds);
+
+        // Group by booking ID
+        Map<Long, List<BookingFeedback>> feedbacksMap = feedbacks.stream()
+                .collect(Collectors.groupingBy(bf -> bf.getBooking().getId()));
+
+        Map<Long, List<TrainingSession>> sessionsMap = sessions.stream()
+                .collect(Collectors.groupingBy(ts -> ts.getBooking().getId()));
+
+        Map<Long, List<BookingCrewAssignment>> crewMap = crewAssignments.stream()
+                .collect(Collectors.groupingBy(cd -> cd.getBooking().getId()));
+
+        Map<Long, List<BookingExtraService>> servicesMap = extraServices.stream()
+                .collect(Collectors.groupingBy(be -> be.getBooking().getId()));
+
+        Map<Long, List<BookingDesiredSongLink>> songLinksMap = songLinks.stream()
+                .collect(Collectors.groupingBy(bdsl -> bdsl.getBooking().getId()));
+
+        // Map collections vào bookings
+        for (Booking booking : bookings) {
+            Long bookingId = booking.getId();
+            
+            // Set collections (sử dụng LinkedHashSet để giữ order)
+            booking.setBookingFeedbacks(new LinkedHashSet<>(feedbacksMap.getOrDefault(bookingId, Collections.emptyList())));
+            booking.setTrainingSessions(new LinkedHashSet<>(sessionsMap.getOrDefault(bookingId, Collections.emptyList())));
+            booking.setCrewAssignments(new LinkedHashSet<>(crewMap.getOrDefault(bookingId, Collections.emptyList())));
+            booking.setBookingExtraServices(new LinkedHashSet<>(servicesMap.getOrDefault(bookingId, Collections.emptyList())));
+            booking.setBookingDesiredSongLinks(new LinkedHashSet<>(songLinksMap.getOrDefault(bookingId, Collections.emptyList())));
+        }
+    }
+
     @Override
     @Transactional
     public BookingResponse acceptDancerBooking(DancerBookingAcceptRequest request) {
@@ -406,10 +461,12 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getChoreographyBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        List<BookingResponse> responses = new ArrayList<>();
         
-        // Use optimized query with status filter in database
-        List<Booking> bookings = bookingRepository.findByUserIdAndStatus(user.getId(), status);
+        // Use optimized minimal query for list view (no collections)
+        List<Booking> bookings = bookingRepository.findBookingsForListView(user.getId(), status);
+        
+        // Load collections separately to avoid Cartesian product
+        loadAndMapCollectionsToBookings(bookings);
 
         // Only update session status if there are bookings with training sessions
         if (!bookings.isEmpty()) {
@@ -425,6 +482,7 @@ class BookingServiceImpl implements BookingService {
         }
         
         // List view doesn't need profiles/performances - use includeDetails = false for performance
+        List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking, false);  // List view - không load performances/profiles
             response.setCanAcceptNewBooking(canAccept);
@@ -440,13 +498,16 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         
-        // Use optimized query with status filter in database
-        List<Booking> bookings = bookingRepository.findByUserIdAndStatus(user.getId(), status);
+        // Use optimized minimal query for list view (no collections)
+        List<Booking> allBookings = bookingRepository.findBookingsForListView(user.getId(), status);
 
         // Apply pagination manually
         int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), bookings.size());
-        List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
+        int end = Math.min((start + pageable.getPageSize()), allBookings.size());
+        List<Booking> pagedBookings = start < allBookings.size() ? allBookings.subList(start, end) : new ArrayList<>();
+
+        // Load collections separately only for paged bookings to avoid Cartesian product
+        loadAndMapCollectionsToBookings(pagedBookings);
 
         // Only update session status if there are bookings with training sessions
         if (!pagedBookings.isEmpty()) {
@@ -470,13 +531,13 @@ class BookingServiceImpl implements BookingService {
             responses.add(response);
         }
 
-        int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
+        int totalPages = (int) Math.ceil((double) allBookings.size() / pageable.getPageSize());
 
         return BookingPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
                 .totalPage(totalPages)
-                .totalElements(bookings.size())
+                .totalElements(allBookings.size())
                 .items(responses)
                 .build();
     }
@@ -493,8 +554,11 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         
-        // Use optimized query with status filter in database
-        List<Booking> bookings = bookingRepository.findByDancerUserIdAndStatus(user.getId(), status);
+        // Use optimized minimal query for list view (no collections)
+        List<Booking> bookings = bookingRepository.findDancerBookingsForListView(user.getId(), status);
+        
+        // Load collections separately to avoid Cartesian product
+        loadAndMapCollectionsToBookings(bookings);
 
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
@@ -513,13 +577,16 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         
-        // Use optimized query with status filter in database
-        List<Booking> bookings = bookingRepository.findByDancerUserIdAndStatus(user.getId(), status);
+        // Use optimized minimal query for list view (no collections)
+        List<Booking> allBookings = bookingRepository.findDancerBookingsForListView(user.getId(), status);
 
         // Apply pagination manually
         int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), bookings.size());
-        List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
+        int end = Math.min((start + pageable.getPageSize()), allBookings.size());
+        List<Booking> pagedBookings = start < allBookings.size() ? allBookings.subList(start, end) : new ArrayList<>();
+
+        // Load collections separately only for paged bookings to avoid Cartesian product
+        loadAndMapCollectionsToBookings(pagedBookings);
 
         List<Long> bookingIds = pagedBookings.stream().map(Booking::getId).toList();
 
@@ -541,13 +608,13 @@ class BookingServiceImpl implements BookingService {
             responses.add(resp);
         }
 
-        int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
+        int totalPages = (int) Math.ceil((double) allBookings.size() / pageable.getPageSize());
 
         return DancerBookingPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
                 .totalPage(totalPages)
-                .totalElements(bookings.size())
+                .totalElements(allBookings.size())
                 .items(responses)
                 .build();
     }
@@ -556,29 +623,15 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBookingsForCustomer() {
         User user = authService.getCurrentUser();
-        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
+        
+        // Use optimized minimal query for list view (no collections)
+        List<Booking> bookings = bookingRepository.findCustomerDancerBookingsForListView(user.getId(), null);
+        
+        // Load collections separately to avoid Cartesian product
+        loadAndMapCollectionsToBookings(bookings);
+        
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            // Initialize lazy collections within transaction to avoid LazyInitializationException
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
-            }
-
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking, false);  // List view - không load performances/profiles
 
             // Map feedbacks
@@ -607,13 +660,16 @@ class BookingServiceImpl implements BookingService {
     public DancerBookingPageResponse getDancerBookingsForCustomer(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         
-        // Use optimized query with status filter in database
-        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserIdAndStatus(user.getId(), status);
+        // Use optimized minimal query for list view (no collections)
+        List<Booking> allBookings = bookingRepository.findCustomerDancerBookingsForListView(user.getId(), status);
 
         // Apply pagination manually
         int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), bookings.size());
-        List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
+        int end = Math.min((start + pageable.getPageSize()), allBookings.size());
+        List<Booking> pagedBookings = start < allBookings.size() ? allBookings.subList(start, end) : new ArrayList<>();
+
+        // Load collections separately only for paged bookings to avoid Cartesian product
+        loadAndMapCollectionsToBookings(pagedBookings);
 
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
@@ -648,13 +704,13 @@ class BookingServiceImpl implements BookingService {
             responses.add(resp);
         }
 
-        int totalPages = (int) Math.ceil((double) bookings.size() / pageable.getPageSize());
+        int totalPages = (int) Math.ceil((double) allBookings.size() / pageable.getPageSize());
 
         return DancerBookingPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
                 .totalPage(totalPages)
-                .totalElements(bookings.size())
+                .totalElements(allBookings.size())
                 .items(responses)
                 .build();
     }
