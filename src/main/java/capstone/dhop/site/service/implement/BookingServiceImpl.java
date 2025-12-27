@@ -422,7 +422,19 @@ class BookingServiceImpl implements BookingService {
                 .map(TrainingSession::getId)
                 .toList();
         trainingSessionService.updateStatusTrainingSession(sessionIds);
+        
+        // Initialize lazy collections for dancer bookings to avoid LazyInitializationException
         for (Booking booking : bookings) {
+            if (booking.getDancer() != null) {
+                Hibernate.initialize(booking.getDancer().getPerformances());
+                if (booking.getDancer().getPerformances() != null) {
+                    booking.getDancer().getPerformances().forEach(performance -> {
+                        performance.getVideos().size(); // Force load videos collection
+                        performance.getImages().size(); // Force load images collection
+                    });
+                }
+            }
+            
             BookingResponse response = BookingResponse.convert(booking);
             response.setCanAcceptNewBooking(canAccept);
             response.setCanAcceptBooking(canAccept);
@@ -456,6 +468,20 @@ class BookingServiceImpl implements BookingService {
                 .map(TrainingSession::getId)
                 .toList();
         trainingSessionService.updateStatusTrainingSession(sessionIds);
+        
+        // Initialize lazy collections for dancer bookings to avoid LazyInitializationException
+        for (Booking booking : pagedBookings) {
+            if (booking.getDancer() != null) {
+                Hibernate.initialize(booking.getDancer().getPerformances());
+                if (booking.getDancer().getPerformances() != null) {
+                    booking.getDancer().getPerformances().forEach(performance -> {
+                        performance.getVideos().size(); // Force load videos collection
+                        performance.getImages().size(); // Force load images collection
+                    });
+                }
+            }
+        }
+        
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             BookingResponse response = BookingResponse.convert(booking);
@@ -498,6 +524,17 @@ class BookingServiceImpl implements BookingService {
 
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
+            // Initialize lazy collections within transaction to avoid LazyInitializationException
+            if (booking.getDancer() != null) {
+                Hibernate.initialize(booking.getDancer().getPerformances());
+                if (booking.getDancer().getPerformances() != null) {
+                    booking.getDancer().getPerformances().forEach(performance -> {
+                        performance.getVideos().size(); // Force load videos collection
+                        performance.getImages().size(); // Force load images collection
+                    });
+                }
+            }
+            
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
             resp.setCanAcceptNewBooking(canAccept);
             resp.setCanAcceptBooking(canAccept);
@@ -538,6 +575,7 @@ class BookingServiceImpl implements BookingService {
             // This ensures all data is loaded before the transaction ends and Jackson serializes
             if (booking.getDancer() != null) {
                 Hibernate.initialize(booking.getDancer().getProfiles());
+                Hibernate.initialize(booking.getDancer().getPerformances());
                 if (booking.getDancer().getProfiles() != null) {
                     booking.getDancer().getProfiles().forEach(profile -> {
                         // Access ElementCollection fields to force initialization
@@ -547,6 +585,12 @@ class BookingServiceImpl implements BookingService {
                         profile.getImages().size(); // Force load images collection
                         profile.getAchievements().size(); // Force load achievements collection
                         profile.getExperiences().size(); // Force load experiences collection
+                    });
+                }
+                if (booking.getDancer().getPerformances() != null) {
+                    booking.getDancer().getPerformances().forEach(performance -> {
+                        performance.getVideos().size(); // Force load videos collection
+                        performance.getImages().size(); // Force load images collection
                     });
                 }
             }
@@ -579,6 +623,17 @@ class BookingServiceImpl implements BookingService {
         List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
+            // Initialize lazy collections within transaction to avoid LazyInitializationException
+            if (booking.getDancer() != null) {
+                Hibernate.initialize(booking.getDancer().getPerformances());
+                if (booking.getDancer().getPerformances() != null) {
+                    booking.getDancer().getPerformances().forEach(performance -> {
+                        performance.getVideos().size(); // Force load videos collection
+                        performance.getImages().size(); // Force load images collection
+                    });
+                }
+            }
+            
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
 
             // Map feedbacks
@@ -621,6 +676,19 @@ class BookingServiceImpl implements BookingService {
         int end = Math.min((start + pageable.getPageSize()), bookings.size());
         List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
 
+        // Initialize lazy collections within transaction to avoid LazyInitializationException
+        for (Booking booking : pagedBookings) {
+            if (booking.getDancer() != null) {
+                Hibernate.initialize(booking.getDancer().getPerformances());
+                if (booking.getDancer().getPerformances() != null) {
+                    booking.getDancer().getPerformances().forEach(performance -> {
+                        performance.getVideos().size(); // Force load videos collection
+                        performance.getImages().size(); // Force load images collection
+                    });
+                }
+            }
+        }
+        
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
