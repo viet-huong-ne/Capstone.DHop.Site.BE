@@ -47,26 +47,21 @@ public class BookingLimitServiceImpl implements BookingLimitService {
 
     @Override
     public long getActiveBookingCount(User user) {
-        // Lấy tất cả booking của user (dancer hoặc choreographer)
+        // ✅ OPTIMIZED: Dùng COUNT query thay vì load tất cả bookings
         Long userId = user.getId();
         long dancerBookingCount = 0;
         long choreographerBookingCount = 0;
 
-        // Đếm booking của dancer
+        // Đếm booking của dancer bằng COUNT query (nhanh hơn nhiều)
         if (user.getDancer() != null) {
-            dancerBookingCount = bookingRepository.findByDancerUserId(userId).stream()
-                    .filter(booking ->
-                            ACTIVE_BOOKING_STATUSES.contains(booking.getStatus().getStatusName()))
-                    .count();
+            Long count = bookingRepository.countActiveDancerBookingsByUserId(userId, ACTIVE_BOOKING_STATUSES);
+            dancerBookingCount = count != null ? count : 0;
         }
 
-        // Đếm booking của choreographer
+        // Đếm booking của choreographer bằng COUNT query (nhanh hơn nhiều)
         if (user.getChoreography() != null) {
-            choreographerBookingCount = bookingRepository.findByUserId(userId).stream()
-                    .filter(booking -> booking.getChoreography() != null)
-                    .filter(booking ->
-                            ACTIVE_BOOKING_STATUSES.contains(booking.getStatus().getStatusName()))
-                    .count();
+            Long count = bookingRepository.countActiveChoreographerBookingsByUserId(userId, ACTIVE_BOOKING_STATUSES);
+            choreographerBookingCount = count != null ? count : 0;
         }
 
         return dancerBookingCount + choreographerBookingCount;
