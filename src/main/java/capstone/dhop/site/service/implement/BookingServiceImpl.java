@@ -407,43 +407,25 @@ class BookingServiceImpl implements BookingService {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
         List<BookingResponse> responses = new ArrayList<>();
-        List<Booking> bookings = bookingRepository.findByUserId(user.getId());
+        
+        // Use optimized query with status filter in database
+        List<Booking> bookings = bookingRepository.findByUserIdAndStatus(user.getId(), status);
 
-        // Filter theo status nếu có
-        if (status != null && !status.isEmpty()) {
-            bookings = bookings.stream()
-                    .filter(b ->
-                            b.getStatus() != null && status.equals(b.getStatus().getStatusName()))
-                    .collect(java.util.stream.Collectors.toList());
-        }
-
-        List<Long> sessionIds = bookings.stream()
-                .flatMap(b -> b.getTrainingSessions().stream())
-                .map(TrainingSession::getId)
-                .toList();
-        trainingSessionService.updateStatusTrainingSession(sessionIds);
-
-        // Initialize lazy collections for dancer bookings to avoid LazyInitializationException
-        for (Booking booking : bookings) {
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
+        // Only update session status if there are bookings with training sessions
+        if (!bookings.isEmpty()) {
+            List<Long> sessionIds = bookings.stream()
+                    .flatMap(b -> b.getTrainingSessions() != null ? b.getTrainingSessions().stream() : java.util.stream.Stream.empty())
+                    .map(TrainingSession::getId)
+                    .filter(id -> id != null)
+                    .distinct()
+                    .toList();
+            if (!sessionIds.isEmpty()) {
+                trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
-
+        }
+        
+        // List view doesn't need profiles/performances - skip initialization for performance
+        for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);
             response.setCanAcceptNewBooking(canAccept);
             response.setCanAcceptBooking(canAccept);
@@ -457,49 +439,29 @@ class BookingServiceImpl implements BookingService {
     public BookingPageResponse getChoreographyBooking(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        List<Booking> bookings = bookingRepository.findByUserId(user.getId());
-
-        // Filter theo status nếu có
-        if (status != null && !status.isEmpty()) {
-            bookings = bookings.stream()
-                    .filter(b ->
-                            b.getStatus() != null && status.equals(b.getStatus().getStatusName()))
-                    .collect(java.util.stream.Collectors.toList());
-        }
+        
+        // Use optimized query with status filter in database
+        List<Booking> bookings = bookingRepository.findByUserIdAndStatus(user.getId(), status);
 
         // Apply pagination manually
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), bookings.size());
         List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
 
-        List<Long> sessionIds = pagedBookings.stream()
-                .flatMap(b -> b.getTrainingSessions().stream())
-                .map(TrainingSession::getId)
-                .toList();
-        trainingSessionService.updateStatusTrainingSession(sessionIds);
-
-        // Initialize lazy collections for dancer bookings to avoid LazyInitializationException
-        for (Booking booking : pagedBookings) {
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
+        // Only update session status if there are bookings with training sessions
+        if (!pagedBookings.isEmpty()) {
+            List<Long> sessionIds = pagedBookings.stream()
+                    .flatMap(b -> b.getTrainingSessions() != null ? b.getTrainingSessions().stream() : java.util.stream.Stream.empty())
+                    .map(TrainingSession::getId)
+                    .filter(id -> id != null)
+                    .distinct()
+                    .toList();
+            if (!sessionIds.isEmpty()) {
+                trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-
+        
+        // List view doesn't need profiles/performances - skip initialization for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             BookingResponse response = BookingResponse.convert(booking);
@@ -530,38 +492,13 @@ class BookingServiceImpl implements BookingService {
     public List<DancerBookingResponse> getDancerBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
+        
+        // Use optimized query with status filter in database
+        List<Booking> bookings = bookingRepository.findByDancerUserIdAndStatus(user.getId(), status);
 
-        // Filter theo status nếu có
-        if (status != null && !status.isEmpty()) {
-            bookings = bookings.stream()
-                    .filter(b ->
-                            b.getStatus() != null && status.equals(b.getStatus().getStatusName()))
-                    .toList();
-        }
-
+        // List view doesn't need profiles/performances - skip initialization for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            // Initialize lazy collections within transaction to avoid LazyInitializationException
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
-            }
-
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
             resp.setCanAcceptNewBooking(canAccept);
             resp.setCanAcceptBooking(canAccept);
@@ -575,15 +512,9 @@ class BookingServiceImpl implements BookingService {
     public DancerBookingPageResponse getDancerBooking(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        List<Booking> bookings = bookingRepository.findByDancerUserId(user.getId());
-
-        // Filter theo status nếu có
-        if (status != null && !status.isEmpty()) {
-            bookings = bookings.stream()
-                    .filter(b ->
-                            b.getStatus() != null && status.equals(b.getStatus().getStatusName()))
-                    .toList();
-        }
+        
+        // Use optimized query with status filter in database
+        List<Booking> bookings = bookingRepository.findByDancerUserIdAndStatus(user.getId(), status);
 
         // Apply pagination manually
         int start = (int) pageable.getOffset();
@@ -592,36 +523,14 @@ class BookingServiceImpl implements BookingService {
 
         List<Long> bookingIds = pagedBookings.stream().map(Booking::getId).toList();
 
-        Map<Long, BookingFeedback> feedbackMap =
-                bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
-                        .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
+        Map<Long, BookingFeedback> feedbackMap = bookingIds.isEmpty() 
+            ? new HashMap<>()
+            : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
+                    .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
 
+        // List view doesn't need profiles/performances - skip initialization for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
-            // Initialize lazy collections within transaction to avoid LazyInitializationException
-            // This ensures all data is loaded before the transaction ends and Jackson serializes
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        // Access ElementCollection fields to force initialization
-                        // ElementCollections are lazy-loaded and need to be accessed within transaction
-                        // Note: Lazy proxies are never null, they're just uninitialized
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
-            }
-
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
             BookingFeedback feedback = feedbackMap.get(booking.getId());
             if (feedback != null) {
@@ -697,43 +606,16 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public DancerBookingPageResponse getDancerBookingsForCustomer(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
-        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserId(user.getId());
-
-        // Filter theo status nếu có
-        if (status != null && !status.isEmpty()) {
-            bookings = bookings.stream()
-                    .filter(b ->
-                            b.getStatus() != null && status.equals(b.getStatus().getStatusName()))
-                    .toList();
-        }
+        
+        // Use optimized query with status filter in database
+        List<Booking> bookings = bookingRepository.findDancerBookingsByCustomerUserIdAndStatus(user.getId(), status);
 
         // Apply pagination manually
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), bookings.size());
         List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
 
-        // Initialize lazy collections within transaction to avoid LazyInitializationException
-        for (Booking booking : pagedBookings) {
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
-            }
-        }
-
+        // List view doesn't need profiles/performances - skip initialization for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
@@ -1107,34 +989,20 @@ class BookingServiceImpl implements BookingService {
             bookings =
                     bookings.stream().filter(bf -> bf.getId().equals(bookingId)).toList();
         }
-        List<Long> sessionIds = bookings.stream()
-                .flatMap(b -> b.getTrainingSessions().stream())
-                .map(TrainingSession::getId)
-                .toList();
-        trainingSessionService.updateStatusTrainingSession(sessionIds);
-
-        // Initialize lazy collections for dancer bookings to avoid LazyInitializationException
-        for (Booking booking : bookings) {
-            if (booking.getDancer() != null) {
-                Hibernate.initialize(booking.getDancer().getProfiles());
-                Hibernate.initialize(booking.getDancer().getPerformances());
-                if (booking.getDancer().getProfiles() != null) {
-                    booking.getDancer().getProfiles().forEach(profile -> {
-                        profile.getVideos().size(); // Force load videos collection
-                        profile.getImages().size(); // Force load images collection
-                        profile.getAchievements().size(); // Force load achievements collection
-                        profile.getExperiences().size(); // Force load experiences collection
-                    });
-                }
-                if (booking.getDancer().getPerformances() != null) {
-                    booking.getDancer().getPerformances().forEach(performance -> {
-                        performance.getVideos().size(); // Force load videos collection
-                        performance.getImages().size(); // Force load images collection
-                    });
-                }
+        // Only update session status if there are bookings with training sessions
+        if (!bookings.isEmpty()) {
+            List<Long> sessionIds = bookings.stream()
+                    .flatMap(b -> b.getTrainingSessions() != null ? b.getTrainingSessions().stream() : java.util.stream.Stream.empty())
+                    .map(TrainingSession::getId)
+                    .filter(id -> id != null)
+                    .distinct()
+                    .toList();
+            if (!sessionIds.isEmpty()) {
+                trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-
+        
+        // List view doesn't need profiles/performances - skip initialization for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             BookingResponse response = BookingResponse.convert(booking);
