@@ -477,6 +477,7 @@ class ComplainServiceImpl implements ComplainService {
 
         // Nếu booking đã hoàn thành → KHÔNG cho phép hoàn tiền qua complain
         if (StatusEnum.BOOKING_COMPLETE.getName().equals(bookingStatusName)) {
+            
             throw new ApplicationException(ErrorConstant.CANNOT_REFUND_COMPLETED_BOOKING);
         }
 

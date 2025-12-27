@@ -4,56 +4,76 @@ import capstone.dhop.site.model.Booking;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query(
-            "SELECT b FROM Booking b WHERE b.choreography.user.id = :userId OR b.customer.id = :userId ORDER BY b.createdAt DESC")
+            """
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.choreography c
+            LEFT JOIN FETCH c.status
+            LEFT JOIN FETCH c.user
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH d.user
+            LEFT JOIN FETCH b.crewAssignments cd
+            LEFT JOIN FETCH cd.crew cr
+            LEFT JOIN FETCH cr.status
+            LEFT JOIN FETCH cd.status
+            LEFT JOIN FETCH b.area
+            LEFT JOIN FETCH b.bookingExtraServices be
+            LEFT JOIN FETCH be.extraService
+            LEFT JOIN FETCH b.trainingSessions ts
+            LEFT JOIN FETCH ts.status
+            LEFT JOIN FETCH b.customer cu
+            LEFT JOIN FETCH cu.roles
+            LEFT JOIN FETCH b.bookingFeedbacks bf
+            LEFT JOIN FETCH bf.toUser
+            LEFT JOIN FETCH bf.fromUser
+            LEFT JOIN FETCH bf.status
+            LEFT JOIN FETCH b.goal
+            LEFT JOIN FETCH b.danceTypes
+            LEFT JOIN FETCH b.studentLevel
+            LEFT JOIN FETCH b.bookingDesiredSongLinks
+            WHERE (c.user.id = :userId OR cu.id = :userId)
+            ORDER BY b.createdAt DESC
+            """)
     List<Booking> findByUserId(Long userId);
 
-    @EntityGraph(
-            attributePaths = {
-                "status",
-                "customer",
-                "customer.roles",
-                "area",
-                "bookingExtraServices",
-                "bookingExtraServices.extraService",
-                "crewAssignments",
-                "crewAssignments.crew",
-                "crewAssignments.crew.status",
-                "crewAssignments.status",
-                "danceTypes",
-                "dancer",
-                "dancer.user",
-                "dancer.status",
-                "dancer.performances",
-                "dancer.performances.videos",
-                "dancer.performances.images",
-                "dancer.profiles",
-                "dancer.profiles.videos",
-                "dancer.profiles.images",
-                "dancer.profiles.achievements",
-                "dancer.profiles.experiences",
-                "dancer.areas",
-                "dancer.danceTypes"
-            })
     @Query(
             """
-    SELECT b FROM Booking b
-    JOIN b.dancer d
-    JOIN d.user du
-    WHERE du.id = :userId
-    ORDER BY b.createdAt DESC
-    """)
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
+            LEFT JOIN FETCH b.dancer d
+            LEFT JOIN FETCH d.user du
+            LEFT JOIN FETCH d.status
+            LEFT JOIN FETCH b.crewAssignments cd
+            LEFT JOIN FETCH cd.crew cr
+            LEFT JOIN FETCH cr.status
+            LEFT JOIN FETCH cd.status
+            LEFT JOIN FETCH b.area
+            LEFT JOIN FETCH b.bookingExtraServices be
+            LEFT JOIN FETCH be.extraService
+            LEFT JOIN FETCH b.customer cu
+            LEFT JOIN FETCH cu.roles
+            LEFT JOIN FETCH b.bookingFeedbacks bf
+            LEFT JOIN FETCH bf.toUser
+            LEFT JOIN FETCH bf.fromUser
+            LEFT JOIN FETCH bf.status
+            LEFT JOIN FETCH b.goal
+            LEFT JOIN FETCH b.danceTypes
+            LEFT JOIN FETCH b.bookingDesiredSongLinks
+            WHERE du.id = :userId
+            ORDER BY b.createdAt DESC
+            """)
     List<Booking> findByDancerUserId(@Param("userId") Long userId);
 
     @Query(
             """
-                    SELECT b FROM Booking b
+                    SELECT DISTINCT b FROM Booking b
                     LEFT JOIN FETCH b.status
                     LEFT JOIN FETCH b.choreography c
                     LEFT JOIN FETCH c.status
@@ -86,10 +106,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.studentLevel
                     LEFT JOIN FETCH d.areas
                     LEFT JOIN FETCH d.danceTypes
-                    LEFT JOIN FETCH d.profiles pro
-                    LEFT JOIN FETCH d.performances dpe
-                    LEFT JOIN FETCH dpe.videos
-                    LEFT JOIN FETCH dpe.images
                     WHERE b.id = :bookingId
                     """)
     Optional<Booking> findBookingById(Long bookingId);
@@ -138,7 +154,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query(
             """
-                    SELECT b FROM Booking b
+                    SELECT DISTINCT b FROM Booking b
                     LEFT JOIN FETCH b.status
                     LEFT JOIN FETCH b.dancer d
                     LEFT JOIN FETCH d.user du
@@ -157,9 +173,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH bf.fromUser
                     LEFT JOIN FETCH bf.toUser
                     LEFT JOIN FETCH bf.status
-                    LEFT JOIN FETCH d.performances dpe
-                    LEFT JOIN FETCH dpe.videos
-                    LEFT JOIN FETCH dpe.images
+                    LEFT JOIN FETCH b.goal
+                    LEFT JOIN FETCH b.danceTypes
+                    LEFT JOIN FETCH b.bookingDesiredSongLinks
                     WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
                     ORDER BY b.createdAt DESC
                     """)
