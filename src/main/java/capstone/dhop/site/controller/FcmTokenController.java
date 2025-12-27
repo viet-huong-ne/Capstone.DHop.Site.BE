@@ -30,12 +30,12 @@ class FcmTokenController {
                 .build());
     }
 
-    @DeleteMapping("/{token}")
+    @DeleteMapping()
     @Operation(
             summary = "Remove FCM token for current user",
             description = "Remove a specific FCM device token for the authenticated user")
-    ResponseEntity<ResponseData> removeToken(@PathVariable String token) {
-        fcmTokenService.removeToken(token);
+    ResponseEntity<ResponseData> removeToken() {
+        fcmTokenService.removeToken();
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("FCM token removed successfully")
