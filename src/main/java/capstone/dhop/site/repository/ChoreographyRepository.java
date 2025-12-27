@@ -134,25 +134,19 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
             nativeQuery = true)
     void insertAreas(Long choreographyId, Set<Long> areaIds);
 
+    /**
+     * Query tối giản cho list view - không load nested collections để tránh Cartesian product
+     * Profiles và performances sẽ được load riêng nếu cần
+     */
     @Query(
             """
                     SELECT DISTINCT c FROM Choreography c
                     LEFT JOIN FETCH c.user u
                     LEFT JOIN FETCH u.wallet
-                    LEFT JOIN FETCH u.dancer
                     LEFT JOIN FETCH c.areas
                     LEFT JOIN FETCH c.danceTypes dt
                     LEFT JOIN FETCH dt.status
-                    LEFT JOIN FETCH c.performances p
-                    LEFT JOIN FETCH p.videos
-                    LEFT JOIN FETCH p.status
-                    LEFT JOIN FETCH p.images
                     LEFT JOIN FETCH c.status
-                    LEFT JOIN FETCH c.profiles pr
-                    LEFT JOIN FETCH pr.videos
-                    LEFT JOIN FETCH pr.experiences
-                    LEFT JOIN FETCH pr.images
-                    LEFT JOIN FETCH pr.achievements
                     WHERE c.status.statusName = :statusName
                     """)
     Page<Choreography> findAllPendingChoreographer(String statusName, Pageable pageable);
@@ -187,18 +181,17 @@ public interface ChoreographyRepository extends JpaRepository<Choreography, Long
                     """)
     List<Choreography> findAllChoreographerNotSynced();
 
+    /**
+     * Query tối giản cho list view - không load nested collections để tránh Cartesian product
+     * Profiles và performances sẽ được load riêng nếu cần
+     */
     @Query(
             """
             SELECT DISTINCT c FROM Choreography c
             LEFT JOIN FETCH c.user u
             LEFT JOIN FETCH u.wallet
-            LEFT JOIN FETCH u.dancer
             LEFT JOIN FETCH c.areas
             LEFT JOIN FETCH c.danceTypes
-            LEFT JOIN FETCH c.performances p
-            LEFT JOIN FETCH p.videos
-            LEFT JOIN FETCH p.status
-            LEFT JOIN FETCH p.images
             LEFT JOIN FETCH c.status
             WHERE c.id IN :ids
             """)

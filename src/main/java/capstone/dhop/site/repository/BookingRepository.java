@@ -181,9 +181,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     """)
     Optional<Booking> findBookingById(Long bookingId);
 
+    /**
+     * Query tối giản cho admin getAllBooking - không load collections để tránh Cartesian product
+     * Collections sẽ được load riêng bằng batch queries
+     */
     @Query(
             """
-                    SELECT b FROM Booking b
+                    SELECT DISTINCT b FROM Booking b
                     LEFT JOIN FETCH b.status
                     LEFT JOIN FETCH b.choreography c
                     LEFT JOIN FETCH c.status
@@ -191,24 +195,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.dancer d
                     LEFT JOIN FETCH d.status
                     LEFT JOIN FETCH d.user
-                    LEFT JOIN FETCH b.crewAssignments cd
-                    LEFT JOIN FETCH cd.crew cr
-                    LEFT JOIN FETCH cr.status
-                    LEFT JOIN FETCH cd.status
                     LEFT JOIN FETCH b.area
-                    LEFT JOIN FETCH b.bookingExtraServices be
-                    LEFT JOIN FETCH be.extraService
-                    LEFT JOIN FETCH b.trainingSessions ts
-                    LEFT JOIN FETCH ts.status
                     LEFT JOIN FETCH b.customer cu
                     LEFT JOIN FETCH cu.roles
                     LEFT JOIN FETCH cu.wallet
                     LEFT JOIN FETCH b.danceTypes
                     LEFT JOIN FETCH b.bookingComplain
-                    LEFT JOIN FETCH b.bookingFeedbacks bf
-                    LEFT JOIN FETCH bf.toUser
-                    LEFT JOIN FETCH bf.fromUser
-                    LEFT JOIN FETCH bf.status
+                    LEFT JOIN FETCH b.goal
+                    LEFT JOIN FETCH b.studentLevel
+                    ORDER BY b.createdAt DESC
                     """)
     List<Booking> findAllBookingsWithDetails();
 
@@ -407,18 +402,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @org.springframework.data.repository.query.Param("bookingId") Long bookingId,
             @org.springframework.data.repository.query.Param("updatedAt") Instant updatedAt);
 
+    /**
+     * Query tối giản cho cronjob - không load trainingSessions để tránh Cartesian product
+     * TrainingSessions sẽ được load riêng nếu cần
+     */
     @Query(
             """
-    SELECT b
-    FROM Booking b
-    LEFT JOIN FETCH b.status
+            SELECT DISTINCT b FROM Booking b
+            LEFT JOIN FETCH b.status
             LEFT JOIN FETCH b.choreography c
             LEFT JOIN FETCH c.user
             LEFT JOIN FETCH b.customer
-            LEFT JOIN FETCH b.trainingSessions ts
-            LEFT JOIN FETCH ts.status
-    WHERE  b.choreography IS NOT NULL
-""")
+            WHERE b.choreography IS NOT NULL
+            ORDER BY b.createdAt DESC
+            """)
     List<Booking> findChoreographerBooking();
 
     @Query(

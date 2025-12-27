@@ -1040,11 +1040,19 @@ class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public List<BookingResponse> getAllBooking(Long bookingId) {
-        List<Booking> bookings = bookingRepository.findAllBookingsWithDetails();
+        // Use optimized minimal query (no collections)
+        List<Booking> allBookings = bookingRepository.findAllBookingsWithDetails();
+        
+        List<Booking> bookings = allBookings;
         if (bookingId != null) {
-            bookings =
-                    bookings.stream().filter(bf -> bf.getId().equals(bookingId)).toList();
+            bookings = allBookings.stream()
+                    .filter(bf -> bf.getId().equals(bookingId))
+                    .toList();
         }
+        
+        // Load collections separately to avoid Cartesian product
+        loadAndMapCollectionsToBookings(bookings);
+        
         // Only update session status if there are bookings with training sessions
         if (!bookings.isEmpty()) {
             List<Long> sessionIds = bookings.stream()
