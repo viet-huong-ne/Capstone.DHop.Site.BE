@@ -1945,9 +1945,6 @@ class BookingServiceImpl implements BookingService {
                 .build();
     }
 
-    // ❌ REMOVED: Các helper methods không còn cần thiết
-    // Đã sử dụng CrewAvailabilityService và BookingCrewAssignment thay thế
-
     /**
      * Release crew assignments sau khi booking kết thúc/hủy.
      * ✅ Kiểm tra < 3 booking trước khi set crew status ACTIVE
