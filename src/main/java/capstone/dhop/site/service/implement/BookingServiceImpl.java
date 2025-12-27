@@ -424,9 +424,9 @@ class BookingServiceImpl implements BookingService {
             }
         }
         
-        // List view doesn't need profiles/performances - skip initialization for performance
+        // List view doesn't need profiles/performances - use includeDetails = false for performance
         for (Booking booking : bookings) {
-            BookingResponse response = BookingResponse.convert(booking);
+            BookingResponse response = BookingResponse.convert(booking, false);  // List view - không load performances/profiles
             response.setCanAcceptNewBooking(canAccept);
             response.setCanAcceptBooking(canAccept);
             responses.add(response);
@@ -461,10 +461,10 @@ class BookingServiceImpl implements BookingService {
             }
         }
         
-        // List view doesn't need profiles/performances - skip initialization for performance
+        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
-            BookingResponse response = BookingResponse.convert(booking);
+            BookingResponse response = BookingResponse.convert(booking, false);  // List view - không load performances/profiles
             response.setCanAcceptNewBooking(canAccept);
             response.setCanAcceptBooking(canAccept);
             responses.add(response);
@@ -496,10 +496,10 @@ class BookingServiceImpl implements BookingService {
         // Use optimized query with status filter in database
         List<Booking> bookings = bookingRepository.findByDancerUserIdAndStatus(user.getId(), status);
 
-        // List view doesn't need profiles/performances - skip initialization for performance
+        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking, false);  // List view - không load performances/profiles
             resp.setCanAcceptNewBooking(canAccept);
             resp.setCanAcceptBooking(canAccept);
             responses.add(resp);
@@ -528,10 +528,10 @@ class BookingServiceImpl implements BookingService {
             : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
                     .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
 
-        // List view doesn't need profiles/performances - skip initialization for performance
+        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
-            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking, false);  // List view - không load performances/profiles
             BookingFeedback feedback = feedbackMap.get(booking.getId());
             if (feedback != null) {
                 resp.setRating(feedback.getRating());
@@ -579,7 +579,7 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
-            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking, false);  // List view - không load performances/profiles
 
             // Map feedbacks
             if (booking.getBookingFeedbacks() != null
@@ -615,10 +615,10 @@ class BookingServiceImpl implements BookingService {
         int end = Math.min((start + pageable.getPageSize()), bookings.size());
         List<Booking> pagedBookings = start < bookings.size() ? bookings.subList(start, end) : new ArrayList<>();
 
-        // List view doesn't need profiles/performances - skip initialization for performance
+        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
-            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking);
+            DancerBookingResponse resp = DancerBookingResponse.fromBooking(booking, false);  // List view - không load performances/profiles
 
             // Map all feedbacks for this booking
             if (booking.getBookingFeedbacks() != null
@@ -1002,10 +1002,10 @@ class BookingServiceImpl implements BookingService {
             }
         }
         
-        // List view doesn't need profiles/performances - skip initialization for performance
+        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
-            BookingResponse response = BookingResponse.convert(booking);
+            BookingResponse response = BookingResponse.convert(booking, false);  // List view - không load performances/profiles
             responses.add(response);
         }
         return responses;

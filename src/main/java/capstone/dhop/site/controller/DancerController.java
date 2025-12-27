@@ -605,7 +605,8 @@ class DancerController {
             }
         }
         
-        DancerBookingResponse response = DancerBookingResponse.fromBooking(booking);
+        // Detail view - cần đầy đủ thông tin, dùng includeDetails = true (default)
+        DancerBookingResponse response = DancerBookingResponse.fromBooking(booking, true);
 
         User providerUser = null;
         if (booking.getDancer() != null && booking.getDancer().getUser() != null) {

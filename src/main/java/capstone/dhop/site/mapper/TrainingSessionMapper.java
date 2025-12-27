@@ -10,6 +10,10 @@ import org.springframework.stereotype.Component;
 public class TrainingSessionMapper {
 
     public static TrainingSessionResponse buildTrainingSession(TrainingSession session) {
+        return buildTrainingSession(session, true);  // Default include details
+    }
+
+    public static TrainingSessionResponse buildTrainingSession(TrainingSession session, boolean includeDetails) {
         TrainingSessionResponse.TrainingSessionResponseBuilder builder = TrainingSessionResponse.builder()
                 .id(session.getId())
                 .durationMinutes(session.getDurationMinutes())
@@ -21,7 +25,7 @@ public class TrainingSessionMapper {
 
         // Set bookingResponse nếu có booking
         if (session.getBooking() != null) {
-            builder.bookingResponse(BookingResponse.convert(session.getBooking()));
+            builder.bookingResponse(BookingResponse.convert(session.getBooking(), includeDetails));
         }
 
         return builder.build();
