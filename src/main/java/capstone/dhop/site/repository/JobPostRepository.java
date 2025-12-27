@@ -39,11 +39,14 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
      * Tìm các job post đã hết hạn nhưng chưa được đánh dấu là EXPIRED.
      * Dùng cho scheduled job để tự động đánh dấu và gửi thông báo.
      */
+    /**
+     * Query tối giản cho cronjob - không load applications để tránh Cartesian product
+     * Applications sẽ được load riêng nếu cần
+     */
     @Query(
             """
             SELECT DISTINCT jp FROM JobPost jp
             LEFT JOIN FETCH jp.postedBy
-            LEFT JOIN FETCH jp.applications
             WHERE jp.status = :status
             AND jp.expiresAt IS NOT NULL
             AND jp.expiresAt < :now

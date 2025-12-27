@@ -35,25 +35,19 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
             WHERE d.user.id = :id""")
     Optional<Dancer> findByUserId(Long id);
 
+    /**
+     * Query tối giản cho list view - không load nested collections để tránh Cartesian product
+     * Profiles và performances sẽ được load riêng nếu cần
+     */
     @Query(
             """
             SELECT DISTINCT c FROM Dancer c
             LEFT JOIN FETCH c.user u
             LEFT JOIN FETCH u.wallet
-            LEFT JOIN FETCH u.dancer
             LEFT JOIN FETCH c.areas
             LEFT JOIN FETCH c.danceTypes dt
             LEFT JOIN FETCH dt.status
-            LEFT JOIN FETCH c.performances p
-            LEFT JOIN FETCH p.videos
-            LEFT JOIN FETCH p.status
-            LEFT JOIN FETCH p.images
             LEFT JOIN FETCH c.status
-            LEFT JOIN FETCH c.profiles pr
-            LEFT JOIN FETCH pr.videos
-            LEFT JOIN FETCH pr.experiences
-            LEFT JOIN FETCH pr.images
-            LEFT JOIN FETCH pr.achievements
             WHERE c.status.statusName = :statusName
             """)
     Page<Dancer> findAllPendingApprovalDancers(String statusName, Pageable pageable);
@@ -231,20 +225,16 @@ public interface DancerRepository extends JpaRepository<Dancer, Long> {
                     """)
     List<Dancer> findAllDancerNotSynced();
 
+    /**
+     * Query tối giản cho list view - không load nested collections để tránh Cartesian product
+     * Profiles và performances sẽ được load riêng nếu cần
+     */
     @Query(
             """
             SELECT DISTINCT d FROM Dancer d
             LEFT JOIN FETCH d.user u
-            LEFT JOIN FETCH d.performances perf
-            LEFT JOIN FETCH perf.videos
-            LEFT JOIN FETCH perf.images
             LEFT JOIN FETCH d.status
             LEFT JOIN FETCH d.extraServices
-            LEFT JOIN FETCH d.profiles p
-            LEFT JOIN FETCH p.experiences
-            LEFT JOIN FETCH p.videos
-            LEFT JOIN FETCH p.images
-            LEFT JOIN FETCH p.achievements
             LEFT JOIN FETCH d.areas
             LEFT JOIN FETCH d.danceTypes
             LEFT JOIN FETCH d.crewDanceGroups cd
