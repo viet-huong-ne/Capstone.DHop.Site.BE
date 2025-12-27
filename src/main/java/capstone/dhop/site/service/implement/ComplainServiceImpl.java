@@ -477,7 +477,7 @@ class ComplainServiceImpl implements ComplainService {
 
         // Nếu booking đã hoàn thành → KHÔNG cho phép hoàn tiền qua complain
         if (StatusEnum.BOOKING_COMPLETE.getName().equals(bookingStatusName)) {
-            
+
             throw new ApplicationException(ErrorConstant.CANNOT_REFUND_COMPLETED_BOOKING);
         }
 
@@ -520,16 +520,21 @@ class ComplainServiceImpl implements ComplainService {
 
         // Nếu có chênh lệch do làm tròn, điều chỉnh vào customerAmount
         if (difference.abs().compareTo(new BigDecimal("0.01")) > 0) {
-            log.warn("Rounding difference detected: {} for booking {}. Adjusting customer amount.",
-                    difference, booking.getId());
+            log.warn(
+                    "Rounding difference detected: {} for booking {}. Adjusting customer amount.",
+                    difference,
+                    booking.getId());
             customerAmount = customerAmount.add(difference);
         }
 
         // Final validation: đảm bảo tổng = totalAmount
         BigDecimal finalTotal = platformAmount.add(providerAmount).add(customerAmount);
         if (finalTotal.compareTo(totalAmount) != 0) {
-            log.error("Refund amount mismatch for booking {}: totalAmount={}, distributed={}",
-                    booking.getId(), totalAmount, finalTotal);
+            log.error(
+                    "Refund amount mismatch for booking {}: totalAmount={}, distributed={}",
+                    booking.getId(),
+                    totalAmount,
+                    finalTotal);
             throw new ApplicationException(ErrorConstant.REFUND_AMOUNT_MISMATCH);
         }
 
@@ -647,9 +652,12 @@ class ComplainServiceImpl implements ComplainService {
                 booking.getId(),
                 currentUser.getUserUUID(),
                 totalAmount,
-                platformAmount, platform,
-                providerAmount, provider,
-                customerAmount, customer,
+                platformAmount,
+                platform,
+                providerAmount,
+                provider,
+                customerAmount,
+                customer,
                 holdingTransaction.getId());
 
         // 16. Build response

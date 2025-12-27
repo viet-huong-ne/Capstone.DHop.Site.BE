@@ -652,6 +652,26 @@ class JobPostServiceImpl implements JobPostService {
                 .build();
         eventPublisher.publishEvent(new NotificationEvent(this, providerUUID, NEW_BOOKING, notificationRequest));
 
+        // Initialize lazy collections within transaction to avoid LazyInitializationException
+        if (booking.getDancer() != null) {
+            Hibernate.initialize(booking.getDancer().getProfiles());
+            Hibernate.initialize(booking.getDancer().getPerformances());
+            if (booking.getDancer().getProfiles() != null) {
+                booking.getDancer().getProfiles().forEach(profile -> {
+                    profile.getVideos().size(); // Force load videos collection
+                    profile.getImages().size(); // Force load images collection
+                    profile.getAchievements().size(); // Force load achievements collection
+                    profile.getExperiences().size(); // Force load experiences collection
+                });
+            }
+            if (booking.getDancer().getPerformances() != null) {
+                booking.getDancer().getPerformances().forEach(performance -> {
+                    performance.getVideos().size(); // Force load videos collection
+                    performance.getImages().size(); // Force load images collection
+                });
+            }
+        }
+
         return AcceptApplicationResponse.builder()
                 .message("Đã chọn ứng viên. Hệ thống đã giữ tiền, chờ provider kích hoạt.")
                 .booking(BookingResponse.convert(booking))
