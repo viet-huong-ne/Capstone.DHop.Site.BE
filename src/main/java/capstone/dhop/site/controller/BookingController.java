@@ -363,13 +363,12 @@ class BookingController {
 
             **Request Body:**
             Gửi `DancerBookingPriceRequest` với đầy đủ thông tin booking:
-            - `dancerId`: ID nhóm nhảy
-            - `bookingDate`: Ngày diễn (yyyy-MM-dd)
-            - `startTime`, `endTime`: Giờ bắt đầu và kết thúc
-            - `numberOfPeople`: Số lượng thành viên
-            - `performanceDurationMinutes`: Thời lượng diễn (phút)
-            - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (nếu có)
-            - `goalId`, `danceTypeIds`, etc.
+            - `dancerId`: ID nhóm nhảy (bắt buộc)
+            - `bookingDate`: Ngày diễn (yyyy-MM-dd) (bắt buộc)
+            - `startTime`, `endTime`: Giờ bắt đầu và kết thúc (HH:mm) (bắt buộc)
+            - `numberOfPeople`: Số lượng thành viên (bắt buộc) - Dùng để tính tiền: (giá/người/giờ × số người × số giờ)
+            - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
+            - `bookingNature`: STANDARD hoặc URGENT (optional)
 
             **Response:**
             Trả về `TotalPriceResponse` với:

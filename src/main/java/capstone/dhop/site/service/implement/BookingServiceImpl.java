@@ -956,12 +956,17 @@ class BookingServiceImpl implements BookingService {
         }
 
         // ====== Tính giá theo thời gian ======
+        // Công thức: (Giá 1 người/giờ × Số lượng người) × Số giờ thuê
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
+        Integer numberOfPeople = request.getNumberOfPeople() != null ? request.getNumberOfPeople() : 1;
         long durationMinutes =
                 java.time.Duration.between(startInstant, endInstant).toMinutes();
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
+        // Nhân với số lượng người: giá/người/giờ × số người × số giờ
+        BigDecimal bookingTotal = dancerPrice
+                .multiply(BigDecimal.valueOf(numberOfPeople))
+                .multiply(durationHours);
 
         // ====== Xử lý Extra Services ======
         BigDecimal serviceTotal = BigDecimal.ZERO;
@@ -1888,12 +1893,17 @@ class BookingServiceImpl implements BookingService {
         Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
         // Tính giá theo thời gian
+        // Công thức: (Giá 1 người/giờ × Số lượng người) × Số giờ thuê
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
+        Integer numberOfPeople = request.getNumberOfPeople() != null ? request.getNumberOfPeople() : 1;
         long durationMinutes =
                 java.time.Duration.between(startInstant, endInstant).toMinutes();
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        BigDecimal bookingTotal = dancerPrice.multiply(durationHours);
+        // Nhân với số lượng người: giá/người/giờ × số người × số giờ
+        BigDecimal bookingTotal = dancerPrice
+                .multiply(BigDecimal.valueOf(numberOfPeople))
+                .multiply(durationHours);
 
         // Xử lý Extra Services
         BigDecimal serviceTotal = BigDecimal.ZERO;
