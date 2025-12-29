@@ -51,6 +51,8 @@ public interface BookingService {
 
     BookingCancelResponse cancelWhenPending(Long bookingId);
 
+    BookingCancelResponse choreographyCancelWhenPending(Long bookingId);
+
     Booking getBookingById(Long bookingId);
 
     /**
