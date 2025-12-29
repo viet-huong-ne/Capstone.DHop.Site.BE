@@ -1448,7 +1448,6 @@ class JobPostServiceImpl implements JobPostService {
                             jobPost.getDanceTypes() != null
                                     ? new LinkedHashSet<>(jobPost.getDanceTypes())
                                     : new LinkedHashSet<>())
-                    .specificSong(jobPost.getSpecificSong())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
                     // callTime đã bị bỏ khỏi job post
@@ -1589,17 +1588,8 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
-        // Copy desired song links from JobPost to Booking
-        if (jobPost.getDesiredSongLinks() != null
-                && !jobPost.getDesiredSongLinks().isEmpty()) {
-            for (JobPostDesiredSongLink jobLink : jobPost.getDesiredSongLinks()) {
-                BookingDesiredSongLink bookingLink = new BookingDesiredSongLink();
-                bookingLink.setBooking(booking);
-                bookingLink.setSongLink(jobLink.getSongLink());
-                booking.getBookingDesiredSongLinks().add(bookingLink);
-            }
-            booking = bookingRepository.save(booking);
-        }
+        // Note: desiredSongLinks đã được thay thế bằng actItems với referenceLink
+        // Không cần copy desiredSongLinks từ JobPost sang Booking nữa
 
         return booking;
     }

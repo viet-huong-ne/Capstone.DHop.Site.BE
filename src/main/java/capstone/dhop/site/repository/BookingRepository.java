@@ -2,7 +2,6 @@ package capstone.dhop.site.repository;
 
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingCrewAssignment;
-import capstone.dhop.site.model.BookingDesiredSongLink;
 import capstone.dhop.site.model.BookingExtraService;
 import capstone.dhop.site.model.BookingFeedback;
 import capstone.dhop.site.model.TrainingSession;
@@ -42,7 +41,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH b.goal
             LEFT JOIN FETCH b.danceTypes
             LEFT JOIN FETCH b.studentLevel
-            LEFT JOIN FETCH b.bookingDesiredSongLinks
             WHERE (c.user.id = :userId OR cu.id = :userId)
             ORDER BY b.createdAt DESC
             """)
@@ -77,7 +75,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH b.goal
             LEFT JOIN FETCH b.danceTypes
             LEFT JOIN FETCH b.studentLevel
-            LEFT JOIN FETCH b.bookingDesiredSongLinks
             WHERE (c.user.id = :userId OR cu.id = :userId)
             AND (:status IS NULL OR b.status.statusName = :status)
             ORDER BY b.createdAt DESC
@@ -106,7 +103,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH bf.status
             LEFT JOIN FETCH b.goal
             LEFT JOIN FETCH b.danceTypes
-            LEFT JOIN FETCH b.bookingDesiredSongLinks
             WHERE du.id = :userId
             ORDER BY b.createdAt DESC
             """)
@@ -135,7 +131,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             LEFT JOIN FETCH bf.status
             LEFT JOIN FETCH b.goal
             LEFT JOIN FETCH b.danceTypes
-            LEFT JOIN FETCH b.bookingDesiredSongLinks
             WHERE du.id = :userId
             AND (:status IS NULL OR b.status.statusName = :status)
             ORDER BY b.createdAt DESC
@@ -170,7 +165,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH bf.toUser
                     LEFT JOIN FETCH bf.fromUser
                     LEFT JOIN FETCH bf.status
-                    LEFT JOIN FETCH b.bookingDesiredSongLinks
                     LEFT JOIN FETCH b.jobPost
                     LEFT JOIN FETCH b.bookingTransactions
                     LEFT JOIN FETCH b.goal
@@ -242,7 +236,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH bf.status
                     LEFT JOIN FETCH b.goal
                     LEFT JOIN FETCH b.danceTypes
-                    LEFT JOIN FETCH b.bookingDesiredSongLinks
                     WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
                     ORDER BY b.createdAt DESC
                     """)
@@ -272,7 +265,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH bf.status
                     LEFT JOIN FETCH b.goal
                     LEFT JOIN FETCH b.danceTypes
-                    LEFT JOIN FETCH b.bookingDesiredSongLinks
                     WHERE b.dancer IS NOT NULL AND cu.id = :customerUserId
                     AND (:status IS NULL OR b.status.statusName = :status)
                     ORDER BY b.createdAt DESC
@@ -638,13 +630,4 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         """)
     List<BookingExtraService> findExtraServicesByBookingIds(@Param("bookingIds") List<Long> bookingIds);
 
-    /**
-     * Load bookingDesiredSongLinks by booking IDs (batch query)
-     */
-    @Query(
-            """
-        SELECT bdsl FROM BookingDesiredSongLink bdsl
-        WHERE bdsl.booking.id IN :bookingIds
-        """)
-    List<BookingDesiredSongLink> findDesiredSongLinksByBookingIds(@Param("bookingIds") List<Long> bookingIds);
 }
