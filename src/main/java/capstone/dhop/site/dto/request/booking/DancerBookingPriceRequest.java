@@ -3,6 +3,7 @@ package capstone.dhop.site.dto.request.booking;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -37,6 +38,11 @@ public class DancerBookingPriceRequest {
     @Schema(description = "Giờ kết thúc show (định dạng: HH:mm)", example = "16:00")
     @JsonFormat(pattern = "HH:mm")
     private LocalTime endTime;
+
+    @NotNull(message = "Số lượng thành viên không được để trống")
+    @Positive(message = "Số lượng thành viên phải lớn hơn 0")
+    @Schema(example = "10", description = "Số lượng thành viên cần thuê (dùng để tính tiền: giá/người/giờ × số người × số giờ)")
+    private Integer numberOfPeople;
 
     @Schema(
             example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
