@@ -153,4 +153,20 @@ public class DancerBookingCreateRequest {
             example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]",
             description = "Danh sách các link bài hát mong muốn (optional)")
     private List<@Size(max = 1000, message = "Link bài hát không được vượt quá 1000 ký tự") String> desiredSongLinks;
+
+    // ===========================
+    // NEW: Kịch bản các tiết mục (acts) cho buổi diễn
+    // ===========================
+    @Valid
+    @NotNull(message = "Danh sách actItems không được để trống")
+    @Size(min = 1, message = "Phải có ít nhất 1 act trong buổi diễn")
+    @Schema(
+            description =
+                    """
+            Danh sách các tiết mục (acts) trong buổi diễn.
+
+            - Thay thế cho các field rời rạc: specificSong, desiredSongLinks, danceTypeIds
+            - Mỗi item mô tả 1 bài hát/tiết mục với: songName, danceTypeId, durationMinutes, description, referenceLink, orderIndex
+            """)
+    private List<ActItemRequest> actItems;
 }

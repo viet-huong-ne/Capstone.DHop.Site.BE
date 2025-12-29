@@ -12,6 +12,7 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -122,6 +123,19 @@ public class BookingResponse {
     @Builder.Default
     private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
+    // ===========================
+    // NEW: Fields cho kịch bản act (DANCER booking)
+    // ===========================
+    @Builder.Default
+    @Schema(description = "Danh sách các tiết mục (acts) trong buổi diễn (chỉ áp dụng cho DANCER booking)")
+    private List<ActItemResponse> actItems = new ArrayList<>();
+
+    @Schema(
+            example = "15",
+            description =
+                    "Tổng thời lượng toàn bộ buổi diễn (phút), được tính bằng tổng durationMinutes của tất cả actItems")
+    private Integer totalActDurationMinutes;
+
     /**
      * Convert Booking to BookingResponse với option includeDetails
      * @param booking Booking entity
@@ -197,11 +211,11 @@ public class BookingResponse {
         DancerResponse dancerResponse = null;
         if (booking.getDancer() != null) {
             dancerResponse = includeDetails
-                    ? DancerResponse.buildDancerResponse(booking.getDancer())  // Full details
-                    : DancerResponse.buildDancerResponseForListView(booking.getDancer());  // List view
+                    ? DancerResponse.buildDancerResponse(booking.getDancer()) // Full details
+                    : DancerResponse.buildDancerResponseForListView(booking.getDancer()); // List view
         }
 
-        return BookingResponse.builder()
+        var builder = BookingResponse.builder()
                 .id(booking.getId())
                 .jobPostId(booking.getJobPost() != null ? booking.getJobPost().getId() : null)
                 .address(booking.getAddress())
@@ -301,8 +315,39 @@ public class BookingResponse {
                                 ? booking.getBookingDesiredSongLinks().stream()
                                         .map(BookingDesiredSongLink::getSongLink)
                                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
-                                : new LinkedHashSet<>())
-                .build();
+                                : new LinkedHashSet<>());
+
+        // Map act items nếu có (DANCER booking)
+        if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {
+            List<ActItemResponse> actItemResponses = booking.getActItems().stream()
+                    .sorted(java.util.Comparator.comparingInt(BookingActItem::getOrderIndex))
+                    .map(act -> ActItemResponse.builder()
+                            .id(act.getId())
+                            .songName(act.getSongName())
+                            .danceTypeId(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getId()
+                                            : null)
+                            .danceTypeName(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getType()
+                                            : null)
+                            .durationMinutes(act.getDurationMinutes())
+                            .description(act.getDescription())
+                            .referenceLink(act.getReferenceLink())
+                            .orderIndex(act.getOrderIndex())
+                            .build())
+                    .toList();
+            builder.actItems(actItemResponses);
+
+            int totalDuration = booking.getActItems().stream()
+                    .filter(a -> a.getDurationMinutes() != null)
+                    .mapToInt(BookingActItem::getDurationMinutes)
+                    .sum();
+            builder.totalActDurationMinutes(totalDuration);
+        }
+
+        return builder.build();
     }
 
     /**
@@ -310,6 +355,6 @@ public class BookingResponse {
      * Sử dụng method này cho detail view
      */
     public static BookingResponse convert(final Booking booking) {
-        return convert(booking, true);  // Default include details
+        return convert(booking, true); // Default include details
     }
 }
