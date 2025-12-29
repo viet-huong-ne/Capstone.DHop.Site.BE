@@ -126,8 +126,8 @@ public class DancerResponse {
                                         .map(DanceTypeMapper::build)
                                         .collect(Collectors.toSet())
                                 : null)
-                .performances(null)  // Không load performances cho list view để tối ưu performance
-                .profiles(null)      // Không load profiles cho list view để tối ưu performance
+                .performances(null) // Không load performances cho list view để tối ưu performance
+                .profiles(null) // Không load profiles cho list view để tối ưu performance
                 .build();
     }
 }

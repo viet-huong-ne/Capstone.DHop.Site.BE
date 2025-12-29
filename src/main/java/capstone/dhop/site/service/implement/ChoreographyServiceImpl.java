@@ -65,7 +65,8 @@ class ChoreographyServiceImpl implements ChoreographyService {
 
         // List view - không cần initialize performances/profiles, dùng includeDetails = false
         return choreographyBookingSchedule.stream()
-                .map(session -> TrainingSessionMapper.buildTrainingSession(session, false))  // List view - không load performances/profiles
+                .map(session -> TrainingSessionMapper.buildTrainingSession(
+                        session, false)) // List view - không load performances/profiles
                 .toList();
     }
 

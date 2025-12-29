@@ -462,11 +462,14 @@ class BookingController {
             - `endTime`: Giờ kết thúc show (HH:mm) (bắt buộc)
             - `numberOfPeople`: Số lượng thành viên cần thuê (bắt buộc)
             - `goalId`: ID mục tiêu booking (lấy từ GET /booking-goals/active?providerType=DANCER)
-            - `danceTypeIds`: Danh sách ID thể loại nhảy (lấy từ GET /dance-types)
-            - `specificSong`: Bài hát cụ thể muốn nhảy (optional)
-            - `performanceDurationMinutes`: Thời lượng diễn (phút) (optional)
-            - `referenceLink`: Link tham khảo phong cách nhảy (optional)
-            - `desiredSongLinks`: Danh sách link bài hát mong muốn (optional)
+            - `actItems`: Danh sách các tiết mục (acts) trong buổi diễn (bắt buộc, ít nhất 1 item)
+              - `songName`: Tên bài hát / tiết mục
+              - `danceTypeId`: ID thể loại nhảy cho act này
+              - `durationMinutes`: Thời lượng tiết mục (phút)
+              - `description`: Mô tả yêu cầu cho tiết mục
+              - `referenceLink`: Link video mẫu (optional)
+              - `orderIndex`: Thứ tự biểu diễn (1 = mở màn, 2 = tiếp theo, ...)
+            - (Legacy - optional, dùng cho backward compat): `danceTypeIds`, `specificSong`, `performanceDurationMinutes`, `referenceLink`, `desiredSongLinks`
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
             - `callTime`: Giờ có mặt trước giờ diễn (optional)
@@ -492,9 +495,14 @@ class BookingController {
             **Validation:**
             - `bookingDate` + `startTime` không được trong quá khứ
             - `endTime` phải sau `startTime`
+            - Tổng thời lượng thuê (`endTime - startTime`) không được vượt quá 5 tiếng (kể cả qua ngày)
             - Không được trùng lịch với booking khác của nhóm nhảy
             - Nếu bookingNature = URGENT: phải đặt trước 16-48 giờ khi bắt đầu show
             - Nếu bookingNature = STANDARD: phải đặt trước ít nhất 1 tuần
+            - Hệ thống kiểm tra dancer và crew:
+              - Dancer không ở trạng thái unavailable vào ngày diễn
+              - Đủ số lượng crew chưa full 3 booking đang active
+              - Đủ crew rảnh trong khung giờ (`startTime` - `endTime`)
             """)
     public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
             @Valid @RequestBody DancerBookingCreateRequest request) {

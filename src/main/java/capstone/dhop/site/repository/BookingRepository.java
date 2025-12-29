@@ -276,7 +276,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     AND (:status IS NULL OR b.status.statusName = :status)
                     ORDER BY b.createdAt DESC
                     """)
-    List<Booking> findDancerBookingsByCustomerUserIdAndStatus(@Param("customerUserId") Long customerUserId, @Param("status") String status);
+    List<Booking> findDancerBookingsByCustomerUserIdAndStatus(
+            @Param("customerUserId") Long customerUserId, @Param("status") String status);
 
     @Query("""
     SELECT b FROM Booking b
@@ -459,8 +460,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             AND s.statusName IN :activeStatuses
             """)
     Long countActiveDancerBookingsByUserId(
-            @Param("userId") Long userId,
-            @Param("activeStatuses") java.util.Set<String> activeStatuses);
+            @Param("userId") Long userId, @Param("activeStatuses") java.util.Set<String> activeStatuses);
 
     /**
      * Count active choreographer bookings for a single user (optimized for canAcceptNewBooking)
@@ -475,8 +475,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             AND s.statusName IN :activeStatuses
             """)
     Long countActiveChoreographerBookingsByUserId(
-            @Param("userId") Long userId,
-            @Param("activeStatuses") java.util.Set<String> activeStatuses);
+            @Param("userId") Long userId, @Param("activeStatuses") java.util.Set<String> activeStatuses);
 
     @Query(
             value =
@@ -583,7 +582,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             AND (:status IS NULL OR b.status.statusName = :status)
             ORDER BY b.createdAt DESC
             """)
-    List<Booking> findCustomerDancerBookingsForListView(@Param("customerUserId") Long customerUserId, @Param("status") String status);
+    List<Booking> findCustomerDancerBookingsForListView(
+            @Param("customerUserId") Long customerUserId, @Param("status") String status);
 
     // ============================================
     // Batch queries for collections (load separately)
@@ -592,7 +592,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /**
      * Load bookingFeedbacks by booking IDs (batch query)
      */
-    @Query("""
+    @Query(
+            """
         SELECT bf FROM BookingFeedback bf
         LEFT JOIN FETCH bf.toUser
         LEFT JOIN FETCH bf.fromUser
@@ -604,7 +605,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /**
      * Load trainingSessions by booking IDs (batch query)
      */
-    @Query("""
+    @Query(
+            """
         SELECT ts FROM TrainingSession ts
         LEFT JOIN FETCH ts.status
         WHERE ts.booking.id IN :bookingIds
@@ -614,7 +616,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /**
      * Load crewAssignments by booking IDs (batch query)
      */
-    @Query("""
+    @Query(
+            """
         SELECT cd FROM BookingCrewAssignment cd
         LEFT JOIN FETCH cd.crew cr
         LEFT JOIN FETCH cr.status
@@ -626,7 +629,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /**
      * Load bookingExtraServices by booking IDs (batch query)
      */
-    @Query("""
+    @Query(
+            """
         SELECT be FROM BookingExtraService be
         LEFT JOIN FETCH be.extraService
         WHERE be.booking.id IN :bookingIds
@@ -636,7 +640,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /**
      * Load bookingDesiredSongLinks by booking IDs (batch query)
      */
-    @Query("""
+    @Query(
+            """
         SELECT bdsl FROM BookingDesiredSongLink bdsl
         WHERE bdsl.booking.id IN :bookingIds
         """)
