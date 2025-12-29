@@ -386,6 +386,19 @@ class JobPostController {
             - Giá booking = `proposedPrice` của ứng viên (hoặc `expectedPrice` nếu không có)
             - Provider được thông báo, chờ provider kích hoạt (customer không cần bước thanh toán riêng)
 
+            **Đối với Job Post loại DANCER:**
+            - Booking được tạo với các ràng buộc thời gian tương tự luồng đặt trực tiếp:
+              - Ngày/giờ diễn (eventDate + startTime) không được trong quá khứ
+              - `endTime` phải sau `startTime` (có thể qua ngày hôm sau)
+              - Tổng thời lượng show (`endTime - startTime`) không được vượt quá 5 tiếng
+            - Hệ thống kiểm tra dancer & crew:
+              - Dancer không ở trạng thái unavailable trong ngày diễn
+              - Đủ số lượng crew chưa full 3 booking đang hoạt động
+              - Đủ crew rảnh trong khung giờ show, nếu không việc chấp nhận sẽ bị từ chối với các lỗi:
+                - `USER_UNAVAILABLE_ON_DATE`
+                - `CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND`
+                - `INSUFFICIENT_AVAILABLE_CREW_MEMBERS`
+
             **Lưu ý:**
             - Chỉ có thể chấp nhận 1 ứng viên
             - Không có bước thanh toán tách riêng: tiền đã được hold khi chấp nhận

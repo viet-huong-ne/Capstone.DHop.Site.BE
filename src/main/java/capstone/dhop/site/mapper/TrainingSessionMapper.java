@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 public class TrainingSessionMapper {
 
     public static TrainingSessionResponse buildTrainingSession(TrainingSession session) {
-        return buildTrainingSession(session, true);  // Default include details
+        return buildTrainingSession(session, true); // Default include details
     }
 
     public static TrainingSessionResponse buildTrainingSession(TrainingSession session, boolean includeDetails) {
