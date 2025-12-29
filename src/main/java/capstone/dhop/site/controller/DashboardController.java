@@ -918,6 +918,7 @@ public class DashboardController {
             **Query Parameters:**
             - `startDate`: Ngày bắt đầu (yyyy-MM-dd, **bắt buộc**)
             - `endDate`: Ngày kết thúc (yyyy-MM-dd, **bắt buộc**)
+            - `offset`: Số ngày bỏ qua từ đầu (optional, default: 0)
 
             **Response bao gồm:**
             - **dailyRevenue:** Map doanh thu theo từng ngày (key: "yyyy-MM-dd", value: VND)
@@ -933,7 +934,7 @@ public class DashboardController {
             - Theo dõi xu hướng doanh thu
             - Tính toán các chỉ số trung bình
 
-            **Ví dụ:** GET /dashboard/statistics/revenue?startDate=2025-02-01&endDate=2025-02-28
+            **Ví dụ:** GET /dashboard/statistics/revenue?startDate=2025-02-01&endDate=2025-02-28&offset=5
             """)
     @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
     @ApiResponses(
@@ -982,8 +983,11 @@ public class DashboardController {
             @Parameter(description = "Ngày kết thúc (yyyy-MM-dd)", example = "2025-02-28", required = true)
                     @RequestParam
                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate endDate) {
-        return ResponseEntity.ok(dashboardService.getRevenueStatistics(startDate, endDate));
+                    LocalDate endDate,
+            @Parameter(description = "Số ngày bỏ qua từ đầu (optional, default: 0)", example = "0")
+                    @RequestParam(required = false, defaultValue = "0")
+                    Integer offset) {
+        return ResponseEntity.ok(dashboardService.getRevenueStatistics(startDate, endDate, offset));
     }
 
     @GetMapping("/statistic/user-growth")
