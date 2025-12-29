@@ -538,7 +538,41 @@ class BookingController {
     public ResponseEntity<BookingCancelResponse> cancelBooking(@RequestParam Long bookingId) {
         return ResponseEntity.ok(bookingService.cancelWhenPending(bookingId));
     }
+    @PatchMapping("/choreographer/cancel")
+    @PreAuthorize("hasRole('CHOREOGRAPHY')")
+    @Operation(
+            summary = "Hủy booking khi đang PENDING (choreographer)",
+            description =
+                    """
+            **Roles:**  CHOREOGRAPHY
 
+            Biên đạo hủy booking khi booking đang ở trạng thái PENDING
+
+            **Query Parameters:**
+            - `bookingId`: ID của booking cần hủy (bắt buộc)
+
+            **Điều kiện:*
+            - ✅ Chỉ hủy được khi status = `BOOKING_PENDING` (chưa được provider accept)
+            - ❌ Không thể hủy khi status = `BOOKING_ACCEPTED`, `BOOKING_ACTIVATE`, `BOOKING_COMPLETED`
+
+            **Response:**
+            Trả về `BookingCancelResponse` với:
+            - Booking đã được cập nhật status = `BOOKING_CANCELLED`
+            - Thông tin booking đã hủy
+
+            **Luồng sau khi hủy:**
+            1. ✅ Booking chuyển sang status = CANCELLED
+            2. ✅ User nhận notification "Booking đã bị hủy"
+            3. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
+
+            **Lưu ý:**
+            - Sau khi hủy, booking không thể được khôi phục
+            - Nếu muốn đặt lại, customer cần tạo booking mới
+            - Provider sẽ thấy booking này trong danh sách với status CANCELLED
+            """)
+    public ResponseEntity<BookingCancelResponse> choreographyCancelBooking(@RequestParam Long bookingId) {
+        return ResponseEntity.ok(bookingService.choreographyCancelWhenPending(bookingId));
+    }
     @GetMapping("/{bookingId}/qr-code")
     @PreAuthorize("hasAnyRole('USER', 'CHOREOGRAPHER', 'DANCER')")
     @Operation(

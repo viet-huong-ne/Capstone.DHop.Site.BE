@@ -1551,6 +1551,90 @@ class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
+    public BookingCancelResponse choreographyCancelWhenPending(Long bookingId) {
+        Booking booking = bookingRepository
+                .findBookingById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        if (!booking.getStatus().getStatusName().equals(StatusEnum.BOOKING_PENDING.getName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+        Choreography choreography = choreographyRepository
+                .findByUserUUID(
+                        SecurityContextHolder.getContext().getAuthentication().getName())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
+
+        // 4. Validate dancer có quyền reject booking này
+        if (booking.getChoreography() == null || !booking.getChoreography().getId().equals(choreography.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+        // Cập nhật trạng thái booking
+        Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+        booking.setStatus(cancelledStatus);
+
+        // Cập nhật trạng thái tất cả TrainingSession thành CANCELLED để release lịch
+        Status sessionCancelledStatus = statusHelperService.get(StatusEnum.SESSION_CANCELLED);
+        if (booking.getTrainingSessions() != null
+                && !booking.getTrainingSessions().isEmpty()) {
+            for (TrainingSession session : booking.getTrainingSessions()) {
+                session.setStatus(sessionCancelledStatus);
+            }
+        }
+
+        // Cộng lại tiền vào ví
+        Wallet wallet = booking.getCustomer().getWallet();
+        BigDecimal refundAmount = booking.getPrice();
+        wallet.setBalance(wallet.getBalance().add(refundAmount));
+
+        // Ghi nhận transaction hoàn tiền
+        Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
+        WalletTransaction refundTransaction = WalletTransaction.builder()
+                .wallet(wallet)
+                .booking(booking)
+                .type(WalletTransactionType.REFUND)
+                .amount(refundAmount)
+                .description("Trả lại tiền sau khi biên đạo huỷ đơn #" + booking.getId())
+                .status(successStatus)
+                .build();
+
+        wallet.getTransactions().add(refundTransaction);
+
+        bookingRepository.save(booking);
+
+        Set<TrainingSessionResponse> trainingSessionResponses = new LinkedHashSet<>();
+        if (booking.getTrainingSessions() != null
+                && !booking.getTrainingSessions().isEmpty()) {
+            for (TrainingSession session : booking.getTrainingSessions()) {
+                trainingSessionResponses.add(TrainingSessionResponse.builder()
+                        .id(session.getId())
+                        .scheduledTime(DateTimeUtils.format(session.getScheduledTime()))
+                        .durationMinutes(session.getDurationMinutes())
+                        .endTime(DateTimeUtils.format(
+                                session.getScheduledTime().plusMinutes(session.getDurationMinutes())))
+                        .sessionNo(session.getSessionNo())
+                        .statusCode(session.getStatus().getStatusName())
+                        .statusName(session.getStatus().getDescription())
+                        .build());
+            }
+        }
+
+        String targetUserUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                targetUserUUID,
+                BOOKING_CANCELLED,
+                NotificationMapper.bookingCancelled(booking.getId(), targetUserUUID)));
+        return BookingCancelResponse.builder()
+                .bookingId(booking.getId())
+                .bookingStatusCode(booking.getStatus().getStatusName())
+                .bookingStatusDescription(booking.getStatus().getDescription())
+                .trainingSessions(trainingSessionResponses)
+                .message("Booking cancelled successfully")
+                .build();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Booking getBookingById(Long bookingId) {
         return bookingRepository
