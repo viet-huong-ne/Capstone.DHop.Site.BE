@@ -95,7 +95,6 @@ class BookingServiceImpl implements BookingService {
         List<TrainingSession> sessions = bookingRepository.findSessionsByBookingIds(bookingIds);
         List<BookingCrewAssignment> crewAssignments = bookingRepository.findCrewAssignmentsByBookingIds(bookingIds);
         List<BookingExtraService> extraServices = bookingRepository.findExtraServicesByBookingIds(bookingIds);
-        List<BookingDesiredSongLink> songLinks = bookingRepository.findDesiredSongLinksByBookingIds(bookingIds);
 
         // Group by booking ID
         Map<Long, List<BookingFeedback>> feedbacksMap = feedbacks.stream()
@@ -110,9 +109,6 @@ class BookingServiceImpl implements BookingService {
         Map<Long, List<BookingExtraService>> servicesMap = extraServices.stream()
                 .collect(Collectors.groupingBy(be -> be.getBooking().getId()));
 
-        Map<Long, List<BookingDesiredSongLink>> songLinksMap = songLinks.stream()
-                .collect(Collectors.groupingBy(bdsl -> bdsl.getBooking().getId()));
-
         // Map collections vào bookings
         for (Booking booking : bookings) {
             Long bookingId = booking.getId();
@@ -125,8 +121,6 @@ class BookingServiceImpl implements BookingService {
             booking.setCrewAssignments(new LinkedHashSet<>(crewMap.getOrDefault(bookingId, Collections.emptyList())));
             booking.setBookingExtraServices(
                     new LinkedHashSet<>(servicesMap.getOrDefault(bookingId, Collections.emptyList())));
-            booking.setBookingDesiredSongLinks(
-                    new LinkedHashSet<>(songLinksMap.getOrDefault(bookingId, Collections.emptyList())));
         }
     }
 
@@ -912,9 +906,7 @@ class BookingServiceImpl implements BookingService {
                 .numberOfTeamMember(request.getNumberOfPeople())
                 // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
                 .goal(goal) // Set goal từ goalId
-                .referenceLink(request.getReferenceLink())
                 .danceTypes(danceTypes) // Set danceTypes từ danceTypeIds
-                .specificSong(request.getSpecificSong())
                 .bookingNature(request.getBookingNature()) // Set bookingNature
                 .callTime(
                         request.getCallTime() != null
@@ -1052,21 +1044,6 @@ class BookingServiceImpl implements BookingService {
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
 
-        // ====== Xử lý Desired Song Links (nếu có) ======
-        if (request.getDesiredSongLinks() != null
-                && !request.getDesiredSongLinks().isEmpty()) {
-            Set<BookingDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
-            for (String songLink : request.getDesiredSongLinks()) {
-                if (songLink != null && !songLink.trim().isEmpty()) {
-                    BookingDesiredSongLink link = BookingDesiredSongLink.builder()
-                            .booking(booking)
-                            .songLink(songLink.trim())
-                            .build();
-                    desiredSongLinks.add(link);
-                }
-            }
-            booking.setBookingDesiredSongLinks(desiredSongLinks);
-        }
         // ====== Lưu booking ======
         Booking saved = bookingRepository.save(booking);
 
@@ -1446,22 +1423,6 @@ class BookingServiceImpl implements BookingService {
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
         booking.getBookingTransactions().add(bookingTransaction);
-
-        // ====== Xử lý Desired Song Links (nếu có) ======
-        if (request.getDesiredSongLinks() != null
-                && !request.getDesiredSongLinks().isEmpty()) {
-            Set<BookingDesiredSongLink> desiredSongLinks = new LinkedHashSet<>();
-            for (String songLink : request.getDesiredSongLinks()) {
-                if (songLink != null && !songLink.trim().isEmpty()) {
-                    BookingDesiredSongLink link = BookingDesiredSongLink.builder()
-                            .booking(booking)
-                            .songLink(songLink.trim())
-                            .build();
-                    desiredSongLinks.add(link);
-                }
-            }
-            booking.setBookingDesiredSongLinks(desiredSongLinks);
-        }
 
         Booking saved = bookingRepository.save(booking);
 

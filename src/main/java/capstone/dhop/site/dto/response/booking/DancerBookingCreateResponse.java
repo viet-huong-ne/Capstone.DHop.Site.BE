@@ -76,16 +76,11 @@ public class DancerBookingCreateResponse {
     private String goalDescription; // Mô tả mục tiêu (từ booking_goal)
 
     // Fields for Dancer Booking
-    private String referenceLink;
     private List<Long> danceTypeIds;
     private List<String> danceTypeNames;
-    private String specificSong;
     private Integer performanceDurationMinutes;
     private String bookingNature; // Tính chất booking: STANDARD, URGENT
     private String callTime; // Formatted as string
-
-    @Builder.Default
-    private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
     // NEW: Danh sách act items và tổng thời lượng buổi diễn
     @Builder.Default
@@ -160,7 +155,6 @@ public class DancerBookingCreateResponse {
                 .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 // Dancer booking fields
-                .referenceLink(booking.getReferenceLink())
                 .danceTypeIds(
                         booking.getDanceTypes() != null
                                         && !booking.getDanceTypes().isEmpty()
@@ -175,17 +169,9 @@ public class DancerBookingCreateResponse {
                                         .map(capstone.dhop.site.model.DanceType::getType)
                                         .toList()
                                 : null)
-                .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
-                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
-                // Desired song links
-                .desiredSongLinks(
-                        booking.getBookingDesiredSongLinks() != null
-                                ? booking.getBookingDesiredSongLinks().stream()
-                                        .map(capstone.dhop.site.model.BookingDesiredSongLink::getSongLink)
-                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
-                                : new LinkedHashSet<>());
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null);
 
         // Map act items nếu có
         if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {

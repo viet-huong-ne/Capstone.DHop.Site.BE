@@ -411,7 +411,6 @@ class BookingController {
             - `studentLevelId`: ID trình độ học viên (lấy từ GET /student-levels/active)
             - `studentGender`: Giới tính học viên (MALE, FEMALE, BOTH)
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
-            - `desiredSongLinks`: Danh sách link bài hát mong muốn (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
 
             **Response:**
@@ -469,7 +468,7 @@ class BookingController {
               - `description`: Mô tả yêu cầu cho tiết mục
               - `referenceLink`: Link video mẫu (optional)
               - `orderIndex`: Thứ tự biểu diễn (1 = mở màn, 2 = tiếp theo, ...)
-            - (Legacy - optional, dùng cho backward compat): `danceTypeIds`, `specificSong`, `performanceDurationMinutes`, `referenceLink`, `desiredSongLinks`
+            - (Legacy - optional, dùng cho backward compat): `danceTypeIds`, `performanceDurationMinutes`
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
             - `callTime`: Giờ có mặt trước giờ diễn (optional)

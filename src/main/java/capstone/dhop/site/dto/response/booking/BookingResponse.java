@@ -97,10 +97,8 @@ public class BookingResponse {
 
     // Fields for Dancer Booking (Nhóm nhảy)
 
-    private String referenceLink;
     private List<Long> danceTypeIds;
     private List<String> danceTypeNames;
-    private String specificSong;
     private Integer performanceDurationMinutes;
     private String bookingNature;
     private String callTime; // Formatted as string
@@ -119,9 +117,6 @@ public class BookingResponse {
     private String studentLevelName; // Tên trình độ học viên (từ student_level)
     private String studentLevelDescription; // Mô tả trình độ học viên (từ student_level)
     private String studentGender;
-
-    @Builder.Default
-    private Set<String> desiredSongLinks = new LinkedHashSet<>();
 
     // ===========================
     // NEW: Fields cho kịch bản act (DANCER booking)
@@ -268,7 +263,6 @@ public class BookingResponse {
                 .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 // Dancer booking fields
-                .referenceLink(booking.getReferenceLink())
                 .danceTypeIds(
                         booking.getDanceTypes() != null
                                         && !booking.getDanceTypes().isEmpty()
@@ -283,7 +277,6 @@ public class BookingResponse {
                                         .map(DanceType::getType)
                                         .toList()
                                 : null)
-                .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
                 .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
@@ -308,14 +301,7 @@ public class BookingResponse {
                         booking.getStudentLevel() != null
                                 ? booking.getStudentLevel().getDescription()
                                 : null)
-                .studentGender(booking.getStudentGender())
-                // Desired song links
-                .desiredSongLinks(
-                        booking.getBookingDesiredSongLinks() != null
-                                ? booking.getBookingDesiredSongLinks().stream()
-                                        .map(BookingDesiredSongLink::getSongLink)
-                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
-                                : new LinkedHashSet<>());
+                .studentGender(booking.getStudentGender());
 
         // Map act items nếu có (DANCER booking)
         if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {

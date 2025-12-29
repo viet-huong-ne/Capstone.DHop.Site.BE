@@ -1570,11 +1570,15 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public RevenueStatisticsDTO getRevenueStatistics(LocalDate startDate, LocalDate endDate) {
+    public RevenueStatisticsDTO getRevenueStatistics(LocalDate startDate, LocalDate endDate, Integer offset) {
         // Validation
         if (startDate.isAfter(endDate)) {
             throw new capstone.dhop.site.exception.ApplicationException(
                     capstone.dhop.site.exception.ErrorConstant.INVALID_DATE_RANGE);
+        }
+        
+        if (offset == null || offset < 0) {
+            offset = 0;
         }
 
         Instant start = startDate.atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
@@ -1589,13 +1593,34 @@ public class DashboardServiceImpl implements DashboardService {
                         t -> t.getCreatedAt().atZone(DateTimeUtils.VN_ZONE).toLocalDate(),
                         Collectors.summingDouble(t -> t.getAmount().doubleValue())));
 
-        // Tổng revenue
+        // Áp dụng offset: bỏ qua N ngày đầu tiên
+        if (offset > 0 && !dailyRevenue.isEmpty()) {
+            List<LocalDate> sortedDates = dailyRevenue.keySet().stream()
+                    .sorted()
+                    .collect(Collectors.toList());
+            
+            // Bỏ qua offset ngày đầu tiên
+            if (offset < sortedDates.size()) {
+                for (int i = 0; i < offset && i < sortedDates.size(); i++) {
+                    dailyRevenue.remove(sortedDates.get(i));
+                }
+            } else {
+                // Nếu offset >= số ngày, xóa hết
+                dailyRevenue.clear();
+            }
+        }
+
+        // Tổng revenue (sau khi áp dụng offset)
         double totalRevenue =
                 dailyRevenue.values().stream().mapToDouble(Double::doubleValue).sum();
 
-        // Average daily revenue
+        // Average daily revenue (tính trên số ngày còn lại sau offset)
         long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
-        double averageDailyRevenue = totalDays > 0 ? totalRevenue / totalDays : 0.0;
+        long actualDays = totalDays - offset; // Số ngày thực tế sau khi bỏ qua offset
+        if (actualDays < 0) {
+            actualDays = 0;
+        }
+        double averageDailyRevenue = actualDays > 0 ? totalRevenue / actualDays : 0.0;
 
         // Min/Max revenue
         Double minDailyRevenue = dailyRevenue.isEmpty()
@@ -1661,7 +1686,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .formattedMaxRevenue(DashboardHelper.formatVND(maxDailyRevenue))
                 .startDate(startDate)
                 .endDate(endDate)
-                .totalDays((int) totalDays)
+                .totalDays((int) actualDays) // Số ngày thực tế sau offset
                 .build();
     }
 
