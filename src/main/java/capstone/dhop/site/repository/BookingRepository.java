@@ -18,7 +18,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """
             SELECT DISTINCT b FROM Booking b
             LEFT JOIN FETCH b.status
-            LEFT JOIN FETCH b.choreography c
+            JOIN FETCH b.choreography c
             LEFT JOIN FETCH c.status
             LEFT JOIN FETCH c.user
             LEFT JOIN FETCH b.dancer d
@@ -525,7 +525,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """
             SELECT DISTINCT b FROM Booking b
             LEFT JOIN FETCH b.status
-            LEFT JOIN FETCH b.choreography c
+            JOIN FETCH b.choreography c
             LEFT JOIN FETCH c.status
             LEFT JOIN FETCH c.user
             LEFT JOIN FETCH b.dancer d
