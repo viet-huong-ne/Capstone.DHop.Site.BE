@@ -29,7 +29,7 @@ public interface DashboardService {
 
     DashboardStatisticsDTO getStatisticsAdmin();
 
-    RevenueStatisticsDTO getRevenueStatistics(LocalDate startDate, LocalDate endDate);
+    RevenueStatisticsDTO getRevenueStatistics(LocalDate startDate, LocalDate endDate, Integer offset);
 
     UserGrowthDTO getUserGrowth(int days);
 

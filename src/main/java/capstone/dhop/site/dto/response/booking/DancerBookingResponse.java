@@ -99,16 +99,22 @@ public class DancerBookingResponse {
     // ===========================
     // Fields for Dancer Booking (Nhóm nhảy)
     // ===========================
-    private String referenceLink;
     private List<Long> danceTypeIds;
     private List<String> danceTypeNames;
-    private String specificSong;
     private Integer performanceDurationMinutes;
     private String bookingNature; // Tính chất booking: STANDARD, URGENT
     private String callTime; // Formatted as string
 
+    // NEW: Danh sách act items và tổng thời lượng buổi diễn
     @Builder.Default
-    private Set<String> desiredSongLinks = new LinkedHashSet<>();
+    @Schema(description = "Danh sách các tiết mục (acts) trong buổi diễn")
+    private List<ActItemResponse> actItems = new ArrayList<>();
+
+    @Schema(
+            example = "15",
+            description =
+                    "Tổng thời lượng toàn bộ buổi diễn (phút), được tính bằng tổng durationMinutes của tất cả actItems")
+    private Integer totalActDurationMinutes;
 
     /**
      * Convert Booking to DancerBookingResponse với option includeDetails
@@ -162,11 +168,11 @@ public class DancerBookingResponse {
         DancerResponse dancerResponse = null;
         if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
             dancerResponse = includeDetails
-                    ? DancerResponse.buildDancerResponse(booking.getDancer())  // Full details
-                    : DancerResponse.buildDancerResponseForListView(booking.getDancer());  // List view
+                    ? DancerResponse.buildDancerResponse(booking.getDancer()) // Full details
+                    : DancerResponse.buildDancerResponseForListView(booking.getDancer()); // List view
         }
 
-        return DancerBookingResponse.builder()
+        var builder = DancerBookingResponse.builder()
                 .id(booking.getId())
                 .address(booking.getAddress())
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
@@ -193,7 +199,6 @@ public class DancerBookingResponse {
                 .goalName(booking.getGoal() != null ? booking.getGoal().getName() : null)
                 .goalDescription(booking.getGoal() != null ? booking.getGoal().getDescription() : null)
                 // Dancer booking fields
-                .referenceLink(booking.getReferenceLink())
                 .danceTypeIds(
                         booking.getDanceTypes() != null
                                         && !booking.getDanceTypes().isEmpty()
@@ -208,18 +213,41 @@ public class DancerBookingResponse {
                                         .map(capstone.dhop.site.model.DanceType::getType)
                                         .toList()
                                 : null)
-                .specificSong(booking.getSpecificSong())
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
-                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
-                // Desired song links
-                .desiredSongLinks(
-                        booking.getBookingDesiredSongLinks() != null
-                                ? booking.getBookingDesiredSongLinks().stream()
-                                        .map(capstone.dhop.site.model.BookingDesiredSongLink::getSongLink)
-                                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new))
-                                : new LinkedHashSet<>())
-                .build();
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null);
+
+        // Map act items nếu có
+        if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {
+            List<ActItemResponse> actItemResponses = booking.getActItems().stream()
+                    .sorted(java.util.Comparator.comparingInt(capstone.dhop.site.model.BookingActItem::getOrderIndex))
+                    .map(act -> ActItemResponse.builder()
+                            .id(act.getId())
+                            .songName(act.getSongName())
+                            .danceTypeId(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getId()
+                                            : null)
+                            .danceTypeName(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getType()
+                                            : null)
+                            .durationMinutes(act.getDurationMinutes())
+                            .description(act.getDescription())
+                            .referenceLink(act.getReferenceLink())
+                            .orderIndex(act.getOrderIndex())
+                            .build())
+                    .toList();
+            builder.actItems(actItemResponses);
+
+            int totalDuration = booking.getActItems().stream()
+                    .filter(a -> a.getDurationMinutes() != null)
+                    .mapToInt(capstone.dhop.site.model.BookingActItem::getDurationMinutes)
+                    .sum();
+            builder.totalActDurationMinutes(totalDuration);
+        }
+
+        return builder.build();
     }
 
     /**
@@ -227,6 +255,6 @@ public class DancerBookingResponse {
      * Sử dụng method này cho detail view
      */
     public static DancerBookingResponse fromBooking(Booking booking) {
-        return fromBooking(booking, true);  // Default include details
+        return fromBooking(booking, true); // Default include details
     }
 }

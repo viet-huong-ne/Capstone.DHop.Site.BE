@@ -8,6 +8,7 @@ import capstone.dhop.site.dto.response.booking.*;
 import capstone.dhop.site.dto.response.booking.AcceptApplicationResponse;
 import capstone.dhop.site.dto.response.booking.BookingResponse;
 import capstone.dhop.site.dto.response.booking.ScheduleConflictDetail;
+import capstone.dhop.site.dto.response.crew.CrewAvailabilityResponse;
 import capstone.dhop.site.event.NotificationEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
@@ -24,9 +25,11 @@ import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.model.enums.WalletTransactionType;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
+import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.service.interfaces.JobPostService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
+import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -77,6 +80,8 @@ class JobPostServiceImpl implements JobPostService {
     private final PlatformFeeService platformFeeService;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final UserUnavailableService userUnavailableService;
+    private final CrewAvailabilityService crewAvailabilityService;
 
     // ==================== JOB POST MANAGEMENT (Customer) ====================
 
@@ -1420,6 +1425,21 @@ class JobPostServiceImpl implements JobPostService {
                 builder.dancer(dancer);
             }
 
+            // ================== VALIDATION RIÊNG CHO JOB POST (DANCER) ==================
+            // Hiện tại JobPost chưa có bookingNature, nên truyền null.
+            DancerJobPostTimeResult timeResult = validateDancerJobPostTime(
+                    jobPost.getEventDate(),
+                    jobPost.getStartTime(),
+                    jobPost.getEndTime(),
+                    null);
+
+            validateDancerJobPostAvailability(
+                    dancer,
+                    jobPost.getEventDate(),
+                    timeResult.getStartInstant(),
+                    timeResult.getEndInstant(),
+                    jobPost.getNumberOfPeople());
+
             // Map DANCER-specific fields from JobPost to Booking
             builder.goal(jobPost.getGoal()) // Goal dùng chung cho cả DANCER và CHOREOGRAPHER
                     .referenceLink(jobPost.getReferenceLink())
@@ -1428,27 +1448,13 @@ class JobPostServiceImpl implements JobPostService {
                             jobPost.getDanceTypes() != null
                                     ? new LinkedHashSet<>(jobPost.getDanceTypes())
                                     : new LinkedHashSet<>())
-                    .specificSong(jobPost.getSpecificSong())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
                     // callTime đã bị bỏ khỏi job post
-                    .numberOfTeamMember(jobPost.getNumberOfPeople());
-
-            // Set start/end time for dancer bookings
-            if (jobPost.getEventDate() != null && jobPost.getStartTime() != null) {
-                LocalDateTime startDateTime = jobPost.getEventDate().atTime(jobPost.getStartTime());
-                LocalDateTime endDateTime = jobPost.getEndTime() != null
-                        ? jobPost.getEventDate().atTime(jobPost.getEndTime())
-                        : startDateTime.plusHours(2);
-
-                if (jobPost.getEndTime() != null && jobPost.getEndTime().isBefore(jobPost.getStartTime())) {
-                    endDateTime = jobPost.getEventDate().plusDays(1).atTime(jobPost.getEndTime());
-                }
-
-                builder.startTime(startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
-                builder.endTime(endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant());
-                builder.performanceDate(jobPost.getEventDate()); // Set performance_date từ eventDate
-            }
+                    .numberOfTeamMember(jobPost.getNumberOfPeople())
+                    .startTime(timeResult.getStartInstant())
+                    .endTime(timeResult.getEndInstant())
+                    .performanceDate(jobPost.getEventDate()); // Set performance_date từ eventDate
 
         } else if (jobPost.getProviderType() == JobProviderType.CHOREOGRAPHER) {
             Choreography choreography = provider.getChoreography();
@@ -1582,19 +1588,164 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
-        // Copy desired song links from JobPost to Booking
-        if (jobPost.getDesiredSongLinks() != null
-                && !jobPost.getDesiredSongLinks().isEmpty()) {
-            for (JobPostDesiredSongLink jobLink : jobPost.getDesiredSongLinks()) {
-                BookingDesiredSongLink bookingLink = new BookingDesiredSongLink();
-                bookingLink.setBooking(booking);
-                bookingLink.setSongLink(jobLink.getSongLink());
-                booking.getBookingDesiredSongLinks().add(bookingLink);
-            }
-            booking = bookingRepository.save(booking);
-        }
+        // Note: desiredSongLinks đã được thay thế bằng actItems với referenceLink
+        // Không cần copy desiredSongLinks từ JobPost sang Booking nữa
 
         return booking;
+    }
+
+    // ================== DANCER BOOKING VALIDATION FOR JOB POST ==================
+
+    private static class DancerJobPostTimeResult {
+        private final Instant startInstant;
+        private final Instant endInstant;
+        private final LocalDateTime startDateTime;
+        private final LocalDateTime endDateTime;
+
+        private DancerJobPostTimeResult(
+                Instant startInstant,
+                Instant endInstant,
+                LocalDateTime startDateTime,
+                LocalDateTime endDateTime) {
+            this.startInstant = startInstant;
+            this.endInstant = endInstant;
+            this.startDateTime = startDateTime;
+            this.endDateTime = endDateTime;
+        }
+
+        public Instant getStartInstant() {
+            return startInstant;
+        }
+
+        public Instant getEndInstant() {
+            return endInstant;
+        }
+
+        public LocalDateTime getStartDateTime() {
+            return startDateTime;
+        }
+
+        public LocalDateTime getEndDateTime() {
+            return endDateTime;
+        }
+    }
+
+    /**
+     * Validate thời gian cho booking DANCER tạo từ Job Post:
+     * - Không cho start trong quá khứ
+     * - Xử lý case endTime < startTime (qua ngày)
+     * - Giới hạn tối đa 5 tiếng
+     * - Nếu sau này có bookingNature cho JobPost, có thể truyền vào và áp dụng rule URGENT/STANDARD
+     */
+    private DancerJobPostTimeResult validateDancerJobPostTime(
+            LocalDate eventDate, LocalTime startTime, LocalTime endTime, String bookingNatureRaw) {
+        if (eventDate == null || startTime == null || endTime == null) {
+            throw new ApplicationException(ErrorConstant.DATE_REQUIRED);
+        }
+
+        String bookingNature = null;
+        if (bookingNatureRaw != null) {
+            bookingNature = bookingNatureRaw.toUpperCase();
+            if (!"STANDARD".equals(bookingNature) && !"URGENT".equals(bookingNature)) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+        }
+
+        LocalDateTime startDateTime = eventDate.atTime(startTime);
+        LocalDateTime endDateTime = eventDate.atTime(endTime);
+
+        // Nếu endTime < startTime → coi là qua ngày hôm sau
+        if (endTime.isBefore(startTime)) {
+            endDateTime = eventDate.plusDays(1).atTime(endTime);
+        }
+
+        // Dùng DateTimeUtils để lấy "now" ở VN timezone
+        LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+
+        // Không cho start trong quá khứ
+        if (startDateTime.isBefore(now)) {
+            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+        }
+
+        // start phải < end
+        if (!startDateTime.isBefore(endDateTime)) {
+            throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+        }
+
+        // Rule: tối đa 5 tiếng (300 phút)
+        long durationMinutes = java.time.Duration.between(startDateTime, endDateTime).toMinutes();
+        if (durationMinutes > 5 * 60L) {
+            // Có thể đổi sang một ErrorConstant riêng nếu muốn message rõ hơn
+            throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+        }
+
+        // Nếu sau này có bookingNature cho JobPost, có thể bật logic URGENT/STANDARD ở đây
+        if (bookingNature != null) {
+            if ("URGENT".equals(bookingNature)) {
+                LocalDateTime minTime = now.plusHours(16);
+                LocalDateTime maxTime = now.plusHours(48);
+                if (startDateTime.isBefore(minTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MIN);
+                }
+                if (startDateTime.isAfter(maxTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MAX);
+                }
+            } else if ("STANDARD".equals(bookingNature)) {
+                LocalDateTime minStartTime = now.plusWeeks(1);
+                if (startDateTime.isBefore(minStartTime)) {
+                    throw new ApplicationException(ErrorConstant.SHOW_STANDARD_MIN);
+                }
+            }
+        }
+
+        Instant startInstant = DateTimeUtils.toInstant(startDateTime);
+        Instant endInstant = DateTimeUtils.toInstant(endDateTime);
+
+        return new DancerJobPostTimeResult(startInstant, endInstant, startDateTime, endDateTime);
+    }
+
+    /**
+     * Validate dancer & crew availability cho booking tạo từ Job Post (DANCER):
+     * - Dancer không unavailable ngày đó
+     * - numberOfPeople > 0
+     * - Đủ crew chưa full 3 booking
+     * - Đủ crew không trùng lịch (CrewAvailabilityService)
+     */
+    private void validateDancerJobPostAvailability(
+            Dancer dancer, LocalDate eventDate, Instant startInstant, Instant endInstant, Integer numberOfPeople) {
+        if (numberOfPeople == null || numberOfPeople <= 0) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
+        }
+
+        if (dancer == null || dancer.getUser() == null) {
+            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
+        }
+
+        // Dancer không unavailable ngày đó
+        if (userUnavailableService.isUserUnavailable(dancer.getUser().getId(), eventDate)) {
+            throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
+        }
+
+        // Đủ crew chưa full 3 booking
+        long activeCrewCount = 0;
+        if (dancer.getCrewDanceGroups() != null) {
+            for (CrewDanceGroup crew : dancer.getCrewDanceGroups()) {
+                if (crew != null && crewAvailabilityService.canAcceptNewBooking(crew.getId())) {
+                    activeCrewCount++;
+                }
+            }
+        }
+        if (activeCrewCount < numberOfPeople) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND);
+        }
+
+        // Đủ crew không trùng lịch
+        CrewAvailabilityResponse availability =
+                crewAvailabilityService.getCrewAvailability(dancer.getId(), startInstant, endInstant);
+
+        if (availability.getAvailableCrewMembers() < numberOfPeople) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_AVAILABLE_CREW_MEMBERS);
+        }
     }
 
     private void notifyApplicantsAboutUpdate(JobPost jobPost) {

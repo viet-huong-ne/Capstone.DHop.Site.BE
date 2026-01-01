@@ -110,7 +110,7 @@ public class Booking extends AbstractBaseModel {
 
     @Builder.Default
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<BookingDesiredSongLink> bookingDesiredSongLinks = new LinkedHashSet<>();
+    private Set<BookingActItem> actItems = new LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "job_post_id")
@@ -143,9 +143,6 @@ public class Booking extends AbstractBaseModel {
             joinColumns = @JoinColumn(name = "booking_id"),
             inverseJoinColumns = @JoinColumn(name = "dance_type_id"))
     private Set<DanceType> danceTypes = new LinkedHashSet<>();
-
-    @Column(name = "specific_song", length = 255)
-    private String specificSong; // Bài hát cụ thể
 
     @Column(name = "performance_duration_minutes")
     private Integer performanceDurationMinutes; // Thời lượng diễn (phút)

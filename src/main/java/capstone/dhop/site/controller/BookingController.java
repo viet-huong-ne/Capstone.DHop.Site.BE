@@ -363,13 +363,12 @@ class BookingController {
 
             **Request Body:**
             Gửi `DancerBookingPriceRequest` với đầy đủ thông tin booking:
-            - `dancerId`: ID nhóm nhảy
-            - `bookingDate`: Ngày diễn (yyyy-MM-dd)
-            - `startTime`, `endTime`: Giờ bắt đầu và kết thúc
-            - `numberOfPeople`: Số lượng thành viên
-            - `performanceDurationMinutes`: Thời lượng diễn (phút)
-            - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (nếu có)
-            - `goalId`, `danceTypeIds`, etc.
+            - `dancerId`: ID nhóm nhảy (bắt buộc)
+            - `bookingDate`: Ngày diễn (yyyy-MM-dd) (bắt buộc)
+            - `startTime`, `endTime`: Giờ bắt đầu và kết thúc (HH:mm) (bắt buộc)
+            - `numberOfPeople`: Số lượng thành viên (bắt buộc) - Dùng để tính tiền: (giá/người/giờ × số người × số giờ)
+            - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
+            - `bookingNature`: STANDARD hoặc URGENT (optional)
 
             **Response:**
             Trả về `TotalPriceResponse` với:
@@ -411,7 +410,6 @@ class BookingController {
             - `studentLevelId`: ID trình độ học viên (lấy từ GET /student-levels/active)
             - `studentGender`: Giới tính học viên (MALE, FEMALE, BOTH)
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
-            - `desiredSongLinks`: Danh sách link bài hát mong muốn (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
 
             **Response:**
@@ -462,11 +460,14 @@ class BookingController {
             - `endTime`: Giờ kết thúc show (HH:mm) (bắt buộc)
             - `numberOfPeople`: Số lượng thành viên cần thuê (bắt buộc)
             - `goalId`: ID mục tiêu booking (lấy từ GET /booking-goals/active?providerType=DANCER)
-            - `danceTypeIds`: Danh sách ID thể loại nhảy (lấy từ GET /dance-types)
-            - `specificSong`: Bài hát cụ thể muốn nhảy (optional)
-            - `performanceDurationMinutes`: Thời lượng diễn (phút) (optional)
-            - `referenceLink`: Link tham khảo phong cách nhảy (optional)
-            - `desiredSongLinks`: Danh sách link bài hát mong muốn (optional)
+            - `actItems`: Danh sách các tiết mục (acts) trong buổi diễn (bắt buộc, ít nhất 1 item)
+              - `songName`: Tên bài hát / tiết mục
+              - `danceTypeId`: ID thể loại nhảy cho act này
+              - `durationMinutes`: Thời lượng tiết mục (phút)
+              - `description`: Mô tả yêu cầu cho tiết mục
+              - `referenceLink`: Link video mẫu (optional)
+              - `orderIndex`: Thứ tự biểu diễn (1 = mở màn, 2 = tiếp theo, ...)
+            - (Legacy - optional, dùng cho backward compat): `danceTypeIds`, `performanceDurationMinutes`
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
             - `callTime`: Giờ có mặt trước giờ diễn (optional)
@@ -492,9 +493,14 @@ class BookingController {
             **Validation:**
             - `bookingDate` + `startTime` không được trong quá khứ
             - `endTime` phải sau `startTime`
+            - Tổng thời lượng thuê (`endTime - startTime`) không được vượt quá 5 tiếng (kể cả qua ngày)
             - Không được trùng lịch với booking khác của nhóm nhảy
             - Nếu bookingNature = URGENT: phải đặt trước 16-48 giờ khi bắt đầu show
             - Nếu bookingNature = STANDARD: phải đặt trước ít nhất 1 tuần
+            - Hệ thống kiểm tra dancer và crew:
+              - Dancer không ở trạng thái unavailable vào ngày diễn
+              - Đủ số lượng crew chưa full 3 booking đang active
+              - Đủ crew rảnh trong khung giờ (`startTime` - `endTime`)
             """)
     public ResponseEntity<DancerBookingCreateResponse> createBookingRequestForDancers(
             @Valid @RequestBody DancerBookingCreateRequest request) {
@@ -538,7 +544,41 @@ class BookingController {
     public ResponseEntity<BookingCancelResponse> cancelBooking(@RequestParam Long bookingId) {
         return ResponseEntity.ok(bookingService.cancelWhenPending(bookingId));
     }
+    @PatchMapping("/choreographer/cancel")
+    @PreAuthorize("hasRole('CHOREOGRAPHY')")
+    @Operation(
+            summary = "Hủy booking khi đang PENDING (choreographer)",
+            description =
+                    """
+            **Roles:**  CHOREOGRAPHY
 
+            Biên đạo hủy booking khi booking đang ở trạng thái PENDING
+
+            **Query Parameters:**
+            - `bookingId`: ID của booking cần hủy (bắt buộc)
+
+            **Điều kiện:*
+            - ✅ Chỉ hủy được khi status = `BOOKING_PENDING` (chưa được provider accept)
+            - ❌ Không thể hủy khi status = `BOOKING_ACCEPTED`, `BOOKING_ACTIVATE`, `BOOKING_COMPLETED`
+
+            **Response:**
+            Trả về `BookingCancelResponse` với:
+            - Booking đã được cập nhật status = `BOOKING_CANCELLED`
+            - Thông tin booking đã hủy
+
+            **Luồng sau khi hủy:**
+            1. ✅ Booking chuyển sang status = CANCELLED
+            2. ✅ User nhận notification "Booking đã bị hủy"
+            3. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
+
+            **Lưu ý:**
+            - Sau khi hủy, booking không thể được khôi phục
+            - Nếu muốn đặt lại, customer cần tạo booking mới
+            - Provider sẽ thấy booking này trong danh sách với status CANCELLED
+            """)
+    public ResponseEntity<BookingCancelResponse> choreographyCancelBooking(@RequestParam Long bookingId) {
+        return ResponseEntity.ok(bookingService.choreographyCancelWhenPending(bookingId));
+    }
     @GetMapping("/{bookingId}/qr-code")
     @PreAuthorize("hasAnyRole('USER', 'CHOREOGRAPHER', 'DANCER')")
     @Operation(

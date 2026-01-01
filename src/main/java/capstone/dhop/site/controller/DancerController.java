@@ -13,7 +13,6 @@ import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.DancerService;
-import org.hibernate.Hibernate;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
@@ -21,6 +20,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -584,7 +584,7 @@ class DancerController {
             """)
     ResponseEntity<ResponseData> getBookingDancerByBookingId(@PathVariable Long bookingId) {
         Booking booking = bookingService.getBookingById(bookingId);
-        
+
         // Initialize lazy collections within transaction to avoid LazyInitializationException
         if (booking.getDancer() != null) {
             Hibernate.initialize(booking.getDancer().getProfiles());
@@ -604,7 +604,7 @@ class DancerController {
                 });
             }
         }
-        
+
         // Detail view - cần đầy đủ thông tin, dùng includeDetails = true (default)
         DancerBookingResponse response = DancerBookingResponse.fromBooking(booking, true);
 

@@ -122,18 +122,10 @@ public class DancerBookingCreateRequest {
             """)
     private Long goalId;
 
-    @Size(max = 1000, message = "Link tham khảo không được vượt quá 1000 ký tự")
-    @Schema(example = "https://www.youtube.com/watch?v=example", description = "Link tham khảo cho phong cách nhảy")
-    private String referenceLink;
-
     @Schema(
             example = "[1, 2, 3]",
             description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types")
     private List<@Positive(message = "Dance Type ID phải là số dương") Long> danceTypeIds;
-
-    @Size(max = 500, message = "Tên bài hát không được vượt quá 500 ký tự")
-    @Schema(example = "Shape of You - Ed Sheeran", description = "Bài hát cụ thể muốn nhảy")
-    private String specificSong;
 
     @Positive(message = "Thời lượng diễn phải là số dương (phút)")
     @Schema(example = "30", description = "Thời lượng diễn tính bằng phút (ví dụ: 30)")
@@ -149,8 +141,19 @@ public class DancerBookingCreateRequest {
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private java.time.LocalDateTime callTime;
 
+    // ===========================
+    // NEW: Kịch bản các tiết mục (acts) cho buổi diễn
+    // ===========================
+    @Valid
+    @NotNull(message = "Danh sách actItems không được để trống")
+    @Size(min = 1, message = "Phải có ít nhất 1 act trong buổi diễn")
     @Schema(
-            example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]",
-            description = "Danh sách các link bài hát mong muốn (optional)")
-    private List<@Size(max = 1000, message = "Link bài hát không được vượt quá 1000 ký tự") String> desiredSongLinks;
+            description =
+                    """
+            Danh sách các tiết mục (acts) trong buổi diễn.
+
+            - Thay thế cho các field rời rạc: danceTypeIds
+            - Mỗi item mô tả 1 bài hát/tiết mục với: songName, danceTypeId, durationMinutes, description, referenceLink, orderIndex
+            """)
+    private List<ActItemRequest> actItems;
 }
