@@ -252,7 +252,9 @@ public enum ErrorConstant {
     REFUND_AMOUNT_MISMATCH(400, "Tổng tiền hoàn không khớp với số tiền HOLDING.", HttpStatus.BAD_REQUEST),
     INVALID_BOOKING_STATUS_AFTER_REFUND(
             400, "Trạng thái booking sau khi hoàn tiền không hợp lệ.", HttpStatus.BAD_REQUEST),
-    ;
+    OTP_NOT_NULL(400, "OTP không được trống", HttpStatus.BAD_REQUEST),
+    AREA_CITY_NOT_BLANK(400, "Thành phố không được để trống", HttpStatus.BAD_REQUEST),
+    AREA_WARD_NOT_BLANK(400, "Quận không được để trống", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
