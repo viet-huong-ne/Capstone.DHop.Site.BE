@@ -36,10 +36,22 @@ public class DancerBookingProposePriceRequest {
                     """
             Giá đề xuất của provider (VND, bắt buộc).
             
+            **Cách hoạt động:**
+            - Đây là giá tổng mà customer sẽ phải trả (đã bao gồm platform fee 20%)
+            - Customer sẽ nhận notification và xem giá này
+            - Customer có thể:
+              * Chấp nhận giá của bạn (ACCEPT_PROPOSED) → `finalPrice = proposedPrice`
+              * Giữ giá cũ (KEEP_ORIGINAL) → `finalPrice = expectedPrice` hoặc `calculatedPrice`
+            
+            **Ví dụ:**
+            - Customer muốn trả: 5,000,000 VNĐ (`expectedPrice`)
+            - Bạn đề xuất: 5,500,000 VNĐ (`proposedPrice`)
+            - Customer chọn ACCEPT_PROPOSED → Hệ thống trừ thêm 500,000 VNĐ từ wallet
+            - Customer chọn KEEP_ORIGINAL → Không thay đổi, giữ 5,000,000 VNĐ
+            
             **Lưu ý:**
-            - Đây là giá tổng mà customer sẽ phải trả (đã bao gồm platform fee)
-            - Customer sẽ xem giá này và có thể chấp nhận hoặc giữ giá cũ
-            - Giá này sẽ được dùng làm finalPrice nếu customer chọn ACCEPT_PROPOSED
+            - Giá này phải > 0
+            - Customer sẽ quyết định cuối cùng qua API `POST /booking/confirm-price`
             """,
             example = "5500000")
     private BigDecimal proposedPrice;
