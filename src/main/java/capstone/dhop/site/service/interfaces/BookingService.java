@@ -2,9 +2,11 @@ package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.CustomerBookingConfirmPriceRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingProposePriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingPageResponse;
@@ -76,4 +78,14 @@ public interface BookingService {
     BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request);
 
     List<DancerBookingScheduleResponse> getDancerBookingSchedulesForCustomer();
+
+    /**
+     * Provider đề xuất giá cho booking (price negotiation)
+     */
+    BookingResponse proposePriceForBooking(DancerBookingProposePriceRequest request);
+
+    /**
+     * Customer xác nhận giá cuối cùng cho booking (chấp nhận proposedPrice hoặc giữ giá cũ)
+     */
+    BookingResponse confirmPriceForBooking(CustomerBookingConfirmPriceRequest request);
 }

@@ -112,7 +112,7 @@ class BookingServiceImpl implements BookingService {
         // Map collections vào bookings
         for (Booking booking : bookings) {
             Long bookingId = booking.getId();
-
+            
             // Set collections (sử dụng LinkedHashSet để giữ order)
             booking.setBookingFeedbacks(
                     new LinkedHashSet<>(feedbacksMap.getOrDefault(bookingId, Collections.emptyList())));
@@ -459,10 +459,10 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getChoreographyBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-
+        
         // Use optimized minimal query for list view (no collections)
         List<Booking> bookings = bookingRepository.findBookingsForListView(user.getId(), status);
-
+        
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
 
@@ -480,7 +480,7 @@ class BookingServiceImpl implements BookingService {
                 trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-
+        
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
@@ -498,7 +498,7 @@ class BookingServiceImpl implements BookingService {
     public BookingPageResponse getChoreographyBooking(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-
+        
         // Use optimized minimal query for list view (no collections)
         List<Booking> allBookings = bookingRepository.findBookingsForListView(user.getId(), status);
 
@@ -524,7 +524,7 @@ class BookingServiceImpl implements BookingService {
                 trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-
+        
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
@@ -557,10 +557,10 @@ class BookingServiceImpl implements BookingService {
     public List<DancerBookingResponse> getDancerBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-
+        
         // Use optimized minimal query for list view (no collections)
         List<Booking> bookings = bookingRepository.findDancerBookingsForListView(user.getId(), status);
-
+        
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
 
@@ -581,7 +581,7 @@ class BookingServiceImpl implements BookingService {
     public DancerBookingPageResponse getDancerBooking(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-
+        
         // Use optimized minimal query for list view (no collections)
         List<Booking> allBookings = bookingRepository.findDancerBookingsForListView(user.getId(), status);
 
@@ -595,10 +595,10 @@ class BookingServiceImpl implements BookingService {
 
         List<Long> bookingIds = pagedBookings.stream().map(Booking::getId).toList();
 
-        Map<Long, BookingFeedback> feedbackMap = bookingIds.isEmpty()
-                ? new HashMap<>()
-                : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
-                        .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
+        Map<Long, BookingFeedback> feedbackMap = bookingIds.isEmpty() 
+            ? new HashMap<>()
+            : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
+                    .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
 
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
@@ -629,13 +629,13 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBookingsForCustomer() {
         User user = authService.getCurrentUser();
-
+        
         // Use optimized minimal query for list view (no collections)
         List<Booking> bookings = bookingRepository.findCustomerDancerBookingsForListView(user.getId(), null);
-
+        
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
-
+        
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             DancerBookingResponse resp =
@@ -666,7 +666,7 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public DancerBookingPageResponse getDancerBookingsForCustomer(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
-
+        
         // Use optimized minimal query for list view (no collections)
         List<Booking> allBookings = bookingRepository.findCustomerDancerBookingsForListView(user.getId(), status);
 
@@ -998,35 +998,45 @@ class BookingServiceImpl implements BookingService {
         // Crew sẽ được assign khi dancer accept booking (PENDING → ACTIVATE)
         // Không gắn crew trực tiếp nữa, sử dụng bảng trung gian BookingCrewAssignment
 
-        // ====== Tính tổng tiền KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
-        BigDecimal totalPrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
+        // ====== Tính giá sàn tự động (calculatedPrice) ======
+        BigDecimal calculatedBasePrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
 
         // ====== Tính thêm 50% nếu booking URGENT ======
         if (bookingNature != null && "URGENT".equals(bookingNature)) {
-            BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
-            totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
+            BigDecimal urgentSurcharge = calculatedBasePrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
+            calculatedBasePrice = calculatedBasePrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
+        BigDecimal calculatedPrice = calculatedBasePrice; // Giá sàn tự động tính
 
-        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
-        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
+        // ====== Xác định giá ban đầu (initialPrice) ======
+        // Nếu customer có expectedPrice, dùng nó; nếu không, dùng calculatedPrice
+        BigDecimal initialPrice = request.getExpectedPrice() != null
+                ? request.getExpectedPrice()
+                : calculatedPrice;
+
+        // ====== Tính platform fee cho initialPrice ======
+        BigDecimal initialPlatformFee = platformFeeService.calculatePlatformFee(initialPrice);
+        BigDecimal initialProviderAmount = initialPrice.subtract(initialPlatformFee);
 
         // ====== Gán giá vào booking ======
-        booking.setPrice(totalPrice); // Tổng bill khách trả
-        booking.setBasePrice(providerAmount); // Tiền công net trả cho dancer
-        booking.setPlatformFee(platformFee); // Phí nền tảng
+        booking.setCalculatedPrice(calculatedPrice); // Giá sàn tự động
+        booking.setExpectedPrice(request.getExpectedPrice()); // Giá customer muốn (nếu có)
+        booking.setProposedPrice(null); // Chưa có, provider sẽ đề xuất sau
+        booking.setFinalPrice(null); // Chưa có, customer sẽ chọn sau
+        booking.setPrice(initialPrice); // Giá tạm thời để hold tiền
+        booking.setBasePrice(initialPrice); // Base price = tổng bill trước platform fee (Option 1)
+        booking.setPlatformFee(initialPlatformFee); // Phí nền tảng
 
-        // ====== Kiểm tra số dư ví (so với tổng bill khách phải trả) ======
-        if (user.getWallet().getBalance().compareTo(totalPrice) < 0) {
+        // ====== Kiểm tra số dư ví (so với initialPrice) ======
+        if (user.getWallet().getBalance().compareTo(initialPrice) < 0) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
 
-        // ====== Trừ tiền từ ví (tổng bill khách phải trả, đã bao gồm phí nền tảng) ======
+        // ====== Trừ tiền từ ví với initialPrice (giá tạm thời, có thể thay đổi sau negotiation) ======
         booking.getCustomer()
                 .getWallet()
-                .setBalance(user.getWallet().getBalance().subtract(totalPrice));
+                .setBalance(user.getWallet().getBalance().subtract(initialPrice));
 
         // ====== Tạo WalletTransaction ======
         Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
@@ -1034,7 +1044,8 @@ class BookingServiceImpl implements BookingService {
                 .wallet(user.getWallet())
                 .booking(booking)
                 .type(WalletTransactionType.HOLDING)
-                .amount(totalPrice)
+                .amount(initialPrice)
+                .description("Giữ tiền booking (giá tạm thời: " + initialPrice + " VNĐ, có thể thay đổi sau negotiation)")
                 .description("Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)")
                 .status(successStatus)
                 .build();
@@ -1043,7 +1054,7 @@ class BookingServiceImpl implements BookingService {
         // ====== Tạo BookingTransaction ======
         BookingTransaction bookingTransaction = BookingTransaction.builder()
                 .booking(booking)
-                .price(totalPrice)
+                .price(initialPrice)
                 .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer")
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();
@@ -1076,17 +1087,17 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getAllBooking(Long bookingId) {
         // Use optimized minimal query (no collections)
         List<Booking> allBookings = bookingRepository.findAllBookingsWithDetails();
-
+        
         List<Booking> bookings = allBookings;
         if (bookingId != null) {
             bookings = allBookings.stream()
                     .filter(bf -> bf.getId().equals(bookingId))
                     .toList();
         }
-
+        
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
-
+        
         // Only update session status if there are bookings with training sessions
         if (!bookings.isEmpty()) {
             List<Long> sessionIds = bookings.stream()
@@ -1101,7 +1112,7 @@ class BookingServiceImpl implements BookingService {
                 trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-
+        
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
@@ -1399,7 +1410,7 @@ class BookingServiceImpl implements BookingService {
 
         // ====== Gán giá vào booking ======
         booking.setPrice(totalPrice); // Tổng bill khách trả
-        booking.setBasePrice(providerAmount); // Tiền công net trả cho choreographer
+        booking.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee (Option 1)
         booking.setPlatformFee(platformFee); // Phí nền tảng
 
         // ====== Kiểm tra số dư ví (so với tổng bill khách phải trả) ======
@@ -1691,6 +1702,16 @@ class BookingServiceImpl implements BookingService {
                 });
             }
         }
+        
+        // Initialize actItems collection for DANCER bookings
+        if (booking.getActItems() != null) {
+            Hibernate.initialize(booking.getActItems());
+            booking.getActItems().forEach(actItem -> {
+                if (actItem.getDanceType() != null) {
+                    Hibernate.initialize(actItem.getDanceType());
+                }
+            });
+        }
 
         // Map sang DTO trong transactional context để tránh LazyInitializationException
         BookingResponse response = BookingResponse.convert(booking);
@@ -1841,7 +1862,7 @@ class BookingServiceImpl implements BookingService {
         BigDecimal providerAmount = finalTotalPrice.subtract(platformFee); // 4_800_000
         totalPriceResponse.setTotalPrice(finalTotalPrice);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
-        totalPriceResponse.setBasePrice(providerAmount); // Base price = training total - extra services
+        totalPriceResponse.setBasePrice(finalTotalPrice); // Base price = tổng bill trước platform fee (Option 1)
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
@@ -1948,7 +1969,7 @@ class BookingServiceImpl implements BookingService {
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
         totalPriceResponse.setBasePrice(
-                providerAmount); // Tiền công net trả cho dancer (sau khi trừ platform fee = totalPrice - platformFee)
+                totalPrice); // Base price = tổng bill trước platform fee (Option 1)
         totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
         totalPriceResponse.setExtraServices(extraServices);
 
@@ -2100,5 +2121,161 @@ class BookingServiceImpl implements BookingService {
         }
 
         bookingCrewAssignmentRepository.saveAll(assignments);
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse proposePriceForBooking(DancerBookingProposePriceRequest request) {
+        // Validate booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Validate: booking phải là dancer booking và ở trạng thái PENDING
+        if (booking.getDancer() == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Validate quyền: chỉ dancer owner mới propose được
+        User currentUser = authService.getCurrentUser();
+        Long dancerUserId = booking.getDancer().getUser() != null
+                ? booking.getDancer().getUser().getId()
+                : null;
+        if (dancerUserId == null || !dancerUserId.equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Validate proposedPrice phải > 0
+        if (request.getProposedPrice() == null || request.getProposedPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Set proposedPrice
+        booking.setProposedPrice(request.getProposedPrice());
+        bookingRepository.save(booking);
+
+        // Gửi notification cho customer
+        String customerUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                customerUUID,
+                BOOKING_ACCEPTED, // Tạm thời dùng event này, có thể thêm event mới sau
+                NotificationMapper.dancerAcceptedBookingForCustomer(booking.getId(), customerUUID)));
+
+        log.info("Provider proposed price {} for booking {}", request.getProposedPrice(), booking.getId());
+
+        return BookingResponse.convert(booking);
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse confirmPriceForBooking(CustomerBookingConfirmPriceRequest request) {
+        // Validate booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Validate: booking phải ở trạng thái PENDING
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Validate quyền: chỉ customer owner mới confirm được
+        User currentUser = authService.getCurrentUser();
+        if (!booking.getCustomer().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Xác định finalPrice dựa trên lựa chọn
+        BigDecimal finalPrice;
+        if ("ACCEPT_PROPOSED".equals(request.getPriceChoice())) {
+            // Chấp nhận giá của provider
+            if (booking.getProposedPrice() == null) {
+                throw new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND);
+            }
+            finalPrice = booking.getProposedPrice();
+        } else if ("KEEP_ORIGINAL".equals(request.getPriceChoice())) {
+            // Giữ giá cũ
+            finalPrice = booking.getExpectedPrice() != null
+                    ? booking.getExpectedPrice()
+                    : booking.getCalculatedPrice();
+        } else {
+            throw new ApplicationException(ErrorConstant.INVALID_ACTION);
+        }
+
+        // Validate finalPrice
+        if (finalPrice == null || finalPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Tính platform fee và provider amount cho finalPrice
+        BigDecimal finalPlatformFee = platformFeeService.calculatePlatformFee(finalPrice);
+        BigDecimal finalProviderAmount = finalPrice.subtract(finalPlatformFee);
+
+        // So sánh với giá ban đầu để refund/charge lại
+        BigDecimal initialPrice = booking.getPrice();
+        BigDecimal priceDifference = finalPrice.subtract(initialPrice);
+
+        Wallet customerWallet = booking.getCustomer().getWallet();
+        if (priceDifference.compareTo(BigDecimal.ZERO) != 0) {
+            if (priceDifference.compareTo(BigDecimal.ZERO) > 0) {
+                // Customer phải trả thêm
+                if (customerWallet.getBalance().compareTo(priceDifference) < 0) {
+                    throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+                }
+                customerWallet.setBalance(customerWallet.getBalance().subtract(priceDifference));
+                walletRepository.save(customerWallet);
+
+                // Tạo transaction charge thêm
+                WalletTransaction chargeTransaction = WalletTransaction.builder()
+                        .wallet(customerWallet)
+                        .booking(booking)
+                        .type(WalletTransactionType.HOLDING)
+                        .amount(priceDifference)
+                        .description("Trả thêm tiền do giá thay đổi: " + priceDifference + " VNĐ")
+                        .status(statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING))
+                        .build();
+                walletTransactionRepository.save(chargeTransaction);
+            } else {
+                // Refund lại cho customer
+                customerWallet.setBalance(customerWallet.getBalance().add(priceDifference.abs()));
+                walletRepository.save(customerWallet);
+
+                // Tạo transaction refund
+                WalletTransaction refundTransaction = WalletTransaction.builder()
+                        .wallet(customerWallet)
+                        .booking(booking)
+                        .type(WalletTransactionType.REFUND)
+                        .amount(priceDifference.abs())
+                        .description("Hoàn tiền do giá thay đổi: " + priceDifference.abs() + " VNĐ")
+                        .status(statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING))
+                        .build();
+                walletTransactionRepository.save(refundTransaction);
+            }
+        }
+
+        // Cập nhật booking với finalPrice
+        booking.setFinalPrice(finalPrice);
+        booking.setPrice(finalPrice);
+        booking.setBasePrice(finalPrice);
+        booking.setPlatformFee(finalPlatformFee);
+        bookingRepository.save(booking);
+
+        // Gửi notification cho provider
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            String providerUUID = booking.getDancer().getUser().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    providerUUID,
+                    BOOKING_ACCEPTED, // Tạm thời dùng event này
+                    NotificationMapper.dancerAcceptedBookingForCustomer(booking.getId(), providerUUID)));
+        }
+
+        log.info("Customer confirmed price {} for booking {} (choice: {})", finalPrice, booking.getId(), request.getPriceChoice());
+
+        return BookingResponse.convert(booking);
     }
 }

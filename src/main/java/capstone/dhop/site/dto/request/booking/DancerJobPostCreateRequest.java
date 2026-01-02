@@ -1,13 +1,17 @@
 package capstone.dhop.site.dto.request.booking;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -148,27 +152,71 @@ public class DancerJobPostCreateRequest {
             example = "1")
     private Long goalId;
 
-    @Schema(
-            description = "Link tham khảo cho phong cách nhảy mong muốn (YouTube, TikTok, etc.)",
-            example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-    private String referenceLink;
-
-    @Schema(
-            description = "Danh sách ID thể loại nhảy (bắt buộc, lấy từ GET /dance-types). Có thể chọn nhiều thể loại.",
-            example = "[1, 2]")
-    private List<Long> danceTypeIds;
-
-    @Schema(description = "Bài hát cụ thể muốn biểu diễn (nếu có)", example = "Dynamite - BTS")
-    private String specificSong;
-
-    @Schema(description = "Thời lượng biểu diễn dự kiến (phút)", example = "30")
-    private Integer performanceDurationMinutes;
-
     @Schema(description = "Số lượng thành viên nhóm cần thuê", example = "5")
     private Integer numberOfPeople;
 
+    // ===========================
+    // DEPRECATED: Các field cũ (giữ lại để backward compatibility)
+    // Nên sử dụng actItems thay thế
+    // ===========================
     @Schema(
-            description = "Danh sách link bài hát mong muốn (YouTube, Spotify, etc.)",
+            description = "Link tham khảo cho phong cách nhảy mong muốn (DEPRECATED: Dùng referenceLink trong actItems thay thế)",
+            example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+    @Deprecated
+    private String referenceLink;
+
+    @Schema(
+            description = "Danh sách ID thể loại nhảy (DEPRECATED: Dùng danceTypeId trong actItems thay thế). Có thể chọn nhiều thể loại.",
+            example = "[1, 2]")
+    @Deprecated
+    private List<Long> danceTypeIds;
+
+    @Schema(description = "Bài hát cụ thể muốn biểu diễn (DEPRECATED: Dùng songName trong actItems thay thế)", example = "Dynamite - BTS")
+    @Deprecated
+    private String specificSong;
+
+    @Schema(description = "Thời lượng biểu diễn dự kiến (phút) - DEPRECATED: Dùng durationMinutes trong actItems thay thế", example = "30")
+    @Deprecated
+    private Integer performanceDurationMinutes;
+
+    @Schema(
+            description = "Danh sách link bài hát mong muốn (DEPRECATED: Dùng referenceLink trong actItems thay thế)",
             example = "[\"https://www.youtube.com/watch?v=song1\", \"https://www.youtube.com/watch?v=song2\"]")
+    @Deprecated
     private List<String> desiredSongLinks;
+
+    // ===========================
+    // NEW: Kịch bản các tiết mục (acts) cho buổi diễn
+    // ===========================
+    @Valid
+    @NotNull(message = "Danh sách actItems không được để trống")
+    @Size(min = 1, message = "Phải có ít nhất 1 act trong buổi diễn")
+    @Schema(
+            description =
+                    """
+            Danh sách các tiết mục (acts) trong buổi diễn.
+
+            - Thay thế cho các field rời rạc: specificSong, desiredSongLinks, danceTypeIds
+            - Mỗi item mô tả 1 bài hát/tiết mục với: songName, danceTypeId, durationMinutes, description, referenceLink, orderIndex
+            """)
+    private List<ActItemRequest> actItems;
+
+    // ===========================
+    // NEW: Tính chất booking và các field bổ sung
+    // ===========================
+    @Pattern(regexp = "^(STANDARD|URGENT)$", message = "Tính chất booking chỉ được là STANDARD hoặc URGENT")
+    @Schema(example = "STANDARD", description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT (đặt trước 16-24h)")
+    private String bookingNature;
+
+    @Schema(
+            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-ddTHH:mm:ss)",
+            example = "2025-12-15T13:00:00")
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private LocalDateTime callTime;
+
+    @Valid
+    @Schema(
+            example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
+            description = "Danh sách các dịch vụ thêm (optional)")
+    private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
 }

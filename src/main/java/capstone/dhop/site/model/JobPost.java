@@ -135,4 +135,8 @@ public class JobPost extends AbstractBaseModel {
     @Builder.Default
     @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<JobPostTrainingSession> trainingSessions = new LinkedHashSet<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "jobPost", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<JobPostActItem> actItems = new LinkedHashSet<>();
 }

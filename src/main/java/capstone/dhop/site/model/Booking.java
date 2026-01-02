@@ -47,6 +47,21 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "platform_fee", precision = 38, scale = 2)
     private BigDecimal platformFee; // Platform fee (20% of basePrice)
 
+    // ===========================
+    // Price negotiation fields
+    // ===========================
+    @Column(name = "calculated_price", precision = 38, scale = 2)
+    private BigDecimal calculatedPrice; // Giá sàn tự động tính từ hệ thống (dancer.price × numberOfPeople × durationHours + extra services)
+
+    @Column(name = "expected_price", precision = 38, scale = 2)
+    private BigDecimal expectedPrice; // Giá mong muốn của customer (optional)
+
+    @Column(name = "proposed_price", precision = 38, scale = 2)
+    private BigDecimal proposedPrice; // Giá đề xuất của provider/dancer (optional)
+
+    @Column(name = "final_price", precision = 38, scale = 2)
+    private BigDecimal finalPrice; // Giá cuối cùng sau khi customer chọn (dùng để thanh toán)
+
     @Column(name = "start_time")
     private Instant startTime;
 

@@ -5,9 +5,11 @@ import static org.springframework.data.domain.PageRequest.of;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.CustomerBookingConfirmPriceRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingProposePriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingPageResponse;
@@ -665,5 +667,81 @@ class BookingController {
                 .message("Thành công")
                 .result(response)
                 .build());
+    }
+
+    @PostMapping("/dancers/propose-price")
+    @PreAuthorize("hasRole('DANCER')")
+    @Operation(
+            summary = "Provider đề xuất giá cho booking",
+            description =
+                    """
+            **Roles:** DANCER (Chủ nhóm nhảy - Owner của booking)
+
+            Provider xem booking với calculatedPrice và expectedPrice, sau đó đề xuất giá của mình.
+
+            **Request Body:**
+            ```json
+            {
+              "bookingId": 123,
+              "proposedPrice": 5500000
+            }
+            ```
+
+            **Điều kiện:**
+            - Booking phải ở trạng thái PENDING
+            - Chỉ owner (dancer của booking) mới có quyền propose
+            - proposedPrice phải > 0
+
+            **Response:**
+            Trả về `BookingResponse` với proposedPrice đã được cập nhật.
+
+            **Lưu ý:**
+            - Customer sẽ nhận được notification khi provider đề xuất giá
+            - Customer có thể chấp nhận proposedPrice hoặc giữ giá cũ
+            """)
+    public ResponseEntity<BookingResponse> proposePriceForBooking(
+            @Valid @RequestBody DancerBookingProposePriceRequest request) {
+        BookingResponse response = bookingService.proposePriceForBooking(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/confirm-price")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Customer xác nhận giá cuối cùng cho booking",
+            description =
+                    """
+            **Roles:** USER (Customer - Owner của booking)
+
+            Customer xem proposedPrice của provider và chọn giữ giá cũ hoặc chấp nhận giá mới.
+
+            **Request Body:**
+            ```json
+            {
+              "bookingId": 123,
+              "priceChoice": "ACCEPT_PROPOSED"
+            }
+            ```
+
+            **priceChoice:**
+            - `ACCEPT_PROPOSED`: Chấp nhận giá của provider (proposedPrice)
+            - `KEEP_ORIGINAL`: Giữ giá cũ (expectedPrice hoặc calculatedPrice)
+
+            **Điều kiện:**
+            - Booking phải ở trạng thái PENDING
+            - Chỉ owner (customer của booking) mới có quyền confirm
+            - Nếu chọn ACCEPT_PROPOSED, booking phải có proposedPrice
+
+            **Response:**
+            Trả về `BookingResponse` với finalPrice đã được xác nhận.
+
+            **Lưu ý:**
+            - Nếu giá thay đổi, hệ thống sẽ tự động refund/charge lại wallet
+            - Provider sẽ nhận được notification khi customer xác nhận giá
+            """)
+    public ResponseEntity<BookingResponse> confirmPriceForBooking(
+            @Valid @RequestBody CustomerBookingConfirmPriceRequest request) {
+        BookingResponse response = bookingService.confirmPriceForBooking(request);
+        return ResponseEntity.ok(response);
     }
 }
