@@ -79,14 +79,17 @@ public class DancerBookingWorkDoneScheduler {
                     try {
                         // Thực hiện payout cho dancer
                         bookingPayoutService.payDancerForBooking(booking);
-                        payoutAmount = booking.getBasePrice();
+                        // Tính providerAmount (tiền thực nhận = totalPrice - platformFee)
+                        BigDecimal totalPrice = booking.getBasePrice(); // Base price = totalPrice (Option 1)
+                        BigDecimal platformFee = booking.getPlatformFee() != null ? booking.getPlatformFee() : BigDecimal.ZERO;
+                        payoutAmount = totalPrice.subtract(platformFee);
                         payoutSuccess = true;
 
                         log.info(
-                                "✅ Payout thành công cho booking {}: {} VND (basePrice: {}, platformFee: {})",
+                                "✅ Payout thành công cho booking {}: {} VND (totalPrice: {}, platformFee: {})",
                                 booking.getId(),
                                 payoutAmount,
-                                booking.getBasePrice(),
+                                totalPrice,
                                 booking.getPlatformFee());
                     } catch (Exception payoutException) {
                         log.error(

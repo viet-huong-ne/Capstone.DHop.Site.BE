@@ -1450,7 +1450,12 @@ class JobPostServiceImpl implements JobPostService {
                                     : new LinkedHashSet<>())
                     .performanceDurationMinutes(jobPost.getPerformanceDurationMinutes())
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
-                    // callTime đã bị bỏ khỏi job post
+                    // Map bookingNature từ bookingType
+                    .bookingNature(
+                            jobPost.getBookingType() != null && jobPost.getBookingType().equals("URGENT_BOOKING")
+                                    ? "URGENT"
+                                    : "STANDARD")
+                    // callTime - JobPost hiện tại không có, có thể thêm sau nếu cần
                     .numberOfTeamMember(jobPost.getNumberOfPeople())
                     .startTime(timeResult.getStartInstant())
                     .endTime(timeResult.getEndInstant())
@@ -1485,6 +1490,32 @@ class JobPostServiceImpl implements JobPostService {
 
         Booking booking = builder.build();
 
+        // ====== Map act items từ JobPost sang Booking ======
+        if (jobPost.getActItems() != null && !jobPost.getActItems().isEmpty()) {
+            Set<BookingActItem> bookingActItems = new LinkedHashSet<>();
+            int totalDuration = 0;
+
+            for (JobPostActItem jobPostActItem : jobPost.getActItems()) {
+                BookingActItem bookingActItem = BookingActItem.builder()
+                        .booking(booking)
+                        .danceType(jobPostActItem.getDanceType())
+                        .songName(jobPostActItem.getSongName())
+                        .durationMinutes(jobPostActItem.getDurationMinutes())
+                        .description(jobPostActItem.getDescription())
+                        .referenceLink(jobPostActItem.getReferenceLink())
+                        .orderIndex(jobPostActItem.getOrderIndex())
+                        .build();
+                bookingActItems.add(bookingActItem);
+
+                if (jobPostActItem.getDurationMinutes() != null) {
+                    totalDuration += jobPostActItem.getDurationMinutes();
+                }
+            }
+
+            booking.setActItems(bookingActItems);
+            booking.setPerformanceDurationMinutes(totalDuration);
+        }
+
         // ===================== PAYMENT (HOLD) LOGIC =====================
         // Tính phí nền tảng và số tiền thực nhận của provider
         BigDecimal totalPrice = price;
@@ -1492,7 +1523,7 @@ class JobPostServiceImpl implements JobPostService {
         BigDecimal providerAmount = totalPrice.subtract(platformFee);
 
         booking.setPrice(totalPrice);
-        booking.setBasePrice(providerAmount);
+        booking.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee (Option 1)
         booking.setPlatformFee(platformFee);
 
         // Kiểm tra ví khách hàng và trừ tiền ngay khi tạo booking
@@ -1724,7 +1755,7 @@ class JobPostServiceImpl implements JobPostService {
         // Dancer không unavailable ngày đó
         if (userUnavailableService.isUserUnavailable(dancer.getUser().getId(), eventDate)) {
             throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
-        }
+            }
 
         // Đủ crew chưa full 3 booking
         long activeCrewCount = 0;
@@ -1732,7 +1763,7 @@ class JobPostServiceImpl implements JobPostService {
             for (CrewDanceGroup crew : dancer.getCrewDanceGroups()) {
                 if (crew != null && crewAvailabilityService.canAcceptNewBooking(crew.getId())) {
                     activeCrewCount++;
-                }
+        }
             }
         }
         if (activeCrewCount < numberOfPeople) {
@@ -1962,15 +1993,57 @@ class JobPostServiceImpl implements JobPostService {
                 .referenceLink(request.getReferenceLink())
                 .specificSong(request.getSpecificSong())
                 .performanceDurationMinutes(request.getPerformanceDurationMinutes())
-                .bookingType("STANDARD_BOOKING") // Mặc định STANDARD cho job post DANCER
+                .bookingType(
+                        request.getBookingNature() != null && "URGENT".equals(request.getBookingNature())
+                                ? "URGENT_BOOKING"
+                                : "STANDARD_BOOKING") // Map từ bookingNature
                 .numberOfPeople(request.getNumberOfPeople())
-                // Dance Types
+                // Dance Types (backward compatibility - có thể lấy từ actItems)
                 .danceTypes(danceTypes)
                 .build();
 
         jobPost = jobPostRepository.save(jobPost);
 
-        // Save desired song links if provided
+        // ====== Map act items (kịch bản từng tiết mục) nếu có ======
+        if (request.getActItems() != null && !request.getActItems().isEmpty()) {
+            Set<JobPostActItem> actItems = new LinkedHashSet<>();
+            int totalDuration = 0;
+
+            for (ActItemRequest actRequest : request.getActItems()) {
+                if (actRequest == null) {
+                    continue;
+                }
+                DanceType actDanceType = danceTypeRepository
+                        .findById(actRequest.getDanceTypeId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+
+                Integer durationMinutes = actRequest.getDurationMinutes();
+                if (durationMinutes != null) {
+                    totalDuration += durationMinutes;
+                }
+
+                JobPostActItem actItem = JobPostActItem.builder()
+                        .jobPost(jobPost)
+                        .danceType(actDanceType)
+                        .songName(actRequest.getSongName())
+                        .durationMinutes(durationMinutes)
+                        .description(actRequest.getDescription())
+                        .referenceLink(actRequest.getReferenceLink())
+                        .orderIndex(actRequest.getOrderIndex())
+                        .build();
+                actItems.add(actItem);
+            }
+
+            jobPost.setActItems(actItems);
+            jobPost.setPerformanceDurationMinutes(totalDuration);
+            jobPost = jobPostRepository.save(jobPost);
+        } else {
+            // Backward compatibility: Nếu không có actItems, dùng performanceDurationMinutes từ request
+            jobPost.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
+            jobPost = jobPostRepository.save(jobPost);
+        }
+
+        // Save desired song links if provided (backward compatibility - DEPRECATED)
         if (request.getDesiredSongLinks() != null
                 && !request.getDesiredSongLinks().isEmpty()) {
             for (String songLink : request.getDesiredSongLinks()) {

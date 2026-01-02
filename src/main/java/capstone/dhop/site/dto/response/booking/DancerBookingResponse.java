@@ -12,6 +12,7 @@ import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -116,6 +117,49 @@ public class DancerBookingResponse {
                     "Tổng thời lượng toàn bộ buổi diễn (phút), được tính bằng tổng durationMinutes của tất cả actItems")
     private Integer totalActDurationMinutes;
 
+    // ===========================
+    // Pricing fields for Dancer Booking
+    // ===========================
+    @Schema(
+            example = "500000",
+            description = "Giá thuê 1 người/1 giờ (VNĐ). Lấy từ dancer.price (pricePerPersonPerHour)")
+    private BigDecimal pricePerPersonPerHour;
+
+    @Schema(
+            example = "2.5",
+            description = "Thời lượng thuê (giờ), được tính từ startTime và endTime")
+    private BigDecimal durationHours;
+
+    @Schema(
+            example = "500000",
+            description = "Phí nền tảng (20% của basePrice)")
+    private BigDecimal platformFee;
+
+    @Schema(
+            example = "9500000",
+            description = "Số tiền provider (dancer) nhận được sau khi trừ platform fee")
+    private BigDecimal providerAmount;
+
+    @Schema(
+            example = "10000000",
+            description = "Giá cơ bản trước khi cộng platform fee (pricePerPersonPerHour × numberOfPeople × durationHours)")
+    private BigDecimal basePrice;
+
+    // ===========================
+    // Price negotiation fields
+    // ===========================
+    @Schema(example = "5000000", description = "Giá sàn tự động tính từ hệ thống")
+    private BigDecimal calculatedPrice;
+
+    @Schema(example = "5500000", description = "Giá mong muốn của customer")
+    private BigDecimal expectedPrice;
+
+    @Schema(example = "6000000", description = "Giá đề xuất của provider")
+    private BigDecimal proposedPrice;
+
+    @Schema(example = "6000000", description = "Giá cuối cùng sau khi customer chọn")
+    private BigDecimal finalPrice;
+
     /**
      * Convert Booking to DancerBookingResponse với option includeDetails
      * @param booking Booking entity
@@ -216,6 +260,35 @@ public class DancerBookingResponse {
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
                 .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null);
+
+        // Tính toán các field pricing cho DANCER booking
+        if (booking.getDancer() != null && booking.getStartTime() != null && booking.getEndTime() != null) {
+            // pricePerPersonPerHour từ dancer.price
+            BigDecimal pricePerPersonPerHour = booking.getDancer().getPrice() != null
+                    ? booking.getDancer().getPrice()
+                    : BigDecimal.ZERO;
+            builder.pricePerPersonPerHour(pricePerPersonPerHour);
+
+            // Tính durationHours từ startTime và endTime
+            long durationMinutes = java.time.Duration.between(booking.getStartTime(), booking.getEndTime()).toMinutes();
+            BigDecimal durationHours = BigDecimal.valueOf(durationMinutes)
+                    .divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
+            builder.durationHours(durationHours);
+
+            // basePrice, platformFee, providerAmount từ booking entity
+            builder.basePrice(booking.getBasePrice());
+            builder.platformFee(booking.getPlatformFee());
+            if (booking.getBasePrice() != null && booking.getPlatformFee() != null) {
+                BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
+                builder.providerAmount(providerAmount);
+            }
+
+            // Price negotiation fields
+            builder.calculatedPrice(booking.getCalculatedPrice());
+            builder.expectedPrice(booking.getExpectedPrice());
+            builder.proposedPrice(booking.getProposedPrice());
+            builder.finalPrice(booking.getFinalPrice());
+        }
 
         // Map act items nếu có
         if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {

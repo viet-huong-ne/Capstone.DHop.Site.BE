@@ -65,18 +65,21 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             return;
         }
 
-        // Tách tiền thành 2 phần: basePrice (tiền công) và platformFee (phí nền tảng)
-        BigDecimal basePrice = booking.getBasePrice();
+        // Lấy totalPrice (basePrice sau khi sửa = totalPrice) và platformFee
+        BigDecimal totalPrice = booking.getBasePrice(); // Base price = totalPrice (Option 1)
         BigDecimal platformFee = booking.getPlatformFee();
 
         // Validate
-        if (basePrice == null || basePrice.compareTo(BigDecimal.ZERO) <= 0) {
-            log.warn("Base price is invalid for booking ID: {}", booking.getId());
+        if (totalPrice == null || totalPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            log.warn("Base price (totalPrice) is invalid for booking ID: {}", booking.getId());
             return;
         }
         if (platformFee == null) {
             platformFee = BigDecimal.ZERO;
         }
+
+        // Tính providerAmount (tiền thực nhận của provider sau khi trừ platform fee)
+        BigDecimal providerAmount = totalPrice.subtract(platformFee);
 
         // Tìm WalletTransaction HOLDING ban đầu của booking này
         WalletTransaction holdingTransaction = booking.getCustomer().getWallet().getTransactions().stream()
@@ -106,10 +109,10 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             }
         }
 
-        // ====== PHẦN 1: Chuyển basePrice vào ví dancer ======
+        // ====== PHẦN 1: Chuyển providerAmount vào ví dancer ======
         BigDecimal currentDancerBalance =
                 dancerWallet.getBalance() != null ? dancerWallet.getBalance() : BigDecimal.ZERO;
-        dancerWallet.setBalance(currentDancerBalance.add(basePrice));
+        dancerWallet.setBalance(currentDancerBalance.add(providerAmount));
         walletRepository.save(dancerWallet);
 
         // Tạo WalletTransaction DEPOSIT cho dancer (ghi nhận tiền công nhận được)
@@ -118,7 +121,7 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                 .wallet(dancerWallet)
                 .booking(booking)
                 .type(WalletTransactionType.DEPOSIT) // tiền vào ví dancer
-                .amount(basePrice)
+                .amount(providerAmount)
                 .description("Nhận tiền công cho booking #" + booking.getId() + " đã hoàn thành")
                 .status(receivedStatus)
                 .build();
@@ -190,18 +193,21 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             return;
         }
 
-        // Tách tiền thành 2 phần: basePrice (tiền công) và platformFee (phí nền tảng)
-        BigDecimal basePrice = booking.getBasePrice();
+        // Lấy totalPrice (basePrice sau khi sửa = totalPrice) và platformFee
+        BigDecimal totalPrice = booking.getBasePrice(); // Base price = totalPrice (Option 1)
         BigDecimal platformFee = booking.getPlatformFee();
 
         // Validate
-        if (basePrice == null || basePrice.compareTo(BigDecimal.ZERO) <= 0) {
-            log.warn("Base price is invalid for booking ID: {}", booking.getId());
+        if (totalPrice == null || totalPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            log.warn("Base price (totalPrice) is invalid for booking ID: {}", booking.getId());
             return;
         }
         if (platformFee == null) {
             platformFee = BigDecimal.ZERO;
         }
+
+        // Tính providerAmount (tiền thực nhận của provider sau khi trừ platform fee)
+        BigDecimal providerAmount = totalPrice.subtract(platformFee);
 
         // Tìm WalletTransaction HOLDING ban đầu của booking này
         WalletTransaction holdingTransaction = booking.getCustomer().getWallet().getTransactions().stream()
@@ -231,10 +237,10 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             }
         }
 
-        // ====== PHẦN 1: Chuyển basePrice vào ví choreographer ======
+        // ====== PHẦN 1: Chuyển providerAmount vào ví choreographer ======
         BigDecimal currentChoreographerBalance =
                 choreographerWallet.getBalance() != null ? choreographerWallet.getBalance() : BigDecimal.ZERO;
-        choreographerWallet.setBalance(currentChoreographerBalance.add(basePrice));
+        choreographerWallet.setBalance(currentChoreographerBalance.add(providerAmount));
         walletRepository.save(choreographerWallet);
 
         // Tạo WalletTransaction DEPOSIT cho choreographer (ghi nhận tiền công nhận được)
@@ -243,7 +249,7 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                 .wallet(choreographerWallet)
                 .booking(booking)
                 .type(WalletTransactionType.DEPOSIT) // tiền vào ví choreographer
-                .amount(basePrice)
+                .amount(providerAmount)
                 .description("Nhận tiền công cho booking #" + booking.getId() + " đã hoàn thành")
                 .status(receivedStatus)
                 .build();

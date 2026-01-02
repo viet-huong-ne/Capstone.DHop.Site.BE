@@ -170,6 +170,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                     LEFT JOIN FETCH b.goal
                     LEFT JOIN FETCH b.danceTypes
                     LEFT JOIN FETCH b.studentLevel
+                    LEFT JOIN FETCH b.actItems ai
+                    LEFT JOIN FETCH ai.danceType
                     LEFT JOIN FETCH d.areas
                     LEFT JOIN FETCH d.danceTypes
                     WHERE b.id = :bookingId

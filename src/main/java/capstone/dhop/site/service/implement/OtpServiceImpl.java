@@ -51,7 +51,7 @@ class OtpServiceImpl implements OtpService {
     public void validateOtp(String email, String OTP_code) {
         OTP otp = otpRepository
                 .findByEmail(email)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.EMAIL_NOT_FOUND));
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.EXPIRED_OTP));
 
         // 1. Nếu OTP đã dùng
         if (otp.isUsed()) {
