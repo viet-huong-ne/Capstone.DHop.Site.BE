@@ -3,12 +3,10 @@ package capstone.dhop.site.dto.request.booking;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -142,40 +140,6 @@ public class DancerBookingCreateRequest {
             example = "2025-12-15T13:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private java.time.LocalDateTime callTime;
-
-    // ===========================
-    // Price negotiation field
-    // ===========================
-    @DecimalMin(value = "0", message = "Giá mong muốn phải lớn hơn hoặc bằng 0")
-    @Schema(
-            description =
-                    """
-            Giá mong muốn của khách hàng (VND, optional).
-            
-            **Cách hoạt động:**
-            1. Nếu bạn KHÔNG gửi field này:
-               - Hệ thống sẽ tự động tính giá sàn (`calculatedPrice`) dựa trên:
-                 * Giá của dancer (pricePerPersonPerHour)
-                 * Số lượng người (numberOfPeople)
-                 * Thời lượng (durationHours)
-                 * Dịch vụ thêm (extra services)
-                 * Phụ phí URGENT (nếu có)
-               - Tiền sẽ được trừ từ wallet với giá sàn này
-            
-            2. Nếu bạn GỬI field này:
-               - Đây là giá bạn muốn trả (có thể khác với giá sàn)
-               - Tiền sẽ được trừ từ wallet với giá này
-               - Provider sẽ xem cả `calculatedPrice` (giá sàn) và `expectedPrice` (giá bạn muốn)
-               - Provider có thể đề xuất giá khác qua API `POST /booking/dancers/propose-price`
-            
-            **Ví dụ:**
-            - Giá sàn tự động: 4,800,000 VNĐ
-            - Bạn muốn trả: 5,000,000 VNĐ → Gửi `expectedPrice: 5000000`
-            - Provider có thể đề xuất: 5,500,000 VNĐ
-            - Bạn có thể chấp nhận hoặc giữ giá 5,000,000 VNĐ
-            """,
-            example = "5000000")
-    private BigDecimal expectedPrice;
 
     // ===========================
     // NEW: Kịch bản các tiết mục (acts) cho buổi diễn

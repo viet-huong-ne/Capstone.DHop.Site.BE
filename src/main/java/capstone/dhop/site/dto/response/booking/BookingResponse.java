@@ -160,21 +160,6 @@ public class BookingResponse {
             description = "Giá cơ bản trước khi cộng platform fee. Đối với DANCER: pricePerPersonPerHour × numberOfPeople × durationHours")
     private BigDecimal basePrice;
 
-    // ===========================
-    // Price negotiation fields
-    // ===========================
-    @Schema(example = "5000000", description = "Giá sàn tự động tính từ hệ thống")
-    private BigDecimal calculatedPrice;
-
-    @Schema(example = "5500000", description = "Giá mong muốn của customer")
-    private BigDecimal expectedPrice;
-
-    @Schema(example = "6000000", description = "Giá đề xuất của provider")
-    private BigDecimal proposedPrice;
-
-    @Schema(example = "6000000", description = "Giá cuối cùng sau khi customer chọn")
-    private BigDecimal finalPrice;
-
     /**
      * Convert Booking to BookingResponse với option includeDetails
      * @param booking Booking entity
@@ -368,12 +353,6 @@ public class BookingResponse {
                 BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
                 builder.providerAmount(providerAmount);
             }
-
-            // Price negotiation fields (chỉ cho DANCER booking)
-            builder.calculatedPrice(booking.getCalculatedPrice());
-            builder.expectedPrice(booking.getExpectedPrice());
-            builder.proposedPrice(booking.getProposedPrice());
-            builder.finalPrice(booking.getFinalPrice());
         } else {
             // Cho CHOREOGRAPHER booking, chỉ set basePrice, platformFee, providerAmount nếu có
             builder.basePrice(booking.getBasePrice());
