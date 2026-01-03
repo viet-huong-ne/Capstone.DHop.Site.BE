@@ -88,4 +88,22 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
     @Modifying
     @Query("DELETE FROM BookingCrewAssignment bca WHERE bca.crew.id IN :crewIds")
     void deleteByCrewIds(@Param("crewIds") List<Long> crewIds);
+
+    /**
+     * Đếm số lượng booking đang active cho nhiều crew members cùng lúc (batch)
+     * Tránh N+1 query problem
+     * Active statuses: BOOKING_ACTIVATE, BOOKING_IN_PROGRESS, BOOKING_WORK_DONE
+     * 
+     * @param crewIds Danh sách crew IDs
+     * @return Map<crewId, count> - Số booking active của mỗi crew
+     */
+    @Query(
+            """
+            SELECT bca.crew.id, COUNT(bca)
+            FROM BookingCrewAssignment bca
+            WHERE bca.crew.id IN :crewIds
+            AND bca.booking.status.statusName IN ('BOOKING_ACTIVATE', 'BOOKING_IN_PROGRESS', 'BOOKING_WORK_DONE')
+            GROUP BY bca.crew.id
+            """)
+    List<Object[]> countActiveBookingsForCrewsBatch(@Param("crewIds") List<Long> crewIds);
 }

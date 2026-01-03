@@ -247,9 +247,9 @@ class DancerController {
 
             **Query Parameters:**
             - `status`: Filter theo trạng thái (optional)
-              - `DANCE_CREW_ACTIVE`: Thành viên đang hoạt động
-              - `DANCE_CREW_INACTIVE`: Thành viên không hoạt động
-              - `DANCE_CREW_WORK`: Thành viên đang làm việc
+              - `DANCE_CREW_ACTIVE`: Thành viên đang hoạt động (< 3 booking)
+              - `DANCE_CREW_INACTIVE`: Thành viên không hoạt động (set thủ công)
+              - `DANCE_CREW_WORK`: Thành viên đang làm việc (>= 3 booking)
             - `pageNo`: Số trang (optional, mặc định: 1 nếu có pagination)
             - `pageSize`: Số items mỗi trang (optional, mặc định: 10 nếu có pagination)
             - `sortBy`: Sort field và direction (optional, ví dụ: "createdAt,DESC")
@@ -258,7 +258,19 @@ class DancerController {
             - **Nếu có pagination params:** Trả về `CrewDanceGroupPageResponse` với pagination
             - **Nếu không có pagination params:** Trả về `ResponseData` với danh sách `CrewDanceGroupResponse` (backward compatible)
 
-            **Mục đích:** Quản lý danh sách thành viên, xem thông tin và trạng thái của từng thành viên.
+            **Response Fields cho mỗi thành viên:**
+            - `activeBookingCount`: Số booking đang active (0-3)
+            - `canAcceptNewBooking`: Có thể nhận thêm booking không (true/false)
+            - `maxActiveBookings`: Giới hạn tối đa (mặc định 3)
+            - `statusEnumName`: Status hiện tại (ACTIVE/WORK/INACTIVE)
+            
+            **Logic Status:**
+            - Status tự động cập nhật dựa trên số booking:
+              - < 3 booking → DANCE_CREW_ACTIVE
+              - >= 3 booking → DANCE_CREW_WORK
+            - DANCE_CREW_INACTIVE chỉ được set thủ công (không tự động)
+
+            **Mục đích:** Quản lý danh sách thành viên, xem thông tin, trạng thái và số booking của từng thành viên.
             """)
     ResponseEntity<?> getAllCrewMembers(
             @RequestParam(required = false) String status,
@@ -307,8 +319,11 @@ class DancerController {
             - `sex`: Giới tính
             - `description`: Mô tả
             - `status`: Trạng thái (ACTIVE, INACTIVE, WORK)
+            - `activeBookingCount`: Số booking đang active (0-3)
+            - `canAcceptNewBooking`: Có thể nhận thêm booking không
+            - `maxActiveBookings`: Giới hạn tối đa (3)
 
-            **Mục đích:** Xem chi tiết thông tin thành viên để quản lý hoặc cập nhật.
+            **Mục đích:** Xem chi tiết thông tin thành viên để quản lý hoặc cập nhật, bao gồm số booking đang active.
             """)
     ResponseEntity<ResponseData> getCrewMemberById(@PathVariable Long crewId) {
         CrewDanceGroupResponse response = dancerService.getCrewMemberById(crewId);
@@ -384,6 +399,73 @@ class DancerController {
         dancerService.deleteCrewMember(request);
         return ResponseEntity.ok(
                 ResponseData.builder().code(null).message("Xóa thành công").build());
+    }
+
+    @PatchMapping("/crew-members/{crewId}/toggle-activation")
+    @Operation(
+            summary = "Toggle kích hoạt/tắt kích hoạt thành viên (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy - Owner của crew member)
+            
+            Toggle activation status của thành viên:
+            - ACTIVATED → DEACTIVATED: Tắt kích hoạt (không tham gia booking)
+            - DEACTIVATED → ACTIVATED: Kích hoạt (tham gia booking, work status tự động cập nhật)
+            
+            **Path Parameters:**
+            - `crewId`: ID của thành viên cần toggle (bắt buộc)
+            
+            **Response:**
+            Trả về `CrewDanceGroupResponse` với:
+            - `activationStatus`: Trạng thái kích hoạt mới
+            - `workStatus`: Trạng thái làm việc (tự động cập nhật nếu kích hoạt)
+            - `isActivated`: true/false
+            - `activeBookingCount`: Số booking đang active
+            
+            **Mục đích:** 
+            - Tắt kích hoạt khi thành viên tạm nghỉ
+            - Kích hoạt lại khi thành viên quay lại
+            """)
+    ResponseEntity<ResponseData> toggleCrewActivation(@PathVariable Long crewId) {
+        CrewDanceGroupResponse response = dancerService.toggleCrewActivation(crewId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Cập nhật trạng thái kích hoạt thành công")
+                .result(response)
+                .build());
+    }
+
+    @PostMapping("/crew-members/sync-status")
+    @Operation(
+            summary = "Đồng bộ status tất cả thành viên dựa trên số booking active (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy)
+            
+            Đồng bộ lại status của tất cả thành viên dựa trên số booking đang active.
+            
+            **Logic Status:**
+            - < 3 booking active → DANCE_CREW_ACTIVE
+            - >= 3 booking active → DANCE_CREW_WORK
+            - DANCE_CREW_INACTIVE → Giữ nguyên (không tự động đổi, do user set thủ công)
+            
+            **Response:**
+            Trả về `ResponseData` với:
+            - `message`: Thông báo số lượng thành viên đã được cập nhật
+            - `result`: Số lượng thành viên đã được cập nhật status
+            
+            **Mục đích:**
+            - Chuẩn hóa status sau khi có thay đổi booking
+            - Đảm bảo status luôn chính xác với số booking thực tế
+            - Hữu ích khi cần sync lại sau khi có thay đổi booking bên ngoài
+            """)
+    ResponseEntity<ResponseData> syncCrewMembersStatus() {
+        int updatedCount = dancerService.syncAllCrewMembersStatus();
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message(String.format("Đã đồng bộ status cho %d thành viên", updatedCount))
+                .result(updatedCount)
+                .build());
     }
 
     @GetMapping("/schedule")

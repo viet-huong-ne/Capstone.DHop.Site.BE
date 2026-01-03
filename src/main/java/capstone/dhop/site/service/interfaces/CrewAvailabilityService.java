@@ -52,4 +52,13 @@ public interface CrewAvailabilityService {
      * @return Response chứa số lượng crew available
      */
     CrewAvailabilityResponse getCrewAvailabilityByDate(Long dancerId, LocalDate bookingDate);
+
+    /**
+     * Đếm số lượng booking đang active cho nhiều crew members cùng lúc (batch)
+     * Tránh N+1 query problem
+     *
+     * @param crewIds Danh sách crew IDs
+     * @return Map<crewId, count> - Số booking active của mỗi crew
+     */
+    java.util.Map<Long, Long> countActiveBookingsBatch(java.util.List<Long> crewIds);
 }

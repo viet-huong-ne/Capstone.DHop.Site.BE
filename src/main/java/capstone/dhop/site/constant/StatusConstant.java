@@ -48,9 +48,19 @@ public class StatusConstant {
 
     public static class DancerCrew {
         public static final String TYPE = Type.DANCE;
+        // Legacy status (deprecated, giữ lại cho backward compatibility)
         public static final String CREW_ACTIVE = of(TYPE, "CREW_ACTIVE");
         public static final String CREW_INACTIVE = of(TYPE, "CREW_INACTIVE");
         public static final String CREW_WORK = of(TYPE, "CREW_WORK");
+        
+        // ✅ NEW: Activation Status (2 values)
+        public static final String CREW_ACTIVATED = of(TYPE, "CREW_ACTIVATED");
+        public static final String CREW_DEACTIVATED = of(TYPE, "CREW_DEACTIVATED");
+        
+        // ✅ NEW: Work Status (3 values)
+        public static final String CREW_AVAILABLE = of(TYPE, "CREW_AVAILABLE");
+        public static final String CREW_BUSY = of(TYPE, "CREW_BUSY");
+        public static final String CREW_FULL = of(TYPE, "CREW_FULL");
     }
 
     public static class Choreographer {
