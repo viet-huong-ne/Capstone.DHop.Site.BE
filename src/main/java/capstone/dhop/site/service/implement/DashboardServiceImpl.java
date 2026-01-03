@@ -1576,7 +1576,7 @@ public class DashboardServiceImpl implements DashboardService {
             throw new capstone.dhop.site.exception.ApplicationException(
                     capstone.dhop.site.exception.ErrorConstant.INVALID_DATE_RANGE);
         }
-        
+
         if (offset == null || offset < 0) {
             offset = 0;
         }
@@ -1595,10 +1595,9 @@ public class DashboardServiceImpl implements DashboardService {
 
         // Áp dụng offset: bỏ qua N ngày đầu tiên
         if (offset > 0 && !dailyRevenue.isEmpty()) {
-            List<LocalDate> sortedDates = dailyRevenue.keySet().stream()
-                    .sorted()
-                    .collect(Collectors.toList());
-            
+            List<LocalDate> sortedDates =
+                    dailyRevenue.keySet().stream().sorted().collect(Collectors.toList());
+
             // Bỏ qua offset ngày đầu tiên
             if (offset < sortedDates.size()) {
                 for (int i = 0; i < offset && i < sortedDates.size(); i++) {

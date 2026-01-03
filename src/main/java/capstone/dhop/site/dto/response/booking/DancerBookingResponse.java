@@ -12,7 +12,6 @@ import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -125,24 +124,19 @@ public class DancerBookingResponse {
             description = "Giá thuê 1 người/1 giờ (VNĐ). Lấy từ dancer.price (pricePerPersonPerHour)")
     private BigDecimal pricePerPersonPerHour;
 
-    @Schema(
-            example = "2.5",
-            description = "Thời lượng thuê (giờ), được tính từ startTime và endTime")
+    @Schema(example = "2.5", description = "Thời lượng thuê (giờ), được tính từ startTime và endTime")
     private BigDecimal durationHours;
 
-    @Schema(
-            example = "500000",
-            description = "Phí nền tảng (20% của basePrice)")
+    @Schema(example = "500000", description = "Phí nền tảng (20% của basePrice)")
     private BigDecimal platformFee;
 
-    @Schema(
-            example = "9500000",
-            description = "Số tiền provider (dancer) nhận được sau khi trừ platform fee")
+    @Schema(example = "9500000", description = "Số tiền provider (dancer) nhận được sau khi trừ platform fee")
     private BigDecimal providerAmount;
 
     @Schema(
             example = "10000000",
-            description = "Giá cơ bản trước khi cộng platform fee (pricePerPersonPerHour × numberOfPeople × durationHours)")
+            description =
+                    "Giá cơ bản trước khi cộng platform fee (pricePerPersonPerHour × numberOfPeople × durationHours)")
     private BigDecimal basePrice;
 
     // ===========================
@@ -264,13 +258,13 @@ public class DancerBookingResponse {
         // Tính toán các field pricing cho DANCER booking
         if (booking.getDancer() != null && booking.getStartTime() != null && booking.getEndTime() != null) {
             // pricePerPersonPerHour từ dancer.price
-            BigDecimal pricePerPersonPerHour = booking.getDancer().getPrice() != null
-                    ? booking.getDancer().getPrice()
-                    : BigDecimal.ZERO;
+            BigDecimal pricePerPersonPerHour =
+                    booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
             builder.pricePerPersonPerHour(pricePerPersonPerHour);
 
             // Tính durationHours từ startTime và endTime
-            long durationMinutes = java.time.Duration.between(booking.getStartTime(), booking.getEndTime()).toMinutes();
+            long durationMinutes = java.time.Duration.between(booking.getStartTime(), booking.getEndTime())
+                    .toMinutes();
             BigDecimal durationHours = BigDecimal.valueOf(durationMinutes)
                     .divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
             builder.durationHours(durationHours);

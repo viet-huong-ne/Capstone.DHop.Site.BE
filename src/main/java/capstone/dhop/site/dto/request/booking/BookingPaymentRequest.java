@@ -27,4 +27,3 @@ public class BookingPaymentRequest {
     @Schema(example = "123", description = "ID của booking cần thanh toán")
     private Long bookingId;
 }
-

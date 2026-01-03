@@ -293,6 +293,39 @@ public class JobPostMapper {
                     .toList();
         }
 
+        // Map act items
+        List<ActItemResponse> actItemResponses = null;
+        Integer totalActDurationMinutes = null;
+        if (jobPost.getActItems() != null && !jobPost.getActItems().isEmpty()) {
+            actItemResponses = jobPost.getActItems().stream()
+                    .sorted(java.util.Comparator.comparingInt(capstone.dhop.site.model.JobPostActItem::getOrderIndex))
+                    .map(act -> ActItemResponse.builder()
+                            .id(act.getId())
+                            .songName(act.getSongName())
+                            .danceTypeId(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getId()
+                                            : null)
+                            .danceTypeName(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getType()
+                                            : null)
+                            .durationMinutes(act.getDurationMinutes())
+                            .description(act.getDescription())
+                            .referenceLink(act.getReferenceLink())
+                            .orderIndex(act.getOrderIndex())
+                            .build())
+                    .toList();
+
+            totalActDurationMinutes = jobPost.getActItems().stream()
+                    .filter(a -> a.getDurationMinutes() != null)
+                    .mapToInt(capstone.dhop.site.model.JobPostActItem::getDurationMinutes)
+                    .sum();
+        } else {
+            actItemResponses = new java.util.ArrayList<>();
+            totalActDurationMinutes = 0;
+        }
+
         return DancerJobPostResponse.builder()
                 .id(jobPost.getId())
                 .title(jobPost.getTitle())
@@ -334,6 +367,8 @@ public class JobPostMapper {
                 // callTime đã bị bỏ khỏi Dancer job post
                 .numberOfPeople(jobPost.getNumberOfPeople())
                 .desiredSongLinks(desiredSongLinks)
+                .actItems(actItemResponses)
+                .totalActDurationMinutes(totalActDurationMinutes)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();
@@ -526,6 +561,39 @@ public class JobPostMapper {
                     .toList();
         }
 
+        // Map act items
+        List<ActItemResponse> actItemResponses = null;
+        Integer totalActDurationMinutes = null;
+        if (jobPost.getActItems() != null && !jobPost.getActItems().isEmpty()) {
+            actItemResponses = jobPost.getActItems().stream()
+                    .sorted(java.util.Comparator.comparingInt(capstone.dhop.site.model.JobPostActItem::getOrderIndex))
+                    .map(act -> ActItemResponse.builder()
+                            .id(act.getId())
+                            .songName(act.getSongName())
+                            .danceTypeId(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getId()
+                                            : null)
+                            .danceTypeName(
+                                    act.getDanceType() != null
+                                            ? act.getDanceType().getType()
+                                            : null)
+                            .durationMinutes(act.getDurationMinutes())
+                            .description(act.getDescription())
+                            .referenceLink(act.getReferenceLink())
+                            .orderIndex(act.getOrderIndex())
+                            .build())
+                    .toList();
+
+            totalActDurationMinutes = jobPost.getActItems().stream()
+                    .filter(a -> a.getDurationMinutes() != null)
+                    .mapToInt(capstone.dhop.site.model.JobPostActItem::getDurationMinutes)
+                    .sum();
+        } else {
+            actItemResponses = new java.util.ArrayList<>();
+            totalActDurationMinutes = 0;
+        }
+
         return DancerJobPostDetailResponse.builder()
                 .id(jobPost.getId())
                 .title(jobPost.getTitle())
@@ -568,6 +636,8 @@ public class JobPostMapper {
                 // callTime đã bị bỏ khỏi Dancer job post
                 .numberOfPeople(jobPost.getNumberOfPeople())
                 .desiredSongLinks(desiredSongLinks)
+                .actItems(actItemResponses)
+                .totalActDurationMinutes(totalActDurationMinutes)
                 .createdAt(DateTimeUtils.format(jobPost.getCreatedAt()))
                 .updatedAt(DateTimeUtils.format(jobPost.getUpdatedAt()))
                 .build();

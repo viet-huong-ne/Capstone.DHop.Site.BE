@@ -160,22 +160,29 @@ public class DancerJobPostCreateRequest {
     // Nên sử dụng actItems thay thế
     // ===========================
     @Schema(
-            description = "Link tham khảo cho phong cách nhảy mong muốn (DEPRECATED: Dùng referenceLink trong actItems thay thế)",
+            description =
+                    "Link tham khảo cho phong cách nhảy mong muốn (DEPRECATED: Dùng referenceLink trong actItems thay thế)",
             example = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     @Deprecated
     private String referenceLink;
 
     @Schema(
-            description = "Danh sách ID thể loại nhảy (DEPRECATED: Dùng danceTypeId trong actItems thay thế). Có thể chọn nhiều thể loại.",
+            description =
+                    "Danh sách ID thể loại nhảy (DEPRECATED: Dùng danceTypeId trong actItems thay thế). Có thể chọn nhiều thể loại.",
             example = "[1, 2]")
     @Deprecated
     private List<Long> danceTypeIds;
 
-    @Schema(description = "Bài hát cụ thể muốn biểu diễn (DEPRECATED: Dùng songName trong actItems thay thế)", example = "Dynamite - BTS")
+    @Schema(
+            description = "Bài hát cụ thể muốn biểu diễn (DEPRECATED: Dùng songName trong actItems thay thế)",
+            example = "Dynamite - BTS")
     @Deprecated
     private String specificSong;
 
-    @Schema(description = "Thời lượng biểu diễn dự kiến (phút) - DEPRECATED: Dùng durationMinutes trong actItems thay thế", example = "30")
+    @Schema(
+            description =
+                    "Thời lượng biểu diễn dự kiến (phút) - DEPRECATED: Dùng durationMinutes trong actItems thay thế",
+            example = "30")
     @Deprecated
     private Integer performanceDurationMinutes;
 
@@ -205,7 +212,9 @@ public class DancerJobPostCreateRequest {
     // NEW: Tính chất booking và các field bổ sung
     // ===========================
     @Pattern(regexp = "^(STANDARD|URGENT)$", message = "Tính chất booking chỉ được là STANDARD hoặc URGENT")
-    @Schema(example = "STANDARD", description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT (đặt trước 16-24h)")
+    @Schema(
+            example = "STANDARD",
+            description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT (đặt trước 16-24h)")
     private String bookingNature;
 
     @Schema(

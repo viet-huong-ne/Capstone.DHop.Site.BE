@@ -567,7 +567,7 @@ class BookingController {
             - Platform fee 20% của basePrice
             - Suggested price = basePrice + platformFee
 
-            **Lưu ý:** 
+            **Lưu ý:**
             - `customerPrice` là giá bạn muốn trả (có thể khác với `suggestedPrice`)
             - Tiền CHƯA được trừ khi tạo booking
             - Bạn cần gọi API `POST /booking/{bookingId}/pay` để thanh toán sau
@@ -630,50 +630,50 @@ class BookingController {
             ```
 
             **Luồng đầy đủ:**
-            
+
             **Bước 1: Tạo booking**
             1. ✅ Booking được tạo với status = `PENDING`, `isPaid = false`
             2. ✅ Hệ thống tính `suggestedPrice` và lưu `customerPrice`
             3. ✅ Tiền CHƯA được trừ (chưa thanh toán)
             4. ✅ Nhóm nhảy nhận notification "Có booking mới"
-            
+
             **Bước 2: Cập nhật booking (Optional)**
             5. ✅ Bạn có thể update booking nếu cần (PUT /booking/{bookingId})
                - Chỉ update được khi `status = PENDING` và `isPaid = false`
                - Dancer nhận notification "Booking đã được cập nhật"
-            
+
             **Bước 3: Thanh toán**
             6. ✅ Bạn thanh toán booking (POST /booking/{bookingId}/pay)
                - Tiền được trừ từ wallet với `customerPrice`
                - `isPaid = true`, `paidAt = now()`
                - Dancer nhận notification "Booking đã được thanh toán"
-            
+
             **Bước 4: Dancer accept**
             7. ✅ Nhóm nhảy accept và assign crew (POST /booking/dancer/accept)
                - Chỉ accept được khi `isPaid = true`
                - Booking chuyển sang `ACTIVATE`
                - Customer nhận notification "Booking đã được accept"
-            
+
             **Bước 5: Thực hiện show**
             8. ✅ Nhóm nhảy thực hiện show theo lịch đã đặt
-            
+
             **Bước 6: Hoàn thành**
             9. ✅ Bạn xác nhận hoàn thành → Booking `COMPLETED`
 
             **⚠️ Auto-Cancel (Tự động hủy):**
             Hệ thống tự động hủy booking trong các trường hợp sau:
-            
+
             **Trường hợp 1: Booking chưa thanh toán sau 2 ngày**
             - Booking `PENDING`, `isPaid = false` sau 2 ngày từ `createdAt`
             - → Booking tự động chuyển sang `CANCELLED`
             - → Không có refund (vì chưa thanh toán)
-            
+
             **Trường hợp 2: Booking đã thanh toán nhưng chưa accept sau 2 ngày**
             - Booking `PENDING`, `isPaid = true` nhưng chưa accept sau 2 ngày từ `createdAt`
             - → Booking tự động chuyển sang `CANCELLED`
             - → Refund 100% `customerPrice` cho customer
             - → Tạo `WalletTransaction` REFUND
-            
+
             **Lưu ý:** Auto-cancel chạy mỗi giờ, nên có thể có độ trễ tối đa 1 giờ.
 
             **Validation:**
@@ -725,6 +725,7 @@ class BookingController {
     public ResponseEntity<BookingCancelResponse> cancelBooking(@RequestParam Long bookingId) {
         return ResponseEntity.ok(bookingService.cancelWhenPending(bookingId));
     }
+
     @PatchMapping("/choreographer/cancel")
     @PreAuthorize("hasRole('CHOREOGRAPHY')")
     @Operation(
@@ -760,6 +761,7 @@ class BookingController {
     public ResponseEntity<BookingCancelResponse> choreographyCancelBooking(@RequestParam Long bookingId) {
         return ResponseEntity.ok(bookingService.choreographyCancelWhenPending(bookingId));
     }
+
     @GetMapping("/{bookingId}/qr-code")
     @PreAuthorize("hasAnyRole('USER', 'CHOREOGRAPHER', 'DANCER')")
     @Operation(
@@ -951,7 +953,7 @@ class BookingController {
             2. ✅ Nếu update `customerPrice`, hệ thống tính lại `basePrice` và `platformFee`
             3. ✅ Dancer nhận notification "Booking đã được cập nhật"
             4. ✅ Dancer có thể xem lại thông tin mới (không cần xác nhận lại)
-            
+
             **⚠️ Lưu ý về Auto-Cancel:**
             - Booking chưa thanh toán sẽ tự động hủy sau 2 ngày từ `createdAt`
             - Sau khi update, thời gian auto-cancel vẫn tính từ `createdAt` ban đầu (không reset)
@@ -1136,14 +1138,12 @@ class BookingController {
             3. ✅ Customer nhận notification "Booking đã bị từ chối"
             4. ✅ Tiền được hoàn lại vào wallet (nếu đã thanh toán)
 
-            **Lưu ý:** 
+            **Lưu ý:**
             - Sau khi reject, booking không thể được khôi phục
             - Nếu booking đã thanh toán, tiền sẽ được refund 100% tự động
             """)
-    public ResponseEntity<BookingResponse> rejectDancerBooking(
-            @Valid @RequestBody DancerBookingRejectRequest request) {
+    public ResponseEntity<BookingResponse> rejectDancerBooking(@Valid @RequestBody DancerBookingRejectRequest request) {
         BookingResponse response = bookingService.rejectDancerBooking(request);
         return ResponseEntity.ok(response);
     }
-
 }

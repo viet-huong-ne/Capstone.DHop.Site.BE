@@ -152,7 +152,7 @@ public class DancerBookingCreateRequest {
             description =
                     """
             Giá customer muốn trả (VND, bắt buộc).
-            
+
             **Lưu ý:**
             - Đây là giá bạn muốn trả cho booking này
             - Bạn có thể dùng giá gợi ý từ hệ thống (gọi API GET /booking/dancers/total-price trước)

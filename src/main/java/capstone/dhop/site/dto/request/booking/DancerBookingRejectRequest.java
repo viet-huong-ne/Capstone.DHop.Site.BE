@@ -27,4 +27,3 @@ public class DancerBookingRejectRequest {
     @Schema(example = "123", description = "ID của booking cần reject")
     private Long bookingId;
 }
-

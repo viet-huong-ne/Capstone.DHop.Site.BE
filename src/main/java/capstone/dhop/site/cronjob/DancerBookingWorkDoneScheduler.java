@@ -81,7 +81,8 @@ public class DancerBookingWorkDoneScheduler {
                         bookingPayoutService.payDancerForBooking(booking);
                         // Tính providerAmount (tiền thực nhận = totalPrice - platformFee)
                         BigDecimal totalPrice = booking.getBasePrice(); // Base price = totalPrice (Option 1)
-                        BigDecimal platformFee = booking.getPlatformFee() != null ? booking.getPlatformFee() : BigDecimal.ZERO;
+                        BigDecimal platformFee =
+                                booking.getPlatformFee() != null ? booking.getPlatformFee() : BigDecimal.ZERO;
                         payoutAmount = totalPrice.subtract(platformFee);
                         payoutSuccess = true;
 

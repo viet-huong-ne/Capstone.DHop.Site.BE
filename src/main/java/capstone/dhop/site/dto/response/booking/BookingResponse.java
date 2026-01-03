@@ -12,7 +12,6 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -137,7 +136,8 @@ public class BookingResponse {
     // ===========================
     @Schema(
             example = "500000",
-            description = "Giá thuê 1 người/1 giờ (VNĐ). Lấy từ dancer.price (pricePerPersonPerHour). Chỉ áp dụng cho DANCER booking")
+            description =
+                    "Giá thuê 1 người/1 giờ (VNĐ). Lấy từ dancer.price (pricePerPersonPerHour). Chỉ áp dụng cho DANCER booking")
     private BigDecimal pricePerPersonPerHour;
 
     @Schema(
@@ -145,9 +145,7 @@ public class BookingResponse {
             description = "Thời lượng thuê (giờ), được tính từ startTime và endTime. Chỉ áp dụng cho DANCER booking")
     private BigDecimal durationHours;
 
-    @Schema(
-            example = "500000",
-            description = "Phí nền tảng (20% của basePrice)")
+    @Schema(example = "500000", description = "Phí nền tảng (20% của basePrice)")
     private BigDecimal platformFee;
 
     @Schema(
@@ -157,7 +155,8 @@ public class BookingResponse {
 
     @Schema(
             example = "10000000",
-            description = "Giá cơ bản trước khi cộng platform fee. Đối với DANCER: pricePerPersonPerHour × numberOfPeople × durationHours")
+            description =
+                    "Giá cơ bản trước khi cộng platform fee. Đối với DANCER: pricePerPersonPerHour × numberOfPeople × durationHours")
     private BigDecimal basePrice;
 
     // ===========================
@@ -350,41 +349,33 @@ public class BookingResponse {
         // Tính toán các field pricing cho DANCER booking
         if (booking.getDancer() != null && booking.getStartTime() != null && booking.getEndTime() != null) {
             // pricePerPersonPerHour từ dancer.price
-            BigDecimal pricePerPersonPerHour = booking.getDancer().getPrice() != null
-                    ? booking.getDancer().getPrice()
-                    : BigDecimal.ZERO;
+            BigDecimal pricePerPersonPerHour =
+                    booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
             builder.pricePerPersonPerHour(pricePerPersonPerHour);
 
             // Tính durationHours từ startTime và endTime
-            long durationMinutes = java.time.Duration.between(booking.getStartTime(), booking.getEndTime()).toMinutes();
+            long durationMinutes = java.time.Duration.between(booking.getStartTime(), booking.getEndTime())
+                    .toMinutes();
             BigDecimal durationHours = BigDecimal.valueOf(durationMinutes)
                     .divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
             builder.durationHours(durationHours);
-
-            // basePrice, platformFee, providerAmount từ booking entity
-            builder.basePrice(booking.getBasePrice());
-            builder.platformFee(booking.getPlatformFee());
-            if (booking.getBasePrice() != null && booking.getPlatformFee() != null) {
-                BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
-                builder.providerAmount(providerAmount);
-            }
-
-            // Payment fields
-            builder.suggestedPrice(booking.getSuggestedPrice());
-            builder.customerPrice(booking.getCustomerPrice());
-            builder.isPaid(booking.getIsPaid());
-            builder.paidAt(booking.getPaidAt() != null ? DateTimeUtils.format(booking.getPaidAt()) : null);
-        } else {
-            // Cho CHOREOGRAPHER booking, chỉ set basePrice, platformFee, providerAmount nếu có
-            builder.basePrice(booking.getBasePrice());
-            builder.platformFee(booking.getPlatformFee());
-            if (booking.getBasePrice() != null && booking.getPlatformFee() != null) {
-                BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
-                builder.providerAmount(providerAmount);
-            }
         }
 
-        // Map act items nếu có (DANCER booking)
+        // Set basePrice, platformFee, providerAmount cho tất cả booking (DANCER và CHOREOGRAPHER)
+        builder.basePrice(booking.getBasePrice());
+        builder.platformFee(booking.getPlatformFee());
+        if (booking.getBasePrice() != null && booking.getPlatformFee() != null) {
+            BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
+            builder.providerAmount(providerAmount);
+        }
+
+        // Payment fields - Set cho tất cả booking (bao gồm cả booking từ jobPost)
+        builder.suggestedPrice(booking.getSuggestedPrice());
+        builder.customerPrice(booking.getCustomerPrice());
+        builder.isPaid(booking.getIsPaid() != null ? booking.getIsPaid() : false);
+        builder.paidAt(booking.getPaidAt() != null ? DateTimeUtils.format(booking.getPaidAt()) : null);
+
+        // Map act items nếu có (DANCER booking - bao gồm cả booking từ jobPost)
         if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {
             List<ActItemResponse> actItemResponses = booking.getActItems().stream()
                     .sorted(java.util.Comparator.comparingInt(BookingActItem::getOrderIndex))
@@ -412,6 +403,10 @@ public class BookingResponse {
                     .mapToInt(BookingActItem::getDurationMinutes)
                     .sum();
             builder.totalActDurationMinutes(totalDuration);
+        } else {
+            // Nếu booking không có actItems, set empty list để đảm bảo response có field này
+            builder.actItems(new ArrayList<>());
+            builder.totalActDurationMinutes(0);
         }
 
         return builder.build();
