@@ -609,21 +609,34 @@ class DancerServiceImpl implements DancerService {
             for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                 // Update assignment status về CANCELLED
                 assignment.setStatus(cancelledStatus);
+            }
+            bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());
+            
+            // ✅ Flush để đảm bảo changes được persist trước khi count
+            entityManager.flush();
 
-                // ✅ Cập nhật work status của crew dựa trên số booking còn lại
+            // ✅ Cập nhật work status của crew SAU KHI đã flush (count sẽ tự động exclude booking này)
+            for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
+                    // ✅ Count sau khi đã flush (sẽ tự động exclude booking này vì status đã là CANCELLED)
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
-                    // Trừ 1 vì booking này đang bị reject
-                    long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
-                    updateWorkStatus(crew, remainingBookings);
+                    updateWorkStatus(crew, activeBookingCount);
                     log.info(
                             "Reject booking: Crew ID {} work status updated (remaining active bookings: {})",
                             crew.getId(),
-                            remainingBookings);
+                            activeBookingCount);
                 }
             }
-            bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());
+            // Save lại các crew đã được cập nhật work status
+            List<CrewDanceGroup> crewsToSave = booking.getCrewAssignments().stream()
+                    .map(BookingCrewAssignment::getCrew)
+                    .filter(crew -> crew != null)
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (!crewsToSave.isEmpty()) {
+                crewDanceGroupRepository.saveAll(crewsToSave);
+            }
         }
 
         // 7. Cập nhật và Lưu
@@ -767,14 +780,19 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_LIMIT_REQUIRES_SUBSCRIPTION);
         }
 
-        // 4.2. Đếm số lượng crew members hiện tại (tất cả crew ACTIVE)
-        // ✅ Không cần filter booking == null vì đã xóa FK
+        // 4.2. Đếm số lượng crew members hiện tại (tất cả crew đã ACTIVATED)
+        // ✅ Check theo activationStatus mới
         long activeCrewCount = dancer.getCrewDanceGroups().stream()
-                .filter(crew -> crew.getStatus() != null
-                        && StatusEnum.DANCE_CREW_ACTIVE
+                .filter(crew -> crew.getActivationStatus() != null
+                        && StatusEnum.DANCE_CREW_ACTIVATED
                                 .getName()
-                                .equals(crew.getStatus().getStatusName()))
+                                .equals(crew.getActivationStatus().getStatusName()))
                 .count();
+        
+        // 4.2.1. Kiểm tra teamSize của dancer (nếu có)
+        if (dancer.getTeamSize() != null && activeCrewCount >= dancer.getTeamSize()) {
+            throw new ApplicationException(ErrorConstant.CREW_MEMBER_LIMIT_EXCEEDED);
+        }
 
         log.info(
                 "Dancer ID: {} - Current crew count: {}/{}, Attempting to create new crew member",
@@ -1019,9 +1037,20 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
-        // ====== VALIDATION: Không cho update khi crew đang làm việc ======
-        // 2. Kiểm tra work status đang FULL thì không cho update
-        if (crewMember.getWorkStatus() != null
+        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED khi đang FULL ======
+        // 2. Kiểm tra nếu đang thay đổi status (legacy) sang INACTIVE hoặc activation status sang DEACTIVATED khi work status = FULL
+        // Note: Request có thể dùng field "status" (legacy) hoặc cần thêm field "activationStatus" mới
+        boolean isDeactivating = false;
+        if (request.getStatus() != null) {
+            // Legacy: DANCE_CREW_INACTIVE = DEACTIVATED
+            if (StatusEnum.DANCE_CREW_INACTIVE.getName().equals(request.getStatus())) {
+                isDeactivating = true;
+            }
+        }
+        // TODO: Nếu request có field activationStatus mới, check thêm ở đây
+        
+        if (isDeactivating
+                && crewMember.getWorkStatus() != null
                 && StatusEnum.DANCE_CREW_FULL
                         .getName()
                         .equals(crewMember.getWorkStatus().getStatusName())) {
@@ -1896,7 +1925,7 @@ class DancerServiceImpl implements DancerService {
                             .crew(newCrew)
                             .status(activeStatus)
                             .assignedAt(Instant.now())
-                            .assignedByUserId(dancer.getId())
+                            .assignedByUserId(dancer.getUser() != null ? dancer.getUser().getId() : null)
                             .build();
 
                     return assignment;
@@ -1981,3 +2010,4 @@ class DancerServiceImpl implements DancerService {
                 .build();
     }
 }
+
