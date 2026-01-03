@@ -110,20 +110,44 @@ class BookingController {
             ```
 
             **Điều kiện:**
-            - Booking phải ở trạng thái PENDING
-            - Chỉ owner (dancer của booking) mới có quyền accept
-            - Số lượng crew phải bằng với numberOfTeamMember trong booking
-            - Mỗi crew member tối đa 3 booking đang hoạt động cùng lúc (ACTIVATE, IN_PROGRESS, WORK_DONE)
-            - Crew members không được trùng lịch với booking khác
-            - Dancer chưa vượt quá booking limit
+            - ✅ Booking phải ở trạng thái `PENDING`
+            - ✅ Booking phải đã được thanh toán (`isPaid = true`) - **QUAN TRỌNG**
+            - ✅ Chỉ owner (dancer của booking) mới có quyền accept
+            - ✅ Số lượng crew phải bằng với `numberOfTeamMember` trong booking
+            - ✅ Mỗi crew member tối đa 3 booking đang hoạt động cùng lúc (ACTIVATE, IN_PROGRESS, WORK_DONE)
+            - ✅ Crew members không được trùng lịch với booking khác
+            - ✅ Dancer chưa vượt quá booking limit
 
-            **Response:**
-            Trả về `BookingResponse` với booking đã được cập nhật trạng thái ACTIVATE.
+            **Response Example:**
+            ```json
+            {
+              "id": 123,
+              "status": "BOOKING_ACTIVATE",
+              "price": 5000000,
+              "suggestedPrice": 4800000,
+              "customerPrice": 5000000,
+              "isPaid": true,
+              "paidAt": "2025-12-15T10:30:00Z",
+              "basePrice": 4166666.67,
+              "platformFee": 833333.33,
+              "providerAmount": 3333333.34,
+              "crewDanceGroups": [
+                {
+                  "crewId": 1,
+                  "dancerName": "Nguyễn Văn A",
+                  "sex": true,
+                  "dancerId": 16
+                }
+              ],
+              "actItems": [...]
+            }
+            ```
 
             **Lưu ý:**
             - Customer sẽ nhận được notification khi booking được accept
             - Crew members được assign thông qua bảng trung gian BookingCrewAssignment
             - Nếu crew đã full 3 booking hoặc trùng lịch, hệ thống sẽ báo lỗi
+            - **Nếu booking chưa thanh toán, sẽ trả về lỗi `BOOKING_NOT_PAID`**
             """)
     public ResponseEntity<BookingResponse> acceptDancerBooking(@Valid @RequestBody DancerBookingAcceptRequest request) {
         BookingResponse response = bookingService.acceptDancerBooking(request);
@@ -364,19 +388,48 @@ class BookingController {
 
             Khách hàng tính tổng giá booking DANCER trước khi tạo booking thực tế.
 
-            **Request Body:**
-            Gửi `DancerBookingPriceRequest` với đầy đủ thông tin booking:
-            - `dancerId`: ID nhóm nhảy (bắt buộc)
-            - `bookingDate`: Ngày diễn (yyyy-MM-dd) (bắt buộc)
-            - `startTime`, `endTime`: Giờ bắt đầu và kết thúc (HH:mm) (bắt buộc)
-            - `numberOfPeople`: Số lượng thành viên (bắt buộc) - Dùng để tính tiền: (giá/người/giờ × số người × số giờ)
-            - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
-            - `bookingNature`: STANDARD hoặc URGENT (optional)
+            **Request Body Example:**
+            ```json
+            {
+              "dancerId": 16,
+              "bookingDate": "2025-12-15",
+              "startTime": "14:00",
+              "endTime": "16:00",
+              "numberOfPeople": 5,
+              "bookingExtraServiceRequests": [
+                {
+                  "extraServiceId": 1,
+                  "quantity": 2
+                }
+              ],
+              "bookingNature": "STANDARD"
+            }
+            ```
 
-            **Response:**
-            Trả về `TotalPriceResponse` với:
-            - `totalPrice`: Tổng giá booking (VND) - bao gồm giá base + extra services + platform fee
-            - `breakdown`: Phân tích chi tiết (nếu có)
+            **Các trường:**
+            - `dancerId` (bắt buộc): ID nhóm nhảy
+            - `bookingDate` (bắt buộc): Ngày diễn (yyyy-MM-dd)
+            - `startTime`, `endTime` (bắt buộc): Giờ bắt đầu và kết thúc (HH:mm)
+            - `numberOfPeople` (bắt buộc): Số lượng thành viên - Dùng để tính tiền: (giá/người/giờ × số người × số giờ)
+            - `bookingExtraServiceRequests` (optional): Danh sách dịch vụ thêm
+            - `bookingNature` (optional): STANDARD hoặc URGENT
+
+            **Response Example:**
+            ```json
+            {
+              "totalPrice": 4800000,
+              "breakdown": {
+                "basePrice": 4000000,
+                "platformFee": 800000,
+                "extraServices": 0,
+                "urgentSurcharge": 0
+              }
+            }
+            ```
+
+            **Giải thích:**
+            - `totalPrice`: Tổng giá booking (VND) - bao gồm giá base + extra services + platform fee + urgent surcharge (nếu có)
+            - `breakdown`: Phân tích chi tiết các thành phần giá
 
             **Mục đích:**
             - Giúp customer biết giá trước khi quyết định tạo booking
@@ -466,6 +519,7 @@ class BookingController {
               "goalId": 1,
               "bookingNature": "STANDARD",
               "callTime": "2025-12-15T13:00:00",
+              "customerPrice": 5000000,
               "actItems": [
                 {
                   "songName": "Flower - Jisoo",
@@ -500,41 +554,127 @@ class BookingController {
             - `startTime` (bắt buộc): Giờ bắt đầu show (HH:mm)
             - `endTime` (bắt buộc): Giờ kết thúc show (HH:mm)
             - `numberOfPeople` (bắt buộc): Số lượng thành viên cần thuê
+            - `customerPrice` (bắt buộc): Giá customer muốn trả (VND). Có thể dùng giá gợi ý từ API `POST /booking/dancers/total-price`
             - `actItems` (bắt buộc): Danh sách các tiết mục (ít nhất 1 item)
 
             **Tính giá tự động:**
-            Hệ thống tự động tính giá dựa trên:
+            Hệ thống tự động tính `suggestedPrice` dựa trên:
             - Giá của dancer (pricePerPersonPerHour)
             - Số lượng người (numberOfPeople)
             - Thời lượng (durationHours = endTime - startTime)
             - Dịch vụ thêm (extra services)
             - Phụ phí URGENT 50% (nếu bookingNature = "URGENT")
             - Platform fee 20% của basePrice
-            - Total price = basePrice + platformFee
+            - Suggested price = basePrice + platformFee
+
+            **Lưu ý:** 
+            - `customerPrice` là giá bạn muốn trả (có thể khác với `suggestedPrice`)
+            - Tiền CHƯA được trừ khi tạo booking
+            - Bạn cần gọi API `POST /booking/{bookingId}/pay` để thanh toán sau
 
             **Response Example:**
             ```json
             {
               "id": 123,
               "status": "BOOKING_PENDING",
-              "price": 6000000,
-              "basePrice": 5000000,
-              "platformFee": 1000000,
-              "providerAmount": 4000000,
+              "price": 5000000,
+              "suggestedPrice": 4800000,
+              "customerPrice": 5000000,
+              "isPaid": false,
+              "paidAt": null,
+              "basePrice": 4166666.67,
+              "platformFee": 833333.33,
+              "providerAmount": 3333333.34,
               "pricePerPersonPerHour": 500000,
               "durationHours": 2.0,
-              "actItems": [...],
-              "totalActDurationMinutes": 9
+              "goalId": 1,
+              "goalName": "Sự kiện khai trương",
+              "goalDescription": "Biểu diễn cho sự kiện khai trương cửa hàng",
+              "bookingNature": "STANDARD",
+              "callTime": "2025-12-15T13:00:00",
+              "performanceDurationMinutes": 120,
+              "actItems": [
+                {
+                  "id": 1,
+                  "songName": "Flower - Jisoo",
+                  "danceTypeId": 1,
+                  "danceTypeName": "K-POP",
+                  "durationMinutes": 5,
+                  "description": "Nhảy cover đúng MV, đội hình 5 người",
+                  "referenceLink": "https://youtube.com/watch?v=example",
+                  "orderIndex": 1
+                }
+              ],
+              "totalActDurationMinutes": 9,
+              "bookingExtraServices": [
+                {
+                  "name": "Trang điểm",
+                  "price": 500000,
+                  "quantity": 2
+                }
+              ],
+              "area": {
+                "id": 37,
+                "city": "Hồ Chí Minh",
+                "ward": "Quận 1"
+              },
+              "dancer": {
+                "id": 16,
+                "danceCrewName": "Nhóm nhảy ABC"
+              },
+              "customer": {
+                "id": 1,
+                "email": "customer@example.com"
+              }
             }
             ```
 
-            **Luồng sau khi tạo:**
-            1. ✅ Booking được tạo với status = PENDING
-            2. ✅ Tiền được trừ từ wallet (HOLDING) với giá đã tính
-            3. ✅ Nhóm nhảy nhận notification "Có booking mới"
-            4. ✅ Nhóm nhảy accept và assign crew → Booking ACTIVATE
-            5. ✅ Nhóm nhảy thực hiện show
-            6. ✅ Bạn xác nhận hoàn thành → Booking COMPLETED
+            **Luồng đầy đủ:**
+            
+            **Bước 1: Tạo booking**
+            1. ✅ Booking được tạo với status = `PENDING`, `isPaid = false`
+            2. ✅ Hệ thống tính `suggestedPrice` và lưu `customerPrice`
+            3. ✅ Tiền CHƯA được trừ (chưa thanh toán)
+            4. ✅ Nhóm nhảy nhận notification "Có booking mới"
+            
+            **Bước 2: Cập nhật booking (Optional)**
+            5. ✅ Bạn có thể update booking nếu cần (PUT /booking/{bookingId})
+               - Chỉ update được khi `status = PENDING` và `isPaid = false`
+               - Dancer nhận notification "Booking đã được cập nhật"
+            
+            **Bước 3: Thanh toán**
+            6. ✅ Bạn thanh toán booking (POST /booking/{bookingId}/pay)
+               - Tiền được trừ từ wallet với `customerPrice`
+               - `isPaid = true`, `paidAt = now()`
+               - Dancer nhận notification "Booking đã được thanh toán"
+            
+            **Bước 4: Dancer accept**
+            7. ✅ Nhóm nhảy accept và assign crew (POST /booking/dancer/accept)
+               - Chỉ accept được khi `isPaid = true`
+               - Booking chuyển sang `ACTIVATE`
+               - Customer nhận notification "Booking đã được accept"
+            
+            **Bước 5: Thực hiện show**
+            8. ✅ Nhóm nhảy thực hiện show theo lịch đã đặt
+            
+            **Bước 6: Hoàn thành**
+            9. ✅ Bạn xác nhận hoàn thành → Booking `COMPLETED`
+
+            **⚠️ Auto-Cancel (Tự động hủy):**
+            Hệ thống tự động hủy booking trong các trường hợp sau:
+            
+            **Trường hợp 1: Booking chưa thanh toán sau 2 ngày**
+            - Booking `PENDING`, `isPaid = false` sau 2 ngày từ `createdAt`
+            - → Booking tự động chuyển sang `CANCELLED`
+            - → Không có refund (vì chưa thanh toán)
+            
+            **Trường hợp 2: Booking đã thanh toán nhưng chưa accept sau 2 ngày**
+            - Booking `PENDING`, `isPaid = true` nhưng chưa accept sau 2 ngày từ `createdAt`
+            - → Booking tự động chuyển sang `CANCELLED`
+            - → Refund 100% `customerPrice` cho customer
+            - → Tạo `WalletTransaction` REFUND
+            
+            **Lưu ý:** Auto-cancel chạy mỗi giờ, nên có thể có độ trễ tối đa 1 giờ.
 
             **Validation:**
             - `bookingDate` + `startTime` không được trong quá khứ
@@ -721,31 +861,100 @@ class BookingController {
             **Path Parameters:**
             - `bookingId`: ID của booking cần cập nhật (bắt buộc)
 
-            **Request Body:**
-            Tất cả các field đều optional, chỉ update những field được gửi:
-            - `location`: Địa điểm
-            - `detail`: Mô tả chi tiết
-            - `numberOfPeople`: Số lượng thành viên
-            - `bookingDate`, `startTime`, `endTime`: Thời gian diễn
-            - `customerPrice`: Giá customer muốn trả
-            - `actItems`: Danh sách tiết mục
-            - `bookingExtraServiceRequests`: Dịch vụ thêm
-            - `goalId`, `bookingNature`, `callTime`, etc.
+            **Request Body Example:**
+            ```json
+            {
+              "location": "Địa điểm mới",
+              "detail": "Mô tả chi tiết mới",
+              "numberOfPeople": 6,
+              "bookingDate": "2025-12-20",
+              "startTime": "15:00",
+              "endTime": "17:00",
+              "customerPrice": 5500000,
+              "actItems": [
+                {
+                  "songName": "Bài hát mới",
+                  "danceTypeId": 2,
+                  "durationMinutes": 6,
+                  "description": "Mô tả mới",
+                  "referenceLink": "https://youtube.com/watch?v=new",
+                  "orderIndex": 1
+                }
+              ],
+              "bookingExtraServiceRequests": [
+                {
+                  "extraServiceId": 2,
+                  "quantity": 1
+                }
+              ],
+              "goalId": 2,
+              "bookingNature": "URGENT",
+              "callTime": "2025-12-20T14:00:00"
+            }
+            ```
+
+            **Lưu ý:** Tất cả các field đều optional, chỉ update những field được gửi.
 
             **Điều kiện:**
             - ✅ Chỉ owner (customer tạo booking) mới có quyền update
-            - ✅ Chỉ update được khi status = `BOOKING_PENDING` và chưa thanh toán
+            - ✅ Chỉ update được khi status = `BOOKING_PENDING` và chưa thanh toán (`isPaid = false`)
             - ❌ Không thể update khi đã thanh toán hoặc đã được accept
 
-            **Response:**
-            Trả về `BookingResponse` với booking đã được cập nhật.
+            **Response Example:**
+            ```json
+            {
+              "id": 123,
+              "status": "BOOKING_PENDING",
+              "price": 5500000,
+              "suggestedPrice": 5200000,
+              "customerPrice": 5500000,
+              "isPaid": false,
+              "paidAt": null,
+              "basePrice": 4583333.33,
+              "platformFee": 916666.67,
+              "providerAmount": 3666666.66,
+              "goalId": 2,
+              "goalName": "Sự kiện khai trương",
+              "bookingNature": "URGENT",
+              "callTime": "2025-12-20T14:00:00",
+              "performanceDurationMinutes": 120,
+              "actItems": [
+                {
+                  "id": 1,
+                  "songName": "Bài hát mới",
+                  "danceTypeId": 2,
+                  "danceTypeName": "Hip-Hop",
+                  "durationMinutes": 6,
+                  "description": "Mô tả mới",
+                  "referenceLink": "https://youtube.com/watch?v=new",
+                  "orderIndex": 1
+                }
+              ],
+              "totalActDurationMinutes": 6,
+              "bookingExtraServices": [
+                {
+                  "name": "Trang điểm",
+                  "price": 500000,
+                  "quantity": 1
+                }
+              ],
+              "area": {
+                "id": 37,
+                "city": "Hồ Chí Minh",
+                "ward": "Quận 1"
+              }
+            }
+            ```
 
             **Luồng sau khi update:**
             1. ✅ Hệ thống tính lại `suggestedPrice` dựa trên thông tin mới
-            2. ✅ Dancer nhận notification "Booking đã được cập nhật"
-            3. ✅ Dancer có thể xem lại thông tin mới (không cần xác nhận lại)
-
-            **Lưu ý:** Nếu update `customerPrice`, hệ thống sẽ tính lại `basePrice` và `platformFee`.
+            2. ✅ Nếu update `customerPrice`, hệ thống tính lại `basePrice` và `platformFee`
+            3. ✅ Dancer nhận notification "Booking đã được cập nhật"
+            4. ✅ Dancer có thể xem lại thông tin mới (không cần xác nhận lại)
+            
+            **⚠️ Lưu ý về Auto-Cancel:**
+            - Booking chưa thanh toán sẽ tự động hủy sau 2 ngày từ `createdAt`
+            - Sau khi update, thời gian auto-cancel vẫn tính từ `createdAt` ban đầu (không reset)
             """)
     public ResponseEntity<BookingResponse> updateDancerBooking(
             @PathVariable Long bookingId, @Valid @RequestBody DancerBookingUpdateRequest request) {
@@ -779,15 +988,65 @@ class BookingController {
             - ✅ Booking phải có `customerPrice` (bắt buộc)
             - ✅ Số dư wallet phải đủ để thanh toán
 
-            **Response:**
-            Trả về `BookingResponse` với booking đã được cập nhật `isPaid = true`.
+            **Response Example:**
+            ```json
+            {
+              "id": 123,
+              "status": "BOOKING_PENDING",
+              "price": 5000000,
+              "suggestedPrice": 4800000,
+              "customerPrice": 5000000,
+              "isPaid": true,
+              "paidAt": "2025-12-15T10:30:00Z",
+              "basePrice": 4166666.67,
+              "platformFee": 833333.33,
+              "providerAmount": 3333333.34,
+              "goalId": 1,
+              "goalName": "Sự kiện khai trương",
+              "bookingNature": "STANDARD",
+              "callTime": "2025-12-15T13:00:00",
+              "performanceDurationMinutes": 120,
+              "actItems": [
+                {
+                  "id": 1,
+                  "songName": "Flower - Jisoo",
+                  "danceTypeId": 1,
+                  "danceTypeName": "K-POP",
+                  "durationMinutes": 5,
+                  "description": "Nhảy cover đúng MV",
+                  "referenceLink": "https://youtube.com/watch?v=example",
+                  "orderIndex": 1
+                }
+              ],
+              "totalActDurationMinutes": 5,
+              "bookingExtraServices": [],
+              "area": {
+                "id": 37,
+                "city": "Hồ Chí Minh",
+                "ward": "Quận 1"
+              },
+              "dancer": {
+                "id": 16,
+                "danceCrewName": "Nhóm nhảy ABC"
+              },
+              "customer": {
+                "id": 1,
+                "email": "customer@example.com"
+              }
+            }
+            ```
 
             **Luồng sau khi thanh toán:**
             1. ✅ Tiền được trừ từ wallet với `customerPrice`
             2. ✅ Tạo `WalletTransaction` HOLDING
             3. ✅ Cập nhật `isPaid = true`, `paidAt = now()`
             4. ✅ Dancer nhận notification "Booking đã được thanh toán"
-            5. ✅ Dancer có thể accept và assign crew
+            5. ✅ Dancer có thể accept và assign crew → Booking ACTIVATE
+
+            **⚠️ Lưu ý về Auto-Cancel:**
+            - Booking đã thanh toán nhưng chưa accept sẽ tự động hủy sau 2 ngày từ `createdAt`
+            - Nếu bị auto-cancel, customer sẽ được refund 100% `customerPrice`
+            - Thời gian auto-cancel tính từ `createdAt` ban đầu (không tính từ `paidAt`)
 
             **Lưu ý:** Sau khi thanh toán, Dancer có thể accept booking và chuyển sang ACTIVATE.
             """)
@@ -823,15 +1082,63 @@ class BookingController {
             - ✅ Booking phải ở trạng thái `BOOKING_PENDING`
             - ✅ Có thể reject cả khi đã thanh toán (sẽ refund)
 
-            **Response:**
-            Trả về `BookingResponse` với booking đã được cập nhật status = `CANCELLED`.
+            **Response Example:**
+            ```json
+            {
+              "id": 123,
+              "status": "BOOKING_CANCELLED",
+              "price": 5000000,
+              "suggestedPrice": 4800000,
+              "customerPrice": 5000000,
+              "isPaid": false,
+              "paidAt": null,
+              "basePrice": 4166666.67,
+              "platformFee": 833333.33,
+              "providerAmount": 3333333.34,
+              "goalId": 1,
+              "goalName": "Sự kiện khai trương",
+              "bookingNature": "STANDARD",
+              "callTime": "2025-12-15T13:00:00",
+              "performanceDurationMinutes": 120,
+              "actItems": [
+                {
+                  "id": 1,
+                  "songName": "Flower - Jisoo",
+                  "danceTypeId": 1,
+                  "danceTypeName": "K-POP",
+                  "durationMinutes": 5,
+                  "description": "Nhảy cover đúng MV",
+                  "referenceLink": "https://youtube.com/watch?v=example",
+                  "orderIndex": 1
+                }
+              ],
+              "totalActDurationMinutes": 5,
+              "bookingExtraServices": [],
+              "area": {
+                "id": 37,
+                "city": "Hồ Chí Minh",
+                "ward": "Quận 1"
+              },
+              "dancer": {
+                "id": 16,
+                "danceCrewName": "Nhóm nhảy ABC"
+              },
+              "customer": {
+                "id": 1,
+                "email": "customer@example.com"
+              }
+            }
+            ```
 
             **Luồng sau khi reject:**
-            1. ✅ Nếu đã thanh toán: Refund 100% cho customer
+            1. ✅ Nếu đã thanh toán (`isPaid = true`): Refund 100% cho customer
             2. ✅ Booking chuyển sang status = `CANCELLED`
             3. ✅ Customer nhận notification "Booking đã bị từ chối"
+            4. ✅ Tiền được hoàn lại vào wallet (nếu đã thanh toán)
 
-            **Lưu ý:** Sau khi reject, booking không thể được khôi phục.
+            **Lưu ý:** 
+            - Sau khi reject, booking không thể được khôi phục
+            - Nếu booking đã thanh toán, tiền sẽ được refund 100% tự động
             """)
     public ResponseEntity<BookingResponse> rejectDancerBooking(
             @Valid @RequestBody DancerBookingRejectRequest request) {

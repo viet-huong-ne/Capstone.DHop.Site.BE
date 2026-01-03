@@ -144,7 +144,7 @@ class BookingServiceImpl implements BookingService {
 
         // Validate: booking phải đã thanh toán
         if (booking.getIsPaid() == null || !booking.getIsPaid()) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // TODO: Tạo error constant mới
+            throw new ApplicationException(ErrorConstant.BOOKING_NOT_PAID);
         }
 
         // Validate quyền: chỉ dancer owner mới accept được
