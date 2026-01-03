@@ -25,8 +25,6 @@ public class CrewScheduleResponse {
 
     private String workStatus; // "DANCE_CREW_AVAILABLE", "DANCE_CREW_BUSY", "DANCE_CREW_FULL"
     private String workStatusDisplay; // "Đang rảnh", "Đang bận", "Đầy tải"
-    private String workStatusColor; // "green", "yellow", "red", "gray"
-    private String workStatusIcon; // "🟢", "🟡", "🔴", "⚪"
 
     // ✅ Thông tin booking
     private Integer activeBookingCount; // Số booking đang active (0-3)

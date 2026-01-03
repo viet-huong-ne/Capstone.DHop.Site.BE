@@ -12,6 +12,7 @@ import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingService;
+import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.service.interfaces.DancerService;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,6 +41,7 @@ class DancerController {
     private final DancerService dancerService;
     private final BookingService bookingService;
     private final BookingLimitService bookingLimitService;
+    private final CrewAvailabilityService crewAvailabilityService;
 
     @PatchMapping("/profile")
     @Operation(
@@ -278,8 +280,6 @@ class DancerController {
             - **Work Status (Field 2):**
               - `workStatus`: "DANCE_CREW_AVAILABLE", "DANCE_CREW_BUSY", hoặc "DANCE_CREW_FULL"
               - `workStatusDisplay`: "Đang rảnh", "Đang bận", hoặc "Đầy tải"
-              - `workStatusColor`: "green", "yellow", "red", hoặc "gray"
-              - `workStatusIcon`: "🟢", "🟡", "🔴", hoặc "⚪"
             - **Booking Info:**
               - `activeBookingCount`: Số booking đang active (0-3)
               - `canAcceptNewBooking`: Có thể nhận thêm booking không (= isActivated && workStatus != FULL)
@@ -353,8 +353,6 @@ class DancerController {
             - **Work Status:**
               - `workStatus`: "DANCE_CREW_AVAILABLE", "DANCE_CREW_BUSY", hoặc "DANCE_CREW_FULL"
               - `workStatusDisplay`: "Đang rảnh", "Đang bận", hoặc "Đầy tải"
-              - `workStatusColor`: "green", "yellow", "red", hoặc "gray"
-              - `workStatusIcon`: "🟢", "🟡", "🔴", hoặc "⚪"
             - **Booking Info:**
               - `activeBookingCount`: Số booking đang active (0-3)
               - `canAcceptNewBooking`: Có thể nhận thêm booking không
@@ -459,8 +457,6 @@ class DancerController {
             - `isActivated`: true/false
             - `workStatus`: "DANCE_CREW_AVAILABLE", "DANCE_CREW_BUSY", hoặc "DANCE_CREW_FULL"
             - `workStatusDisplay`: "Đang rảnh", "Đang bận", hoặc "Đầy tải"
-            - `workStatusColor`: "green", "yellow", "red", hoặc "gray"
-            - `workStatusIcon`: "🟢", "🟡", "🔴", hoặc "⚪"
             - `activeBookingCount`: Số booking đang active (0-3)
             - `canAcceptNewBooking`: Có thể nhận thêm booking không
 
@@ -502,8 +498,6 @@ class DancerController {
               - `isActivated`: true/false
               - `workStatus`: "DANCE_CREW_AVAILABLE", "DANCE_CREW_BUSY", hoặc "DANCE_CREW_FULL"
               - `workStatusDisplay`: "Đang rảnh", "Đang bận", hoặc "Đầy tải"
-              - `workStatusColor`: "green", "yellow", "red", hoặc "gray"
-              - `workStatusIcon`: "🟢", "🟡", "🔴", hoặc "⚪"
             - **Thông tin booking:**
               - `activeBookingCount`: Số booking đang active (0-3)
               - `maxActiveBookings`: Giới hạn tối đa (3)
@@ -851,6 +845,12 @@ class DancerController {
             - **Thành viên:** crewDanceGroups (danh sách members đã phân công)
             - **Dịch vụ:** bookingExtraServices
             - **Flags:** canAcceptNewBooking, canAcceptBooking (dựa trên booking limit)
+            
+            **Thông tin chi tiết về crew members (crewDanceGroups):**
+            - `crewId`, `dancerName`, `sex`, `description`, `dancerId`
+            - **Activation Status:** `activationStatus`, `activationStatusDisplay`, `isActivated`
+            - **Work Status:** `workStatus`, `workStatusDisplay`
+            - **Booking Info:** `activeBookingCount`, `canAcceptNewBooking`, `maxActiveBookings`
 
             **Mục đích:** Xem chi tiết booking để quản lý, theo dõi tiến độ, hoặc xác nhận thông tin.
             """)
@@ -878,7 +878,8 @@ class DancerController {
         }
 
         // Detail view - cần đầy đủ thông tin, dùng includeDetails = true (default)
-        DancerBookingResponse response = DancerBookingResponse.fromBooking(booking, true);
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew (activationStatus, workStatus, activeBookingCount)
+        DancerBookingResponse response = DancerBookingResponse.fromBooking(booking, true, crewAvailabilityService);
 
         User providerUser = null;
         if (booking.getDancer() != null && booking.getDancer().getUser() != null) {

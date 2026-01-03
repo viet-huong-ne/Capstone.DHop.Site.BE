@@ -26,8 +26,6 @@ public class CrewDanceGroupResponse {
     // ✅ NEW: Work Status (Field 2)
     private String workStatus; // "AVAILABLE", "BUSY", "FULL"
     private String workStatusDisplay; // "Đang rảnh", "Đang bận", "Đầy tải"
-    private String workStatusColor; // "green", "yellow", "red"
-    private String workStatusIcon; // "🟢", "🟡", "🔴"
 
     // ✅ Thông tin booking để quản lý nhóm nhảy
     private Integer activeBookingCount; // Số booking đang active (0-3)

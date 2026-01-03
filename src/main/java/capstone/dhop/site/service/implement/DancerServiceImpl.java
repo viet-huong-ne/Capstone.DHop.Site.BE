@@ -622,9 +622,9 @@ class DancerServiceImpl implements DancerService {
                     // ✅ Count sau khi đã flush (sẽ tự động exclude booking này vì status đã là CANCELLED)
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     updateWorkStatus(crew, activeBookingCount);
-                    log.info(
+                        log.info(
                             "Reject booking: Crew ID {} work status updated (remaining active bookings: {})",
-                            crew.getId(),
+                                crew.getId(),
                             activeBookingCount);
                 }
             }
@@ -861,8 +861,6 @@ class DancerServiceImpl implements DancerService {
         String workStatusName =
                 crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
-        String workColor = getWorkStatusColor(workStatusName);
-        String workIcon = getWorkStatusIcon(workStatusName);
 
         // ✅ Đếm số booking active
         long activeCount = crewAvailabilityService.countActiveBookings(crew.getId());
@@ -881,8 +879,6 @@ class DancerServiceImpl implements DancerService {
                 // ✅ Work Status
                 .workStatus(workStatusName)
                 .workStatusDisplay(workDisplay)
-                .workStatusColor(workColor)
-                .workStatusIcon(workIcon)
                 // ✅ Booking info
                 .activeBookingCount((int) activeCount)
                 .canAcceptNewBooking(canAccept)
@@ -906,31 +902,6 @@ class DancerServiceImpl implements DancerService {
         };
     }
 
-    /**
-     * Helper method: Lấy color cho work status
-     */
-    private String getWorkStatusColor(String workStatusName) {
-        if (workStatusName == null) return "gray";
-        return switch (workStatusName) {
-            case "DANCE_CREW_AVAILABLE" -> "green";
-            case "DANCE_CREW_BUSY" -> "yellow";
-            case "DANCE_CREW_FULL" -> "red";
-            default -> "gray";
-        };
-    }
-
-    /**
-     * Helper method: Lấy icon cho work status
-     */
-    private String getWorkStatusIcon(String workStatusName) {
-        if (workStatusName == null) return "⚪";
-        return switch (workStatusName) {
-            case "DANCE_CREW_AVAILABLE" -> "🟢";
-            case "DANCE_CREW_BUSY" -> "🟡";
-            case "DANCE_CREW_FULL" -> "🔴";
-            default -> "⚪";
-        };
-    }
 
     @Override
     public List<CrewDanceGroupResponse> getAllCrewMembers() {
@@ -1354,10 +1325,10 @@ class DancerServiceImpl implements DancerService {
                     // Booking này vẫn còn WORK_DONE (chưa COMPLETE), nên vẫn còn trong active bookings
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     updateWorkStatus(crew, activeBookingCount);
-                    log.info(
+                        log.info(
                             "Complete work: Crew ID {} work status updated (active bookings: {})",
-                            crew.getId(),
-                            activeBookingCount);
+                                crew.getId(),
+                                activeBookingCount);
                 }
             }
         }
@@ -1531,10 +1502,10 @@ class DancerServiceImpl implements DancerService {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
             }
             updateWorkStatus(selectedCrew, activeBookingCount);
-            log.info(
+                log.info(
                     "Assign members: Crew ID {} work status updated (active bookings: {})",
-                    selectedCrew.getId(),
-                    activeBookingCount);
+                        selectedCrew.getId(),
+                        activeBookingCount);
         }
 
         // Save lại các crew đã được cập nhật work status
@@ -1744,8 +1715,6 @@ class DancerServiceImpl implements DancerService {
         String workStatusName =
                 crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
-        String workColor = getWorkStatusColor(workStatusName);
-        String workIcon = getWorkStatusIcon(workStatusName);
 
         // Lấy số booking active
         long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
@@ -1812,8 +1781,6 @@ class DancerServiceImpl implements DancerService {
                 .isActivated(isActivated)
                 .workStatus(workStatusName)
                 .workStatusDisplay(workDisplay)
-                .workStatusColor(workColor)
-                .workStatusIcon(workIcon)
                 .activeBookingCount((int) activeBookingCount)
                 .maxActiveBookings(3)
                 .canAcceptNewBooking(canAccept)

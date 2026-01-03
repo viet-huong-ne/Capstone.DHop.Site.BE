@@ -5,10 +5,11 @@ import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
 import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.mapper.CrewDanceGroupMapper;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.BookingExtraService;
-import capstone.dhop.site.model.CrewDanceGroup;
+import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
@@ -155,30 +156,26 @@ public class DancerBookingResponse {
     private String paidAt;
 
     /**
-     * Convert Booking to DancerBookingResponse với option includeDetails
+     * Convert Booking to DancerBookingResponse với option includeDetails và CrewAvailabilityService
      * @param booking Booking entity
      * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     * @param crewAvailabilityService Service để count active bookings (có thể null)
      */
-    public static DancerBookingResponse fromBooking(Booking booking, boolean includeDetails) {
+    public static DancerBookingResponse fromBooking(
+            Booking booking, boolean includeDetails, CrewAvailabilityService crewAvailabilityService) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
         if (booking.getCrewAssignments() != null
                 && !booking.getCrewAssignments().isEmpty()) {
             for (capstone.dhop.site.model.BookingCrewAssignment assignment : booking.getCrewAssignments()) {
-                CrewDanceGroup crew = assignment.getCrew();
+                capstone.dhop.site.model.CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
-                    crewResponses.add(CrewDanceGroupResponse.builder()
-                            .crewId(crew.getId())
-                            .dancerName(crew.getDancerName())
-                            .dancerStatus(
-                                    crew.getStatus() != null ? crew.getStatus().getDescription() : null)
-                            .statusEnumName(
-                                    crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
-                            .sex(crew.isSex())
-                            .description(crew.getDescription())
-                            .dancerId(
-                                    crew.getDancer() != null ? crew.getDancer().getId() : null)
-                            .build());
+                    // ✅ Sử dụng CrewDanceGroupMapper để build đầy đủ thông tin
+                    CrewDanceGroupResponse crewResponse =
+                            CrewDanceGroupMapper.buildResponse(crew, crewAvailabilityService);
+                    if (crewResponse != null) {
+                        crewResponses.add(crewResponse);
+                    }
                 }
             }
         }
@@ -319,10 +316,21 @@ public class DancerBookingResponse {
     }
 
     /**
+     * Convert Booking to DancerBookingResponse với option includeDetails (backward compatibility)
+     * Không có CrewAvailabilityService nên activeBookingCount sẽ = 0
+     * @param booking Booking entity
+     * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     */
+    public static DancerBookingResponse fromBooking(Booking booking, boolean includeDetails) {
+        return fromBooking(booking, includeDetails, null); // Không có service
+    }
+
+    /**
      * Convert Booking to DancerBookingResponse với đầy đủ details (backward compatibility)
      * Sử dụng method này cho detail view
+     * Không có CrewAvailabilityService nên activeBookingCount sẽ = 0
      */
     public static DancerBookingResponse fromBooking(Booking booking) {
-        return fromBooking(booking, true); // Default include details
+        return fromBooking(booking, true, null); // Default include details, không có service
     }
 }
