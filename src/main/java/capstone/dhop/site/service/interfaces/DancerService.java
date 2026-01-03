@@ -5,11 +5,13 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupPageResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.CrewScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
 import capstone.dhop.site.dto.response.dancer.DancerFeedbackPageResponse;
 import capstone.dhop.site.dto.response.dancer.DancerScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerSetStatusBookingResponse;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 
@@ -70,6 +72,26 @@ public interface DancerService {
      * @return CrewDanceGroupResponse với activation status và work status đã được cập nhật
      */
     CrewDanceGroupResponse toggleCrewActivation(Long crewId);
+
+    /**
+     * Lấy lịch trình của một crew member trong khoảng thời gian
+     * Bao gồm: thông tin status, số booking active, danh sách booking trong khoảng thời gian, và availability
+     *
+     * @param crewId ID của crew member
+     * @param startTime Thời gian bắt đầu khoảng thời gian query
+     * @param endTime Thời gian kết thúc khoảng thời gian query
+     * @return CrewScheduleResponse với đầy đủ thông tin lịch trình và availability
+     */
+    CrewScheduleResponse getCrewSchedule(Long crewId, Instant startTime, Instant endTime);
+
+    /**
+     * Thay thế crew members trong booking
+     * Xóa các crew cũ và thêm các crew mới vào booking
+     *
+     * @param request ReplaceCrewRequest với bookingId, oldCrewIds, newCrewIds
+     * @return DancerSetStatusBookingResponse với booking đã được cập nhật
+     */
+    DancerSetStatusBookingResponse replaceCrewInBooking(ReplaceCrewRequest request);
 
     ResponseData resubmitDancerApplication();
 }
