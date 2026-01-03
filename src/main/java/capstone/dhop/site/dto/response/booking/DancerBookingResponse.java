@@ -145,6 +145,21 @@ public class DancerBookingResponse {
             description = "Giá cơ bản trước khi cộng platform fee (pricePerPersonPerHour × numberOfPeople × durationHours)")
     private BigDecimal basePrice;
 
+    // ===========================
+    // Payment fields
+    // ===========================
+    @Schema(example = "5000000", description = "Giá gợi ý của hệ thống (tự động tính)")
+    private BigDecimal suggestedPrice;
+
+    @Schema(example = "5500000", description = "Giá customer muốn trả (bắt buộc)")
+    private BigDecimal customerPrice;
+
+    @Schema(example = "false", description = "Đã thanh toán hay chưa")
+    private Boolean isPaid;
+
+    @Schema(example = "2025-12-15T10:30:00Z", description = "Thời gian thanh toán (nếu đã thanh toán)")
+    private String paidAt;
+
     /**
      * Convert Booking to DancerBookingResponse với option includeDetails
      * @param booking Booking entity
@@ -267,6 +282,12 @@ public class DancerBookingResponse {
                 BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
                 builder.providerAmount(providerAmount);
             }
+
+            // Payment fields
+            builder.suggestedPrice(booking.getSuggestedPrice());
+            builder.customerPrice(booking.getCustomerPrice());
+            builder.isPaid(booking.getIsPaid());
+            builder.paidAt(booking.getPaidAt() != null ? DateTimeUtils.format(booking.getPaidAt()) : null);
         }
 
         // Map act items nếu có

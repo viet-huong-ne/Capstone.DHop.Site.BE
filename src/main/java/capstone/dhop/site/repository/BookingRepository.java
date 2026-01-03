@@ -632,4 +632,38 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         """)
     List<BookingExtraService> findExtraServicesByBookingIds(@Param("bookingIds") List<Long> bookingIds);
 
+    /**
+     * Tìm các booking PENDING, chưa thanh toán, tạo trước thời điểm chỉ định
+     * Dùng cho auto-cancel scheduler
+     */
+    @Query(
+            """
+        SELECT b FROM Booking b
+        LEFT JOIN FETCH b.status
+        LEFT JOIN FETCH b.customer
+        LEFT JOIN FETCH b.dancer d
+        LEFT JOIN FETCH d.user
+        WHERE b.status.statusName = 'BOOKING_PENDING'
+        AND (b.isPaid IS NULL OR b.isPaid = false)
+        AND b.createdAt < :beforeTime
+        """)
+    List<Booking> findPendingUnpaidBookingsBefore(@Param("beforeTime") Instant beforeTime);
+
+    /**
+     * Tìm các booking đã thanh toán nhưng chưa accept (vẫn PENDING) sau 2 ngày
+     * Dùng cho auto-cancel scheduler
+     */
+    @Query(
+            """
+        SELECT b FROM Booking b
+        LEFT JOIN FETCH b.status
+        LEFT JOIN FETCH b.customer
+        LEFT JOIN FETCH b.dancer d
+        LEFT JOIN FETCH d.user
+        WHERE b.status.statusName = 'BOOKING_PENDING'
+        AND b.isPaid = true
+        AND b.createdAt < :beforeTime
+        """)
+    List<Booking> findPaidButNotAcceptedBookingsBefore(@Param("beforeTime") Instant beforeTime);
+
 }

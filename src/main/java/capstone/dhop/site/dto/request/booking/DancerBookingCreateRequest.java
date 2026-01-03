@@ -3,10 +3,12 @@ package capstone.dhop.site.dto.request.booking;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -140,6 +142,25 @@ public class DancerBookingCreateRequest {
             example = "2025-12-15T13:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private java.time.LocalDateTime callTime;
+
+    // ===========================
+    // Payment field
+    // ===========================
+    @NotNull(message = "Giá customer muốn trả không được để trống")
+    @DecimalMin(value = "0", message = "Giá phải lớn hơn hoặc bằng 0")
+    @Schema(
+            description =
+                    """
+            Giá customer muốn trả (VND, bắt buộc).
+            
+            **Lưu ý:**
+            - Đây là giá bạn muốn trả cho booking này
+            - Bạn có thể dùng giá gợi ý từ hệ thống (gọi API GET /booking/dancers/total-price trước)
+            - Hoặc nhập giá tùy ý
+            - Giá này sẽ được dùng để thanh toán khi bạn gọi API POST /booking/{bookingId}/pay
+            """,
+            example = "5000000")
+    private BigDecimal customerPrice;
 
     // ===========================
     // NEW: Kịch bản các tiết mục (acts) cho buổi diễn

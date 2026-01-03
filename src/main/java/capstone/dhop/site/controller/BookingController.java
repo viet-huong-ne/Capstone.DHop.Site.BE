@@ -4,10 +4,13 @@ import static org.springframework.data.domain.PageRequest.of;
 
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
+import capstone.dhop.site.dto.request.booking.BookingPaymentRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingRejectRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingUpdateRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingPageResponse;
@@ -703,6 +706,137 @@ class BookingController {
                 .message("Thành công")
                 .result(response)
                 .build());
+    }
+
+    @PutMapping("/{bookingId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Cập nhật booking DANCER (Customer)",
+            description =
+                    """
+            **Roles:** USER (Customer - Owner của booking)
+
+            Khách hàng cập nhật thông tin booking trước khi thanh toán.
+
+            **Path Parameters:**
+            - `bookingId`: ID của booking cần cập nhật (bắt buộc)
+
+            **Request Body:**
+            Tất cả các field đều optional, chỉ update những field được gửi:
+            - `location`: Địa điểm
+            - `detail`: Mô tả chi tiết
+            - `numberOfPeople`: Số lượng thành viên
+            - `bookingDate`, `startTime`, `endTime`: Thời gian diễn
+            - `customerPrice`: Giá customer muốn trả
+            - `actItems`: Danh sách tiết mục
+            - `bookingExtraServiceRequests`: Dịch vụ thêm
+            - `goalId`, `bookingNature`, `callTime`, etc.
+
+            **Điều kiện:**
+            - ✅ Chỉ owner (customer tạo booking) mới có quyền update
+            - ✅ Chỉ update được khi status = `BOOKING_PENDING` và chưa thanh toán
+            - ❌ Không thể update khi đã thanh toán hoặc đã được accept
+
+            **Response:**
+            Trả về `BookingResponse` với booking đã được cập nhật.
+
+            **Luồng sau khi update:**
+            1. ✅ Hệ thống tính lại `suggestedPrice` dựa trên thông tin mới
+            2. ✅ Dancer nhận notification "Booking đã được cập nhật"
+            3. ✅ Dancer có thể xem lại thông tin mới (không cần xác nhận lại)
+
+            **Lưu ý:** Nếu update `customerPrice`, hệ thống sẽ tính lại `basePrice` và `platformFee`.
+            """)
+    public ResponseEntity<BookingResponse> updateDancerBooking(
+            @PathVariable Long bookingId, @Valid @RequestBody DancerBookingUpdateRequest request) {
+        BookingResponse response = bookingService.updateDancerBooking(bookingId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{bookingId}/pay")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Thanh toán booking (Customer)",
+            description =
+                    """
+            **Roles:** USER (Customer - Owner của booking)
+
+            Khách hàng thanh toán booking sau khi đã thỏa thuận giá với Dancer.
+
+            **Path Parameters:**
+            - `bookingId`: ID của booking cần thanh toán (bắt buộc)
+
+            **Request Body:**
+            ```json
+            {
+              "bookingId": 123
+            }
+            ```
+
+            **Điều kiện:**
+            - ✅ Chỉ owner (customer tạo booking) mới có quyền thanh toán
+            - ✅ Booking phải ở trạng thái `BOOKING_PENDING` và chưa thanh toán
+            - ✅ Booking phải có `customerPrice` (bắt buộc)
+            - ✅ Số dư wallet phải đủ để thanh toán
+
+            **Response:**
+            Trả về `BookingResponse` với booking đã được cập nhật `isPaid = true`.
+
+            **Luồng sau khi thanh toán:**
+            1. ✅ Tiền được trừ từ wallet với `customerPrice`
+            2. ✅ Tạo `WalletTransaction` HOLDING
+            3. ✅ Cập nhật `isPaid = true`, `paidAt = now()`
+            4. ✅ Dancer nhận notification "Booking đã được thanh toán"
+            5. ✅ Dancer có thể accept và assign crew
+
+            **Lưu ý:** Sau khi thanh toán, Dancer có thể accept booking và chuyển sang ACTIVATE.
+            """)
+    public ResponseEntity<BookingResponse> payBooking(
+            @PathVariable Long bookingId, @Valid @RequestBody BookingPaymentRequest request) {
+        // Validate bookingId trong path matches request body
+        if (!bookingId.equals(request.getBookingId())) {
+            throw new IllegalArgumentException("Booking ID in path must match request body");
+        }
+        BookingResponse response = bookingService.payBooking(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/dancer/reject")
+    @PreAuthorize("hasRole('DANCER')")
+    @Operation(
+            summary = "Reject booking DANCER (Provider)",
+            description =
+                    """
+            **Roles:** DANCER (Chủ nhóm nhảy - Owner của booking)
+
+            Dancer từ chối booking. Nếu booking đã thanh toán, sẽ refund 100% cho customer.
+
+            **Request Body:**
+            ```json
+            {
+              "bookingId": 123
+            }
+            ```
+
+            **Điều kiện:**
+            - ✅ Chỉ owner (dancer của booking) mới có quyền reject
+            - ✅ Booking phải ở trạng thái `BOOKING_PENDING`
+            - ✅ Có thể reject cả khi đã thanh toán (sẽ refund)
+
+            **Response:**
+            Trả về `BookingResponse` với booking đã được cập nhật status = `CANCELLED`.
+
+            **Luồng sau khi reject:**
+            1. ✅ Nếu đã thanh toán: Refund 100% cho customer
+            2. ✅ Booking chuyển sang status = `CANCELLED`
+            3. ✅ Customer nhận notification "Booking đã bị từ chối"
+
+            **Lưu ý:** Sau khi reject, booking không thể được khôi phục.
+            """)
+    public ResponseEntity<BookingResponse> rejectDancerBooking(
+            @Valid @RequestBody DancerBookingRejectRequest request) {
+        BookingResponse response = bookingService.rejectDancerBooking(request);
+        return ResponseEntity.ok(response);
     }
 
 }

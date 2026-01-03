@@ -142,6 +142,11 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
         }
 
+        // Validate: booking phải đã thanh toán
+        if (booking.getIsPaid() == null || !booking.getIsPaid()) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // TODO: Tạo error constant mới
+        }
+
         // Validate quyền: chỉ dancer owner mới accept được
         User currentUser = authService.getCurrentUser();
         Long dancerUserId = booking.getDancer().getUser() != null
@@ -1007,45 +1012,33 @@ class BookingServiceImpl implements BookingService {
             basePrice = basePrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // ====== Tính platform fee và total price ======
+        // ====== Tính platform fee và suggested price ======
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
-        BigDecimal totalPrice = basePrice.add(platformFee); // Total price = basePrice + platformFee
+        BigDecimal suggestedPrice = basePrice.add(platformFee); // Suggested price = basePrice + platformFee
 
-        // ====== Gán giá vào booking ======
-        booking.setPrice(totalPrice); // Total price (basePrice + platformFee)
-        booking.setBasePrice(basePrice); // Base price = tổng bill trước platform fee
-        booking.setPlatformFee(platformFee); // Phí nền tảng
-
-        // ====== Kiểm tra số dư ví ======
-        if (user.getWallet().getBalance().compareTo(totalPrice) < 0) {
-            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        // ====== Lấy customerPrice từ request ======
+        BigDecimal customerPrice = request.getCustomerPrice();
+        if (customerPrice == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // customerPrice bắt buộc
         }
 
-        // ====== Trừ tiền từ ví ======
-        booking.getCustomer()
-                .getWallet()
-                .setBalance(user.getWallet().getBalance().subtract(totalPrice));
+        // ====== Tính platform fee cho customerPrice ======
+        // CustomerPrice là tổng giá customer muốn trả (đã bao gồm platform fee)
+        // Cần tính lại basePrice và platformFee dựa trên customerPrice
+        BigDecimal customerBasePrice = customerPrice.divide(new BigDecimal("1.2"), 2, RoundingMode.HALF_UP); // customerPrice / 1.2
+        BigDecimal customerPlatformFee = customerPrice.subtract(customerBasePrice);
 
-        // ====== Tạo WalletTransaction ======
-        Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
-        WalletTransaction holdTransaction = WalletTransaction.builder()
-                .wallet(user.getWallet())
-                .booking(booking)
-                .type(WalletTransactionType.HOLDING)
-                .amount(totalPrice)
-                .description("Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)")
-                .status(successStatus)
-                .build();
-        booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
+        // ====== Gán giá vào booking ======
+        booking.setPrice(customerPrice); // Price = customerPrice (sẽ dùng khi thanh toán)
+        booking.setBasePrice(customerBasePrice); // Base price tính từ customerPrice
+        booking.setPlatformFee(customerPlatformFee); // Platform fee tính từ customerPrice
+        booking.setSuggestedPrice(suggestedPrice); // Giá gợi ý của hệ thống
+        booking.setCustomerPrice(customerPrice); // Giá customer muốn trả
+        booking.setIsPaid(false); // Chưa thanh toán
+        booking.setPaidAt(null); // Chưa thanh toán
 
-        // ====== Tạo BookingTransaction ======
-        BookingTransaction bookingTransaction = BookingTransaction.builder()
-                .booking(booking)
-                .price(totalPrice)
-                .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer")
-                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
-                .build();
-        booking.getBookingTransactions().add(bookingTransaction);
+        // ====== KHÔNG trừ tiền khi tạo booking ======
+        // Tiền sẽ được trừ khi customer gọi API thanh toán
 
         // ====== Lưu booking ======
         Booking saved = bookingRepository.save(booking);
@@ -2108,6 +2101,313 @@ class BookingServiceImpl implements BookingService {
         }
 
         bookingCrewAssignmentRepository.saveAll(assignments);
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse updateDancerBooking(Long bookingId, DancerBookingUpdateRequest request) {
+        // Validate booking
+        Booking booking = bookingRepository
+                .findBookingById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Validate: booking phải là dancer booking
+        if (booking.getDancer() == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Validate: booking phải ở trạng thái PENDING và chưa thanh toán
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+        if (booking.getIsPaid() != null && booking.getIsPaid()) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // Đã thanh toán, không thể update
+        }
+
+        // Validate quyền: chỉ customer owner mới update được
+        User currentUser = authService.getCurrentUser();
+        if (!booking.getCustomer().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Update các field nếu được gửi
+        if (request.getLocation() != null) {
+            booking.setAddress(request.getLocation());
+        }
+        if (request.getDetail() != null) {
+            booking.setDetail(request.getDetail());
+        }
+        if (request.getNumberOfPeople() != null) {
+            booking.setNumberOfTeamMember(request.getNumberOfPeople());
+        }
+        if (request.getBookingDate() != null && request.getStartTime() != null && request.getEndTime() != null) {
+            java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
+            java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
+            Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+            Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+            booking.setPerformanceDate(request.getBookingDate());
+            booking.setStartTime(startInstant);
+            booking.setEndTime(endInstant);
+        }
+        if (request.getCallTime() != null) {
+            booking.setCallTime(request.getCallTime().atZone(DateTimeUtils.VN_ZONE).toInstant());
+        }
+        if (request.getBookingNature() != null) {
+            booking.setBookingNature(request.getBookingNature().toUpperCase());
+        }
+        if (request.getGoalId() != null) {
+            BookingGoal goal = bookingGoalRepository
+                    .findById(request.getGoalId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+            booking.setGoal(goal);
+        }
+
+        // Update actItems nếu được gửi
+        if (request.getActItems() != null && !request.getActItems().isEmpty()) {
+            // Xóa actItems cũ
+            booking.getActItems().clear();
+            // Thêm actItems mới
+            Set<BookingActItem> newActItems = new LinkedHashSet<>();
+            int totalDuration = 0;
+            for (int i = 0; i < request.getActItems().size(); i++) {
+                ActItemRequest actReq = request.getActItems().get(i);
+                DanceType danceType = danceTypeRepository
+                        .findById(actReq.getDanceTypeId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                BookingActItem actItem = BookingActItem.builder()
+                        .booking(booking)
+                        .danceType(danceType)
+                        .songName(actReq.getSongName())
+                        .durationMinutes(actReq.getDurationMinutes())
+                        .description(actReq.getDescription())
+                        .referenceLink(actReq.getReferenceLink())
+                        .orderIndex(actReq.getOrderIndex() != null ? actReq.getOrderIndex() : i + 1)
+                        .build();
+                newActItems.add(actItem);
+                totalDuration += actReq.getDurationMinutes() != null ? actReq.getDurationMinutes() : 0;
+            }
+            booking.setActItems(newActItems);
+            booking.setPerformanceDurationMinutes(totalDuration);
+        }
+
+        // Update extra services nếu được gửi
+        if (request.getBookingExtraServiceRequests() != null) {
+            booking.getBookingExtraServices().clear();
+            if (!request.getBookingExtraServiceRequests().isEmpty()) {
+                Set<BookingExtraService> extraServices = new HashSet<>();
+                for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                    ExtraService extra = extraServiceRepository
+                            .findById(req.getExtraServiceId())
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                    BookingExtraService service = new BookingExtraService();
+                    service.setBooking(booking);
+                    service.setExtraService(extra);
+                    service.setQuantity(req.getQuantity());
+                    service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
+                    extraServices.add(service);
+                }
+                booking.setBookingExtraServices(extraServices);
+            }
+        }
+
+        // Tính lại suggestedPrice dựa trên thông tin mới
+        BigDecimal dancerPrice = booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
+        Integer numberOfPeople = booking.getNumberOfTeamMember() != null ? booking.getNumberOfTeamMember() : 1;
+        long durationMinutes = booking.getStartTime() != null && booking.getEndTime() != null
+                ? java.time.Duration.between(booking.getStartTime(), booking.getEndTime()).toMinutes()
+                : 0;
+        BigDecimal durationHours = BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        BigDecimal bookingTotal = dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
+
+        BigDecimal serviceTotal = BigDecimal.ZERO;
+        if (booking.getBookingExtraServices() != null && !booking.getBookingExtraServices().isEmpty()) {
+            for (BookingExtraService extra : booking.getBookingExtraServices()) {
+                BigDecimal extraCost = extra.getExtraService().getPrice().multiply(BigDecimal.valueOf(extra.getQuantity()));
+                serviceTotal = serviceTotal.add(extraCost);
+            }
+        }
+
+        BigDecimal basePrice = bookingTotal.add(serviceTotal);
+        if (booking.getBookingNature() != null && "URGENT".equals(booking.getBookingNature())) {
+            BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5"));
+            basePrice = basePrice.add(urgentSurcharge);
+        }
+
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
+        BigDecimal suggestedPrice = basePrice.add(platformFee);
+        booking.setSuggestedPrice(suggestedPrice);
+
+        // Update customerPrice nếu được gửi
+        if (request.getCustomerPrice() != null) {
+            BigDecimal customerPrice = request.getCustomerPrice();
+            BigDecimal customerBasePrice = customerPrice.divide(new BigDecimal("1.2"), 2, RoundingMode.HALF_UP);
+            BigDecimal customerPlatformFee = customerPrice.subtract(customerBasePrice);
+            booking.setCustomerPrice(customerPrice);
+            booking.setPrice(customerPrice);
+            booking.setBasePrice(customerBasePrice);
+            booking.setPlatformFee(customerPlatformFee);
+        }
+
+        bookingRepository.save(booking);
+
+        // Gửi notification cho Dancer
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            String dancerUUID = booking.getDancer().getUser().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    dancerUUID,
+                    BOOKING_UPDATED,
+                    NotificationMapper.bookingUpdatedForDancer(booking.getId(), dancerUUID)));
+        }
+
+        log.info("Customer updated booking {}", bookingId);
+        return BookingResponse.convert(booking);
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse payBooking(BookingPaymentRequest request) {
+        // Validate booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Validate: booking phải ở trạng thái PENDING và chưa thanh toán
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+        if (booking.getIsPaid() != null && booking.getIsPaid()) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // Đã thanh toán rồi
+        }
+
+        // Validate quyền: chỉ customer owner mới thanh toán được
+        User currentUser = authService.getCurrentUser();
+        if (!booking.getCustomer().getId().equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Validate customerPrice phải có
+        if (booking.getCustomerPrice() == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // customerPrice bắt buộc
+        }
+
+        BigDecimal customerPrice = booking.getCustomerPrice();
+
+        // Kiểm tra số dư ví
+        Wallet wallet = booking.getCustomer().getWallet();
+        if (wallet.getBalance().compareTo(customerPrice) < 0) {
+            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+        }
+
+        // Trừ tiền từ ví
+        wallet.setBalance(wallet.getBalance().subtract(customerPrice));
+
+        // Tạo WalletTransaction HOLDING
+        Status holdStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+        WalletTransaction holdTransaction = WalletTransaction.builder()
+                .wallet(wallet)
+                .booking(booking)
+                .type(WalletTransactionType.HOLDING)
+                .amount(customerPrice)
+                .description("Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)")
+                .status(holdStatus)
+                .build();
+        walletTransactionRepository.save(holdTransaction);
+
+        // Tạo BookingTransaction
+        BookingTransaction bookingTransaction = BookingTransaction.builder()
+                .booking(booking)
+                .price(customerPrice)
+                .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer")
+                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
+                .build();
+        booking.getBookingTransactions().add(bookingTransaction);
+
+        // Cập nhật booking
+        booking.setIsPaid(true);
+        booking.setPaidAt(Instant.now());
+        bookingRepository.save(booking);
+
+        // Gửi notification cho Dancer
+        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+            String dancerUUID = booking.getDancer().getUser().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    dancerUUID,
+                    BOOKING_PAID,
+                    NotificationMapper.bookingPaidForDancer(booking.getId(), dancerUUID)));
+        }
+
+        log.info("Customer paid booking {} with amount {}", booking.getId(), customerPrice);
+        return BookingResponse.convert(booking);
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse rejectDancerBooking(DancerBookingRejectRequest request) {
+        // Validate booking
+        Booking booking = bookingRepository
+                .findBookingById(request.getBookingId())
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // Validate: booking phải là dancer booking
+        if (booking.getDancer() == null) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Validate: booking phải ở trạng thái PENDING
+        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // Validate quyền: chỉ dancer owner mới reject được
+        User currentUser = authService.getCurrentUser();
+        Long dancerUserId = booking.getDancer().getUser() != null
+                ? booking.getDancer().getUser().getId()
+                : null;
+        if (dancerUserId == null || !dancerUserId.equals(currentUser.getId())) {
+            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        }
+
+        // Nếu đã thanh toán, refund 100%
+        if (booking.getIsPaid() != null && booking.getIsPaid() && booking.getCustomerPrice() != null) {
+            Wallet customerWallet = booking.getCustomer().getWallet();
+            BigDecimal refundAmount = booking.getCustomerPrice();
+
+            // Cộng tiền lại vào wallet
+            customerWallet.setBalance(customerWallet.getBalance().add(refundAmount));
+            walletRepository.save(customerWallet);
+
+            // Tạo WalletTransaction REFUND
+            Status refundStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+            WalletTransaction refundTransaction = WalletTransaction.builder()
+                    .wallet(customerWallet)
+                    .booking(booking)
+                    .type(WalletTransactionType.REFUND)
+                    .amount(refundAmount)
+                    .description("Hoàn tiền do Dancer reject booking: " + refundAmount + " VNĐ")
+                    .status(refundStatus)
+                    .build();
+            walletTransactionRepository.save(refundTransaction);
+
+            log.info("Refunded {} VNĐ to customer for rejected booking {}", refundAmount, booking.getId());
+        }
+
+        // Cập nhật status sang CANCELLED
+        Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+        booking.setStatus(cancelledStatus);
+        bookingRepository.save(booking);
+
+        // Gửi notification cho Customer
+        String customerUUID = booking.getCustomer().getUserUUID();
+        applicationEventPublisher.publishEvent(new NotificationEvent(
+                this,
+                customerUUID,
+                BOOKING_REJECTED,
+                NotificationMapper.bookingRejectedForCustomer(booking.getId(), customerUUID)));
+
+        log.info("Dancer rejected booking {}", booking.getId());
+        return BookingResponse.convert(booking);
     }
 
 }

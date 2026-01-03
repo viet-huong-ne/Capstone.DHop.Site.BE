@@ -1,10 +1,13 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
+import capstone.dhop.site.dto.request.booking.BookingPaymentRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingRejectRequest;
+import capstone.dhop.site.dto.request.booking.DancerBookingUpdateRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingPageResponse;
@@ -76,4 +79,19 @@ public interface BookingService {
     BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request);
 
     List<DancerBookingScheduleResponse> getDancerBookingSchedulesForCustomer();
+
+    /**
+     * Customer cập nhật booking DANCER (chỉ khi chưa thanh toán và status = PENDING)
+     */
+    BookingResponse updateDancerBooking(Long bookingId, DancerBookingUpdateRequest request);
+
+    /**
+     * Customer thanh toán booking
+     */
+    BookingResponse payBooking(BookingPaymentRequest request);
+
+    /**
+     * Dancer reject booking (có thể reject cả khi đã thanh toán, sẽ refund 100%)
+     */
+    BookingResponse rejectDancerBooking(DancerBookingRejectRequest request);
 }
