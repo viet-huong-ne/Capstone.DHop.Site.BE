@@ -162,6 +162,34 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
         }
 
+        // Validate bookingNature TRƯỚC KHI xử lý assignments (để tránh rollback không cần thiết)
+        if (booking.getStartTime() != null) {
+            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            LocalDateTime startTime =
+                    booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
+            String bookingNature = booking.getBookingNature() != null
+                    ? booking.getBookingNature().toUpperCase()
+                    : null;
+
+            if (bookingNature != null) {
+                if ("URGENT".equals(bookingNature)) {
+                    LocalDateTime minStartTime = now.plusHours(16);
+                    LocalDateTime maxStartTime = now.plusHours(48);
+                    if (startTime.isBefore(minStartTime)) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    }
+                    if (startTime.isAfter(maxStartTime)) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    }
+                } else if ("STANDARD".equals(bookingNature)) {
+                    LocalDateTime minStartTime = now.plusWeeks(1);
+                    if (startTime.isBefore(minStartTime)) {
+                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                    }
+                }
+            }
+        }
+
         // Validate số lượng crew phải bằng numberOfTeamMember
         if (request.getCrewIds() == null || request.getCrewIds().isEmpty()) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
@@ -194,7 +222,7 @@ class BookingServiceImpl implements BookingService {
                 throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
             }
 
-            // ✅ Validate: crew đã được kích hoạt (ACTIVATED)
+            // Validate: crew đã được kích hoạt (ACTIVATED)
             if (crew.getActivationStatus() == null
                     || !StatusEnum.DANCE_CREW_ACTIVATED
                             .getName()
@@ -202,7 +230,7 @@ class BookingServiceImpl implements BookingService {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBERS_NOT_READY_TO_RECIVE_BOOKING);
             }
 
-            // ✅ Validate: crew chưa đầy tải (work status != FULL)
+            // Validate: crew chưa đầy tải (work status != FULL)
             if (crew.getWorkStatus() != null
                     && StatusEnum.DANCE_CREW_FULL
                             .getName()
@@ -215,9 +243,10 @@ class BookingServiceImpl implements BookingService {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
             }
 
-            // Validate: crew không trùng lịch
+            // Validate: crew không trùng lịch (exclude booking hiện tại để tránh conflict với chính nó)
             if (booking.getStartTime() != null && booking.getEndTime() != null) {
-                if (crewAvailabilityService.hasScheduleConflict(crewId, booking.getStartTime(), booking.getEndTime())) {
+                if (crewAvailabilityService.hasScheduleConflictExcludingBooking(
+                        crewId, booking.getStartTime(), booking.getEndTime(), booking.getId())) {
                     throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
                 }
             }
@@ -236,10 +265,10 @@ class BookingServiceImpl implements BookingService {
         // Lưu tất cả assignments
         bookingCrewAssignmentRepository.saveAll(assignments);
 
-        // ✅ Flush để đảm bảo assignments được persist trước khi validate lại
+        // Flush để đảm bảo assignments được persist trước khi validate lại
         entityManager.flush();
 
-        // ✅ Validate lại sau khi save để tránh race condition
+        // Validate lại sau khi save để tránh race condition
         // Kiểm tra lại xem crew có vượt quá limit không (có thể có booking khác được accept cùng lúc)
         for (BookingCrewAssignment assignment : assignments) {
             CrewDanceGroup crew = assignment.getCrew();
@@ -265,30 +294,6 @@ class BookingServiceImpl implements BookingService {
                 .collect(Collectors.toList());
         if (!crewsToSave.isEmpty()) {
             crewDanceGroupRepository.saveAll(crewsToSave);
-        }
-
-        // Validation cho dancer booking theo bookingNature (giống logic cũ)
-        if (booking.getStartTime() != null) {
-            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-            LocalDateTime startTime =
-                    booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
-            String bookingNature = booking.getBookingNature() != null
-                    ? booking.getBookingNature().toUpperCase()
-                    : null;
-
-            if (bookingNature != null) {
-                if ("URGENT".equals(bookingNature)) {
-                    LocalDateTime minStartTime = now.plusHours(16);
-                    if (startTime.isBefore(minStartTime)) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                    }
-                } else if ("STANDARD".equals(bookingNature)) {
-                    LocalDateTime minStartTime = now.plusWeeks(1);
-                    if (startTime.isBefore(minStartTime)) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                    }
-                }
-            }
         }
 
         // Set activatedAt khi chuyển sang ACTIVATE
@@ -362,7 +367,6 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
-            // Validation cho choreographer booking: Kiểm tra session đầu tiên có hợp lệ không
             if (booking.getChoreography() != null
                     && booking.getTrainingSessions() != null
                     && !booking.getTrainingSessions().isEmpty()) {
@@ -387,7 +391,6 @@ class BookingServiceImpl implements BookingService {
                         throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
                     }
 
-                    // Validation theo bookingNature
                     String bookingNature = booking.getBookingNature() != null
                             ? booking.getBookingNature().toUpperCase()
                             : null;
@@ -418,7 +421,6 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
-            // Validation cho dancer booking: Kiểm tra theo bookingNature
             if (booking.getDancer() != null && booking.getStartTime() != null) {
                 LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
                 LocalDateTime startTime =
@@ -506,7 +508,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             BookingResponse response =
@@ -550,7 +551,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             BookingResponse response =
@@ -589,7 +589,6 @@ class BookingServiceImpl implements BookingService {
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
 
-        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             DancerBookingResponse resp =
@@ -625,7 +624,6 @@ class BookingServiceImpl implements BookingService {
                 : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
                         .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
 
-        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             DancerBookingResponse resp =
@@ -703,7 +701,6 @@ class BookingServiceImpl implements BookingService {
         // Load collections separately only for paged bookings to avoid Cartesian product
         loadAndMapCollectionsToBookings(pagedBookings);
 
-        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
             DancerBookingResponse resp =
@@ -810,7 +807,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Validation: bookingNature should be STANDARD or URGENT if provided
         String bookingNature = null;
         if (request.getBookingNature() != null) {
             bookingNature = request.getBookingNature().toUpperCase();
@@ -819,7 +815,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // ====== Validation: bookingDate + time không trong quá khứ, và khoảng thời gian hợp lệ ======
         java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
         java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
 
@@ -839,7 +834,6 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
         }
 
-        // ====== Validation theo bookingNature ======
         if (bookingNature != null) {
             if ("URGENT".equals(bookingNature)) {
                 // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
@@ -860,7 +854,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // ====== Validation cho callTime ======
         if (request.getCallTime() != null) {
             LocalDateTime callTime = request.getCallTime();
 
@@ -880,14 +873,12 @@ class BookingServiceImpl implements BookingService {
         Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
         Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
 
-        // ====== Validate: Dancer không unavailable vào ngày booking ======
         LocalDate bookingDate = request.getBookingDate();
         if (dancer.getUser() != null
                 && userUnavailableService.isUserUnavailable(dancer.getUser().getId(), bookingDate)) {
             throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
         }
 
-        // ====== Kiểm tra số lượng thành viên có đủ không ======
         if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
         }
@@ -899,9 +890,7 @@ class BookingServiceImpl implements BookingService {
             }
             ;
         }
-        // ====== THAY ĐỔI MỚI: Customer CHỈ chọn số lượng, KHÔNG chọn crew cụ thể ======
-        // Dancer sẽ assign crew khi accept booking (PENDING → ACTIVATE)
-        // Kiểm tra xem có đủ crew members available không (không trùng lịch + chưa full 3 booking)
+        // Kiểm tra xem có đủ crew members available không
         if (activeCrewCount < request.getNumberOfPeople()) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND);
         }
@@ -941,7 +930,6 @@ class BookingServiceImpl implements BookingService {
                                 : null)
                 .build();
 
-        // ====== Map act items (kịch bản từng tiết mục) nếu có ======
         if (request.getActItems() != null && !request.getActItems().isEmpty()) {
             Set<BookingActItem> actItems = new LinkedHashSet<>();
             int totalDuration = 0;
@@ -980,7 +968,6 @@ class BookingServiceImpl implements BookingService {
             booking.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
         }
 
-        // ====== Tính giá theo thời gian ======
         // Công thức: (Giá 1 người/giờ × Số lượng người) × Số giờ thuê
         BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
         Integer numberOfPeople = request.getNumberOfPeople() != null ? request.getNumberOfPeople() : 1;
@@ -1018,53 +1005,41 @@ class BookingServiceImpl implements BookingService {
             booking.setBookingExtraServices(extraServices);
         }
 
-        // ====== BỎ LOGIC GẮN CREW KHI TẠO BOOKING ======
-        // Crew sẽ được assign khi dancer accept booking (PENDING → ACTIVATE)
-        // Không gắn crew trực tiếp nữa, sử dụng bảng trung gian BookingCrewAssignment
+        // Tính giá tổng (basePrice)
+        BigDecimal basePrice = bookingTotal.add(serviceTotal);
 
-        // ====== Tính giá tổng (basePrice) ======
-        BigDecimal basePrice = bookingTotal.add(serviceTotal); // ví dụ: 6_000_000
-
-        // ====== Tính thêm 50% nếu booking URGENT ======
+        // Tính thêm 50% nếu booking URGENT
         if (bookingNature != null && "URGENT".equals(bookingNature)) {
-            BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
-            basePrice = basePrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
+            BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5"));
+            basePrice = basePrice.add(urgentSurcharge);
         }
 
-        // ====== Tính platform fee và suggested price ======
-        // Platform fee = 20% của basePrice (để tính suggestedPrice)
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
-        BigDecimal suggestedPrice = basePrice.add(platformFee); // Suggested price = basePrice + platformFee
+        // Tính suggestedPrice: suggestedPrice = basePrice / 0.8 = basePrice × 1.25
+        // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
+        BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
 
-        // ====== Lấy customerPrice từ request ======
+        // Lấy customerPrice từ request
         BigDecimal customerPrice = request.getCustomerPrice();
         if (customerPrice == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // customerPrice bắt buộc
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
         }
 
-        // ====== Tính platform fee cho customerPrice ======
-        // CustomerPrice là tổng giá customer muốn trả
-        // Platform fee = 20% của customerPrice (KHÔNG phải 20% của basePrice)
+        // Tính platform fee và basePrice từ customerPrice
+        // Platform fee = 20% của customerPrice
         // BasePrice = customerPrice - platformFee (số tiền provider sẽ nhận)
         BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
         BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
 
-        // ====== Gán giá vào booking ======
-        booking.setPrice(customerPrice); // Price = customerPrice (sẽ dùng khi thanh toán)
-        booking.setBasePrice(customerBasePrice); // Base price = customerPrice - platformFee (tiền provider nhận)
-        booking.setPlatformFee(customerPlatformFee); // Platform fee = 20% của customerPrice
-        booking.setSuggestedPrice(suggestedPrice); // Giá gợi ý của hệ thống
-        booking.setCustomerPrice(customerPrice); // Giá customer muốn trả
-        booking.setIsPaid(false); // Chưa thanh toán
-        booking.setPaidAt(null); // Chưa thanh toán
+        // Gán giá vào booking
+        booking.setPrice(customerPrice);
+        booking.setBasePrice(customerBasePrice);
+        booking.setPlatformFee(customerPlatformFee);
+        booking.setSuggestedPrice(suggestedPrice);
+        booking.setCustomerPrice(customerPrice);
+        booking.setIsPaid(false);
+        booking.setPaidAt(null);
 
-        // ====== KHÔNG trừ tiền khi tạo booking ======
-        // Tiền sẽ được trừ khi customer gọi API thanh toán
-
-        // ====== Lưu booking ======
         Booking saved = bookingRepository.save(booking);
-
-        // ====== Convert sang response ======
         // Check null để tránh NPE
         if (booking.getDancer() == null || booking.getDancer().getUser() == null) {
             throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
@@ -1114,7 +1089,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             BookingResponse response =
@@ -1139,13 +1113,11 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
         }
 
-        // ====== Validate: Choreographer không unavailable vào các ngày session ======
         if (request.getTrainingSessionRequests() != null
                 && !request.getTrainingSessionRequests().isEmpty()) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
                 if (sessionReq.getScheduledTime() != null) {
-                    // Validation: scheduledTime không được trong quá khứ
                     if (sessionReq.getScheduledTime().isBefore(now)) {
                         throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
                     }
@@ -1227,7 +1199,6 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Validation: numberOfMaleStudents and numberOfFemaleStudents should not be negative
         if (request.getNumberOfMaleStudents() != null && request.getNumberOfMaleStudents() < 0) {
             throw new ApplicationException(ErrorConstant.INVALID_STATUS);
         }
@@ -1235,7 +1206,6 @@ class BookingServiceImpl implements BookingService {
             throw new ApplicationException(ErrorConstant.INVALID_STATUS);
         }
 
-        // Validation: bookingNature should be STANDARD or URGENT if provided
         String bookingNature = null;
         if (request.getBookingNature() != null) {
             bookingNature = request.getBookingNature().toUpperCase();
@@ -1267,7 +1237,6 @@ class BookingServiceImpl implements BookingService {
 
         BigDecimal trainingTotal = BigDecimal.ZERO;
 
-        // ====== Xử lý Training Sessions ======
         if (trainingSessionService.checkSessionAvailable(
                 request.getChoreographerId(), request.getTrainingSessionRequests())) {
             AtomicInteger counter = new AtomicInteger(1);
@@ -1279,7 +1248,6 @@ class BookingServiceImpl implements BookingService {
 
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
 
-            // Validation theo bookingNature cho buổi tập đầu tiên
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
                 LocalDateTime firstSessionTime = firstSession.getScheduledTime();
@@ -1310,7 +1278,6 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
-            // Validation: Kiểm tra khoảng cách giữa các buổi tập không quá 1 tuần
             for (int i = 0; i < sortedRequests.size() - 1; i++) {
                 LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
                 LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
@@ -1394,7 +1361,6 @@ class BookingServiceImpl implements BookingService {
             booking.setBookingExtraServices(extraServices);
         }
 
-        // ====== TÍNH TỔNG TIỀN KHÁCH PHẢI TRẢ (đã bao gồm dịch vụ, CHƯA trừ phí nền tảng) ======
         BigDecimal totalPrice = trainingTotal.add(serviceTotal); // ví dụ: 6_000_000
 
         // ====== Tính thêm 50% nếu booking URGENT ======
@@ -1403,23 +1369,18 @@ class BookingServiceImpl implements BookingService {
             totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // ====== Gán giá vào booking ======
-        // Lưu ý: Đối với choreography booking, logic khác với dancer booking
-        // Ở đây totalPrice đã là giá customer trả (đã bao gồm platform fee trong logic cũ)
-        // Giữ nguyên logic cũ cho choreography để không ảnh hưởng đến flow hiện tại
-        booking.setPrice(totalPrice); // Tổng bill khách trả
-        booking.setBasePrice(totalPrice); // Base price = tổng bill (giữ nguyên logic cũ cho choreography)
-        
-        // Tính platform fee = 20% của totalPrice (cho choreography)
+        // Tính platform fee và basePrice từ totalPrice (choreography booking logic)
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice);
-        booking.setPlatformFee(platformFee); // Phí nền tảng
+        BigDecimal basePrice = totalPrice.subtract(platformFee);
 
-        // ====== Kiểm tra số dư ví (so với tổng bill khách phải trả) ======
+        booking.setPrice(totalPrice);
+        booking.setBasePrice(basePrice);
+        booking.setPlatformFee(platformFee);
+
         if (user.getWallet().getBalance().compareTo(totalPrice) < 0) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
 
-        // ====== Trừ tiền từ ví (tổng bill khách phải trả, đã bao gồm phí nền tảng) ======
         booking.getCustomer()
                 .getWallet()
                 .setBalance(user.getWallet().getBalance().subtract(totalPrice));
@@ -1745,7 +1706,6 @@ class BookingServiceImpl implements BookingService {
                     ? request.getBookingNature().toUpperCase()
                     : null;
 
-            // Validation theo bookingNature cho buổi tập đầu tiên
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
                 LocalDateTime firstSessionTime = firstSession.getScheduledTime();
@@ -1776,7 +1736,6 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
-            // Validation: Kiểm tra khoảng cách giữa các buổi tập không quá 1 tuần
             for (int i = 0; i < sortedRequests.size() - 1; i++) {
                 LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
                 LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
@@ -1955,31 +1914,24 @@ class BookingServiceImpl implements BookingService {
             totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // ====== Tính suggestedPrice và platform fee ======
-        // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
-        // Vậy: suggestedPrice = totalPrice + platformFee = totalPrice + (suggestedPrice × 20%)
-        // Giải phương trình: suggestedPrice = totalPrice / 0.8 = totalPrice × 1.25
+        // Tính suggestedPrice: suggestedPrice = totalPrice / 0.8 = totalPrice × 1.25
         BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
         
-        // Platform fee = 20% của suggestedPrice (tổng tiền customer sẽ trả)
+        // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
         
         // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
         BigDecimal basePrice = suggestedPrice.subtract(platformFee);
-        
-        // ProviderAmount = basePrice (vì basePrice đã = suggestedPrice - platformFee)
-        BigDecimal providerAmount = basePrice;
 
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
-        totalPriceResponse.setTotalPrice(
-                totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
+        totalPriceResponse.setTotalPrice(totalPrice);
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(basePrice); // Base price = suggestedPrice - platformFee (tiền provider nhận)
-        totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
-        totalPriceResponse.setPlatformFee(platformFee); // Phí nền tảng = 20% của suggestedPrice
-        totalPriceResponse.setSuggestedPrice(suggestedPrice); // Giá gợi ý = totalPrice × 1.2
-        totalPriceResponse.setProviderAmount(providerAmount); // Số tiền provider nhận = basePrice
+        totalPriceResponse.setBasePrice(basePrice);
+        totalPriceResponse.setExtraServicesTotal(serviceTotal);
+        totalPriceResponse.setPlatformFee(platformFee);
+        totalPriceResponse.setSuggestedPrice(suggestedPrice);
+        totalPriceResponse.setProviderAmount(basePrice);
         totalPriceResponse.setExtraServices(extraServices);
 
         return totalPriceResponse;
@@ -2273,8 +2225,8 @@ class BookingServiceImpl implements BookingService {
             basePrice = basePrice.add(urgentSurcharge);
         }
 
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
-        BigDecimal suggestedPrice = basePrice.add(platformFee);
+        // Tính suggestedPrice: suggestedPrice = basePrice / 0.8 = basePrice × 1.25
+        BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
         booking.setSuggestedPrice(suggestedPrice);
 
         // Update customerPrice nếu được gửi
