@@ -71,11 +71,11 @@ public class DancerBookingPriceRequest {
             description =
                     """
             Số lượng thành viên cần thuê (bắt buộc, phải > 0).
-            
+
             **Công thức tính giá:**
             - bookingTotal = (giá/người/giờ × số người × số giờ)
             - Ví dụ: 500,000 VNĐ/người/giờ × 5 người × 2 giờ = 5,000,000 VNĐ
-            
+
             **Lưu ý:** Field này phải giống với field `numberOfPeople` khi tạo booking.
             """)
     private Integer numberOfPeople;
@@ -85,8 +85,8 @@ public class DancerBookingPriceRequest {
             description =
                     """
             Danh sách các dịch vụ thêm (optional).
-            
-            **Lưu ý:** 
+
+            **Lưu ý:**
             - Nếu có dịch vụ thêm, phải giống với field `bookingExtraServiceRequests` khi tạo booking.
             - Mỗi item gồm: `extraServiceId` (ID dịch vụ) và `quantity` (số lượng).
             """)
@@ -97,15 +97,15 @@ public class DancerBookingPriceRequest {
             description =
                     """
             Tính chất booking (optional): "STANDARD" hoặc "URGENT".
-            
+
             **STANDARD:**
             - Đặt trước ít nhất 1 tuần (7 ngày)
             - Không có phụ phí
-            
+
             **URGENT:**
             - Đặt trước 16-48 tiếng
             - Có phụ phí 50% của basePrice
-            
+
             **Lưu ý:** Field này phải giống với field `bookingNature` khi tạo booking.
             """)
     private String bookingNature;

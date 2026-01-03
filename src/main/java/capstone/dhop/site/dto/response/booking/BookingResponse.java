@@ -145,18 +145,25 @@ public class BookingResponse {
             description = "Thời lượng thuê (giờ), được tính từ startTime và endTime. Chỉ áp dụng cho DANCER booking")
     private BigDecimal durationHours;
 
-    @Schema(example = "500000", description = "Phí nền tảng (20% của basePrice)")
+    @Schema(
+            example = "500000", 
+            description = "Phí nền tảng = 20% của customerPrice (tổng tiền customer thanh toán). " +
+                         "Công thức: platformFee = customerPrice × 20%. " +
+                         "Lưu ý: Platform fee được tính trên customerPrice, không phải basePrice.")
     private BigDecimal platformFee;
 
     @Schema(
             example = "9500000",
-            description = "Số tiền provider (dancer/choreographer) nhận được sau khi trừ platform fee")
+            description = "Số tiền provider (dancer/choreographer) nhận được. " +
+                         "Công thức: providerAmount = basePrice = customerPrice - platformFee. " +
+                         "Lưu ý: basePrice đã được tính = customerPrice - platformFee, không cần trừ thêm.")
     private BigDecimal providerAmount;
 
     @Schema(
             example = "10000000",
-            description =
-                    "Giá cơ bản trước khi cộng platform fee. Đối với DANCER: pricePerPersonPerHour × numberOfPeople × durationHours")
+            description = "Giá cơ bản = số tiền provider nhận được. " +
+                         "Công thức: basePrice = customerPrice - platformFee = customerPrice - (customerPrice × 20%). " +
+                         "Đây chính là số tiền provider sẽ nhận khi booking hoàn thành.")
     private BigDecimal basePrice;
 
     // ===========================
@@ -362,12 +369,13 @@ public class BookingResponse {
         }
 
         // Set basePrice, platformFee, providerAmount cho tất cả booking (DANCER và CHOREOGRAPHER)
+        // Lưu ý: basePrice = customerPrice - platformFee (tiền provider nhận)
+        //        platformFee = 20% của customerPrice
+        //        providerAmount = basePrice (không cần trừ platformFee)
         builder.basePrice(booking.getBasePrice());
         builder.platformFee(booking.getPlatformFee());
-        if (booking.getBasePrice() != null && booking.getPlatformFee() != null) {
-            BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
-            builder.providerAmount(providerAmount);
-        }
+        // providerAmount = basePrice (vì basePrice đã = customerPrice - platformFee)
+        builder.providerAmount(booking.getBasePrice());
 
         // Payment fields - Set cho tất cả booking (bao gồm cả booking từ jobPost)
         builder.suggestedPrice(booking.getSuggestedPrice());

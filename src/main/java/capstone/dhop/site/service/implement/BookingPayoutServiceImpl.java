@@ -47,9 +47,10 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
 
     /**
      * Xử lý chuyển tiền cho dancer khi booking hoàn thành
-     * - Tách tiền thành 2 phần: basePrice (tiền công) và platformFee (phí nền tảng)
-     * - Chuyển basePrice vào ví dancer
+     * - Tách tiền thành 2 phần: basePrice (tiền provider nhận) và platformFee (phí nền tảng)
+     * - Chuyển basePrice vào ví dancer (providerAmount = basePrice)
      * - Chuyển platformFee vào ví nền tảng (platform wallet)
+     * - Lưu ý: basePrice = customerPrice - platformFee, platformFee = 20% của customerPrice
      * - Tìm WalletTransaction HOLDING ban đầu và cập nhật status
      * - Tạo WalletTransaction PAYMENT cho dancer và platform
      * - Cập nhật BookingTransaction status thành SUCCESS
@@ -170,9 +171,10 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
 
     /**
      * Xử lý chuyển tiền cho choreographer khi booking hoàn thành
-     * - Tách tiền thành 2 phần: basePrice (tiền công) và platformFee (phí nền tảng)
-     * - Chuyển basePrice vào ví choreographer
+     * - Tách tiền thành 2 phần: basePrice (tiền provider nhận) và platformFee (phí nền tảng)
+     * - Chuyển basePrice vào ví choreographer (providerAmount = basePrice)
      * - Chuyển platformFee vào ví nền tảng (platform wallet)
+     * - Lưu ý: basePrice = customerPrice - platformFee, platformFee = 20% của customerPrice
      * - Tìm WalletTransaction HOLDING ban đầu và cập nhật status
      * - Tạo WalletTransaction PAYMENT cho choreographer và platform
      * - Cập nhật BookingTransaction status thành SUCCESS
@@ -193,21 +195,20 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
             return;
         }
 
-        // Lấy totalPrice (basePrice sau khi sửa = totalPrice) và platformFee
-        BigDecimal totalPrice = booking.getBasePrice(); // Base price = totalPrice (Option 1)
+        // Lấy basePrice (tiền provider nhận) và platformFee từ booking
+        // Lưu ý: basePrice = customerPrice - platformFee (đã được tính khi tạo booking)
+        //        platformFee = 20% của customerPrice
+        BigDecimal providerAmount = booking.getBasePrice(); // Provider nhận = basePrice (không cần trừ platformFee nữa)
         BigDecimal platformFee = booking.getPlatformFee();
 
         // Validate
-        if (totalPrice == null || totalPrice.compareTo(BigDecimal.ZERO) <= 0) {
-            log.warn("Base price (totalPrice) is invalid for booking ID: {}", booking.getId());
+        if (providerAmount == null || providerAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            log.warn("Base price (providerAmount) is invalid for booking ID: {}", booking.getId());
             return;
         }
         if (platformFee == null) {
             platformFee = BigDecimal.ZERO;
         }
-
-        // Tính providerAmount (tiền thực nhận của provider sau khi trừ platform fee)
-        BigDecimal providerAmount = totalPrice.subtract(platformFee);
 
         // Tìm WalletTransaction HOLDING ban đầu của booking này
         WalletTransaction holdingTransaction = booking.getCustomer().getWallet().getTransactions().stream()

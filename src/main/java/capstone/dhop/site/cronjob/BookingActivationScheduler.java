@@ -128,7 +128,7 @@ public class BookingActivationScheduler {
                             NotificationMapper.bookingAutoCancelledForDancer(booking.getId(), dancerUUID)));
                 }
 
-                    log.info("Successfully auto-inactivated booking {}", booking.getId());
+                log.info("Successfully auto-inactivated booking {}", booking.getId());
             } catch (Exception e) {
                 log.error("Error auto-inactivating booking {}: {}", booking.getId(), e.getMessage(), e);
             }

@@ -8,7 +8,6 @@ import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingCrewAssignmentRepository;
-import capstone.dhop.site.repository.CrewDanceGroupRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.util.DateTimeUtils;
@@ -56,6 +55,18 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
             return false;
         }
         long conflicts = assignmentRepository.countScheduleConflicts(crewId, startTime, endTime);
+        return conflicts > 0;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasScheduleConflictExcludingBooking(
+            Long crewId, Instant startTime, Instant endTime, Long excludeBookingId) {
+        if (startTime == null || endTime == null) {
+            return false;
+        }
+        long conflicts =
+                assignmentRepository.countScheduleConflictsExcluding(crewId, startTime, endTime, excludeBookingId);
         return conflicts > 0;
     }
 

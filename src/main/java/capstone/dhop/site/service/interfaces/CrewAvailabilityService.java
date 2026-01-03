@@ -34,6 +34,18 @@ public interface CrewAvailabilityService {
     boolean hasScheduleConflict(Long crewId, Instant startTime, Instant endTime);
 
     /**
+     * Kiểm tra xem crew có conflict lịch với khoảng thời gian không (exclude một booking cụ thể)
+     * Dùng khi reassign hoặc replace crew để tránh conflict với booking hiện tại
+     *
+     * @param crewId ID của crew member
+     * @param startTime Thời gian bắt đầu
+     * @param endTime Thời gian kết thúc
+     * @param excludeBookingId ID của booking cần exclude (có thể null)
+     * @return true nếu có conflict, false nếu không có
+     */
+    boolean hasScheduleConflictExcludingBooking(Long crewId, Instant startTime, Instant endTime, Long excludeBookingId);
+
+    /**
      * Kiểm tra số lượng crew members available của dancer trong khoảng thời gian
      * Available = crew đang ACTIVE + chưa full 3 booking + không trùng lịch
      *

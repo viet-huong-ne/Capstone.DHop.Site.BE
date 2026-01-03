@@ -70,6 +70,7 @@ class BookingServiceImpl implements BookingService {
     private final DanceTypeRepository danceTypeRepository;
     private final CrewAvailabilityService crewAvailabilityService;
     private final BookingCrewAssignmentRepository bookingCrewAssignmentRepository;
+    private final jakarta.persistence.EntityManager entityManager;
 
     /**
      * Helper method: Load collections (feedbacks, sessions, crew, services, songLinks) by booking IDs
@@ -195,13 +196,17 @@ class BookingServiceImpl implements BookingService {
 
             // ✅ Validate: crew đã được kích hoạt (ACTIVATED)
             if (crew.getActivationStatus() == null
-                    || !StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(crew.getActivationStatus().getStatusName())) {
+                    || !StatusEnum.DANCE_CREW_ACTIVATED
+                            .getName()
+                            .equals(crew.getActivationStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBERS_NOT_READY_TO_RECIVE_BOOKING);
             }
 
             // ✅ Validate: crew chưa đầy tải (work status != FULL)
             if (crew.getWorkStatus() != null
-                    && StatusEnum.DANCE_CREW_FULL.getName().equals(crew.getWorkStatus().getStatusName())) {
+                    && StatusEnum.DANCE_CREW_FULL
+                            .getName()
+                            .equals(crew.getWorkStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
             }
 
@@ -231,17 +236,35 @@ class BookingServiceImpl implements BookingService {
         // Lưu tất cả assignments
         bookingCrewAssignmentRepository.saveAll(assignments);
 
-        // ✅ Cập nhật work status của crew dựa trên số booking active
+        // ✅ Flush để đảm bảo assignments được persist trước khi validate lại
+        entityManager.flush();
+
+        // ✅ Validate lại sau khi save để tránh race condition
+        // Kiểm tra lại xem crew có vượt quá limit không (có thể có booking khác được accept cùng lúc)
         for (BookingCrewAssignment assignment : assignments) {
             CrewDanceGroup crew = assignment.getCrew();
             if (crew != null) {
                 long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+                // Nếu vượt quá limit, rollback transaction
+                if (activeBookingCount > 3) {
+                    throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
+                }
                 updateCrewWorkStatus(crew, activeBookingCount);
-                    log.info(
+                log.info(
                         "Accept booking: Crew ID {} work status updated (active bookings: {})",
-                            crew.getId(),
-                            activeBookingCount);
+                        crew.getId(),
+                        activeBookingCount);
             }
+        }
+
+        // Save lại các crew đã được cập nhật work status
+        List<CrewDanceGroup> crewsToSave = assignments.stream()
+                .map(BookingCrewAssignment::getCrew)
+                .filter(crew -> crew != null)
+                .distinct()
+                .collect(Collectors.toList());
+        if (!crewsToSave.isEmpty()) {
+            crewDanceGroupRepository.saveAll(crewsToSave);
         }
 
         // Validation cho dancer booking theo bookingNature (giống logic cũ)
@@ -286,8 +309,9 @@ class BookingServiceImpl implements BookingService {
                 BOOKING_ACCEPTED,
                 NotificationMapper.dancerAcceptedBookingForCustomer(booking.getId(), customerUUID)));
 
-        // Convert response
-        BookingResponse response = BookingResponse.convert(booking);
+        // Convert response - không load performances để tránh LazyInitializationException
+        // Khi accept booking, không cần load đầy đủ performances/profiles
+        BookingResponse response = BookingResponse.convert(booking, false);
         boolean canAccept = bookingLimitService.canAcceptNewBooking(currentUser);
         response.setCanAcceptNewBooking(canAccept);
         response.setCanAcceptBooking(canAccept);
@@ -1008,6 +1032,7 @@ class BookingServiceImpl implements BookingService {
         }
 
         // ====== Tính platform fee và suggested price ======
+        // Platform fee = 20% của basePrice (để tính suggestedPrice)
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(basePrice);
         BigDecimal suggestedPrice = basePrice.add(platformFee); // Suggested price = basePrice + platformFee
 
@@ -1018,16 +1043,16 @@ class BookingServiceImpl implements BookingService {
         }
 
         // ====== Tính platform fee cho customerPrice ======
-        // CustomerPrice là tổng giá customer muốn trả (đã bao gồm platform fee)
-        // Cần tính lại basePrice và platformFee dựa trên customerPrice
-        BigDecimal customerBasePrice =
-                customerPrice.divide(new BigDecimal("1.2"), 2, RoundingMode.HALF_UP); // customerPrice / 1.2
-        BigDecimal customerPlatformFee = customerPrice.subtract(customerBasePrice);
+        // CustomerPrice là tổng giá customer muốn trả
+        // Platform fee = 20% của customerPrice (KHÔNG phải 20% của basePrice)
+        // BasePrice = customerPrice - platformFee (số tiền provider sẽ nhận)
+        BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
+        BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
 
         // ====== Gán giá vào booking ======
         booking.setPrice(customerPrice); // Price = customerPrice (sẽ dùng khi thanh toán)
-        booking.setBasePrice(customerBasePrice); // Base price tính từ customerPrice
-        booking.setPlatformFee(customerPlatformFee); // Platform fee tính từ customerPrice
+        booking.setBasePrice(customerBasePrice); // Base price = customerPrice - platformFee (tiền provider nhận)
+        booking.setPlatformFee(customerPlatformFee); // Platform fee = 20% của customerPrice
         booking.setSuggestedPrice(suggestedPrice); // Giá gợi ý của hệ thống
         booking.setCustomerPrice(customerPrice); // Giá customer muốn trả
         booking.setIsPaid(false); // Chưa thanh toán
@@ -1378,15 +1403,15 @@ class BookingServiceImpl implements BookingService {
             totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // ====== TÍNH PLATFORM FEE (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_200_000
-
-        // ====== TIỀN THỰC NHẬN CỦA CHOREOGRAPHER SAU KHI TRỪ PHÍ NỀN TẢNG (80%) ======
-        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 4_800_000
-
         // ====== Gán giá vào booking ======
+        // Lưu ý: Đối với choreography booking, logic khác với dancer booking
+        // Ở đây totalPrice đã là giá customer trả (đã bao gồm platform fee trong logic cũ)
+        // Giữ nguyên logic cũ cho choreography để không ảnh hưởng đến flow hiện tại
         booking.setPrice(totalPrice); // Tổng bill khách trả
-        booking.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee (Option 1)
+        booking.setBasePrice(totalPrice); // Base price = tổng bill (giữ nguyên logic cũ cho choreography)
+        
+        // Tính platform fee = 20% của totalPrice (cho choreography)
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice);
         booking.setPlatformFee(platformFee); // Phí nền tảng
 
         // ====== Kiểm tra số dư ví (so với tổng bill khách phải trả) ======
@@ -1472,10 +1497,10 @@ class BookingServiceImpl implements BookingService {
                 // Trừ 1 vì booking này đang bị cancel
                 long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
                 updateCrewWorkStatus(crew, remainingBookings);
-                    log.info(
+                log.info(
                         "Cancel booking: Crew ID {} work status updated (remaining active bookings: {})",
-                            crew.getId(),
-                            remainingBookings);
+                        crew.getId(),
+                        remainingBookings);
             }
         }
         bookingCrewAssignmentRepository.saveAll(assignments);
@@ -1820,14 +1845,23 @@ class BookingServiceImpl implements BookingService {
             BigDecimal urgentSurcharge = trainingTotal.multiply(new BigDecimal("0.5")); // 50% phụ phí
             finalTotalPrice = trainingTotal.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
-        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(finalTotalPrice); // 1_200_000
-
-        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
-        BigDecimal providerAmount = finalTotalPrice.subtract(platformFee); // 4_800_000
+        // ====== Tính suggestedPrice và platform fee ======
+        // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
+        // Vậy: suggestedPrice = finalTotalPrice / 0.8 = finalTotalPrice × 1.25
+        BigDecimal suggestedPrice = finalTotalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+        
+        // Platform fee = 20% của suggestedPrice
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
+        
+        // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
+        BigDecimal basePrice = suggestedPrice.subtract(platformFee);
+        
         totalPriceResponse.setTotalPrice(finalTotalPrice);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
-        totalPriceResponse.setBasePrice(finalTotalPrice); // Base price = tổng bill trước platform fee (Option 1)
+        totalPriceResponse.setBasePrice(basePrice); // Base price = suggestedPrice - platformFee (tiền provider nhận)
+        totalPriceResponse.setPlatformFee(platformFee); // Phí nền tảng = 20% của suggestedPrice
+        totalPriceResponse.setSuggestedPrice(suggestedPrice); // Giá gợi ý = finalTotalPrice × 1.25
+        totalPriceResponse.setProviderAmount(basePrice); // Số tiền provider nhận = basePrice
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
@@ -1921,25 +1955,31 @@ class BookingServiceImpl implements BookingService {
             totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // ====== Tính platform fee (20% TRÊN TỔNG BILL KHÁCH TRẢ) ======
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice); // 1_800_000
-
-        // ====== Tính suggestedPrice (giá gợi ý cho customer) ======
-        BigDecimal suggestedPrice = totalPrice.add(platformFee); // 10_800_000
-
-        // ====== Tiền thực nhận của dancer sau khi trừ phí nền tảng (80%) ======
-        BigDecimal providerAmount = totalPrice.subtract(platformFee); // 7_200_000
+        // ====== Tính suggestedPrice và platform fee ======
+        // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
+        // Vậy: suggestedPrice = totalPrice + platformFee = totalPrice + (suggestedPrice × 20%)
+        // Giải phương trình: suggestedPrice = totalPrice / 0.8 = totalPrice × 1.25
+        BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+        
+        // Platform fee = 20% của suggestedPrice (tổng tiền customer sẽ trả)
+        BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
+        
+        // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
+        BigDecimal basePrice = suggestedPrice.subtract(platformFee);
+        
+        // ProviderAmount = basePrice (vì basePrice đã = suggestedPrice - platformFee)
+        BigDecimal providerAmount = basePrice;
 
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
         totalPriceResponse.setTotalPrice(
                 totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee
+        totalPriceResponse.setBasePrice(basePrice); // Base price = suggestedPrice - platformFee (tiền provider nhận)
         totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
-        totalPriceResponse.setPlatformFee(platformFee); // Phí nền tảng (20% của basePrice)
-        totalPriceResponse.setSuggestedPrice(suggestedPrice); // Giá gợi ý = basePrice + platformFee
-        totalPriceResponse.setProviderAmount(providerAmount); // Số tiền provider nhận được
+        totalPriceResponse.setPlatformFee(platformFee); // Phí nền tảng = 20% của suggestedPrice
+        totalPriceResponse.setSuggestedPrice(suggestedPrice); // Giá gợi ý = totalPrice × 1.2
+        totalPriceResponse.setProviderAmount(providerAmount); // Số tiền provider nhận = basePrice
         totalPriceResponse.setExtraServices(extraServices);
 
         return totalPriceResponse;
@@ -2071,10 +2111,10 @@ class BookingServiceImpl implements BookingService {
                 // Trừ 1 vì booking này đang complete
                 long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
                 updateCrewWorkStatus(crew, remainingBookings);
-                    log.info(
+                log.info(
                         "Release crew: Crew ID {} work status updated (remaining active bookings: {})",
-                            crew.getId(),
-                            remainingBookings);
+                        crew.getId(),
+                        remainingBookings);
             }
         }
 
@@ -2090,7 +2130,7 @@ class BookingServiceImpl implements BookingService {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_AVAILABLE);
         } else if (activeBookingCount < 3) {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_BUSY);
-                } else {
+        } else {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_FULL);
         }
         crew.setWorkStatus(newWorkStatus);
@@ -2240,8 +2280,10 @@ class BookingServiceImpl implements BookingService {
         // Update customerPrice nếu được gửi
         if (request.getCustomerPrice() != null) {
             BigDecimal customerPrice = request.getCustomerPrice();
-            BigDecimal customerBasePrice = customerPrice.divide(new BigDecimal("1.2"), 2, RoundingMode.HALF_UP);
-            BigDecimal customerPlatformFee = customerPrice.subtract(customerBasePrice);
+            // Platform fee = 20% của customerPrice (KHÔNG phải 20% của basePrice)
+            BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
+            // BasePrice = customerPrice - platformFee (số tiền provider sẽ nhận)
+            BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
             booking.setCustomerPrice(customerPrice);
             booking.setPrice(customerPrice);
             booking.setBasePrice(customerBasePrice);

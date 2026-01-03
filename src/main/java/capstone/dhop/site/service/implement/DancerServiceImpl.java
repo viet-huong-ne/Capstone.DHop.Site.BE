@@ -144,6 +144,9 @@ class DancerServiceImpl implements DancerService {
     /** Event publisher for application events (notifications) */
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    /** Entity manager for flush operations */
+    private final jakarta.persistence.EntityManager entityManager;
+
     // ==================== Profile Management Methods ====================
 
     /**
@@ -693,9 +696,8 @@ class DancerServiceImpl implements DancerService {
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
-                    String oldWorkStatus = crew.getWorkStatus() != null
-                            ? crew.getWorkStatus().getStatusName()
-                            : "null";
+                    String oldWorkStatus =
+                            crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : "null";
                     updateWorkStatus(crew, activeBookingCount);
                     log.info(
                             "Start work: Crew ID {} work status: {} → {} (active bookings: {})",
@@ -832,16 +834,14 @@ class DancerServiceImpl implements DancerService {
      */
     private CrewDanceGroupResponse buildCrewDanceGroupResponse(CrewDanceGroup crew) {
         // ✅ Lấy activation status
-        String activationStatusName = crew.getActivationStatus() != null
-                ? crew.getActivationStatus().getStatusName()
-                : null;
+        String activationStatusName =
+                crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
         boolean isActivated = StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(activationStatusName);
         String activationDisplay = isActivated ? "Đã kích hoạt" : "Chưa kích hoạt";
 
         // ✅ Lấy work status
-        String workStatusName = crew.getWorkStatus() != null
-                ? crew.getWorkStatus().getStatusName()
-                : null;
+        String workStatusName =
+                crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
         String workColor = getWorkStatusColor(workStatusName);
         String workIcon = getWorkStatusIcon(workStatusName);
@@ -935,9 +935,7 @@ class DancerServiceImpl implements DancerService {
             updateWorkStatus(crew, activeCount);
         }
 
-        return crewMembers.stream()
-                .map(this::buildCrewDanceGroupResponse)
-                .toList();
+        return crewMembers.stream().map(this::buildCrewDanceGroupResponse).toList();
     }
 
     @Override
@@ -964,9 +962,8 @@ class DancerServiceImpl implements DancerService {
             updateWorkStatus(crew, activeCount);
         }
 
-        List<CrewDanceGroupResponse> items = crewMembers.stream()
-                .map(this::buildCrewDanceGroupResponse)
-                .toList();
+        List<CrewDanceGroupResponse> items =
+                crewMembers.stream().map(this::buildCrewDanceGroupResponse).toList();
 
         return CrewDanceGroupPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1) // Spring Data JPA uses 0-based page numbers
@@ -1025,7 +1022,9 @@ class DancerServiceImpl implements DancerService {
         // ====== VALIDATION: Không cho update khi crew đang làm việc ======
         // 2. Kiểm tra work status đang FULL thì không cho update
         if (crewMember.getWorkStatus() != null
-                && StatusEnum.DANCE_CREW_FULL.getName().equals(crewMember.getWorkStatus().getStatusName())) {
+                && StatusEnum.DANCE_CREW_FULL
+                        .getName()
+                        .equals(crewMember.getWorkStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
         }
 
@@ -1404,27 +1403,48 @@ class DancerServiceImpl implements DancerService {
 
             // ✅ Kiểm tra crew đã được kích hoạt
             if (crew.getActivationStatus() == null
-                    || !StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(crew.getActivationStatus().getStatusName())) {
+                    || !StatusEnum.DANCE_CREW_ACTIVATED
+                            .getName()
+                            .equals(crew.getActivationStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
             }
 
             // ✅ Kiểm tra crew chưa đầy tải
             if (crew.getWorkStatus() != null
-                    && StatusEnum.DANCE_CREW_FULL.getName().equals(crew.getWorkStatus().getStatusName())) {
+                    && StatusEnum.DANCE_CREW_FULL
+                            .getName()
+                            .equals(crew.getWorkStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.INSUFFICIENT_CREW_MEMBERS);
             }
 
             selectedCrews.add(crew);
         }
 
-        // 8. Validate trùng lịch cho các member mới
+        // 8. Xóa assignments cũ TRƯỚC (set status = CANCELLED hoặc delete)
+        //  Sử dụng BookingCrewAssignment thay vì set crew.setBooking(null)
+        List<BookingCrewAssignment> currentAssignments =
+                bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
+
+        Status cancelledAssignmentStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+
+        // ✅ Update status của assignments cũ về CANCELLED
+        for (BookingCrewAssignment oldAssignment : currentAssignments) {
+            oldAssignment.setStatus(cancelledAssignmentStatus);
+        }
+        bookingCrewAssignmentRepository.saveAll(currentAssignments);
+
+        // ✅ Flush để đảm bảo changes được persist trước khi query
+        entityManager.flush();
+
+        // 9. Validate trùng lịch cho các member mới (SAU KHI xóa assignments cũ)
         Instant startInstant = booking.getStartTime();
         Instant endInstant = booking.getEndTime();
 
-        // Kiểm tra trùng lịch cho từng crew member (sử dụng CrewAvailabilityService)
+        // Kiểm tra trùng lịch cho từng crew member (exclude booking hiện tại)
         for (CrewDanceGroup crew : selectedCrews) {
-            //  Sử dụng CrewAvailabilityService để check conflict
-            if (crewAvailabilityService.hasScheduleConflict(crew.getId(), startInstant, endInstant)) {
+            // ✅ Sử dụng method exclude booking để tránh conflict với booking hiện tại
+            if (crewAvailabilityService.hasScheduleConflictExcludingBooking(
+                    crew.getId(), startInstant, endInstant, booking.getId())) {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
             }
 
@@ -1434,28 +1454,26 @@ class DancerServiceImpl implements DancerService {
             }
         }
 
-        // 8. Xóa assignments cũ (set status = CANCELLED hoặc delete)
-        //  Sử dụng BookingCrewAssignment thay vì set crew.setBooking(null)
-        List<BookingCrewAssignment> currentAssignments =
-                bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
-
-        Status cancelledAssignmentStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
-
-        // ✅ Update status của assignments cũ về CANCELLED và release crew
+        // ✅ Cập nhật work status của crew cũ (SAU KHI xóa assignments)
         for (BookingCrewAssignment oldAssignment : currentAssignments) {
-            oldAssignment.setStatus(cancelledAssignmentStatus);
             CrewDanceGroup oldCrew = oldAssignment.getCrew();
             if (oldCrew != null) {
-                // ✅ Cập nhật work status dựa trên số booking còn lại
+                // ✅ Count lại sau khi đã xóa assignment
                 long activeCount = crewAvailabilityService.countActiveBookings(oldCrew.getId());
-                // Trừ 1 vì assignment này đang bị cancel
-                long remainingCount = activeCount > 0 ? activeCount - 1 : 0;
-                updateWorkStatus(oldCrew, remainingCount);
+                updateWorkStatus(oldCrew, activeCount);
             }
         }
-        bookingCrewAssignmentRepository.saveAll(currentAssignments);
+        // Save lại các crew đã được cập nhật work status
+        List<CrewDanceGroup> oldCrewsToSave = currentAssignments.stream()
+                .map(BookingCrewAssignment::getCrew)
+                .filter(crew -> crew != null)
+                .distinct()
+                .collect(Collectors.toList());
+        if (!oldCrewsToSave.isEmpty()) {
+            crewDanceGroupRepository.saveAll(oldCrewsToSave);
+        }
 
-        // 9. Tạo assignments mới cho crew được chọn
+        // 10. Tạo assignments mới cho crew được chọn
         // ✅ Tạo BookingCrewAssignment thay vì set crew.setBooking()
         List<BookingCrewAssignment> newAssignments = new ArrayList<>();
 
@@ -1465,21 +1483,33 @@ class DancerServiceImpl implements DancerService {
                     .crew(selectedCrew)
                     .status(statusHelperService.get(StatusEnum.BOOKING_ACTIVATE))
                     .assignedAt(Instant.now())
-                    .assignedByUserId(dancer.getUser().getId())
+                    .assignedByUserId(
+                            dancer.getUser() != null ? dancer.getUser().getId() : null)
                     .build();
             newAssignments.add(newAssignment);
         }
         bookingCrewAssignmentRepository.saveAll(newAssignments);
 
-        // ✅ Cập nhật work status của crew dựa trên số booking active sau khi assign
+        // ✅ Flush để đảm bảo assignments mới được persist
+        entityManager.flush();
+
+        // ✅ Validate lại sau khi save để tránh race condition
+        // Kiểm tra lại xem crew có vượt quá limit không (có thể có booking khác được assign cùng lúc)
         for (CrewDanceGroup selectedCrew : selectedCrews) {
             long activeBookingCount = crewAvailabilityService.countActiveBookings(selectedCrew.getId());
+            // Nếu vượt quá limit, rollback transaction
+            if (activeBookingCount > 3) {
+                throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
+            }
             updateWorkStatus(selectedCrew, activeBookingCount);
             log.info(
                     "Assign members: Crew ID {} work status updated (active bookings: {})",
                     selectedCrew.getId(),
                     activeBookingCount);
         }
+
+        // Save lại các crew đã được cập nhật work status
+        crewDanceGroupRepository.saveAll(selectedCrews);
 
         // 10. Lưu booking
         bookingRepository.save(booking);
@@ -1635,9 +1665,8 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
-        String currentActivationStatus = crew.getActivationStatus() != null
-                ? crew.getActivationStatus().getStatusName()
-                : null;
+        String currentActivationStatus =
+                crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
 
         if (StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(currentActivationStatus)) {
             // Tắt kích hoạt
@@ -1678,15 +1707,13 @@ class DancerServiceImpl implements DancerService {
         }
 
         // Lấy thông tin status
-        String activationStatusName = crew.getActivationStatus() != null
-                ? crew.getActivationStatus().getStatusName()
-                : null;
+        String activationStatusName =
+                crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
         boolean isActivated = StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(activationStatusName);
         String activationDisplay = isActivated ? "Đã kích hoạt" : "Chưa kích hoạt";
 
-        String workStatusName = crew.getWorkStatus() != null
-                ? crew.getWorkStatus().getStatusName()
-                : null;
+        String workStatusName =
+                crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
         String workColor = getWorkStatusColor(workStatusName);
         String workIcon = getWorkStatusIcon(workStatusName);
@@ -1696,8 +1723,7 @@ class DancerServiceImpl implements DancerService {
         boolean canAccept = isActivated && !StatusEnum.DANCE_CREW_FULL.getName().equals(workStatusName);
 
         // Lấy danh sách booking trong khoảng thời gian
-        List<BookingCrewAssignment> assignments = bookingCrewAssignmentRepository
-                .findActiveAssignmentsForCrew(crewId);
+        List<BookingCrewAssignment> assignments = bookingCrewAssignmentRepository.findActiveAssignmentsForCrew(crewId);
 
         // Filter bookings trong khoảng thời gian query
         List<CrewBookingScheduleItem> bookingItems = assignments.stream()
@@ -1722,8 +1748,14 @@ class DancerServiceImpl implements DancerService {
                             .startTime(booking.getStartTime())
                             .endTime(booking.getEndTime())
                             .address(booking.getAddress())
-                            .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
-                            .statusName(booking.getStatus() != null ? booking.getStatus().getDescription() : null)
+                            .statusCode(
+                                    booking.getStatus() != null
+                                            ? booking.getStatus().getStatusName()
+                                            : null)
+                            .statusName(
+                                    booking.getStatus() != null
+                                            ? booking.getStatus().getDescription()
+                                            : null)
                             .customerName(customerName)
                             .numberOfTeamMember(booking.getNumberOfTeamMember())
                             .build();
@@ -1828,10 +1860,11 @@ class DancerServiceImpl implements DancerService {
                 }
             }
 
-            // Kiểm tra conflict lịch (trừ booking hiện tại)
+            // Kiểm tra conflict lịch (exclude booking hiện tại)
             if (booking.getStartTime() != null && booking.getEndTime() != null) {
-                boolean hasConflict = crewAvailabilityService.hasScheduleConflict(
-                        newCrewId, booking.getStartTime(), booking.getEndTime());
+                // ✅ Sử dụng method exclude booking để tránh conflict với booking hiện tại
+                boolean hasConflict = crewAvailabilityService.hasScheduleConflictExcludingBooking(
+                        newCrewId, booking.getStartTime(), booking.getEndTime(), booking.getId());
                 // Nếu conflict và crew này không có trong booking hiện tại thì lỗi
                 if (hasConflict && !currentCrewIds.contains(newCrewId)) {
                     throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
@@ -1839,12 +1872,16 @@ class DancerServiceImpl implements DancerService {
             }
         }
 
-        // Xóa các assignments cũ
+        // Xóa các assignments cũ TRƯỚC
         List<BookingCrewAssignment> assignmentsToRemove = currentAssignments.stream()
-                .filter(assignment -> request.getOldCrewIds().contains(assignment.getCrew().getId()))
+                .filter(assignment ->
+                        request.getOldCrewIds().contains(assignment.getCrew().getId()))
                 .collect(Collectors.toList());
 
         bookingCrewAssignmentRepository.deleteAll(assignmentsToRemove);
+
+        // ✅ Flush để đảm bảo assignments cũ được xóa trước khi query
+        entityManager.flush();
 
         // Tạo assignments mới
         Status activeStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
@@ -1862,24 +1899,33 @@ class DancerServiceImpl implements DancerService {
                             .assignedByUserId(dancer.getId())
                             .build();
 
-                    // Cập nhật work status của crew mới
-                    long activeCount = crewAvailabilityService.countActiveBookings(newCrewId);
-                    updateWorkStatus(newCrew, activeCount);
-
                     return assignment;
                 })
                 .collect(Collectors.toList());
 
         bookingCrewAssignmentRepository.saveAll(newAssignments);
 
-        // Cập nhật work status của các crew cũ (giảm số booking)
+        // ✅ Flush để đảm bảo assignments mới được persist
+        entityManager.flush();
+
+        // ✅ Cập nhật work status của các crew cũ (SAU KHI xóa assignments)
         for (Long oldCrewId : request.getOldCrewIds()) {
             CrewDanceGroup oldCrew = crewDanceGroupRepository
                     .findByCrewId(oldCrewId)
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+            // ✅ Count lại sau khi đã xóa assignment
             long activeCount = crewAvailabilityService.countActiveBookings(oldCrewId);
-            long remainingBookings = activeCount > 0 ? activeCount - 1 : 0;
-            updateWorkStatus(oldCrew, remainingBookings);
+            updateWorkStatus(oldCrew, activeCount);
+        }
+
+        // ✅ Cập nhật work status của các crew mới (SAU KHI tạo assignments)
+        for (Long newCrewId : request.getNewCrewIds()) {
+            CrewDanceGroup newCrew = crewDanceGroupRepository
+                    .findByCrewId(newCrewId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+            // ✅ Count lại sau khi đã tạo assignment
+            long activeCount = crewAvailabilityService.countActiveBookings(newCrewId);
+            updateWorkStatus(newCrew, activeCount);
         }
 
         // Save tất cả crew đã được cập nhật
@@ -1890,7 +1936,8 @@ class DancerServiceImpl implements DancerService {
         for (Long oldCrewId : request.getOldCrewIds()) {
             crewsToSave.add(crewDanceGroupRepository.findByCrewId(oldCrewId).orElse(null));
         }
-        crewDanceGroupRepository.saveAll(crewsToSave.stream().filter(c -> c != null).collect(Collectors.toList()));
+        crewDanceGroupRepository.saveAll(
+                crewsToSave.stream().filter(c -> c != null).collect(Collectors.toList()));
 
         log.info(
                 "Replaced crew in booking {}: oldCrewIds={}, newCrewIds={}, reason={}",
@@ -1900,12 +1947,22 @@ class DancerServiceImpl implements DancerService {
                 request.getReason());
 
         // Trả về response
-        Booking updatedBooking = bookingRepository.findById(request.getBookingId()).orElse(booking);
+        Booking updatedBooking =
+                bookingRepository.findById(request.getBookingId()).orElse(booking);
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(updatedBooking.getId())
-                .dancerId(updatedBooking.getDancer() != null ? updatedBooking.getDancer().getId() : null)
-                .statusCode(updatedBooking.getStatus() != null ? updatedBooking.getStatus().getStatusName() : null)
-                .statusName(updatedBooking.getStatus() != null ? updatedBooking.getStatus().getDescription() : null)
+                .dancerId(
+                        updatedBooking.getDancer() != null
+                                ? updatedBooking.getDancer().getId()
+                                : null)
+                .statusCode(
+                        updatedBooking.getStatus() != null
+                                ? updatedBooking.getStatus().getStatusName()
+                                : null)
+                .statusName(
+                        updatedBooking.getStatus() != null
+                                ? updatedBooking.getStatus().getDescription()
+                                : null)
                 .message("Thay thế thành viên thành công")
                 .build();
     }
