@@ -388,10 +388,17 @@ class BookingController {
 
             Khách hàng tính tổng giá booking DANCER trước khi tạo booking thực tế.
 
+            **Luồng sử dụng:**
+            1. Customer chọn thông tin booking (dancerId, bookingDate, startTime, endTime, numberOfPeople, dịch vụ thêm, bookingNature)
+            2. Gọi API này để tính giá
+            3. Hiển thị `suggestedPrice` cho customer
+            4. Customer quyết định giá (dùng `suggestedPrice` hoặc giá khác)
+            5. Gọi API POST /booking/dancers với `customerPrice` = `suggestedPrice` (hoặc giá khác)
+
             **Request Body Example:**
             ```json
             {
-              "dancerId": 16,
+              "dancerId": 2,
               "bookingDate": "2025-12-15",
               "startTime": "14:00",
               "endTime": "16:00",
@@ -400,43 +407,82 @@ class BookingController {
                 {
                   "extraServiceId": 1,
                   "quantity": 2
+                },
+                {
+                  "extraServiceId": 3,
+                  "quantity": 1
                 }
               ],
               "bookingNature": "STANDARD"
             }
             ```
 
-            **Các trường:**
-            - `dancerId` (bắt buộc): ID nhóm nhảy
-            - `bookingDate` (bắt buộc): Ngày diễn (yyyy-MM-dd)
-            - `startTime`, `endTime` (bắt buộc): Giờ bắt đầu và kết thúc (HH:mm)
-            - `numberOfPeople` (bắt buộc): Số lượng thành viên - Dùng để tính tiền: (giá/người/giờ × số người × số giờ)
-            - `bookingExtraServiceRequests` (optional): Danh sách dịch vụ thêm
-            - `bookingNature` (optional): STANDARD hoặc URGENT
+            **Các trường bắt buộc:**
+            - `dancerId`: ID nhóm nhảy muốn thuê
+            - `bookingDate`: Ngày diễn (yyyy-MM-dd)
+            - `startTime`: Giờ bắt đầu (HH:mm)
+            - `endTime`: Giờ kết thúc (HH:mm)
+            - `numberOfPeople`: Số lượng thành viên (dùng để tính tiền)
+
+            **Các trường optional:**
+            - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm
+            - `bookingNature`: "STANDARD" hoặc "URGENT"
+
+            **Lưu ý quan trọng:**
+            - Các field này PHẢI GIỐNG với các field tương ứng khi tạo booking (POST /booking/dancers)
+            - Nếu thay đổi bất kỳ field nào, phải tính lại giá
 
             **Response Example:**
             ```json
             {
-              "totalPrice": 4800000,
-              "breakdown": {
-                "basePrice": 4000000,
-                "platformFee": 800000,
-                "extraServices": 0,
-                "urgentSurcharge": 0
-              }
+              "totalPrice": 9000000,
+              "basePrice": 9000000,
+              "pricePerHour": 500000,
+              "durationHours": 2.0,
+              "extraServicesTotal": 1000000,
+              "platformFee": 1800000,
+              "suggestedPrice": 10800000,
+              "providerAmount": 7200000,
+              "extraServices": [
+                {
+                  "name": "Trang điểm",
+                  "price": 500000,
+                  "quantity": 2,
+                  "description": "Dịch vụ trang điểm chuyên nghiệp"
+                }
+              ]
             }
             ```
 
-            **Giải thích:**
-            - `totalPrice`: Tổng giá booking (VND) - bao gồm giá base + extra services + platform fee + urgent surcharge (nếu có)
-            - `breakdown`: Phân tích chi tiết các thành phần giá
+            **Giải thích các field trong response:**
+            - `totalPrice` / `basePrice`: Giá cơ bản trước platform fee (9,000,000 VNĐ)
+              - Công thức: (giá/người/giờ × số người × số giờ) + dịch vụ thêm + phụ phí urgent (nếu có)
+              - Ví dụ: (500,000 × 5 × 2) + 1,000,000 + 3,000,000 (urgent) = 9,000,000
+            
+            - `platformFee`: Phí nền tảng = 20% của basePrice (1,800,000 VNĐ)
+              - Công thức: platformFee = basePrice × 0.2
+            
+            - `suggestedPrice`: Giá gợi ý của hệ thống (10,800,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
+              - Công thức: suggestedPrice = basePrice + platformFee
+              - Đây là giá customer nên điền vào `customerPrice` khi tạo booking
+            
+            - `providerAmount`: Số tiền provider nhận được (7,200,000 VNĐ)
+              - Công thức: providerAmount = basePrice - platformFee
+            
+            - `pricePerHour`: Giá 1 người/giờ của dancer (500,000 VNĐ)
+            - `durationHours`: Số giờ thuê (2.0 giờ)
+            - `extraServicesTotal`: Tổng giá dịch vụ thêm (1,000,000 VNĐ)
+            - `extraServices`: Chi tiết các dịch vụ thêm
 
             **Mục đích:**
             - Giúp customer biết giá trước khi quyết định tạo booking
             - So sánh giá giữa các nhóm nhảy
             - Tính toán ngân sách
+            - Hiển thị breakdown chi tiết các thành phần giá
 
-            **Lưu ý:** API này chỉ tính giá, không tạo booking. Để tạo booking thực tế, sử dụng POST /booking/dancers.
+            **Lưu ý:** 
+            - API này chỉ tính giá, không tạo booking
+            - Để tạo booking thực tế, sử dụng POST /booking/dancers với `customerPrice` = `suggestedPrice` (hoặc giá khác)
             """)
     public ResponseEntity<TotalPriceResponse> getDancerBookingTotalPrice(
             @Valid @RequestBody DancerBookingPriceRequest request) {

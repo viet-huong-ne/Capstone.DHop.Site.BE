@@ -15,7 +15,9 @@ import capstone.dhop.site.util.DateTimeUtils;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,12 +31,14 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
     private static final int MAX_ACTIVE_BOOKINGS_PER_CREW = 3;
 
     private final BookingCrewAssignmentRepository assignmentRepository;
-    private final CrewDanceGroupRepository crewRepository;
     private final DancerRepository dancerRepository;
 
     @Override
     @Transactional(readOnly = true)
     public boolean canAcceptNewBooking(Long crewId) {
+        // ✅ Cần check cả activation status và work status
+        // Tạm thời giữ logic cũ (chỉ check số booking)
+        // TODO: Cần load CrewDanceGroup để check activationStatus và workStatus
         long activeCount = assignmentRepository.countActiveBookingsForCrew(crewId);
         return activeCount < MAX_ACTIVE_BOOKINGS_PER_CREW;
     }
@@ -71,12 +75,12 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
                 .findDancerDetailById(dancerId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // Lấy tất cả crew members của dancer (chỉ crew gốc - booking == null)
+        // ✅ Lấy tất cả crew members đã kích hoạt (ACTIVATED)
         List<CrewDanceGroup> allCrews = dancer.getCrewDanceGroups().stream()
-                .filter(crew -> crew.getStatus() != null
-                        && StatusEnum.DANCE_CREW_ACTIVE
+                .filter(crew -> crew.getActivationStatus() != null
+                        && StatusEnum.DANCE_CREW_ACTIVATED
                                 .getName()
-                                .equals(crew.getStatus().getStatusName()))
+                                .equals(crew.getActivationStatus().getStatusName()))
                 .toList();
 
         int totalCrews = allCrews.size();
@@ -137,5 +141,31 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
                 bookingDate.plusDays(1).atStartOfDay(DateTimeUtils.VN_ZONE).toInstant();
 
         return getCrewAvailability(dancerId, startOfDay, endOfDay);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> countActiveBookingsBatch(List<Long> crewIds) {
+        if (crewIds == null || crewIds.isEmpty()) {
+            return new HashMap<>();
+        }
+
+        // Gọi batch query để tránh N+1 problem
+        List<Object[]> results = assignmentRepository.countActiveBookingsForCrewsBatch(crewIds);
+
+        // Convert kết quả từ Object[] sang Map<crewId, count>
+        Map<Long, Long> bookingCounts = new HashMap<>();
+        for (Object[] result : results) {
+            Long crewId = ((Number) result[0]).longValue();
+            Long count = ((Number) result[1]).longValue();
+            bookingCounts.put(crewId, count);
+        }
+
+        // Đảm bảo tất cả crewIds đều có trong map (nếu không có booking thì count = 0)
+        for (Long crewId : crewIds) {
+            bookingCounts.putIfAbsent(crewId, 0L);
+        }
+
+        return bookingCounts;
     }
 }

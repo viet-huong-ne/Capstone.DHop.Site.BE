@@ -19,9 +19,19 @@ public enum StatusEnum {
     DANCER_DENY_APPROVAL(Dancer.TYPE, Dancer.DENY_APPROVAL, "Nhóm nhảy bị từ chối"),
 
     // ================= Dance Crew =================
+    // Legacy status (deprecated, giữ lại cho backward compatibility)
     DANCE_CREW_ACTIVE(DancerCrew.TYPE, DancerCrew.CREW_ACTIVE, "Thành viên đang hoạt động "),
     DANCE_CREW_INACTIVE(DancerCrew.TYPE, DancerCrew.CREW_INACTIVE, "Thành viên không hoạt động"),
     DANCE_CREW_WORK(DancerCrew.TYPE, DancerCrew.CREW_WORK, "Thành viên đang làm việc"),
+    
+    // ✅ NEW: Activation Status (2 values)
+    DANCE_CREW_ACTIVATED(DancerCrew.TYPE, DancerCrew.CREW_ACTIVATED, "Đã kích hoạt - Có thể tham gia booking"),
+    DANCE_CREW_DEACTIVATED(DancerCrew.TYPE, DancerCrew.CREW_DEACTIVATED, "Chưa kích hoạt - Không tham gia booking"),
+    
+    // ✅ NEW: Work Status (3 values)
+    DANCE_CREW_AVAILABLE(DancerCrew.TYPE, DancerCrew.CREW_AVAILABLE, "Đang rảnh (0 booking)"),
+    DANCE_CREW_BUSY(DancerCrew.TYPE, DancerCrew.CREW_BUSY, "Đang bận (1-2 booking)"),
+    DANCE_CREW_FULL(DancerCrew.TYPE, DancerCrew.CREW_FULL, "Đầy tải (>= 3 booking)"),
 
     // ================= CHOREOGRAPHER =================
     CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),

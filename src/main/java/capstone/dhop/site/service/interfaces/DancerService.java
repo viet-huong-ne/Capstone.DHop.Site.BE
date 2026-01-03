@@ -51,5 +51,25 @@ public interface DancerService {
 
     DancerFeedbackPageResponse getDancerById(Long dancerId, Pageable pageable);
 
+    /**
+     * Đồng bộ work status của tất cả crew members dựa trên số booking active
+     * - 0 booking → DANCE_CREW_AVAILABLE
+     * - 1-2 booking → DANCE_CREW_BUSY
+     * - >= 3 booking → DANCE_CREW_FULL
+     * - DANCE_CREW_DEACTIVATED → Giữ nguyên (không tự động đổi)
+     *
+     * @return Số lượng crew members đã được cập nhật work status
+     */
+    int syncAllCrewMembersStatus();
+
+    /**
+     * Toggle activation status của crew member (ACTIVATED ↔ DEACTIVATED)
+     * Khi kích hoạt, work status sẽ tự động cập nhật dựa trên số booking active
+     *
+     * @param crewId ID của crew member
+     * @return CrewDanceGroupResponse với activation status và work status đã được cập nhật
+     */
+    CrewDanceGroupResponse toggleCrewActivation(Long crewId);
+
     ResponseData resubmitDancerApplication();
 }

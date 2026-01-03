@@ -63,32 +63,26 @@ public class BookingScheduler {
                     }
                 }
 
-                // Cập nhật status của crew assignments về CANCELLED (nếu có - cho dancer booking)
-                // ✅ Sử dụng BookingCrewAssignment và kiểm tra < 3 booking trước khi set ACTIVE
+                // ✅ Cập nhật work status của crew assignments khi auto-cancel booking
                 if (booking.getCrewAssignments() != null
                         && !booking.getCrewAssignments().isEmpty()) {
                     Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
-                    Status crewActiveStatus = statusHelperService.get(StatusEnum.DANCE_CREW_ACTIVE);
 
                     for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                         // Update assignment status về CANCELLED
                         assignment.setStatus(cancelledStatus);
 
-                        // Kiểm tra crew member có đang tham gia < 3 booking active không
+                        // ✅ Cập nhật work status của crew dựa trên số booking còn lại
                         CrewDanceGroup crew = assignment.getCrew();
                         if (crew != null) {
                             long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                             // Trừ 1 vì booking này đang bị cancel (assignment status đã update thành CANCELLED)
                             long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
-
-                            // Nếu còn < 3 booking active thì set crew status về ACTIVE
-                            if (remainingBookings < 3) {
-                                crew.setStatus(crewActiveStatus);
-                                log.info(
-                                        "Auto-cancel: Crew ID {} status set to ACTIVE (remaining active bookings: {})",
-                                        crew.getId(),
-                                        remainingBookings);
-                            }
+                            updateCrewWorkStatus(crew, remainingBookings);
+                            log.info(
+                                    "Auto-cancel: Crew ID {} work status updated (remaining active bookings: {})",
+                                    crew.getId(),
+                                    remainingBookings);
                         }
                     }
                     bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());
@@ -186,6 +180,21 @@ public class BookingScheduler {
         } else {
             log.info("Auto-cancelled {} expired pending bookings", expiredBookings.size());
         }
+    }
+
+    /**
+     * ✅ Helper method: Cập nhật work status của crew dựa trên số booking active
+     */
+    private void updateCrewWorkStatus(CrewDanceGroup crew, long activeBookingCount) {
+        Status newWorkStatus;
+        if (activeBookingCount == 0) {
+            newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_AVAILABLE);
+        } else if (activeBookingCount < 3) {
+            newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_BUSY);
+        } else {
+            newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_FULL);
+        }
+        crew.setWorkStatus(newWorkStatus);
     }
 
     @Scheduled(cron = "0 0 0 * * *")

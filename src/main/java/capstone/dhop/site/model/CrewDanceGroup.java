@@ -28,9 +28,21 @@ public class CrewDanceGroup extends AbstractBaseModel {
     @Column(name = "description")
     private String description;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "status_id", nullable = false)
+    // ❌ DEPRECATED: Field status cũ (giữ lại cho backward compatibility)
+    // Sẽ được thay thế bởi activationStatus và workStatus
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id")
     private Status status;
+
+    // ✅ NEW: Activation Status - Trạng thái kích hoạt (ACTIVATED hoặc DEACTIVATED)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "activation_status_id", nullable = false)
+    private Status activationStatus;
+
+    // ✅ NEW: Work Status - Trạng thái làm việc (AVAILABLE, BUSY, hoặc FULL)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "work_status_id", nullable = false)
+    private Status workStatus;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dancer_id", nullable = false)
