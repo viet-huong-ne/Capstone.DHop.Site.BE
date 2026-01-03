@@ -45,6 +45,7 @@ public enum ErrorConstant {
     PRICE_VALUE(400, "Giá phải lớn hơn {value} và không được để trống", HttpStatus.BAD_REQUEST),
     OTP_ALREADY_USED(400, "Mã OTP đã được sử dụng", HttpStatus.BAD_REQUEST),
     BOOKING_NOT_FOUND(404, "Không tìm thấy đơn hàng", HttpStatus.NOT_FOUND),
+    BOOKING_NOT_PAID(400, "Booking chưa được thanh toán. Vui lòng thanh toán trước khi accept.", HttpStatus.BAD_REQUEST),
     NO_RIGHT_COMMENT(403, "Bạn không có quyền đánh giá đơn hàng này", HttpStatus.FORBIDDEN),
     RATING_VALUE(400, "Giá trị đánh giá phải lớn hơn 0", HttpStatus.BAD_REQUEST),
     BOOKING_FEEDBACK(400, "bookingId, fromUserId và toUserId không được để trống", HttpStatus.BAD_REQUEST),
