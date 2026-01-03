@@ -579,7 +579,8 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã được thanh toán")
                 .userUUID(userUUID)
-                .message("Khách hàng đã thanh toán đơn hàng mã số " + bookingId + ". Bạn có thể chấp nhận và assign crew")
+                .message("Khách hàng đã thanh toán đơn hàng mã số " + bookingId
+                        + ". Bạn có thể chấp nhận và assign crew")
                 .type(NotificationType.success)
                 .link("/dance-crew-home?tab=bookings&bookingId=" + bookingId)
                 .event(NotificationEventEnum.BOOKING_PAID)
@@ -594,7 +595,8 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã bị từ chối")
                 .userUUID(userUUID)
-                .message("Đơn đặt hàng mã số " + bookingId + " đã bị nhóm nhảy từ chối. Tiền đã được hoàn lại vào ví của bạn")
+                .message("Đơn đặt hàng mã số " + bookingId
+                        + " đã bị nhóm nhảy từ chối. Tiền đã được hoàn lại vào ví của bạn")
                 .type(NotificationType.warning)
                 .link("/profile?tab=bookings&bookingId=" + bookingId)
                 .event(NotificationEventEnum.BOOKING_REJECTED)

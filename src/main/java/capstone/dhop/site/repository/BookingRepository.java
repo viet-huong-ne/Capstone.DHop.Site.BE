@@ -665,5 +665,4 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         AND b.createdAt < :beforeTime
         """)
     List<Booking> findPaidButNotAcceptedBookingsBefore(@Param("beforeTime") Instant beforeTime);
-
 }

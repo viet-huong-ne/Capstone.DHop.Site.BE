@@ -108,6 +108,16 @@ public class DancerJobPostDetailResponse {
     @Schema(description = "Danh sách link bài hát mong muốn")
     private List<String> desiredSongLinks;
 
+    // ===== ACT ITEMS (Tiết mục) =====
+    @Schema(description = "Danh sách các tiết mục (acts) trong buổi diễn")
+    private List<ActItemResponse> actItems;
+
+    @Schema(
+            example = "15",
+            description =
+                    "Tổng thời lượng toàn bộ buổi diễn (phút), được tính bằng tổng durationMinutes của tất cả actItems")
+    private Integer totalActDurationMinutes;
+
     // ===== TIMESTAMPS =====
     @Schema(
             description = "Thời gian tạo (format: dd-MM-yyyy HH:mm, timezone: Asia/Ho_Chi_Minh)",

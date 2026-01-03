@@ -118,7 +118,8 @@ public class BookingAutoCancelScheduler {
                             .build();
                     walletTransactionRepository.save(refundTransaction);
 
-                    log.info("Refunded {} VNĐ to customer for auto-cancelled booking {}", refundAmount, booking.getId());
+                    log.info(
+                            "Refunded {} VNĐ to customer for auto-cancelled booking {}", refundAmount, booking.getId());
                 }
 
                 // Cập nhật status sang CANCELLED
@@ -148,9 +149,9 @@ public class BookingAutoCancelScheduler {
             }
         }
 
-        log.info("Auto-cancel completed. Cancelled {} unpaid bookings and {} paid but not accepted bookings",
+        log.info(
+                "Auto-cancel completed. Cancelled {} unpaid bookings and {} paid but not accepted bookings",
                 unpaidBookings.size(),
                 paidButNotAcceptedBookings.size());
     }
 }
-

@@ -27,9 +27,9 @@ import lombok.Getter;
         description =
                 """
         Request body để cập nhật booking DANCER.
-        
+
         **Dành cho:** USER (Customer) - Khách hàng cập nhật booking
-        
+
         **Lưu ý:**
         - Chỉ có thể update khi booking ở trạng thái PENDING và chưa thanh toán
         - Tất cả các field đều optional (chỉ update những field được gửi)
@@ -56,7 +56,7 @@ public class DancerBookingUpdateRequest {
             description =
                     """
             Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
-            
+
             **Lưu ý:**
             - Field này sẽ được lưu vào `performanceDate` trong booking
             - Phải là ngày trong tương lai
@@ -86,7 +86,7 @@ public class DancerBookingUpdateRequest {
             description =
                     """
             ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=DANCER).
-            
+
             **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
             """)
     private Long goalId;
@@ -118,7 +118,7 @@ public class DancerBookingUpdateRequest {
             description =
                     """
             Giá customer muốn trả (VND, optional).
-            
+
             **Lưu ý:**
             - Nếu không gửi, giữ nguyên giá cũ
             - Nếu gửi, sẽ cập nhật giá mới
@@ -135,10 +135,9 @@ public class DancerBookingUpdateRequest {
             description =
                     """
             Danh sách các tiết mục (acts) trong buổi diễn.
-            
+
             - Thay thế cho các field rời rạc: danceTypeIds
             - Mỗi item mô tả 1 bài hát/tiết mục với: songName, danceTypeId, durationMinutes, description, referenceLink, orderIndex
             """)
     private List<ActItemRequest> actItems;
 }
-

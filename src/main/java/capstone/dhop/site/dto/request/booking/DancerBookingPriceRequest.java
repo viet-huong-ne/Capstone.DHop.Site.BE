@@ -41,7 +41,9 @@ public class DancerBookingPriceRequest {
 
     @NotNull(message = "Số lượng thành viên không được để trống")
     @Positive(message = "Số lượng thành viên phải lớn hơn 0")
-    @Schema(example = "10", description = "Số lượng thành viên cần thuê (dùng để tính tiền: giá/người/giờ × số người × số giờ)")
+    @Schema(
+            example = "10",
+            description = "Số lượng thành viên cần thuê (dùng để tính tiền: giá/người/giờ × số người × số giờ)")
     private Integer numberOfPeople;
 
     @Schema(

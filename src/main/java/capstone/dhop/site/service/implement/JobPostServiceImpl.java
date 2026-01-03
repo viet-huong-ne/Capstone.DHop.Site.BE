@@ -1428,10 +1428,7 @@ class JobPostServiceImpl implements JobPostService {
             // ================== VALIDATION RIÊNG CHO JOB POST (DANCER) ==================
             // Hiện tại JobPost chưa có bookingNature, nên truyền null.
             DancerJobPostTimeResult timeResult = validateDancerJobPostTime(
-                    jobPost.getEventDate(),
-                    jobPost.getStartTime(),
-                    jobPost.getEndTime(),
-                    null);
+                    jobPost.getEventDate(), jobPost.getStartTime(), jobPost.getEndTime(), null);
 
             validateDancerJobPostAvailability(
                     dancer,
@@ -1452,7 +1449,8 @@ class JobPostServiceImpl implements JobPostService {
                     .bookingType(jobPost.getBookingType() != null ? jobPost.getBookingType() : "STANDARD_BOOKING")
                     // Map bookingNature từ bookingType
                     .bookingNature(
-                            jobPost.getBookingType() != null && jobPost.getBookingType().equals("URGENT_BOOKING")
+                            jobPost.getBookingType() != null
+                                            && jobPost.getBookingType().equals("URGENT_BOOKING")
                                     ? "URGENT"
                                     : "STANDARD")
                     // callTime - JobPost hiện tại không có, có thể thêm sau nếu cần
@@ -1634,10 +1632,7 @@ class JobPostServiceImpl implements JobPostService {
         private final LocalDateTime endDateTime;
 
         private DancerJobPostTimeResult(
-                Instant startInstant,
-                Instant endInstant,
-                LocalDateTime startDateTime,
-                LocalDateTime endDateTime) {
+                Instant startInstant, Instant endInstant, LocalDateTime startDateTime, LocalDateTime endDateTime) {
             this.startInstant = startInstant;
             this.endInstant = endInstant;
             this.startDateTime = startDateTime;
@@ -1704,7 +1699,8 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // Rule: tối đa 5 tiếng (300 phút)
-        long durationMinutes = java.time.Duration.between(startDateTime, endDateTime).toMinutes();
+        long durationMinutes =
+                java.time.Duration.between(startDateTime, endDateTime).toMinutes();
         if (durationMinutes > 5 * 60L) {
             // Có thể đổi sang một ErrorConstant riêng nếu muốn message rõ hơn
             throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
@@ -1755,7 +1751,7 @@ class JobPostServiceImpl implements JobPostService {
         // Dancer không unavailable ngày đó
         if (userUnavailableService.isUserUnavailable(dancer.getUser().getId(), eventDate)) {
             throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
-            }
+        }
 
         // Đủ crew chưa full 3 booking
         long activeCrewCount = 0;
@@ -1763,7 +1759,7 @@ class JobPostServiceImpl implements JobPostService {
             for (CrewDanceGroup crew : dancer.getCrewDanceGroups()) {
                 if (crew != null && crewAvailabilityService.canAcceptNewBooking(crew.getId())) {
                     activeCrewCount++;
-        }
+                }
             }
         }
         if (activeCrewCount < numberOfPeople) {
@@ -2275,6 +2271,16 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        // Initialize actItems collection for DANCER job posts
+        if (jobPost.getActItems() != null) {
+            Hibernate.initialize(jobPost.getActItems());
+            jobPost.getActItems().forEach(actItem -> {
+                if (actItem.getDanceType() != null) {
+                    Hibernate.initialize(actItem.getDanceType());
+                }
+            });
+        }
+
         // Map sau khi đã initialize tất cả collections
         List<JobApplicationResponse> applicationResponses =
                 applications.stream().map(JobApplicationMapper::toResponse).collect(Collectors.toList());
@@ -2499,6 +2505,16 @@ class JobPostServiceImpl implements JobPostService {
             ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
             canApply = !conflictResult.hasConflict && !alreadyApplied;
             conflictReason = conflictResult.reason;
+        }
+
+        // Initialize actItems collection for DANCER job posts
+        if (jobPost.getActItems() != null) {
+            Hibernate.initialize(jobPost.getActItems());
+            jobPost.getActItems().forEach(actItem -> {
+                if (actItem.getDanceType() != null) {
+                    Hibernate.initialize(actItem.getDanceType());
+                }
+            });
         }
 
         return JobPostMapper.toDancerResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);

@@ -112,7 +112,7 @@ class BookingServiceImpl implements BookingService {
         // Map collections vào bookings
         for (Booking booking : bookings) {
             Long bookingId = booking.getId();
-            
+
             // Set collections (sử dụng LinkedHashSet để giữ order)
             booking.setBookingFeedbacks(
                     new LinkedHashSet<>(feedbacksMap.getOrDefault(bookingId, Collections.emptyList())));
@@ -464,10 +464,10 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getChoreographyBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        
+
         // Use optimized minimal query for list view (no collections)
         List<Booking> bookings = bookingRepository.findBookingsForListView(user.getId(), status);
-        
+
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
 
@@ -485,7 +485,7 @@ class BookingServiceImpl implements BookingService {
                 trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-        
+
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
@@ -503,7 +503,7 @@ class BookingServiceImpl implements BookingService {
     public BookingPageResponse getChoreographyBooking(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        
+
         // Use optimized minimal query for list view (no collections)
         List<Booking> allBookings = bookingRepository.findBookingsForListView(user.getId(), status);
 
@@ -529,7 +529,7 @@ class BookingServiceImpl implements BookingService {
                 trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-        
+
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : pagedBookings) {
@@ -562,10 +562,10 @@ class BookingServiceImpl implements BookingService {
     public List<DancerBookingResponse> getDancerBooking(String status) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        
+
         // Use optimized minimal query for list view (no collections)
         List<Booking> bookings = bookingRepository.findDancerBookingsForListView(user.getId(), status);
-        
+
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
 
@@ -586,7 +586,7 @@ class BookingServiceImpl implements BookingService {
     public DancerBookingPageResponse getDancerBooking(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
         boolean canAccept = bookingLimitService.canAcceptNewBooking(user);
-        
+
         // Use optimized minimal query for list view (no collections)
         List<Booking> allBookings = bookingRepository.findDancerBookingsForListView(user.getId(), status);
 
@@ -600,10 +600,10 @@ class BookingServiceImpl implements BookingService {
 
         List<Long> bookingIds = pagedBookings.stream().map(Booking::getId).toList();
 
-        Map<Long, BookingFeedback> feedbackMap = bookingIds.isEmpty() 
-            ? new HashMap<>()
-            : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
-                    .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
+        Map<Long, BookingFeedback> feedbackMap = bookingIds.isEmpty()
+                ? new HashMap<>()
+                : bookingFeedbackRepository.findFeedbackByBookingIds(user.getId(), bookingIds).stream()
+                        .collect(Collectors.toMap(f -> f.getBooking().getId(), Function.identity()));
 
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<DancerBookingResponse> responses = new ArrayList<>();
@@ -634,13 +634,13 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public List<DancerBookingResponse> getDancerBookingsForCustomer() {
         User user = authService.getCurrentUser();
-        
+
         // Use optimized minimal query for list view (no collections)
         List<Booking> bookings = bookingRepository.findCustomerDancerBookingsForListView(user.getId(), null);
-        
+
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
-        
+
         List<DancerBookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
             DancerBookingResponse resp =
@@ -671,7 +671,7 @@ class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public DancerBookingPageResponse getDancerBookingsForCustomer(String status, Pageable pageable) {
         User user = authService.getCurrentUser();
-        
+
         // Use optimized minimal query for list view (no collections)
         List<Booking> allBookings = bookingRepository.findCustomerDancerBookingsForListView(user.getId(), status);
 
@@ -969,9 +969,8 @@ class BookingServiceImpl implements BookingService {
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         // Nhân với số lượng người: giá/người/giờ × số người × số giờ
-        BigDecimal bookingTotal = dancerPrice
-                .multiply(BigDecimal.valueOf(numberOfPeople))
-                .multiply(durationHours);
+        BigDecimal bookingTotal =
+                dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
 
         // ====== Xử lý Extra Services ======
         BigDecimal serviceTotal = BigDecimal.ZERO;
@@ -1025,7 +1024,8 @@ class BookingServiceImpl implements BookingService {
         // ====== Tính platform fee cho customerPrice ======
         // CustomerPrice là tổng giá customer muốn trả (đã bao gồm platform fee)
         // Cần tính lại basePrice và platformFee dựa trên customerPrice
-        BigDecimal customerBasePrice = customerPrice.divide(new BigDecimal("1.2"), 2, RoundingMode.HALF_UP); // customerPrice / 1.2
+        BigDecimal customerBasePrice =
+                customerPrice.divide(new BigDecimal("1.2"), 2, RoundingMode.HALF_UP); // customerPrice / 1.2
         BigDecimal customerPlatformFee = customerPrice.subtract(customerBasePrice);
 
         // ====== Gán giá vào booking ======
@@ -1067,17 +1067,17 @@ class BookingServiceImpl implements BookingService {
     public List<BookingResponse> getAllBooking(Long bookingId) {
         // Use optimized minimal query (no collections)
         List<Booking> allBookings = bookingRepository.findAllBookingsWithDetails();
-        
+
         List<Booking> bookings = allBookings;
         if (bookingId != null) {
             bookings = allBookings.stream()
                     .filter(bf -> bf.getId().equals(bookingId))
                     .toList();
         }
-        
+
         // Load collections separately to avoid Cartesian product
         loadAndMapCollectionsToBookings(bookings);
-        
+
         // Only update session status if there are bookings with training sessions
         if (!bookings.isEmpty()) {
             List<Long> sessionIds = bookings.stream()
@@ -1092,7 +1092,7 @@ class BookingServiceImpl implements BookingService {
                 trainingSessionService.updateStatusTrainingSession(sessionIds);
             }
         }
-        
+
         // List view doesn't need profiles/performances - use includeDetails = false for performance
         List<BookingResponse> responses = new ArrayList<>();
         for (Booking booking : bookings) {
@@ -1578,7 +1578,8 @@ class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.CHOREOGRAPHER_NOT_FOUND));
 
         // 4. Validate dancer có quyền reject booking này
-        if (booking.getChoreography() == null || !booking.getChoreography().getId().equals(choreography.getId())) {
+        if (booking.getChoreography() == null
+                || !booking.getChoreography().getId().equals(choreography.getId())) {
             throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
         }
         // Cập nhật trạng thái booking
@@ -1682,7 +1683,7 @@ class BookingServiceImpl implements BookingService {
                 });
             }
         }
-        
+
         // Initialize actItems collection for DANCER bookings
         if (booking.getActItems() != null) {
             Hibernate.initialize(booking.getActItems());
@@ -1902,9 +1903,8 @@ class BookingServiceImpl implements BookingService {
         BigDecimal durationHours =
                 BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         // Nhân với số lượng người: giá/người/giờ × số người × số giờ
-        BigDecimal bookingTotal = dancerPrice
-                .multiply(BigDecimal.valueOf(numberOfPeople))
-                .multiply(durationHours);
+        BigDecimal bookingTotal =
+                dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
 
         // Xử lý Extra Services
         BigDecimal serviceTotal = BigDecimal.ZERO;
@@ -1948,8 +1948,7 @@ class BookingServiceImpl implements BookingService {
                 totalPrice); // Tổng bill khách phải trả (bao gồm booking + extra services, chưa trừ platform fee)
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(
-                totalPrice); // Base price = tổng bill trước platform fee (Option 1)
+        totalPriceResponse.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee (Option 1)
         totalPriceResponse.setExtraServicesTotal(serviceTotal); // Tổng giá extra services
         totalPriceResponse.setExtraServices(extraServices);
 
@@ -2150,7 +2149,8 @@ class BookingServiceImpl implements BookingService {
             booking.setEndTime(endInstant);
         }
         if (request.getCallTime() != null) {
-            booking.setCallTime(request.getCallTime().atZone(DateTimeUtils.VN_ZONE).toInstant());
+            booking.setCallTime(
+                    request.getCallTime().atZone(DateTimeUtils.VN_ZONE).toInstant());
         }
         if (request.getBookingNature() != null) {
             booking.setBookingNature(request.getBookingNature().toUpperCase());
@@ -2211,18 +2211,24 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Tính lại suggestedPrice dựa trên thông tin mới
-        BigDecimal dancerPrice = booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
+        BigDecimal dancerPrice =
+                booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
         Integer numberOfPeople = booking.getNumberOfTeamMember() != null ? booking.getNumberOfTeamMember() : 1;
         long durationMinutes = booking.getStartTime() != null && booking.getEndTime() != null
-                ? java.time.Duration.between(booking.getStartTime(), booking.getEndTime()).toMinutes()
+                ? java.time.Duration.between(booking.getStartTime(), booking.getEndTime())
+                        .toMinutes()
                 : 0;
-        BigDecimal durationHours = BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        BigDecimal bookingTotal = dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
+        BigDecimal durationHours =
+                BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        BigDecimal bookingTotal =
+                dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
 
         BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (booking.getBookingExtraServices() != null && !booking.getBookingExtraServices().isEmpty()) {
+        if (booking.getBookingExtraServices() != null
+                && !booking.getBookingExtraServices().isEmpty()) {
             for (BookingExtraService extra : booking.getBookingExtraServices()) {
-                BigDecimal extraCost = extra.getExtraService().getPrice().multiply(BigDecimal.valueOf(extra.getQuantity()));
+                BigDecimal extraCost =
+                        extra.getExtraService().getPrice().multiply(BigDecimal.valueOf(extra.getQuantity()));
                 serviceTotal = serviceTotal.add(extraCost);
             }
         }
@@ -2409,5 +2415,4 @@ class BookingServiceImpl implements BookingService {
         log.info("Dancer rejected booking {}", booking.getId());
         return BookingResponse.convert(booking);
     }
-
 }
