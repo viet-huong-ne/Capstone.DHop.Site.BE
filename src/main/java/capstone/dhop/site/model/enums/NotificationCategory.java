@@ -33,6 +33,9 @@ public enum NotificationCategory {
                     BOOKING_CANCELLED,
                     BOOKING_COMPLETED,
                     BOOKING_REMINDER,
+                    BOOKING_UPDATED,
+                    BOOKING_PAID,
+                    BOOKING_REJECTED,
                     REFUND_BOOKING_INACTIVATED -> BOOKING;
             case CHAT_MESSAGE -> CHAT;
             case COMPLAIN_CREATED, COMPLAIN_APPROVED, COMPLAIN_DENIED, COMPLAIN_COMPLETED -> COMPLAIN;

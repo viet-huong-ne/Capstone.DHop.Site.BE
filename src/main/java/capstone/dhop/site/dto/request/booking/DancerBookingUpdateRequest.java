@@ -1,0 +1,144 @@
+package capstone.dhop.site.dto.request.booking;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import lombok.Builder;
+import lombok.Getter;
+
+/**
+ * Request DTO để update booking DANCER.
+ *
+ * <p><b>Dành cho:</b> USER (Customer) - Khách hàng cập nhật booking
+ *
+ * <p><b>Mục đích:</b> Customer có thể cập nhật các thông tin của booking trước khi thanh toán.
+ */
+@Getter
+@Builder
+@Schema(
+        description =
+                """
+        Request body để cập nhật booking DANCER.
+        
+        **Dành cho:** USER (Customer) - Khách hàng cập nhật booking
+        
+        **Lưu ý:**
+        - Chỉ có thể update khi booking ở trạng thái PENDING và chưa thanh toán
+        - Tất cả các field đều optional (chỉ update những field được gửi)
+        - Khi update, hệ thống sẽ tính lại suggestedPrice dựa trên thông tin mới
+        - Dancer sẽ nhận notification "Booking đã được cập nhật"
+        """)
+public class DancerBookingUpdateRequest {
+
+    @Size(max = 500, message = "Địa điểm không được vượt quá 500 ký tự")
+    @Schema(example = "Sân khấu trung tâm thành phố Hồ Chí Minh", description = "Địa điểm cụ thể nơi show nhảy diễn ra")
+    private String location;
+
+    @Size(max = 2000, message = "Mô tả chi tiết không được vượt quá 2000 ký tự")
+    @Schema(
+            example = "Cần nhóm nhảy cho sự kiện khai trương cửa hàng thời trang, yêu cầu biểu diễn 2 tiếng",
+            description = "Mô tả chi tiết về yêu cầu booking")
+    private String detail;
+
+    @Positive(message = "Số lượng thành viên phải lớn hơn 0")
+    @Schema(example = "3", description = "Số lượng thành viên cần thuê (phải > 0)")
+    private Integer numberOfPeople;
+
+    @Schema(
+            description =
+                    """
+            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
+            
+            **Lưu ý:**
+            - Field này sẽ được lưu vào `performanceDate` trong booking
+            - Phải là ngày trong tương lai
+            - Kết hợp với `startTime` và `endTime` để tạo thời gian diễn cụ thể
+            """,
+            example = "2025-12-15")
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private LocalDate bookingDate;
+
+    @Schema(description = "Giờ bắt đầu show (định dạng: HH:mm)", example = "14:00")
+    @JsonFormat(pattern = "HH:mm")
+    private LocalTime startTime;
+
+    @Schema(description = "Giờ kết thúc show (định dạng: HH:mm)", example = "16:00")
+    @JsonFormat(pattern = "HH:mm")
+    private LocalTime endTime;
+
+    @Valid
+    @Schema(
+            example = "[{\"extraServiceId\": 1, \"quantity\": 2}, {\"extraServiceId\": 3, \"quantity\": 1}]",
+            description = "Danh sách các dịch vụ thêm (optional)")
+    private List<BookingExtraServiceRequest> bookingExtraServiceRequests;
+
+    @Positive(message = "Event Type ID phải là số dương")
+    @Schema(
+            example = "1",
+            description =
+                    """
+            ID mục tiêu booking (bắt buộc, lấy từ GET /booking-goals/active?providerType=DANCER).
+            
+            **Lưu ý:** Chỉ cần truyền ID, không cần truyền toàn bộ nội dung của goal.
+            """)
+    private Long goalId;
+
+    @Schema(
+            example = "[1, 2, 3]",
+            description = "Danh sách ID thể loại nhảy (lookup platform-managed). Lấy từ GET /dance-types")
+    private List<@Positive(message = "Dance Type ID phải là số dương") Long> danceTypeIds;
+
+    @Positive(message = "Thời lượng diễn phải là số dương (phút)")
+    @Schema(example = "30", description = "Thời lượng diễn tính bằng phút (ví dụ: 30)")
+    private Integer performanceDurationMinutes;
+
+    @Pattern(regexp = "^(STANDARD|URGENT)$", message = "Tính chất booking chỉ được là STANDARD hoặc URGENT")
+    @Schema(example = "STANDARD", description = "Tính chất booking: STANDARD (đặt trước >24h), URGENT")
+    private String bookingNature;
+
+    @Schema(
+            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-ddTHH:mm:ss)",
+            example = "2025-12-15T13:00:00")
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    private java.time.LocalDateTime callTime;
+
+    // ===========================
+    // Payment field
+    // ===========================
+    @DecimalMin(value = "0", message = "Giá phải lớn hơn hoặc bằng 0")
+    @Schema(
+            description =
+                    """
+            Giá customer muốn trả (VND, optional).
+            
+            **Lưu ý:**
+            - Nếu không gửi, giữ nguyên giá cũ
+            - Nếu gửi, sẽ cập nhật giá mới
+            - Hệ thống sẽ tính lại suggestedPrice dựa trên thông tin mới
+            """,
+            example = "5000000")
+    private BigDecimal customerPrice;
+
+    // ===========================
+    // Act items
+    // ===========================
+    @Valid
+    @Schema(
+            description =
+                    """
+            Danh sách các tiết mục (acts) trong buổi diễn.
+            
+            - Thay thế cho các field rời rạc: danceTypeIds
+            - Mỗi item mô tả 1 bài hát/tiết mục với: songName, danceTypeId, durationMinutes, description, referenceLink, orderIndex
+            """)
+    private List<ActItemRequest> actItems;
+}
+

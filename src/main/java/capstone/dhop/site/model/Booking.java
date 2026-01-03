@@ -47,6 +47,22 @@ public class Booking extends AbstractBaseModel {
     @Column(name = "platform_fee", precision = 38, scale = 2)
     private BigDecimal platformFee; // Platform fee (20% of basePrice)
 
+    // ===========================
+    // Payment fields
+    // ===========================
+    @Column(name = "suggested_price", precision = 38, scale = 2)
+    private BigDecimal suggestedPrice; // Giá gợi ý của hệ thống (tự động tính)
+
+    @Column(name = "customer_price", precision = 38, scale = 2)
+    private BigDecimal customerPrice; // Giá customer muốn trả (bắt buộc)
+
+    @Column(name = "is_paid", nullable = false)
+    @Builder.Default
+    private Boolean isPaid = false; // Đã thanh toán hay chưa
+
+    @Column(name = "paid_at")
+    private Instant paidAt; // Thời gian thanh toán
+
     @Column(name = "start_time")
     private Instant startTime;
 
