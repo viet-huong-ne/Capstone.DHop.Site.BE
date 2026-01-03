@@ -8,6 +8,7 @@ import capstone.dhop.site.model.CrewDanceGroup;
 import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.BookingCrewAssignmentRepository;
+import capstone.dhop.site.repository.CrewDanceGroupRepository;
 import capstone.dhop.site.repository.DancerRepository;
 import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.util.DateTimeUtils;
@@ -30,14 +31,36 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
     private static final int MAX_ACTIVE_BOOKINGS_PER_CREW = 3;
 
     private final BookingCrewAssignmentRepository assignmentRepository;
+    private final CrewDanceGroupRepository crewDanceGroupRepository;
     private final DancerRepository dancerRepository;
 
     @Override
     @Transactional(readOnly = true)
     public boolean canAcceptNewBooking(Long crewId) {
-        // ✅ Cần check cả activation status và work status
-        // Tạm thời giữ logic cũ (chỉ check số booking)
-        // TODO: Cần load CrewDanceGroup để check activationStatus và workStatus
+        // ✅ Load crew để check activation status và work status
+        CrewDanceGroup crew = crewDanceGroupRepository.findByCrewId(crewId).orElse(null);
+        
+        if (crew == null) {
+            return false;
+        }
+        
+        // ✅ Phải được kích hoạt (ACTIVATED)
+        if (crew.getActivationStatus() == null
+                || !StatusEnum.DANCE_CREW_ACTIVATED
+                        .getName()
+                        .equals(crew.getActivationStatus().getStatusName())) {
+            return false;
+        }
+        
+        // ✅ Chưa đầy tải (work status != FULL)
+        if (crew.getWorkStatus() != null
+                && StatusEnum.DANCE_CREW_FULL
+                        .getName()
+                        .equals(crew.getWorkStatus().getStatusName())) {
+            return false;
+        }
+        
+        // ✅ Check số lượng booking active
         long activeCount = assignmentRepository.countActiveBookingsForCrew(crewId);
         return activeCount < MAX_ACTIVE_BOOKINGS_PER_CREW;
     }

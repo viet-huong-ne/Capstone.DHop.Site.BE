@@ -228,7 +228,16 @@ class DancerController {
             - Phân công thành viên cho các booking
             - Hiển thị thông tin thành viên cho khách hàng
 
-            **Lưu ý:** Thành viên mới sẽ có status = DANCE_CREW_ACTIVE mặc định.
+            **Validation:**
+            - ✅ Số lượng crew members không được vượt quá `teamSize` của dancer
+            - ✅ Phải có subscription để tạo crew member (giới hạn dựa trên subscription tier)
+            
+            **Response Fields:**
+            - Thành viên mới sẽ có:
+              - `activationStatus`: "DANCE_CREW_ACTIVATED" (đã kích hoạt)
+              - `workStatus`: "DANCE_CREW_AVAILABLE" (đang rảnh, 0 booking)
+              - `activeBookingCount`: 0
+              - `canAcceptNewBooking`: true
             """)
     ResponseEntity<ResponseData> createCrewMember(@RequestBody CrewMemberCreateRequest request) {
         dancerService.createCrewMember(request);
@@ -552,23 +561,34 @@ class DancerController {
             - ✅ Số lượng `oldCrewIds` và `newCrewIds` phải bằng nhau
             - ✅ Tất cả `oldCrewIds` phải có trong booking hiện tại
             - ✅ Tất cả `newCrewIds` phải thuộc về nhóm nhảy này
-            - ✅ Tất cả `newCrewIds` phải available (activated, chưa đầy, không conflict lịch)
+            - ✅ Tất cả `newCrewIds` phải:
+              - Đã được kích hoạt (`activationStatus = ACTIVATED`)
+              - Chưa đầy tải (`workStatus != FULL`)
+              - Chưa vượt quá 3 booking active
+              - Không có lịch trùng (exclude booking hiện tại)
 
             **Response:**
             Trả về `DancerSetStatusBookingResponse` với booking đã được cập nhật danh sách thành viên.
 
             **Luồng sau khi thay thế:**
-            1. ✅ Xóa assignments của các crew cũ
-            2. ✅ Tạo assignments mới cho các crew mới
-            3. ✅ Cập nhật work status của cả crew cũ và crew mới
-            4. ✅ Log lý do thay thế (nếu có)
+            1. ✅ Xóa assignments của các crew cũ (status = CANCELLED)
+            2. ✅ Flush để đảm bảo changes được persist
+            3. ✅ Validate conflict và availability cho crew mới (exclude booking hiện tại)
+            4. ✅ Tạo assignments mới cho các crew mới
+            5. ✅ Flush để đảm bảo assignments mới được persist
+            6. ✅ Cập nhật work status của cả crew cũ và crew mới (dựa trên số booking active thực tế)
+            7. ✅ Log lý do thay thế (nếu có)
 
             **Mục đích:**
             - Thay thế thành viên khi có thay đổi (bận, ốm, etc.)
             - Đảm bảo booking vẫn có đủ số lượng thành viên
             - Quản lý linh hoạt danh sách thành viên
 
-            **Lưu ý:** Chỉ có thể thay thế khi booking đã activate, không thể thay thế khi booking đã completed hoặc cancelled.
+            **Lưu ý:** 
+            - Chỉ có thể thay thế khi booking đã activate, không thể thay thế khi booking đã completed hoặc cancelled
+            - Work status sẽ tự động cập nhật sau khi thay thế
+            - Có thể thay thế một phần (ví dụ: thay 1 trong 3 thành viên)
+            - Booking hiện tại sẽ được exclude khi check conflict để tránh false positive
             """)
     ResponseEntity<ResponseData> replaceCrewInBooking(
             @PathVariable Long bookingId, @RequestBody ReplaceCrewRequest request) {
@@ -720,19 +740,37 @@ class DancerController {
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền phân công
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` (đã thanh toán)
             - ✅ Các crew members phải thuộc về nhóm nhảy này
-            - ✅ Số lượng members phải khớp với `numberOfPeople` của booking
+            - ✅ Số lượng members phải khớp với `numberOfTeamMember` của booking
+            - ✅ Tất cả crew members phải:
+              - Đã được kích hoạt (`activationStatus = ACTIVATED`)
+              - Chưa đầy tải (`workStatus != FULL`)
+              - Chưa vượt quá 3 booking active
+              - Không có lịch trùng (exclude booking hiện tại nếu đang reassign)
 
             **Response:**
             Trả về `DancerSetStatusBookingResponse` với:
             - Booking đã được cập nhật danh sách thành viên
             - Thông tin các thành viên đã được phân công
 
+            **Luồng phân công:**
+            1. ✅ Xóa assignments cũ (nếu có) - set status = CANCELLED
+            2. ✅ Flush để đảm bảo changes được persist
+            3. ✅ Validate conflict và availability cho crew mới (exclude booking hiện tại)
+            4. ✅ Cập nhật work status của crew cũ (nếu có)
+            5. ✅ Tạo assignments mới cho crew được chọn
+            6. ✅ Flush để đảm bảo assignments mới được persist
+            7. ✅ Validate lại để tránh race condition (kiểm tra không vượt quá 3 booking)
+            8. ✅ Cập nhật work status của crew mới dựa trên số booking active thực tế
+
             **Mục đích:**
             - Xác định ai sẽ tham gia show
             - Quản lý lịch trình của từng thành viên
             - Tính toán phân chia công việc
 
-            **Lưu ý:** Có thể cập nhật lại danh sách thành viên nếu cần (trước khi show diễn ra).
+            **Lưu ý:** 
+            - Có thể cập nhật lại danh sách thành viên nếu cần (trước khi show diễn ra)
+            - Work status sẽ tự động cập nhật sau khi phân công
+            - Nếu reassign (thay đổi danh sách), booking hiện tại sẽ được exclude khi check conflict
             """)
     ResponseEntity<ResponseData> assignMembersToBooking(
             @PathVariable Long bookingId, @RequestBody AssignMembersRequest request) {
