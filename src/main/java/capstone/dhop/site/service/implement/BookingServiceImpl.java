@@ -279,11 +279,11 @@ class BookingServiceImpl implements BookingService {
                     throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
                 }
                 updateCrewWorkStatus(crew, activeBookingCount);
-                log.info(
+                    log.info(
                         "Accept booking: Crew ID {} work status updated (active bookings: {})",
-                        crew.getId(),
-                        activeBookingCount);
-            }
+                            crew.getId(),
+                            activeBookingCount);
+                }
         }
 
         // Save lại các crew đã được cập nhật work status
@@ -1458,10 +1458,10 @@ class BookingServiceImpl implements BookingService {
                 // Trừ 1 vì booking này đang bị cancel
                 long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
                 updateCrewWorkStatus(crew, remainingBookings);
-                log.info(
+                    log.info(
                         "Cancel booking: Crew ID {} work status updated (remaining active bookings: {})",
-                        crew.getId(),
-                        remainingBookings);
+                            crew.getId(),
+                            remainingBookings);
             }
         }
         bookingCrewAssignmentRepository.saveAll(assignments);
@@ -1654,6 +1654,22 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Initialize crew assignments để load đầy đủ thông tin
+        if (booking.getCrewAssignments() != null) {
+            Hibernate.initialize(booking.getCrewAssignments());
+            booking.getCrewAssignments().forEach(assignment -> {
+                if (assignment.getCrew() != null) {
+                    Hibernate.initialize(assignment.getCrew());
+                    if (assignment.getCrew().getActivationStatus() != null) {
+                        Hibernate.initialize(assignment.getCrew().getActivationStatus());
+                    }
+                    if (assignment.getCrew().getWorkStatus() != null) {
+                        Hibernate.initialize(assignment.getCrew().getWorkStatus());
+                    }
+                }
+            });
+        }
+
         // Initialize actItems collection for DANCER bookings
         if (booking.getActItems() != null) {
             Hibernate.initialize(booking.getActItems());
@@ -1665,7 +1681,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Map sang DTO trong transactional context để tránh LazyInitializationException
-        BookingResponse response = BookingResponse.convert(booking);
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew (activationStatus, workStatus, activeBookingCount)
+        BookingResponse response = BookingResponse.convert(booking, true, crewAvailabilityService);
 
         // Xác định provider (dancer/choreographer) để set cờ canAccept*
         User providerUser = null;
@@ -1811,7 +1828,7 @@ class BookingServiceImpl implements BookingService {
         
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
-        
+
         // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
         BigDecimal basePrice = suggestedPrice.subtract(platformFee);
         
@@ -1919,7 +1936,7 @@ class BookingServiceImpl implements BookingService {
         
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
-        
+
         // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
         BigDecimal basePrice = suggestedPrice.subtract(platformFee);
 
@@ -2063,10 +2080,10 @@ class BookingServiceImpl implements BookingService {
                 // Trừ 1 vì booking này đang complete
                 long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
                 updateCrewWorkStatus(crew, remainingBookings);
-                log.info(
+                    log.info(
                         "Release crew: Crew ID {} work status updated (remaining active bookings: {})",
-                        crew.getId(),
-                        remainingBookings);
+                            crew.getId(),
+                            remainingBookings);
             }
         }
 
@@ -2082,7 +2099,7 @@ class BookingServiceImpl implements BookingService {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_AVAILABLE);
         } else if (activeBookingCount < 3) {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_BUSY);
-        } else {
+                } else {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_FULL);
         }
         crew.setWorkStatus(newWorkStatus);
@@ -2255,7 +2272,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         log.info("Customer updated booking {}", bookingId);
-        return BookingResponse.convert(booking);
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
+        return BookingResponse.convert(booking, true, crewAvailabilityService);
     }
 
     @Override
@@ -2333,8 +2351,9 @@ class BookingServiceImpl implements BookingService {
         }
 
         log.info("Customer paid booking {} with amount {}", booking.getId(), customerPrice);
-        return BookingResponse.convert(booking);
-    }
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
+        return BookingResponse.convert(booking, true, crewAvailabilityService);
+                }
 
     @Override
     @Transactional
@@ -2401,6 +2420,7 @@ class BookingServiceImpl implements BookingService {
                 NotificationMapper.bookingRejectedForCustomer(booking.getId(), customerUUID)));
 
         log.info("Dancer rejected booking {}", booking.getId());
-        return BookingResponse.convert(booking);
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
+        return BookingResponse.convert(booking, true, crewAvailabilityService);
     }
 }

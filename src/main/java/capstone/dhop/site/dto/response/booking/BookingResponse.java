@@ -7,8 +7,10 @@ import capstone.dhop.site.dto.response.dancer.DancerResponse;
 import capstone.dhop.site.dto.response.extra_service.BookingExtraServiceResponse;
 import capstone.dhop.site.dto.response.training.TrainingSessionResponse;
 import capstone.dhop.site.dto.response.user.UserResponse;
+import capstone.dhop.site.mapper.CrewDanceGroupMapper;
 import capstone.dhop.site.mapper.UserMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
@@ -182,32 +184,25 @@ public class BookingResponse {
     private String paidAt;
 
     /**
-     * Convert Booking to BookingResponse với option includeDetails
+     * Convert Booking to BookingResponse với option includeDetails và CrewAvailabilityService
      * @param booking Booking entity
      * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     * @param crewAvailabilityService Service để count active bookings (có thể null)
      */
-    public static BookingResponse convert(final Booking booking, boolean includeDetails) {
+    public static BookingResponse convert(
+            final Booking booking, boolean includeDetails, CrewAvailabilityService crewAvailabilityService) {
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
         if (booking.getCrewAssignments() != null) {
-            for (BookingCrewAssignment crew : booking.getCrewAssignments()) {
-                crewResponses.add(CrewDanceGroupResponse.builder()
-                        .crewId(crew.getId())
-                        .dancerName(crew.getCrew().getDancerName())
-                        .dancerStatus(
-                                crew.getStatus() != null
-                                        ? crew.getCrew().getStatus().getDescription()
-                                        : null)
-                        .statusEnumName(
-                                crew.getStatus() != null
-                                        ? crew.getCrew().getStatus().getStatusName()
-                                        : null)
-                        .sex(crew.getCrew().isSex())
-                        .description(crew.getCrew().getDescription())
-                        .dancerId(
-                                crew.getCrew().getDancer() != null
-                                        ? crew.getCrew().getDancer().getId()
-                                        : null)
-                        .build());
+            for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
+                CrewDanceGroup crew = assignment.getCrew();
+                if (crew != null) {
+                    // ✅ Sử dụng CrewDanceGroupMapper để build đầy đủ thông tin
+                    CrewDanceGroupResponse crewResponse =
+                            CrewDanceGroupMapper.buildResponse(crew, crewAvailabilityService);
+                    if (crewResponse != null) {
+                        crewResponses.add(crewResponse);
+                    }
+                }
             }
         }
         Set<BookingExtraServiceResponse> extraServicesResponse = new LinkedHashSet<>();
@@ -421,10 +416,21 @@ public class BookingResponse {
     }
 
     /**
+     * Convert Booking to BookingResponse với option includeDetails (backward compatibility)
+     * Không có CrewAvailabilityService nên activeBookingCount sẽ = 0
+     * @param booking Booking entity
+     * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     */
+    public static BookingResponse convert(final Booking booking, boolean includeDetails) {
+        return convert(booking, includeDetails, null); // Không có service
+    }
+
+    /**
      * Convert Booking to BookingResponse với đầy đủ details (backward compatibility)
      * Sử dụng method này cho detail view
+     * Không có CrewAvailabilityService nên activeBookingCount sẽ = 0
      */
     public static BookingResponse convert(final Booking booking) {
-        return convert(booking, true); // Default include details
+        return convert(booking, true, null); // Default include details, không có service
     }
 }

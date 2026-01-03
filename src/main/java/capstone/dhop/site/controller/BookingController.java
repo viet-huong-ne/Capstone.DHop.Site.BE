@@ -243,6 +243,12 @@ class BookingController {
             - **Đánh giá:** bookingFeedbacks
             - **Flags:** canAcceptNewBooking, canAcceptBooking (dựa trên booking limit)
 
+            **Thông tin chi tiết về crew members (crewDanceGroups):**
+            - `crewId`, `dancerName`, `sex`, `description`, `dancerId`
+            - **Activation Status:** `activationStatus`, `activationStatusDisplay`, `isActivated`
+            - **Work Status:** `workStatus`, `workStatusDisplay`
+            - **Booking Info:** `activeBookingCount`, `canAcceptNewBooking`, `maxActiveBookings`
+
             **Mục đích:** Xem chi tiết booking để quản lý, theo dõi tiến độ, hoặc xác nhận thông tin.
             """)
     public ResponseEntity<BookingResponse> getBookingById(@PathVariable Long bookingId) {
