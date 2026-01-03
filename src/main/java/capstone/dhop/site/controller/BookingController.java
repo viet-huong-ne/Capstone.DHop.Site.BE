@@ -5,11 +5,9 @@ import static org.springframework.data.domain.PageRequest.of;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
-import capstone.dhop.site.dto.request.booking.CustomerBookingConfirmPriceRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
-import capstone.dhop.site.dto.request.booking.DancerBookingProposePriceRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
 import capstone.dhop.site.dto.response.booking.BookingPageResponse;
@@ -465,7 +463,6 @@ class BookingController {
               "goalId": 1,
               "bookingNature": "STANDARD",
               "callTime": "2025-12-15T13:00:00",
-              "expectedPrice": 5000000,
               "actItems": [
                 {
                   "songName": "Flower - Jisoo",
@@ -501,50 +498,28 @@ class BookingController {
             - `endTime` (bắt buộc): Giờ kết thúc show (HH:mm)
             - `numberOfPeople` (bắt buộc): Số lượng thành viên cần thuê
             - `actItems` (bắt buộc): Danh sách các tiết mục (ít nhất 1 item)
-            - `expectedPrice` (optional): Giá mong muốn của bạn (VND). Nếu không gửi, hệ thống sẽ tự tính giá sàn.
 
-            **Price Negotiation Flow:**
-            1. Hệ thống tự động tính `calculatedPrice` (giá sàn) dựa trên:
-               - Giá của dancer (pricePerPersonPerHour)
-               - Số lượng người (numberOfPeople)
-               - Thời lượng (durationHours)
-               - Dịch vụ thêm (extra services)
-               - Phụ phí URGENT (nếu có)
-            
-            2. Nếu bạn gửi `expectedPrice`:
-               - Hệ thống sẽ dùng `expectedPrice` làm giá ban đầu
-               - Tiền sẽ được trừ từ wallet với giá này (HOLDING)
-            
-            3. Nếu bạn không gửi `expectedPrice`:
-               - Hệ thống sẽ dùng `calculatedPrice` làm giá ban đầu
-               - Tiền sẽ được trừ từ wallet với giá này (HOLDING)
-            
-            4. Provider (nhóm nhảy) xem booking và có thể:
-               - Chấp nhận giá hiện tại
-               - Đề xuất giá khác qua API `POST /booking/dancers/propose-price`
-            
-            5. Bạn sẽ nhận notification nếu provider đề xuất giá mới
-            
-            6. Bạn có thể:
-               - Chấp nhận giá của provider (ACCEPT_PROPOSED)
-               - Giữ giá cũ (KEEP_ORIGINAL)
-               - Qua API `POST /booking/confirm-price`
-            
-            7. Nếu giá thay đổi, hệ thống tự động refund/charge lại wallet
+            **Tính giá tự động:**
+            Hệ thống tự động tính giá dựa trên:
+            - Giá của dancer (pricePerPersonPerHour)
+            - Số lượng người (numberOfPeople)
+            - Thời lượng (durationHours = endTime - startTime)
+            - Dịch vụ thêm (extra services)
+            - Phụ phí URGENT 50% (nếu bookingNature = "URGENT")
+            - Platform fee 20% của basePrice
+            - Total price = basePrice + platformFee
 
             **Response Example:**
             ```json
             {
               "id": 123,
               "status": "BOOKING_PENDING",
-              "price": 5000000,
-              "calculatedPrice": 4800000,
-              "expectedPrice": 5000000,
-              "proposedPrice": null,
-              "finalPrice": null,
+              "price": 6000000,
               "basePrice": 5000000,
               "platformFee": 1000000,
               "providerAmount": 4000000,
+              "pricePerPersonPerHour": 500000,
+              "durationHours": 2.0,
               "actItems": [...],
               "totalActDurationMinutes": 9
             }
@@ -552,13 +527,11 @@ class BookingController {
 
             **Luồng sau khi tạo:**
             1. ✅ Booking được tạo với status = PENDING
-            2. ✅ Tiền được trừ từ wallet (HOLDING) với giá ban đầu
+            2. ✅ Tiền được trừ từ wallet (HOLDING) với giá đã tính
             3. ✅ Nhóm nhảy nhận notification "Có booking mới"
-            4. ✅ Nhóm nhảy có thể đề xuất giá khác (nếu muốn)
-            5. ✅ Bạn xác nhận giá cuối cùng
-            6. ✅ Nhóm nhảy accept và assign crew → Booking ACTIVATE
-            7. ✅ Nhóm nhảy thực hiện show
-            8. ✅ Bạn xác nhận hoàn thành → Booking COMPLETED
+            4. ✅ Nhóm nhảy accept và assign crew → Booking ACTIVATE
+            5. ✅ Nhóm nhảy thực hiện show
+            6. ✅ Bạn xác nhận hoàn thành → Booking COMPLETED
 
             **Validation:**
             - `bookingDate` + `startTime` không được trong quá khứ
@@ -732,147 +705,4 @@ class BookingController {
                 .build());
     }
 
-    @PostMapping("/dancers/propose-price")
-    @PreAuthorize("hasRole('DANCER')")
-    @Operation(
-            summary = "Provider đề xuất giá cho booking",
-            description =
-                    """
-            **Roles:** DANCER (Chủ nhóm nhảy - Owner của booking)
-
-            Provider xem booking với `calculatedPrice` (giá sàn tự động) và `expectedPrice` (giá customer muốn), 
-            sau đó đề xuất giá của mình (`proposedPrice`).
-
-            **Request Body Example:**
-            ```json
-            {
-              "bookingId": 123,
-              "proposedPrice": 5500000
-            }
-            ```
-
-            **Các trường:**
-            - `bookingId` (bắt buộc): ID của booking cần đề xuất giá
-            - `proposedPrice` (bắt buộc): Giá bạn muốn đề xuất (VND, phải > 0)
-              - Đây là giá tổng mà customer sẽ phải trả (đã bao gồm platform fee)
-              - Customer sẽ xem giá này và có thể chấp nhận hoặc giữ giá cũ
-
-            **Điều kiện:**
-            - ✅ Booking phải ở trạng thái `BOOKING_PENDING`
-            - ✅ Chỉ owner (dancer của booking) mới có quyền propose
-            - ✅ `proposedPrice` phải > 0
-
-            **Response Example:**
-            ```json
-            {
-              "id": 123,
-              "status": "BOOKING_PENDING",
-              "calculatedPrice": 4800000,
-              "expectedPrice": 5000000,
-              "proposedPrice": 5500000,
-              "finalPrice": null,
-              "price": 5000000
-            }
-            ```
-
-            **Luồng sau khi đề xuất:**
-            1. ✅ `proposedPrice` được lưu vào booking
-            2. ✅ Customer nhận notification "Provider đã đề xuất giá mới"
-            3. ✅ Customer có thể:
-               - Chấp nhận giá của bạn (ACCEPT_PROPOSED) → `finalPrice = proposedPrice`
-               - Giữ giá cũ (KEEP_ORIGINAL) → `finalPrice = expectedPrice` hoặc `calculatedPrice`
-            4. ✅ Nếu customer chấp nhận, hệ thống tự động refund/charge lại wallet
-
-            **Lưu ý:**
-            - Bạn có thể đề xuất giá cao hơn hoặc thấp hơn giá customer muốn
-            - Customer sẽ quyết định cuối cùng qua API `POST /booking/confirm-price`
-            """)
-    public ResponseEntity<BookingResponse> proposePriceForBooking(
-            @Valid @RequestBody DancerBookingProposePriceRequest request) {
-        BookingResponse response = bookingService.proposePriceForBooking(request);
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/confirm-price")
-    @PreAuthorize("hasRole('USER')")
-    @Operation(
-            summary = "Customer xác nhận giá cuối cùng cho booking",
-            description =
-                    """
-            **Roles:** USER (Customer - Owner của booking)
-
-            Sau khi provider đề xuất giá (`proposedPrice`), bạn có thể chọn:
-            - Chấp nhận giá của provider (ACCEPT_PROPOSED)
-            - Giữ giá cũ (KEEP_ORIGINAL)
-
-            **Request Body Example:**
-            ```json
-            {
-              "bookingId": 123,
-              "priceChoice": "ACCEPT_PROPOSED"
-            }
-            ```
-
-            **Các trường:**
-            - `bookingId` (bắt buộc): ID của booking cần xác nhận giá
-            - `priceChoice` (bắt buộc): Lựa chọn giá cuối cùng
-              - `"ACCEPT_PROPOSED"`: Chấp nhận giá của provider (`proposedPrice`)
-              - `"KEEP_ORIGINAL"`: Giữ giá cũ (`expectedPrice` hoặc `calculatedPrice`)
-
-            **Điều kiện:**
-            - ✅ Booking phải ở trạng thái `BOOKING_PENDING`
-            - ✅ Chỉ owner (customer của booking) mới có quyền confirm
-            - ✅ Nếu chọn `ACCEPT_PROPOSED`, booking phải có `proposedPrice` (provider đã đề xuất)
-
-            **Response Example:**
-            ```json
-            {
-              "id": 123,
-              "status": "BOOKING_PENDING",
-              "calculatedPrice": 4800000,
-              "expectedPrice": 5000000,
-              "proposedPrice": 5500000,
-              "finalPrice": 5500000,
-              "price": 5500000,
-              "basePrice": 5500000,
-              "platformFee": 1100000,
-              "providerAmount": 4400000
-            }
-            ```
-
-            **Luồng xử lý:**
-            1. Hệ thống xác định `finalPrice` dựa trên `priceChoice`:
-               - Nếu `ACCEPT_PROPOSED`: `finalPrice = proposedPrice`
-               - Nếu `KEEP_ORIGINAL`: `finalPrice = expectedPrice` (nếu có) hoặc `calculatedPrice`
-            
-            2. So sánh `finalPrice` với giá ban đầu (`price`):
-               - Nếu `finalPrice > price`: Trừ thêm tiền từ wallet
-               - Nếu `finalPrice < price`: Hoàn lại tiền vào wallet
-               - Nếu `finalPrice = price`: Không thay đổi
-            
-            3. Cập nhật booking với `finalPrice` và tính lại `platformFee`, `providerAmount`
-            
-            4. Provider nhận notification "Customer đã xác nhận giá"
-
-            **Ví dụ:**
-            - Giá ban đầu: 5,000,000 VNĐ (đã trừ từ wallet)
-            - Provider đề xuất: 5,500,000 VNĐ
-            - Bạn chọn `ACCEPT_PROPOSED`:
-              - Hệ thống trừ thêm 500,000 VNĐ từ wallet
-              - `finalPrice = 5,500,000 VNĐ`
-            
-            - Hoặc bạn chọn `KEEP_ORIGINAL`:
-              - Không thay đổi gì
-              - `finalPrice = 5,000,000 VNĐ`
-
-            **Lưu ý:**
-            - Sau khi xác nhận giá, booking vẫn ở trạng thái PENDING
-            - Provider vẫn cần accept và assign crew để booking chuyển sang ACTIVATE
-            - Nếu wallet không đủ tiền để trả thêm, API sẽ báo lỗi `INSUFFICIENT_BALLANCE`
-            """)
-    public ResponseEntity<BookingResponse> confirmPriceForBooking(
-            @Valid @RequestBody CustomerBookingConfirmPriceRequest request) {
-        BookingResponse response = bookingService.confirmPriceForBooking(request);
-        return ResponseEntity.ok(response);
-    }
 }
