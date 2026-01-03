@@ -70,6 +70,32 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
             @Param("crewId") Long crewId, @Param("startTime") Instant startTime, @Param("endTime") Instant endTime);
 
     /**
+     * Kiểm tra xem crew có conflict lịch không (exclude một booking cụ thể)
+     * Dùng khi reassign hoặc replace crew để tránh conflict với booking hiện tại
+     *
+     * @param crewId ID của crew member
+     * @param startTime Thời gian bắt đầu
+     * @param endTime Thời gian kết thúc
+     * @param excludeBookingId ID của booking cần exclude (có thể null)
+     * @return Số lượng booking trùng lịch (không tính excludeBookingId)
+     */
+    @Query(
+            """
+            SELECT COUNT(bca)
+            FROM BookingCrewAssignment bca
+            WHERE bca.crew.id = :crewId
+            AND bca.booking.status.statusName IN ('BOOKING_ACTIVATE', 'BOOKING_IN_PROGRESS', 'BOOKING_WORK_DONE')
+            AND bca.booking.startTime < :endTime
+            AND bca.booking.endTime > :startTime
+            AND (:excludeBookingId IS NULL OR bca.booking.id != :excludeBookingId)
+            """)
+    long countScheduleConflictsExcluding(
+            @Param("crewId") Long crewId,
+            @Param("startTime") Instant startTime,
+            @Param("endTime") Instant endTime,
+            @Param("excludeBookingId") Long excludeBookingId);
+
+    /**
      * Kiểm tra xem crew đã được assign vào booking chưa
      */
     @Query(
@@ -93,7 +119,7 @@ public interface BookingCrewAssignmentRepository extends JpaRepository<BookingCr
      * Đếm số lượng booking đang active cho nhiều crew members cùng lúc (batch)
      * Tránh N+1 query problem
      * Active statuses: BOOKING_ACTIVATE, BOOKING_IN_PROGRESS, BOOKING_WORK_DONE
-     * 
+     *
      * @param crewIds Danh sách crew IDs
      * @return Map<crewId, count> - Số booking active của mỗi crew
      */

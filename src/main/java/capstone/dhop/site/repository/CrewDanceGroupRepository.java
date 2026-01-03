@@ -66,9 +66,7 @@ public interface CrewDanceGroupRepository extends JpaRepository<CrewDanceGroup, 
             AND (:activationStatus IS NULL OR c.activationStatus.statusName = :activationStatus)
             """)
     Page<CrewDanceGroup> findByDancerIdAndActivationStatus(
-            @Param("dancerId") Long dancerId,
-            @Param("activationStatus") String activationStatus,
-            Pageable pageable);
+            @Param("dancerId") Long dancerId, @Param("activationStatus") String activationStatus, Pageable pageable);
 
     // ✅ NEW: Filter theo work status
     @Query(

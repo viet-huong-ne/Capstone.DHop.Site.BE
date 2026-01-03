@@ -17,13 +17,12 @@ import lombok.NoArgsConstructor;
 public class ReplaceCrewRequest {
     @NotNull(message = "Booking ID không được để trống")
     private Long bookingId;
-    
+
     @NotNull(message = "Danh sách crew ID cũ không được để trống")
     private List<Long> oldCrewIds; // Danh sách crew ID cần thay thế
-    
+
     @NotNull(message = "Danh sách crew ID mới không được để trống")
     private List<Long> newCrewIds; // Danh sách crew ID mới để thay thế
-    
+
     private String reason; // Lý do thay thế (optional)
 }
-

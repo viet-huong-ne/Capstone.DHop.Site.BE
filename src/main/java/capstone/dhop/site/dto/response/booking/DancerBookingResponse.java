@@ -270,12 +270,13 @@ public class DancerBookingResponse {
             builder.durationHours(durationHours);
 
             // basePrice, platformFee, providerAmount từ booking entity
+            // Lưu ý: basePrice = customerPrice - platformFee (tiền provider nhận)
+            //        platformFee = 20% của customerPrice
+            //        providerAmount = basePrice (không cần trừ platformFee)
             builder.basePrice(booking.getBasePrice());
             builder.platformFee(booking.getPlatformFee());
-            if (booking.getBasePrice() != null && booking.getPlatformFee() != null) {
-                BigDecimal providerAmount = booking.getBasePrice().subtract(booking.getPlatformFee());
-                builder.providerAmount(providerAmount);
-            }
+            // providerAmount = basePrice (vì basePrice đã = customerPrice - platformFee)
+            builder.providerAmount(booking.getBasePrice());
 
             // Payment fields
             builder.suggestedPrice(booking.getSuggestedPrice());

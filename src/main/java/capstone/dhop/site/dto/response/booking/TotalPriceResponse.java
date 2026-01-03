@@ -42,17 +42,16 @@ public class TotalPriceResponse {
             """)
     private BigDecimal basePrice;
 
-    @io.swagger.v3.oas.annotations.media.Schema(
-            example = "1000000",
-            description = "Tổng giá các dịch vụ thêm (VND)")
+    @io.swagger.v3.oas.annotations.media.Schema(example = "1000000", description = "Tổng giá các dịch vụ thêm (VND)")
     private BigDecimal extraServicesTotal;
 
     @io.swagger.v3.oas.annotations.media.Schema(
             example = "1800000",
             description =
                     """
-            Phí nền tảng (platform fee) = 20% của basePrice.
-            Công thức: platformFee = basePrice × 0.2
+            Phí nền tảng (platform fee) = 20% của suggestedPrice (tổng tiền customer sẽ trả).
+            Công thức: platformFee = suggestedPrice × 20%.
+            Lưu ý: Platform fee được tính trên suggestedPrice, không phải basePrice.
             """)
     private BigDecimal platformFee;
 
@@ -60,18 +59,22 @@ public class TotalPriceResponse {
             example = "10800000",
             description =
                     """
-            Giá gợi ý của hệ thống (suggestedPrice) = basePrice + platformFee.
+            Giá gợi ý của hệ thống (suggestedPrice) = totalPrice × 1.2.
             Đây là giá customer nên dùng khi tạo booking (điền vào customerPrice).
-            Công thức: suggestedPrice = basePrice + platformFee
+            Công thức: suggestedPrice = totalPrice × 1.2 = totalPrice + (totalPrice × 20%).
+            Khi customer trả suggestedPrice, platformFee thực tế = 20% của suggestedPrice.
             """)
     private BigDecimal suggestedPrice;
 
     @io.swagger.v3.oas.annotations.media.Schema(
-            example = "7200000",
+            example = "9000000",
             description =
                     """
-            Số tiền provider (dancer) nhận được sau khi trừ platform fee.
-            Công thức: providerAmount = basePrice - platformFee
+            Số tiền provider (dancer) nhận được = basePrice.
+            Công thức: providerAmount = basePrice = suggestedPrice - platformFee.
+            Lưu ý: Nếu customer trả suggestedPrice, thì:
+            - platformFee = suggestedPrice × 20%
+            - providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%
             """)
     private BigDecimal providerAmount;
 

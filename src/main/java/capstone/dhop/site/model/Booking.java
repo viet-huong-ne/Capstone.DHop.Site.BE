@@ -45,7 +45,7 @@ public class Booking extends AbstractBaseModel {
     private BigDecimal basePrice; // Base price before platform fee
 
     @Column(name = "platform_fee", precision = 38, scale = 2)
-    private BigDecimal platformFee; // Platform fee (20% of basePrice)
+    private BigDecimal platformFee; // Platform fee (20% of customerPrice)
 
     // ===========================
     // Payment fields

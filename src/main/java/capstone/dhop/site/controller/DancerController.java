@@ -8,12 +8,12 @@ import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.booking.DancerBookingPageResponse;
 import capstone.dhop.site.dto.response.booking.DancerBookingResponse;
 import capstone.dhop.site.dto.response.dancer.*;
-import capstone.dhop.site.util.DateTimeUtils;
 import capstone.dhop.site.model.Booking;
 import capstone.dhop.site.model.User;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
 import capstone.dhop.site.service.interfaces.BookingService;
 import capstone.dhop.site.service.interfaces.DancerService;
+import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
@@ -278,7 +278,7 @@ class DancerController {
             - **Legacy Fields (backward compatibility):**
               - `dancerStatus`: Mô tả status cũ
               - `statusEnumName`: Status name cũ
-            
+
             **Logic Status:**
             - **Activation Status:** Chỉ thay đổi khi user toggle (không tự động)
               - `ACTIVATED`: Đã kích hoạt → có thể tham gia booking
@@ -435,14 +435,14 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của crew member)
-            
+
             Toggle activation status của thành viên:
             - ACTIVATED → DEACTIVATED: Tắt kích hoạt (không tham gia booking)
             - DEACTIVATED → ACTIVATED: Kích hoạt (tham gia booking, work status tự động cập nhật)
-            
+
             **Path Parameters:**
             - `crewId`: ID của thành viên cần toggle (bắt buộc)
-            
+
             **Response:**
             Trả về `CrewDanceGroupResponse` với:
             - `activationStatus`: "DANCE_CREW_ACTIVATED" hoặc "DANCE_CREW_DEACTIVATED"
@@ -454,8 +454,8 @@ class DancerController {
             - `workStatusIcon`: "🟢", "🟡", "🔴", hoặc "⚪"
             - `activeBookingCount`: Số booking đang active (0-3)
             - `canAcceptNewBooking`: Có thể nhận thêm booking không
-            
-            **Mục đích:** 
+
+            **Mục đích:**
             - Tắt kích hoạt khi thành viên tạm nghỉ
             - Kích hoạt lại khi thành viên quay lại
             """)
@@ -474,16 +474,16 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của crew member)
-            
+
             Xem lịch trình chi tiết của một thành viên trong khoảng thời gian cụ thể.
-            
+
             **Path Parameters:**
             - `crewId`: ID của thành viên cần xem lịch (bắt buộc)
-            
+
             **Query Parameters:**
             - `startTime`: Thời gian bắt đầu (format: yyyy-MM-dd'T'HH:mm:ss, bắt buộc)
             - `endTime`: Thời gian kết thúc (format: yyyy-MM-dd'T'HH:mm:ss, bắt buộc)
-            
+
             **Response:**
             Trả về `CrewScheduleResponse` với:
             - **Thông tin crew:**
@@ -505,7 +505,7 @@ class DancerController {
             - **Availability:**
               - `hasScheduleConflict`: Có trùng lịch trong khoảng thời gian query không
               - `availabilityMessage`: Message về availability
-            
+
             **Mục đích:**
             - Xem lịch trình của thành viên để quản lý
             - Kiểm tra availability trước khi assign vào booking mới
@@ -515,10 +515,10 @@ class DancerController {
             @PathVariable Long crewId,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime startTime,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime endTime) {
-        
+
         Instant startInstant = startTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
         Instant endInstant = endTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-        
+
         CrewScheduleResponse response = dancerService.getCrewSchedule(crewId, startInstant, endInstant);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
@@ -533,19 +533,19 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy - Owner của booking)
-            
+
             Thay thế một hoặc nhiều thành viên trong booking bằng các thành viên khác.
-            
+
             **Path Parameters:**
             - `bookingId`: ID của booking cần thay thế crew (bắt buộc)
-            
+
             **Request Body:**
             Gửi `ReplaceCrewRequest` với:
             - `bookingId`: ID của booking (bắt buộc)
             - `oldCrewIds`: Danh sách ID các thành viên cần thay thế (bắt buộc)
             - `newCrewIds`: Danh sách ID các thành viên mới để thay thế (bắt buộc)
             - `reason`: Lý do thay thế (optional)
-            
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền thay thế
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` (đã thanh toán)
@@ -553,30 +553,29 @@ class DancerController {
             - ✅ Tất cả `oldCrewIds` phải có trong booking hiện tại
             - ✅ Tất cả `newCrewIds` phải thuộc về nhóm nhảy này
             - ✅ Tất cả `newCrewIds` phải available (activated, chưa đầy, không conflict lịch)
-            
+
             **Response:**
             Trả về `DancerSetStatusBookingResponse` với booking đã được cập nhật danh sách thành viên.
-            
+
             **Luồng sau khi thay thế:**
             1. ✅ Xóa assignments của các crew cũ
             2. ✅ Tạo assignments mới cho các crew mới
             3. ✅ Cập nhật work status của cả crew cũ và crew mới
             4. ✅ Log lý do thay thế (nếu có)
-            
+
             **Mục đích:**
             - Thay thế thành viên khi có thay đổi (bận, ốm, etc.)
             - Đảm bảo booking vẫn có đủ số lượng thành viên
             - Quản lý linh hoạt danh sách thành viên
-            
+
             **Lưu ý:** Chỉ có thể thay thế khi booking đã activate, không thể thay thế khi booking đã completed hoặc cancelled.
             """)
     ResponseEntity<ResponseData> replaceCrewInBooking(
-            @PathVariable Long bookingId,
-            @RequestBody ReplaceCrewRequest request) {
-        
+            @PathVariable Long bookingId, @RequestBody ReplaceCrewRequest request) {
+
         // Set bookingId từ path parameter
         request.setBookingId(bookingId);
-        
+
         DancerSetStatusBookingResponse response = dancerService.replaceCrewInBooking(request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
@@ -591,9 +590,9 @@ class DancerController {
             description =
                     """
             **Roles:** DANCER (Nhóm nhảy)
-            
+
             Đồng bộ lại status của tất cả thành viên dựa trên số booking đang active.
-            
+
             **Logic Status:**
             - **Work Status tự động cập nhật:**
               - 0 booking → DANCE_CREW_AVAILABLE (Đang rảnh)
@@ -601,12 +600,12 @@ class DancerController {
               - >= 3 booking → DANCE_CREW_FULL (Đầy tải)
             - **Activation Status:** Chỉ cập nhật khi user toggle (không tự động)
               - DANCE_CREW_DEACTIVATED → Giữ nguyên (không tự động đổi)
-            
+
             **Response:**
             Trả về `ResponseData` với:
             - `message`: Thông báo số lượng thành viên đã được cập nhật
             - `result`: Số lượng thành viên đã được cập nhật status
-            
+
             **Mục đích:**
             - Chuẩn hóa status sau khi có thay đổi booking
             - Đảm bảo status luôn chính xác với số booking thực tế

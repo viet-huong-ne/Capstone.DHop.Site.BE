@@ -455,20 +455,25 @@ class BookingController {
             ```
 
             **Giải thích các field trong response:**
-            - `totalPrice` / `basePrice`: Giá cơ bản trước platform fee (9,000,000 VNĐ)
+            - `totalPrice`: Giá cơ bản trước platform fee (9,000,000 VNĐ)
               - Công thức: (giá/người/giờ × số người × số giờ) + dịch vụ thêm + phụ phí urgent (nếu có)
               - Ví dụ: (500,000 × 5 × 2) + 1,000,000 + 3,000,000 (urgent) = 9,000,000
             
-            - `platformFee`: Phí nền tảng = 20% của basePrice (1,800,000 VNĐ)
-              - Công thức: platformFee = basePrice × 0.2
-            
             - `suggestedPrice`: Giá gợi ý của hệ thống (10,800,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
-              - Công thức: suggestedPrice = basePrice + platformFee
+              - Công thức: suggestedPrice = totalPrice × 1.2
               - Đây là giá customer nên điền vào `customerPrice` khi tạo booking
             
-            - `providerAmount`: Số tiền provider nhận được (7,200,000 VNĐ)
-              - Công thức: providerAmount = basePrice - platformFee
+            - `platformFee`: Phí nền tảng = 20% của suggestedPrice (2,160,000 VNĐ)
+              - Công thức: platformFee = suggestedPrice × 20%
+              - Lưu ý: Platform fee được tính trên suggestedPrice (tổng tiền customer trả), không phải totalPrice
             
+            - `basePrice`: Số tiền provider nhận được = suggestedPrice - platformFee (8,640,000 VNĐ)
+              - Công thức: basePrice = suggestedPrice - platformFee = suggestedPrice × 80%
+            
+            - `providerAmount`: Số tiền provider nhận được = basePrice (8,640,000 VNĐ)
+              - Công thức: providerAmount = basePrice = suggestedPrice - platformFee
+              - Lưu ý: providerAmount = basePrice (không cần trừ platformFee vì basePrice đã = suggestedPrice - platformFee)
+
             - `pricePerHour`: Giá 1 người/giờ của dancer (500,000 VNĐ)
             - `durationHours`: Số giờ thuê (2.0 giờ)
             - `extraServicesTotal`: Tổng giá dịch vụ thêm (1,000,000 VNĐ)
@@ -480,7 +485,7 @@ class BookingController {
             - Tính toán ngân sách
             - Hiển thị breakdown chi tiết các thành phần giá
 
-            **Lưu ý:** 
+            **Lưu ý:**
             - API này chỉ tính giá, không tạo booking
             - Để tạo booking thực tế, sử dụng POST /booking/dancers với `customerPrice` = `suggestedPrice` (hoặc giá khác)
             """)
