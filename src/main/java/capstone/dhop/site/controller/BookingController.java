@@ -4,7 +4,6 @@ import static org.springframework.data.domain.PageRequest.of;
 
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
-import capstone.dhop.site.dto.request.booking.BookingPaymentRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
@@ -1041,11 +1040,7 @@ class BookingController {
             - `bookingId`: ID của booking cần thanh toán (bắt buộc)
 
             **Request Body:**
-            ```json
-            {
-              "bookingId": 123
-            }
-            ```
+            Request body không cần thiết (có thể gửi empty object `{}` hoặc không gửi body).
 
             **Điều kiện:**
             - ✅ Chỉ owner (customer tạo booking) mới có quyền thanh toán
@@ -1115,13 +1110,8 @@ class BookingController {
 
             **Lưu ý:** Sau khi thanh toán, Dancer có thể accept booking và chuyển sang ACTIVATE.
             """)
-    public ResponseEntity<BookingResponse> payBooking(
-            @PathVariable Long bookingId, @Valid @RequestBody BookingPaymentRequest request) {
-        // Validate bookingId trong path matches request body
-        if (!bookingId.equals(request.getBookingId())) {
-            throw new IllegalArgumentException("Booking ID in path must match request body");
-        }
-        BookingResponse response = bookingService.payBooking(request);
+    public ResponseEntity<BookingResponse> payBooking(@PathVariable Long bookingId) {
+        BookingResponse response = bookingService.payBooking(bookingId);
         return ResponseEntity.ok(response);
     }
 
