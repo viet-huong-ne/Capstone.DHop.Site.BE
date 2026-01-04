@@ -1,6 +1,7 @@
 package capstone.dhop.site.dto.request.booking;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -218,9 +219,9 @@ public class DancerJobPostCreateRequest {
     private String bookingNature;
 
     @Schema(
-            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-ddTHH:mm:ss)",
-            example = "2025-12-15T13:00:00")
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-dd HH:mm:ss)",
+            example = "2025-12-15 13:00:00")
+    @JsonDeserialize(using = FlexibleLocalDateTimeDeserializer.class)
     private LocalDateTime callTime;
 
     @Valid

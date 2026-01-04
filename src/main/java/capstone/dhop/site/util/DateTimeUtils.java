@@ -101,7 +101,7 @@ public final class DateTimeUtils {
     }
 
     /**
-     * Parse string to LocalDate with dd-MM-yyyy format
+     * Parse string to LocalDate with dd-MM-yyyy format (VN format for display)
      * @param dateString Date string in dd-MM-yyyy format
      * @return LocalDate object or null if parsing fails
      */
@@ -115,7 +115,7 @@ public final class DateTimeUtils {
     }
 
     /**
-     * Parse string to LocalDateTime with dd-MM-yyyy HH:mm format
+     * Parse string to LocalDateTime with dd-MM-yyyy HH:mm format (VN format for display)
      * @param dateTimeString DateTime string in dd-MM-yyyy HH:mm format
      * @return LocalDateTime object or null if parsing fails
      */
@@ -125,6 +125,57 @@ public final class DateTimeUtils {
             return LocalDateTime.parse(dateTimeString, VN_FORMATTER);
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /**
+     * Parse string to LocalDate from request format (yyyy-MM-dd or yyyy-MM-dd HH:mm:ss).
+     * Chấp nhận cả date only và datetime string (lấy phần date).
+     * @param dateString Date string in yyyy-MM-dd or yyyy-MM-dd HH:mm:ss format
+     * @return LocalDate object or null if parsing fails
+     */
+    public static LocalDate parseDateFromRequest(String dateString) {
+        if (dateString == null || dateString.trim().isEmpty()) return null;
+        String trimmed = dateString.trim();
+        
+        // Thử parse với format "yyyy-MM-dd" (date only)
+        try {
+            return LocalDate.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        } catch (Exception e) {
+            // Nếu không được, thử parse với datetime format và lấy phần date
+            try {
+                LocalDateTime dateTime = LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                return dateTime.toLocalDate();
+            } catch (Exception e2) {
+                try {
+                    LocalDateTime dateTime = LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+                    return dateTime.toLocalDate();
+                } catch (Exception e3) {
+                    return null;
+                }
+            }
+        }
+    }
+
+    /**
+     * Parse string to LocalDateTime from request format (yyyy-MM-dd HH:mm:ss).
+     * @param dateTimeString DateTime string in yyyy-MM-dd HH:mm:ss format
+     * @return LocalDateTime object or null if parsing fails
+     */
+    public static LocalDateTime parseDateTimeFromRequest(String dateTimeString) {
+        if (dateTimeString == null || dateTimeString.trim().isEmpty()) return null;
+        String trimmed = dateTimeString.trim();
+        
+        // Thử parse với format "yyyy-MM-dd HH:mm:ss" (space separated)
+        try {
+            return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        } catch (Exception e) {
+            // Thử parse với milliseconds
+            try {
+                return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+            } catch (Exception e2) {
+                return null;
+            }
         }
     }
 

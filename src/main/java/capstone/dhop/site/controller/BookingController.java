@@ -517,7 +517,7 @@ class BookingController {
             - `location`: Địa điểm tập luyện (optional)
             - `detail`: Mô tả chi tiết yêu cầu (optional)
             - `trainingSessionRequests`: Danh sách các buổi tập với ngày giờ cụ thể (bắt buộc)
-              - Mỗi session cần: `durationMinutes` (tối thiểu 30 phút), `scheduledTime` (format: yyyy-MM-ddTHH:mm:ss)
+              - Mỗi session cần: `durationMinutes` (tối thiểu 30 phút), `scheduledTime` (format: yyyy-MM-dd HH:mm:ss)
             - `goalId`: ID mục tiêu booking (lấy từ GET /booking-goals/active?providerType=CHOREOGRAPHER)
             - `numberOfStudents`: Số lượng học viên
             - `studentLevelId`: ID trình độ học viên (lấy từ GET /student-levels/active)
@@ -695,7 +695,7 @@ class BookingController {
             4. ✅ Nhóm nhảy nhận notification "Có booking mới"
 
             **Bước 2: Cập nhật booking (Optional)**
-            5. ✅ Bạn có thể update booking nếu cần (PUT /booking/{bookingId})
+            5. ✅ Bạn có thể update booking nếu cần (PATCH /booking/{bookingId})
                - Chỉ update được khi `status = PENDING` và `isPaid = false`
                - Dancer nhận notification "Booking đã được cập nhật"
 
@@ -913,7 +913,7 @@ class BookingController {
                 .build());
     }
 
-    @PutMapping("/{bookingId}")
+    @PatchMapping("/{bookingId}")
     @PreAuthorize("hasRole('USER')")
     @Operation(
             summary = "Cập nhật booking DANCER (Customer)",
