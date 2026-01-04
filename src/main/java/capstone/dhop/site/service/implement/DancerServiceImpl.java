@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -1975,8 +1976,7 @@ class DancerServiceImpl implements DancerService {
                 request.getReason());
 
         // Trả về response
-        Booking updatedBooking =
-                bookingRepository.findById(bookingId).orElse(booking);
+        Booking updatedBooking = bookingRepository.findById(bookingId).orElse(booking);
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(updatedBooking.getId())
                 .dancerId(
@@ -1992,6 +1992,145 @@ class DancerServiceImpl implements DancerService {
                                 ? updatedBooking.getStatus().getDescription()
                                 : null)
                 .message("Thay thế thành viên thành công")
+                .build();
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public CrewReplacementOptionsResponse getCrewReplacementOptions(Long bookingId) {
+        // 1. Lấy booking
+        Booking booking = bookingRepository
+                .findById(bookingId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+        // 2. Validate quyền truy cập
+        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
+        Dancer dancer = dancerRepository
+                .findByUserUUID(userUUID)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+
+        if (booking.getDancer() == null || !booking.getDancer().getId().equals(dancer.getId())) {
+            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        }
+
+        // 3. Validate booking status - chỉ cho phép khi booking đã activate
+        if (booking.getStatus() == null
+                || !StatusEnum.BOOKING_ACTIVATE
+                        .getName()
+                        .equals(booking.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        }
+
+        // 4. Lấy danh sách crew hiện tại đang được assign vào booking
+        List<BookingCrewAssignment> currentAssignments =
+                bookingCrewAssignmentRepository.findByBookingIdWithDetails(bookingId);
+
+        if (currentAssignments.isEmpty()) {
+            return CrewReplacementOptionsResponse.builder()
+                    .bookingId(bookingId)
+                    .bookingStatus(
+                            booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                    .replacementOptions(Map.of())
+                    .currentCrewCount(0)
+                    .totalReplacementOptions(0)
+                    .build();
+        }
+
+        // 5. Lấy tất cả crew members của dancer này (trừ các crew hiện tại)
+        List<Long> currentCrewIds = currentAssignments.stream()
+                .map(assignment -> assignment.getCrew().getId())
+                .toList();
+
+        List<CrewDanceGroup> allCrews = crewDanceGroupRepository.findByDancerId(dancer.getId());
+
+        // 6. Filter: chỉ lấy crew đã ACTIVATED và không phải crew hiện tại
+        List<CrewDanceGroup> availableCrews = allCrews.stream()
+                .filter(crew -> {
+                    // Phải ACTIVATED
+                    if (crew.getActivationStatus() == null
+                            || !StatusEnum.DANCE_CREW_ACTIVATED
+                                    .getName()
+                                    .equals(crew.getActivationStatus().getStatusName())) {
+                        return false;
+                    }
+
+                    // Không phải crew hiện tại
+                    return !currentCrewIds.contains(crew.getId());
+                })
+                .toList();
+
+        // 7. Với mỗi crew hiện tại, tìm các crew có thể thay thế
+        Map<Long, List<capstone.dhop.site.dto.response.dancer.CrewReplacementOption>> replacementOptionsMap =
+                new HashMap<>();
+        Instant bookingStartTime = booking.getStartTime();
+        Instant bookingEndTime = booking.getEndTime();
+
+        for (BookingCrewAssignment currentAssignment : currentAssignments) {
+            CrewDanceGroup currentCrew = currentAssignment.getCrew();
+            if (currentCrew == null) continue;
+
+            List<capstone.dhop.site.dto.response.dancer.CrewReplacementOption> replacementOptions = new ArrayList<>();
+
+            for (CrewDanceGroup replacementCrew : availableCrews) {
+                // Kiểm tra có thể thay thế không
+                boolean canReplace = true;
+                String reason = "Có thể thay thế";
+                boolean hasConflict = false;
+                boolean canAccept = false;
+
+                // Check work status != FULL
+                if (replacementCrew.getWorkStatus() != null
+                        && StatusEnum.DANCE_CREW_FULL
+                                .getName()
+                                .equals(replacementCrew.getWorkStatus().getStatusName())) {
+                    canReplace = false;
+                    reason = "Crew đã đầy tải (>= 3 booking)";
+                } else {
+                    // Check có thể accept new booking không
+                    canAccept = crewAvailabilityService.canAcceptNewBooking(replacementCrew.getId());
+                    if (!canAccept) {
+                        canReplace = false;
+                        reason = "Crew không thể nhận thêm booking";
+                    } else {
+                        // Check conflict lịch (exclude booking hiện tại)
+                        if (bookingStartTime != null && bookingEndTime != null) {
+                            hasConflict = crewAvailabilityService.hasScheduleConflictExcludingBooking(
+                                    replacementCrew.getId(), bookingStartTime, bookingEndTime, bookingId);
+                            if (hasConflict) {
+                                canReplace = false;
+                                reason = "Trùng lịch với booking khác";
+                            }
+                        }
+                    }
+                }
+
+                // Nếu có thể thay thế, thêm vào danh sách
+                if (canReplace) {
+                    CrewDanceGroupResponse crewResponse =
+                            CrewDanceGroupMapper.buildResponse(replacementCrew, crewAvailabilityService);
+
+                    replacementOptions.add(capstone.dhop.site.dto.response.dancer.CrewReplacementOption.builder()
+                            .replacementCrew(crewResponse)
+                            .reason(reason)
+                            .hasScheduleConflict(hasConflict)
+                            .canAcceptBooking(canAccept)
+                            .build());
+                }
+            }
+
+            replacementOptionsMap.put(currentCrew.getId(), replacementOptions);
+        }
+
+        // 8. Tính tổng số options
+        int totalOptions =
+                replacementOptionsMap.values().stream().mapToInt(List::size).sum();
+
+        return CrewReplacementOptionsResponse.builder()
+                .bookingId(bookingId)
+                .bookingStatus(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
+                .replacementOptions(replacementOptionsMap)
+                .currentCrewCount(currentAssignments.size())
+                .totalReplacementOptions(totalOptions)
                 .build();
     }
 

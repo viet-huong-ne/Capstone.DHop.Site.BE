@@ -85,14 +85,13 @@ public class DancerMapper {
         if (profile == null) {
             return null;
         }
-        
+
         // ✅ Sử dụng HibernateUtils để xử lý lazy collections an toàn
         Set<String> videos = HibernateUtils.safeGetSet(profile.getVideos());
         Set<String> images = HibernateUtils.safeGetSet(profile.getImages());
         Set<String> achievements = HibernateUtils.safeGetSet(profile.getAchievements());
-        
-        List<DancerExperienceResponse> experiences = HibernateUtils.safeGetCollection(profile.getExperiences())
-                .stream()
+
+        List<DancerExperienceResponse> experiences = HibernateUtils.safeGetCollection(profile.getExperiences()).stream()
                 .map(exp -> DancerExperienceResponse.builder()
                         .id(exp.getId())
                         .title(exp.getTitle())

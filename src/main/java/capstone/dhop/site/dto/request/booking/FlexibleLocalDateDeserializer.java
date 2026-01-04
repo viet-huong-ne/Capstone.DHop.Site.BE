@@ -11,7 +11,7 @@ import java.time.LocalDate;
  * Custom deserializer cho LocalDate để chấp nhận nhiều format từ request:
  * - yyyy-MM-dd (date only)
  * - yyyy-MM-dd HH:mm:ss (datetime string, lấy phần date)
- * 
+ *
  * Sử dụng DateTimeUtils.parseDateFromRequest() để parse.
  */
 public class FlexibleLocalDateDeserializer extends JsonDeserializer<LocalDate> {
@@ -25,10 +25,10 @@ public class FlexibleLocalDateDeserializer extends JsonDeserializer<LocalDate> {
 
         LocalDate result = DateTimeUtils.parseDateFromRequest(dateString);
         if (result == null) {
-            throw new IOException("Cannot parse date: " + dateString + 
-                ". Expected format: yyyy-MM-dd or yyyy-MM-dd HH:mm:ss");
+            // Sử dụng weirdStringException để throw JsonProcessingException đúng cách
+            throw ctxt.weirdStringException(
+                    dateString, LocalDate.class, "Expected format: yyyy-MM-dd or yyyy-MM-dd HH:mm:ss");
         }
         return result;
     }
 }
-

@@ -11,13 +11,16 @@ public class PerformanceMapper {
         if (performance == null) {
             return null;
         }
-        
+
         return PerformanceResponse.builder()
                 .id(performance.getId())
                 .description(performance.getDescription())
                 .images(HibernateUtils.safeGetSet(performance.getImages()))
                 .videos(HibernateUtils.safeGetSet(performance.getVideos()))
-                .status(performance.getStatus() != null ? performance.getStatus().getStatusName() : null)
+                .status(
+                        performance.getStatus() != null
+                                ? performance.getStatus().getStatusName()
+                                : null)
                 .build();
     }
 }

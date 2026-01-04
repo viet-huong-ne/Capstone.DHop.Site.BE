@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * Custom deserializer cho LocalDateTime để chấp nhận format từ request:
  * - yyyy-MM-dd HH:mm:ss (space separated)
  * - yyyy-MM-dd HH:mm:ss.SSS (with milliseconds)
- * 
+ *
  * Sử dụng DateTimeUtils.parseDateTimeFromRequest() để parse.
  */
 public class FlexibleLocalDateTimeDeserializer extends JsonDeserializer<LocalDateTime> {
@@ -25,10 +25,12 @@ public class FlexibleLocalDateTimeDeserializer extends JsonDeserializer<LocalDat
 
         LocalDateTime result = DateTimeUtils.parseDateTimeFromRequest(dateTimeString);
         if (result == null) {
-            throw new IOException("Cannot parse datetime: " + dateTimeString + 
-                ". Expected format: yyyy-MM-dd HH:mm:ss");
+            // Sử dụng weirdStringException để throw JsonProcessingException đúng cách
+            throw ctxt.weirdStringException(
+                    dateTimeString,
+                    LocalDateTime.class,
+                    "Expected format: yyyy-MM-dd HH:mm:ss or yyyy-MM-ddTHH:mm:ss (ISO format)");
         }
         return result;
     }
 }
-

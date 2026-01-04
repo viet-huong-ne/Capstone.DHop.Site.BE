@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.request.dancer.*;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupPageResponse;
 import capstone.dhop.site.dto.response.dancer.CrewDanceGroupResponse;
+import capstone.dhop.site.dto.response.dancer.CrewReplacementOptionsResponse;
 import capstone.dhop.site.dto.response.dancer.CrewScheduleResponse;
 import capstone.dhop.site.dto.response.dancer.DancerCompleteWorkResponse;
 import capstone.dhop.site.dto.response.dancer.DancerDetailResponse;
@@ -100,6 +101,14 @@ public interface DancerService {
      * @return DancerSetStatusBookingResponse với booking đã được cập nhật
      */
     DancerSetStatusBookingResponse replaceCrewInBooking(Long bookingId, ReplaceCrewRequest request);
+
+    /**
+     * Lấy danh sách crew members có thể thay thế cho các crew hiện tại trong booking
+     *
+     * @param bookingId ID của booking
+     * @return CrewReplacementOptionsResponse với danh sách crew có thể thay thế cho mỗi crew hiện tại
+     */
+    CrewReplacementOptionsResponse getCrewReplacementOptions(Long bookingId);
 
     ResponseData resubmitDancerApplication();
 }
