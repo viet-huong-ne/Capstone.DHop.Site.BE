@@ -98,11 +98,14 @@ public interface UserSubscriptionRepository extends JpaRepository<UserSubscripti
             WHERE u.id IN :userIds
             AND s.statusName = :activeStatus
             AND (sp.permission = :vipPermission OR sp.permission = :basePermission)
+            AND us.fromDate <= :now
+            AND us.toDate >= :now
             GROUP BY u.id
             """)
     List<Object[]> getBookingLimitsByUserIds(
             @Param("userIds") List<Long> userIds,
             @Param("activeStatus") String activeStatus,
             @Param("vipPermission") String vipPermission,
-            @Param("basePermission") String basePermission);
+            @Param("basePermission") String basePermission,
+            @Param("now") Instant now);
 }
