@@ -75,11 +75,21 @@ public class BookingLimitServiceImpl implements BookingLimitService {
             return null;
         }
 
+        // ✅ FIX: Lọc subscription còn trong thời gian hiệu lực (kiểm tra fromDate/toDate)
+        // Tránh sử dụng subscription đã hết hạn nhưng status chưa được cập nhật
+        Set<UserSubscription> validSubscriptions = activeSubscriptions.stream()
+                .filter(UserSubscription::getIsActive)
+                .collect(java.util.stream.Collectors.toSet());
+
+        if (validSubscriptions.isEmpty()) {
+            return null;
+        }
+
         // Tìm MAX_BOOKING permission từ subscription active
         // Ưu tiên VIP_MAX_BOOKING, nếu không có thì lấy BASE_MAX_BOOKING
         Integer maxBooking = null;
 
-        for (UserSubscription userSub : activeSubscriptions) {
+        for (UserSubscription userSub : validSubscriptions) {
             if (userSub.getSubscription() == null || userSub.getSubscription().getPermissions() == null) {
                 continue;
             }
@@ -112,11 +122,21 @@ public class BookingLimitServiceImpl implements BookingLimitService {
             return null;
         }
 
+        // ✅ FIX: Lọc subscription còn trong thời gian hiệu lực (kiểm tra fromDate/toDate)
+        // Tránh sử dụng subscription đã hết hạn nhưng status chưa được cập nhật
+        Set<UserSubscription> validSubscriptions = activeSubscriptions.stream()
+                .filter(UserSubscription::getIsActive)
+                .collect(java.util.stream.Collectors.toSet());
+
+        if (validSubscriptions.isEmpty()) {
+            return null;
+        }
+
         // Tìm MAX_TEAM_SIZE permission từ subscription active
         // Ưu tiên VIP_MAX_TEAM_SIZE, nếu không có thì lấy BASE_MAX_TEAM_SIZE
         Integer maxTeamSize = null;
 
-        for (UserSubscription userSub : activeSubscriptions) {
+        for (UserSubscription userSub : validSubscriptions) {
             if (userSub.getSubscription() == null || userSub.getSubscription().getPermissions() == null) {
                 continue;
             }
@@ -152,6 +172,7 @@ public class BookingLimitServiceImpl implements BookingLimitService {
         Set<UserSubscription> activeSubs = userSubscriptionRepository.getByUserId(user.getId());
         if (activeSubs != null && !activeSubs.isEmpty()) {
             subscriptionName = activeSubs.stream()
+                    .filter(UserSubscription::getIsActive) // ✅ FIX: Chỉ lấy subscription còn hiệu lực
                     .filter(us -> us.getSubscription() != null)
                     .map(us -> us.getSubscription().getName())
                     .findFirst()
@@ -188,12 +209,13 @@ public class BookingLimitServiceImpl implements BookingLimitService {
             bookingCountMap.put(userId, bookingCountMap.getOrDefault(userId, 0L) + count);
         }
 
-        // 2. Lấy booking limits trong 1 query
+        // 2. Lấy booking limits trong 1 query (✅ FIX: thêm kiểm tra date range)
         List<Object[]> bookingLimitRows = userSubscriptionRepository.getBookingLimitsByUserIds(
                 userIds,
                 StatusConstant.UserSubscription.ACTIVE,
                 StatusConstant.Subscription.VIP_MAX_BOOKING,
-                StatusConstant.Subscription.BASE_MAX_BOOKING);
+                StatusConstant.Subscription.BASE_MAX_BOOKING,
+                java.time.Instant.now());
 
         // Convert to Map: userId -> booking limit (ưu tiên VIP_MAX_BOOKING)
         Map<Long, Integer> bookingLimitMap = new HashMap<>();
