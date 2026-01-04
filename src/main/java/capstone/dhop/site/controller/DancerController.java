@@ -500,8 +500,8 @@ class DancerController {
             - `crewId`: ID của thành viên cần xem lịch (bắt buộc)
 
             **Query Parameters:**
-            - `startTime`: Thời gian bắt đầu (format: yyyy-MM-dd'T'HH:mm:ss, bắt buộc)
-            - `endTime`: Thời gian kết thúc (format: yyyy-MM-dd'T'HH:mm:ss, bắt buộc)
+            - `startTime`: Thời gian bắt đầu (format: yyyy-MM-dd HH:mm:ss, bắt buộc)
+            - `endTime`: Thời gian kết thúc (format: yyyy-MM-dd HH:mm:ss, bắt buộc)
 
             **Response:**
             Trả về `CrewScheduleResponse` với:
@@ -530,8 +530,8 @@ class DancerController {
             """)
     ResponseEntity<ResponseData> getCrewSchedule(
             @PathVariable Long crewId,
-            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime startTime,
-            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime endTime) {
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime) {
 
         Instant startInstant = startTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
         Instant endInstant = endTime.atZone(DateTimeUtils.VN_ZONE).toInstant();

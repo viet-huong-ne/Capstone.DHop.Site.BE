@@ -67,7 +67,7 @@ public class ChoreographyBookingRequest {
     @NotEmpty
     @Schema(
             example =
-                    "[{\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-17T09:00:00\"}]",
+                    "[{\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-15 09:00:00\"}, {\"durationMinutes\": 120, \"scheduledTime\": \"2025-12-17 09:00:00\"}]",
             description = "Danh sách các buổi tập (bắt buộc)")
     private List<TrainingSessionRequest> trainingSessionRequests;
 

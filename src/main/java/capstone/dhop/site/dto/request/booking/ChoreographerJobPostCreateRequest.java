@@ -83,7 +83,7 @@ public class ChoreographerJobPostCreateRequest {
 
             **Nếu có:**
             - Sẽ tự động tính numberOfSessions từ số lượng sessions trong danh sách
-            - Mỗi session cần có: durationMinutes (tối thiểu 30 phút) và scheduledTime (format: yyyy-MM-ddTHH:mm:ss)
+            - Mỗi session cần có: durationMinutes (tối thiểu 30 phút) và scheduledTime (format: yyyy-MM-dd HH:mm:ss)
             - scheduledTime phải là thời gian trong tương lai
             - Khách hàng tự quyết định thời lượng mỗi buổi tập (tối thiểu 30 phút)
 
@@ -99,7 +99,7 @@ public class ChoreographerJobPostCreateRequest {
             [
               {
                 "durationMinutes": 60,
-                "scheduledTime": "2025-12-15T09:00:00"
+                "scheduledTime": "2025-12-15 09:00:00"
               },
               {
                 "durationMinutes": 90,
@@ -109,7 +109,7 @@ public class ChoreographerJobPostCreateRequest {
             ```
             """,
             example =
-                    "[{\"durationMinutes\": 60, \"scheduledTime\": \"2025-12-15T09:00:00\"}, {\"durationMinutes\": 90, \"scheduledTime\": \"2025-12-17T09:00:00\"}]")
+                    "[{\"durationMinutes\": 60, \"scheduledTime\": \"2025-12-15 09:00:00\"}, {\"durationMinutes\": 90, \"scheduledTime\": \"2025-12-17 09:00:00\"}]")
     private List<capstone.dhop.site.dto.request.training.TrainingSessionRequest> trainingSessionRequests;
 
     @Schema(description = "ID khu vực (lấy từ GET /areas). Bắt buộc.", example = "1")

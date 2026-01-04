@@ -1,6 +1,7 @@
 package capstone.dhop.site.dto.request.booking;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -86,15 +87,16 @@ public class DancerBookingCreateRequest {
     @Schema(
             description =
                     """
-            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
+            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd hoặc yyyy-MM-dd HH:mm:ss).
 
             **Lưu ý:**
             - Field này sẽ được lưu vào `performanceDate` trong booking
             - Phải là ngày trong tương lai
             - Kết hợp với `startTime` và `endTime` để tạo thời gian diễn cụ thể
+            - Chấp nhận cả format date (yyyy-MM-dd) hoặc datetime (yyyy-MM-dd HH:mm:ss)
             """,
             example = "2025-12-15")
-    @JsonFormat(pattern = "yyyy-MM-dd")
+    @JsonDeserialize(using = FlexibleLocalDateDeserializer.class)
     private LocalDate bookingDate;
 
     @NotNull(message = "Giờ bắt đầu không được để trống")
@@ -138,9 +140,9 @@ public class DancerBookingCreateRequest {
     private String bookingNature;
 
     @Schema(
-            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-ddTHH:mm:ss)",
-            example = "2025-12-15T13:00:00")
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+            description = "Giờ có mặt (Call Time) trước giờ diễn (định dạng: yyyy-MM-dd HH:mm:ss)",
+            example = "2025-12-15 13:00:00")
+    @JsonDeserialize(using = FlexibleLocalDateTimeDeserializer.class)
     private java.time.LocalDateTime callTime;
 
     // ===========================

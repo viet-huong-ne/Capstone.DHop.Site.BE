@@ -54,7 +54,7 @@ public class JobPostUpdateRequest {
 
     // ===== Expiration =====
 
-    @Schema(description = "Thời gian hết hạn mới", example = "2025-01-15T00:00:00Z")
+    @Schema(description = "Thời gian hết hạn mới (ISO-8601 format với timezone UTC)", example = "2025-01-15T00:00:00Z")
     private Instant expiresAt;
 
     // ===== DANCER-specific fields =====
