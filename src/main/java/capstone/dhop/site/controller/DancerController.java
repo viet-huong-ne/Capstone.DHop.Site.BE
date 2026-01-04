@@ -29,6 +29,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -605,6 +606,88 @@ class DancerController {
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thay thế thành viên thành công")
+                .result(response)
+                .build());
+    }
+
+    @GetMapping("/bookings/{bookingId}/crew-replacement-options")
+    @PreAuthorize("hasRole('DANCER')")
+    @Operation(
+            summary = "Lấy danh sách crew có thể thay thế cho các crew hiện tại trong booking (DANCER)",
+            description =
+                    """
+            **Roles:** DANCER (Nhóm nhảy - Owner của booking)
+
+            Lấy danh sách các crew members có thể thay thế cho từng crew hiện tại đang được assign vào booking.
+
+            **Path Parameters:**
+            - `bookingId`: ID của booking (bắt buộc)
+
+            **Điều kiện:**
+            - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền xem
+            - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE`
+
+            **Response:**
+            Trả về `CrewReplacementOptionsResponse` với:
+            - `bookingId`: ID của booking
+            - `bookingStatus`: Trạng thái booking hiện tại
+            - `replacementOptions`: Map<currentCrewId, List<CrewReplacementOption>>
+              - Mỗi crew hiện tại có danh sách crew có thể thay thế
+              - Mỗi option bao gồm:
+                - `replacementCrew`: Thông tin đầy đủ về crew có thể thay thế (activationStatus, workStatus, activeBookingCount, etc.)
+                - `reason`: Lý do có thể thay thế ("Có thể thay thế")
+                - `hasScheduleConflict`: Có conflict lịch không (false nếu có thể thay thế)
+                - `canAcceptBooking`: Có thể accept booking không (true nếu có thể thay thế)
+            - `currentCrewCount`: Số lượng crew hiện tại trong booking
+            - `totalReplacementOptions`: Tổng số crew có thể thay thế (tổng tất cả options)
+
+            **Logic tìm crew có thể thay thế:**
+            - ✅ Phải cùng dancer (owner)
+            - ✅ Phải ACTIVATED
+            - ✅ Work status != FULL
+            - ✅ Không conflict lịch với booking (exclude booking hiện tại)
+            - ✅ Có thể accept new booking (canAcceptNewBooking = true)
+            - ❌ Không phải chính crew hiện tại
+
+            **Mục đích:**
+            - Hiển thị danh sách crew có thể thay thế khi một crew có vấn đề
+            - Giúp dancer quyết định nhanh chóng khi cần thay thế crew
+            - FE có thể hiển thị: "Có thể thay thế Crew A bằng: [Crew B, Crew C, Crew D]"
+
+            **Ví dụ Response:**
+            ```json
+            {
+              "bookingId": 123,
+              "bookingStatus": "BOOKING_ACTIVATE",
+              "currentCrewCount": 3,
+              "totalReplacementOptions": 5,
+              "replacementOptions": {
+                "10": [
+                  {
+                    "replacementCrew": {
+                      "crewId": 15,
+                      "dancerName": "Nguyễn Văn B",
+                      "activationStatus": "DANCE_CREW_ACTIVATED",
+                      "workStatus": "DANCE_CREW_AVAILABLE",
+                      "activeBookingCount": 0,
+                      "canAcceptNewBooking": true
+                    },
+                    "reason": "Có thể thay thế",
+                    "hasScheduleConflict": false,
+                    "canAcceptBooking": true
+                  }
+                ],
+                "11": [...],
+                "12": [...]
+              }
+            }
+            ```
+            """)
+    ResponseEntity<ResponseData> getCrewReplacementOptions(@PathVariable Long bookingId) {
+        CrewReplacementOptionsResponse response = dancerService.getCrewReplacementOptions(bookingId);
+        return ResponseEntity.ok(ResponseData.builder()
+                .code(null)
+                .message("Thành công")
                 .result(response)
                 .build());
     }

@@ -1,5 +1,6 @@
 package capstone.dhop.site.dto.request.booking;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -24,6 +25,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true) // Ignore unknown fields như desiredSongLinks từ FE
 public class ActItemRequest {
 
     @NotNull(message = "Tên bài hát không được để trống")
