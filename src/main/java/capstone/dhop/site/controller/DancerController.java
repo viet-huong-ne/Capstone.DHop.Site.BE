@@ -558,10 +558,11 @@ class DancerController {
 
             **Request Body:**
             Gửi `ReplaceCrewRequest` với:
-            - `bookingId`: ID của booking (bắt buộc)
             - `oldCrewIds`: Danh sách ID các thành viên cần thay thế (bắt buộc)
             - `newCrewIds`: Danh sách ID các thành viên mới để thay thế (bắt buộc)
             - `reason`: Lý do thay thế (optional)
+
+            **Lưu ý:** `bookingId` được truyền qua path parameter, không cần trong request body.
 
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền thay thế
@@ -600,11 +601,7 @@ class DancerController {
             """)
     ResponseEntity<ResponseData> replaceCrewInBooking(
             @PathVariable Long bookingId, @RequestBody ReplaceCrewRequest request) {
-
-        // Set bookingId từ path parameter
-        request.setBookingId(bookingId);
-
-        DancerSetStatusBookingResponse response = dancerService.replaceCrewInBooking(request);
+        DancerSetStatusBookingResponse response = dancerService.replaceCrewInBooking(bookingId, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Thay thế thành viên thành công")
@@ -751,6 +748,8 @@ class DancerController {
             Gửi `AssignMembersRequest` với:
             - `crewIds`: Danh sách ID các thành viên muốn phân công (bắt buộc)
 
+            **Lưu ý:** `bookingId` được truyền qua path parameter, không cần trong request body.
+
             **Điều kiện:**
             - ✅ Chỉ owner (nhóm nhảy của booking) mới có quyền phân công
             - ✅ Booking phải ở trạng thái `BOOKING_ACTIVATE` (đã thanh toán)
@@ -789,11 +788,7 @@ class DancerController {
             """)
     ResponseEntity<ResponseData> assignMembersToBooking(
             @PathVariable Long bookingId, @RequestBody AssignMembersRequest request) {
-        AssignMembersRequest requestWithBookingId = AssignMembersRequest.builder()
-                .bookingId(bookingId)
-                .crewIds(request.getCrewIds())
-                .build();
-        DancerSetStatusBookingResponse response = dancerService.assignMembersToBooking(requestWithBookingId);
+        DancerSetStatusBookingResponse response = dancerService.assignMembersToBooking(bookingId, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(null)
                 .message("Phân công member thành công")

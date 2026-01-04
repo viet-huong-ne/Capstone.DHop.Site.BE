@@ -2290,10 +2290,10 @@ class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public BookingResponse payBooking(BookingPaymentRequest request) {
+    public BookingResponse payBooking(Long bookingId) {
         // Validate booking
         Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // Validate: booking phải ở trạng thái PENDING và chưa thanh toán

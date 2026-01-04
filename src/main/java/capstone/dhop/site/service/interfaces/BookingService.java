@@ -1,7 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
-import capstone.dhop.site.dto.request.booking.BookingPaymentRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
@@ -87,8 +86,10 @@ public interface BookingService {
 
     /**
      * Customer thanh toán booking
+     *
+     * @param bookingId ID của booking cần thanh toán (từ path parameter)
      */
-    BookingResponse payBooking(BookingPaymentRequest request);
+    BookingResponse payBooking(Long bookingId);
 
     /**
      * Dancer reject booking (có thể reject cả khi đã thanh toán, sẽ refund 100%)

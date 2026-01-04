@@ -46,7 +46,14 @@ public interface DancerService {
     DancerCompleteWorkResponse completeWork(DancerCompleteWorkRequest request);
 
     // Assign members to booking
-    DancerSetStatusBookingResponse assignMembersToBooking(AssignMembersRequest request);
+    /**
+     * Phân công members vào booking
+     *
+     * @param bookingId ID của booking (từ path parameter)
+     * @param request AssignMembersRequest với crewIds
+     * @return DancerSetStatusBookingResponse với booking đã được cập nhật
+     */
+    DancerSetStatusBookingResponse assignMembersToBooking(Long bookingId, AssignMembersRequest request);
 
     // Get dancer by ID
     DancerDetailResponse getDancerById(Long dancerId);
@@ -88,10 +95,11 @@ public interface DancerService {
      * Thay thế crew members trong booking
      * Xóa các crew cũ và thêm các crew mới vào booking
      *
-     * @param request ReplaceCrewRequest với bookingId, oldCrewIds, newCrewIds
+     * @param bookingId ID của booking (từ path parameter)
+     * @param request ReplaceCrewRequest với oldCrewIds, newCrewIds
      * @return DancerSetStatusBookingResponse với booking đã được cập nhật
      */
-    DancerSetStatusBookingResponse replaceCrewInBooking(ReplaceCrewRequest request);
+    DancerSetStatusBookingResponse replaceCrewInBooking(Long bookingId, ReplaceCrewRequest request);
 
     ResponseData resubmitDancerApplication();
 }

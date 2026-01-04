@@ -1372,10 +1372,10 @@ class DancerServiceImpl implements DancerService {
 
     @Override
     @Transactional
-    public DancerSetStatusBookingResponse assignMembersToBooking(AssignMembersRequest request) {
+    public DancerSetStatusBookingResponse assignMembersToBooking(Long bookingId, AssignMembersRequest request) {
         // 1. Lấy booking
         Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
+                .findBookingById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // 2. Validate booking status phải là ACTIVATE
@@ -1825,7 +1825,7 @@ class DancerServiceImpl implements DancerService {
 
     @Override
     @Transactional
-    public DancerSetStatusBookingResponse replaceCrewInBooking(ReplaceCrewRequest request) {
+    public DancerSetStatusBookingResponse replaceCrewInBooking(Long bookingId, ReplaceCrewRequest request) {
         // Validate request
         if (request.getOldCrewIds().size() != request.getNewCrewIds().size()) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBERS_IS_NOT_EQUAL_WITH_BOOKING);
@@ -1833,7 +1833,7 @@ class DancerServiceImpl implements DancerService {
 
         // Lấy booking
         Booking booking = bookingRepository
-                .findById(request.getBookingId())
+                .findById(bookingId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
         // Kiểm tra quyền truy cập
@@ -1856,7 +1856,7 @@ class DancerServiceImpl implements DancerService {
 
         // Lấy danh sách assignments hiện tại
         List<BookingCrewAssignment> currentAssignments =
-                bookingCrewAssignmentRepository.findByBookingIdWithDetails(request.getBookingId());
+                bookingCrewAssignmentRepository.findByBookingIdWithDetails(bookingId);
 
         // Validate: Tất cả oldCrewIds phải có trong assignments hiện tại
         Set<Long> currentCrewIds = currentAssignments.stream()
@@ -1969,14 +1969,14 @@ class DancerServiceImpl implements DancerService {
 
         log.info(
                 "Replaced crew in booking {}: oldCrewIds={}, newCrewIds={}, reason={}",
-                request.getBookingId(),
+                bookingId,
                 request.getOldCrewIds(),
                 request.getNewCrewIds(),
                 request.getReason());
 
         // Trả về response
         Booking updatedBooking =
-                bookingRepository.findById(request.getBookingId()).orElse(booking);
+                bookingRepository.findById(bookingId).orElse(booking);
         return DancerSetStatusBookingResponse.builder()
                 .bookingId(updatedBooking.getId())
                 .dancerId(
