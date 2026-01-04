@@ -10,6 +10,7 @@ import capstone.dhop.site.model.Dancer;
 import capstone.dhop.site.model.DancerProfile;
 import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.util.HibernateUtils;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -81,10 +82,17 @@ public class DancerMapper {
     }
 
     private static DancerProfileResponse toProfileResponse(DancerProfile profile) {
-        Set<String> videos = profile.getVideos();
-        Set<String> images = profile.getImages();
-        Set<String> achievements = profile.getAchievements();
-        List<DancerExperienceResponse> experiences = profile.getExperiences().stream()
+        if (profile == null) {
+            return null;
+        }
+        
+        // ✅ Sử dụng HibernateUtils để xử lý lazy collections an toàn
+        Set<String> videos = HibernateUtils.safeGetSet(profile.getVideos());
+        Set<String> images = HibernateUtils.safeGetSet(profile.getImages());
+        Set<String> achievements = HibernateUtils.safeGetSet(profile.getAchievements());
+        
+        List<DancerExperienceResponse> experiences = HibernateUtils.safeGetCollection(profile.getExperiences())
+                .stream()
                 .map(exp -> DancerExperienceResponse.builder()
                         .id(exp.getId())
                         .title(exp.getTitle())
