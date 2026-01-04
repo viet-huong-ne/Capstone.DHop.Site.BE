@@ -464,18 +464,18 @@ class BookingController {
             - `totalPrice`: Giá cơ bản trước platform fee (9,000,000 VNĐ)
               - Công thức: (giá/người/giờ × số người × số giờ) + dịch vụ thêm + phụ phí urgent (nếu có)
               - Ví dụ: (500,000 × 5 × 2) + 1,000,000 + 3,000,000 (urgent) = 9,000,000
-            
+
             - `suggestedPrice`: Giá gợi ý của hệ thống (10,800,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
               - Công thức: suggestedPrice = totalPrice × 1.2
               - Đây là giá customer nên điền vào `customerPrice` khi tạo booking
-            
+
             - `platformFee`: Phí nền tảng = 20% của suggestedPrice (2,160,000 VNĐ)
               - Công thức: platformFee = suggestedPrice × 20%
               - Lưu ý: Platform fee được tính trên suggestedPrice (tổng tiền customer trả), không phải totalPrice
-            
+
             - `basePrice`: Số tiền provider nhận được = suggestedPrice - platformFee (8,640,000 VNĐ)
               - Công thức: basePrice = suggestedPrice - platformFee = suggestedPrice × 80%
-            
+
             - `providerAmount`: Số tiền provider nhận được = basePrice (8,640,000 VNĐ)
               - Công thức: providerAmount = basePrice = suggestedPrice - platformFee
               - Lưu ý: providerAmount = basePrice (không cần trừ platformFee vì basePrice đã = suggestedPrice - platformFee)
@@ -771,13 +771,16 @@ class BookingController {
 
             **Luồng sau khi hủy:**
             1. ✅ Booking chuyển sang status = CANCELLED
-            2. ✅ Provider (nhóm nhảy/biên đạo) nhận notification "Booking đã bị hủy"
-            3. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
+            2. ✅ Crew assignments (nếu có) chuyển sang status = CANCELLED
+            3. ✅ Work status của crew members được cập nhật tự động dựa trên số booking active còn lại
+            4. ✅ Provider (nhóm nhảy/biên đạo) nhận notification "Booking đã bị hủy"
+            5. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
 
             **Lưu ý:**
             - Sau khi hủy, booking không thể được khôi phục
             - Nếu muốn đặt lại, customer cần tạo booking mới
             - Provider sẽ thấy booking này trong danh sách với status CANCELLED
+            - Work status của crew members sẽ tự động cập nhật (AVAILABLE/BUSY/FULL) dựa trên số booking còn lại
             """)
     public ResponseEntity<BookingCancelResponse> cancelBooking(@RequestParam Long bookingId) {
         return ResponseEntity.ok(bookingService.cancelWhenPending(bookingId));
@@ -887,15 +890,18 @@ class BookingController {
 
             **Luồng sau khi xác nhận:**
             1. ✅ Booking chuyển sang status = COMPLETED
-            2. ✅ Rating và comment được lưu
-            3. ✅ Provider nhận notification "Booking đã hoàn thành" kèm feedback
-            4. ✅ Provider có thể xem feedback trong profile
-            5. ✅ Hệ thống tính toán rating trung bình cho provider
+            2. ✅ Crew assignments chuyển sang status = COMPLETED
+            3. ✅ Work status của crew members được cập nhật tự động dựa trên số booking active còn lại
+            4. ✅ Rating và comment được lưu
+            5. ✅ Provider nhận notification "Booking đã hoàn thành" kèm feedback
+            6. ✅ Provider có thể xem feedback trong profile
+            7. ✅ Hệ thống tính toán rating trung bình cho provider
 
             **Lưu ý:**
             - Sau khi xác nhận, booking không thể chỉnh sửa feedback
             - Rating và comment sẽ hiển thị công khai trên profile của provider
             - Provider sẽ nhận được payout (nếu có logic payout)
+            - Work status của crew members sẽ tự động cập nhật (AVAILABLE/BUSY/FULL) dựa trên số booking còn lại
             """)
     public ResponseEntity<ResponseData> confirmBookingCompletion(
             @Valid @RequestBody BookingConfirmCompletionRequest request) {

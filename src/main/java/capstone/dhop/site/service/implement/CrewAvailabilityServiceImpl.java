@@ -39,11 +39,11 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
     public boolean canAcceptNewBooking(Long crewId) {
         // ✅ Load crew để check activation status và work status
         CrewDanceGroup crew = crewDanceGroupRepository.findByCrewId(crewId).orElse(null);
-        
+
         if (crew == null) {
             return false;
         }
-        
+
         // ✅ Phải được kích hoạt (ACTIVATED)
         if (crew.getActivationStatus() == null
                 || !StatusEnum.DANCE_CREW_ACTIVATED
@@ -51,7 +51,7 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
                         .equals(crew.getActivationStatus().getStatusName())) {
             return false;
         }
-        
+
         // ✅ Chưa đầy tải (work status != FULL)
         if (crew.getWorkStatus() != null
                 && StatusEnum.DANCE_CREW_FULL
@@ -59,7 +59,7 @@ class CrewAvailabilityServiceImpl implements CrewAvailabilityService {
                         .equals(crew.getWorkStatus().getStatusName())) {
             return false;
         }
-        
+
         // ✅ Check số lượng booking active
         long activeCount = assignmentRepository.countActiveBookingsForCrew(crewId);
         return activeCount < MAX_ACTIVE_BOOKINGS_PER_CREW;

@@ -213,7 +213,7 @@ public class DancerBookingResponse {
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                 .performanceDate(
                         booking.getPerformanceDate() != null
-                                ? booking.getPerformanceDate().toString()
+                                ? DateTimeUtils.format(booking.getPerformanceDate())
                                 : null)
                 .bookingStatus(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)
                 .statusCode(booking.getStatus() != null ? booking.getStatus().getStatusName() : null)

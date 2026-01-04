@@ -134,7 +134,7 @@ public class DancerBookingCreateResponse {
                 .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                 .performanceDate(
                         booking.getPerformanceDate() != null
-                                ? booking.getPerformanceDate().toString()
+                                ? DateTimeUtils.format(booking.getPerformanceDate())
                                 : null)
                 .detail(booking.getDetail())
                 .startTime(DateTimeUtils.format(booking.getStartTime()))

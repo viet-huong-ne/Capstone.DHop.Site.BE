@@ -25,22 +25,19 @@ public class CrewDanceGroupMapper {
         }
 
         // ✅ Lấy activation status
-        String activationStatusName = crew.getActivationStatus() != null
-                ? crew.getActivationStatus().getStatusName()
-                : null;
+        String activationStatusName =
+                crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
         boolean isActivated = StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(activationStatusName);
         String activationDisplay = isActivated ? "Đã kích hoạt" : "Chưa kích hoạt";
 
         // ✅ Lấy work status
-        String workStatusName = crew.getWorkStatus() != null
-                ? crew.getWorkStatus().getStatusName()
-                : null;
+        String workStatusName =
+                crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
 
         // ✅ Đếm số booking active
-        long activeCount = crewAvailabilityService != null
-                ? crewAvailabilityService.countActiveBookings(crew.getId())
-                : 0L;
+        long activeCount =
+                crewAvailabilityService != null ? crewAvailabilityService.countActiveBookings(crew.getId()) : 0L;
         boolean canAccept = isActivated && !StatusEnum.DANCE_CREW_FULL.getName().equals(workStatusName);
 
         return CrewDanceGroupResponse.builder()
@@ -79,16 +76,14 @@ public class CrewDanceGroupMapper {
         }
 
         // ✅ Lấy activation status
-        String activationStatusName = crew.getActivationStatus() != null
-                ? crew.getActivationStatus().getStatusName()
-                : null;
+        String activationStatusName =
+                crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
         boolean isActivated = StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(activationStatusName);
         String activationDisplay = isActivated ? "Đã kích hoạt" : "Chưa kích hoạt";
 
         // ✅ Lấy work status
-        String workStatusName = crew.getWorkStatus() != null
-                ? crew.getWorkStatus().getStatusName()
-                : null;
+        String workStatusName =
+                crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
 
         // Không có service nên không thể count, set default
@@ -131,6 +126,4 @@ public class CrewDanceGroupMapper {
             default -> "N/A";
         };
     }
-
 }
-

@@ -1,6 +1,5 @@
 package capstone.dhop.site.dto.response.dancer;
 
-import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,8 +31,8 @@ public class CrewScheduleResponse {
     private Boolean canAcceptNewBooking; // Có thể nhận thêm booking không
 
     // ✅ Lịch trình trong khoảng thời gian
-    private Instant startTime; // Thời gian bắt đầu khoảng thời gian query
-    private Instant endTime; // Thời gian kết thúc khoảng thời gian query
+    private String startTime; // Thời gian bắt đầu khoảng thời gian query - format: dd-MM-yyyy HH:mm
+    private String endTime; // Thời gian kết thúc khoảng thời gian query - format: dd-MM-yyyy HH:mm
     private List<CrewBookingScheduleItem> bookings; // Danh sách booking trong khoảng thời gian
 
     // ✅ Thông tin availability
@@ -49,9 +48,9 @@ public class CrewScheduleResponse {
     @AllArgsConstructor
     public static class CrewBookingScheduleItem {
         private Long bookingId;
-        private Instant bookingDate; // Ngày đặt đơn
-        private Instant startTime; // Thời gian bắt đầu show
-        private Instant endTime; // Thời gian kết thúc show
+        private String bookingDate; // Ngày đặt đơn - format: dd-MM-yyyy HH:mm
+        private String startTime; // Thời gian bắt đầu show - format: dd-MM-yyyy HH:mm
+        private String endTime; // Thời gian kết thúc show - format: dd-MM-yyyy HH:mm
         private String address; // Địa điểm
         private String statusCode; // Trạng thái booking
         private String statusName; // Tên trạng thái booking
