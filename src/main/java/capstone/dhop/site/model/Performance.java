@@ -1,5 +1,6 @@
 package capstone.dhop.site.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
@@ -20,12 +21,14 @@ public class Performance extends AbstractBaseModel {
     @ElementCollection
     @Column(name = "video_url")
     @CollectionTable(name = "performance_videos", joinColumns = @JoinColumn(name = "performance_id"))
+    @JsonIgnore // Ngăn Jackson serialize trực tiếp, chỉ serialize qua DTO
     private Set<String> videos = new HashSet<>();
 
     @Builder.Default
     @ElementCollection
     @Column(name = "image_url")
     @CollectionTable(name = "performance_images", joinColumns = @JoinColumn(name = "performance_id"))
+    @JsonIgnore // Ngăn Jackson serialize trực tiếp, chỉ serialize qua DTO
     private Set<String> images = new HashSet<>();
 
     @Column(name = "purpose")

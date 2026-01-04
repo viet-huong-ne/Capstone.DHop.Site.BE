@@ -4,19 +4,28 @@ import capstone.dhop.site.dto.response.dancer.DancerExperienceResponse;
 import capstone.dhop.site.dto.response.dancer.DancerProfileResponse;
 import capstone.dhop.site.model.DancerExperiences;
 import capstone.dhop.site.model.DancerProfile;
+import capstone.dhop.site.util.HibernateUtils;
 import org.springframework.stereotype.Component;
+
+import java.util.Collections;
 
 @Component
 public class DancerProfileMapper {
     public static DancerProfileResponse build(DancerProfile p) {
+        if (p == null) {
+            return null;
+        }
+        
         return DancerProfileResponse.builder()
                 .profileId(p.getId())
-                .videos(p.getVideos())
-                .images(p.getImages())
-                .achievements(p.getAchievements())
-                .experiences(p.getExperiences().stream()
+                .videos(HibernateUtils.safeGetSet(p.getVideos()))
+                .images(HibernateUtils.safeGetSet(p.getImages()))
+                .achievements(HibernateUtils.safeGetSet(p.getAchievements()))
+                .experiences(p.getExperiences() != null 
+                    ? HibernateUtils.safeGetCollection(p.getExperiences()).stream()
                         .map(DancerProfileMapper::from)
-                        .toList())
+                        .toList()
+                    : Collections.emptyList())
                 .build();
     }
 
