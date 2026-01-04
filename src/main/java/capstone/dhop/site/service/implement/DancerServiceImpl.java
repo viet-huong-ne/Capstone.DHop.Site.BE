@@ -612,7 +612,7 @@ class DancerServiceImpl implements DancerService {
                 assignment.setStatus(cancelledStatus);
             }
             bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());
-            
+
             // ✅ Flush để đảm bảo changes được persist trước khi count
             entityManager.flush();
 
@@ -623,9 +623,9 @@ class DancerServiceImpl implements DancerService {
                     // ✅ Count sau khi đã flush (sẽ tự động exclude booking này vì status đã là CANCELLED)
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     updateWorkStatus(crew, activeBookingCount);
-                        log.info(
+                    log.info(
                             "Reject booking: Crew ID {} work status updated (remaining active bookings: {})",
-                                crew.getId(),
+                            crew.getId(),
                             activeBookingCount);
                 }
             }
@@ -789,7 +789,7 @@ class DancerServiceImpl implements DancerService {
                                 .getName()
                                 .equals(crew.getActivationStatus().getStatusName()))
                 .count();
-        
+
         // 4.2.1. Kiểm tra teamSize của dancer (nếu có)
         if (dancer.getTeamSize() != null && activeCrewCount >= dancer.getTeamSize()) {
             throw new ApplicationException(ErrorConstant.CREW_MEMBER_LIMIT_EXCEEDED);
@@ -903,7 +903,6 @@ class DancerServiceImpl implements DancerService {
         };
     }
 
-
     @Override
     public List<CrewDanceGroupResponse> getAllCrewMembers() {
 
@@ -1009,7 +1008,8 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
-        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED khi đang FULL hoặc có active bookings ======
+        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED khi đang FULL hoặc có
+        // active bookings ======
         // 2. Kiểm tra nếu đang thay đổi status (legacy) sang INACTIVE hoặc activation status sang DEACTIVATED
         boolean isDeactivating = false;
         if (request.getStatus() != null) {
@@ -1018,7 +1018,7 @@ class DancerServiceImpl implements DancerService {
                 isDeactivating = true;
             }
         }
-        
+
         // ✅ Kiểm tra nếu đang deactivate khi work status = FULL hoặc có active bookings
         if (isDeactivating) {
             // Check work status = FULL
@@ -1028,7 +1028,7 @@ class DancerServiceImpl implements DancerService {
                             .equals(crewMember.getWorkStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
-            
+
             // Check có active bookings không
             long activeBookingCount = crewAvailabilityService.countActiveBookings(crewMember.getId());
             if (activeBookingCount > 0) {
@@ -1209,7 +1209,8 @@ class DancerServiceImpl implements DancerService {
         // ✅ Batch load booking counts để tránh N+1 query và cập nhật work status
         Set<CrewDanceGroup> allCrews = new LinkedHashSet<>();
         for (Booking booking : bookings) {
-            if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+            if (booking.getCrewAssignments() != null
+                    && !booking.getCrewAssignments().isEmpty()) {
                 for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                     if (assignment.getCrew() != null) {
                         allCrews.add(assignment.getCrew());
@@ -1217,12 +1218,12 @@ class DancerServiceImpl implements DancerService {
                 }
             }
         }
-        
+
         // Batch count active bookings và cập nhật work status
         if (!allCrews.isEmpty()) {
             List<Long> crewIds = allCrews.stream().map(CrewDanceGroup::getId).toList();
             Map<Long, Long> bookingCountsMap = crewAvailabilityService.countActiveBookingsBatch(crewIds);
-            
+
             for (CrewDanceGroup crew : allCrews) {
                 Long activeCount = bookingCountsMap.getOrDefault(crew.getId(), 0L);
                 updateWorkStatus(crew, activeCount);
@@ -1240,9 +1241,10 @@ class DancerServiceImpl implements DancerService {
                         for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                             CrewDanceGroup crew = assignment.getCrew();
                             if (crew != null) {
-                                // ✅ Sử dụng mapper để có đầy đủ thông tin activationStatus, workStatus, activeBookingCount
-                                CrewDanceGroupResponse crewResponse = CrewDanceGroupMapper.buildResponse(
-                                        crew, crewAvailabilityService);
+                                // ✅ Sử dụng mapper để có đầy đủ thông tin activationStatus, workStatus,
+                                // activeBookingCount
+                                CrewDanceGroupResponse crewResponse =
+                                        CrewDanceGroupMapper.buildResponse(crew, crewAvailabilityService);
                                 crewResponses.add(crewResponse);
                             }
                         }
@@ -1264,9 +1266,9 @@ class DancerServiceImpl implements DancerService {
 
                     return DancerScheduleResponse.builder()
                             .bookingId(booking.getId())
-                            .bookingDate(booking.getBookingDate())
-                            .startTime(booking.getStartTime())
-                            .endTime(booking.getEndTime())
+                            .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
+                            .startTime(DateTimeUtils.format(booking.getStartTime()))
+                            .endTime(DateTimeUtils.format(booking.getEndTime()))
                             .address(booking.getAddress())
                             .statusCode(
                                     booking.getStatus() != null
@@ -1342,10 +1344,10 @@ class DancerServiceImpl implements DancerService {
                     // Booking này vẫn còn WORK_DONE (chưa COMPLETE), nên vẫn còn trong active bookings
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     updateWorkStatus(crew, activeBookingCount);
-                        log.info(
+                    log.info(
                             "Complete work: Crew ID {} work status updated (active bookings: {})",
-                                crew.getId(),
-                                activeBookingCount);
+                            crew.getId(),
+                            activeBookingCount);
                 }
             }
         }
@@ -1519,10 +1521,10 @@ class DancerServiceImpl implements DancerService {
                 throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
             }
             updateWorkStatus(selectedCrew, activeBookingCount);
-                log.info(
+            log.info(
                     "Assign members: Crew ID {} work status updated (active bookings: {})",
-                        selectedCrew.getId(),
-                        activeBookingCount);
+                    selectedCrew.getId(),
+                    activeBookingCount);
         }
 
         // Save lại các crew đã được cập nhật work status
@@ -1693,12 +1695,12 @@ class DancerServiceImpl implements DancerService {
                             .equals(crew.getWorkStatus().getStatusName())) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
-            
+
             long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
             if (activeBookingCount > 0) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
-            
+
             crew.setActivationStatus(statusHelperService.get(StatusEnum.DANCE_CREW_DEACTIVATED));
             log.info("Crew ID {} activation status: ACTIVATED → DEACTIVATED", crew.getId());
         } else {
@@ -1771,9 +1773,9 @@ class DancerServiceImpl implements DancerService {
 
                     return CrewBookingScheduleItem.builder()
                             .bookingId(booking.getId())
-                            .bookingDate(booking.getCreatedAt())
-                            .startTime(booking.getStartTime())
-                            .endTime(booking.getEndTime())
+                            .bookingDate(DateTimeUtils.format(booking.getCreatedAt()))
+                            .startTime(DateTimeUtils.format(booking.getStartTime()))
+                            .endTime(DateTimeUtils.format(booking.getEndTime()))
                             .address(booking.getAddress())
                             .statusCode(
                                     booking.getStatus() != null
@@ -1813,8 +1815,8 @@ class DancerServiceImpl implements DancerService {
                 .activeBookingCount((int) activeBookingCount)
                 .maxActiveBookings(3)
                 .canAcceptNewBooking(canAccept)
-                .startTime(startTime)
-                .endTime(endTime)
+                .startTime(DateTimeUtils.format(startTime))
+                .endTime(DateTimeUtils.format(endTime))
                 .bookings(bookingItems)
                 .hasScheduleConflict(hasConflict)
                 .availabilityMessage(availabilityMessage)
@@ -1921,7 +1923,8 @@ class DancerServiceImpl implements DancerService {
                             .crew(newCrew)
                             .status(activeStatus)
                             .assignedAt(Instant.now())
-                            .assignedByUserId(dancer.getUser() != null ? dancer.getUser().getId() : null)
+                            .assignedByUserId(
+                                    dancer.getUser() != null ? dancer.getUser().getId() : null)
                             .build();
 
                     return assignment;
@@ -2006,4 +2009,3 @@ class DancerServiceImpl implements DancerService {
                 .build();
     }
 }
-

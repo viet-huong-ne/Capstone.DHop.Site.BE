@@ -56,7 +56,7 @@ public class DancerBookingScheduleResponse {
                     .bookingDate(DateTimeUtils.format(booking.getBookingDate()))
                     .performanceDate(
                             booking.getPerformanceDate() != null
-                                    ? booking.getPerformanceDate().toString()
+                                    ? DateTimeUtils.format(booking.getPerformanceDate())
                                     : null)
                     .startTime(DateTimeUtils.format(booking.getStartTime()))
                     .endTime(DateTimeUtils.format(booking.getEndTime()))

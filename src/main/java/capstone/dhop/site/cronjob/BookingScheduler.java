@@ -79,10 +79,10 @@ public class BookingScheduler {
                             // Trừ 1 vì booking này đang bị cancel (assignment status đã update thành CANCELLED)
                             long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
                             updateCrewWorkStatus(crew, remainingBookings);
-                                log.info(
+                            log.info(
                                     "Auto-cancel: Crew ID {} work status updated (remaining active bookings: {})",
-                                        crew.getId(),
-                                        remainingBookings);
+                                    crew.getId(),
+                                    remainingBookings);
                         }
                     }
                     bookingCrewAssignmentRepository.saveAll(booking.getCrewAssignments());

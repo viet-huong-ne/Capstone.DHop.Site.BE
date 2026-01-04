@@ -233,7 +233,7 @@ class DancerController {
             **Validation:**
             - ✅ Số lượng crew members không được vượt quá `teamSize` của dancer
             - ✅ Phải có subscription để tạo crew member (giới hạn dựa trên subscription tier)
-            
+
             **Response Fields:**
             - Thành viên mới sẽ có:
               - `activationStatus`: "DANCE_CREW_ACTIVATED" (đã kích hoạt)
@@ -592,7 +592,7 @@ class DancerController {
             - Đảm bảo booking vẫn có đủ số lượng thành viên
             - Quản lý linh hoạt danh sách thành viên
 
-            **Lưu ý:** 
+            **Lưu ý:**
             - Chỉ có thể thay thế khi booking đã activate, không thể thay thế khi booking đã completed hoặc cancelled
             - Work status sẽ tự động cập nhật sau khi thay thế
             - Có thể thay thế một phần (ví dụ: thay 1 trong 3 thành viên)
@@ -679,7 +679,7 @@ class DancerController {
             - Nhóm nhảy xem lịch trình của mình
             - Hiển thị lịch trình trên profile/public page
 
-            **Lưu ý:** 
+            **Lưu ý:**
             - Chỉ hiển thị các booking đã được accept/activate, không hiển thị booking pending hoặc rejected.
             - Work status của crew members được cập nhật tự động dựa trên số booking active trước khi trả về response.
             """)
@@ -782,7 +782,7 @@ class DancerController {
             - Quản lý lịch trình của từng thành viên
             - Tính toán phân chia công việc
 
-            **Lưu ý:** 
+            **Lưu ý:**
             - Có thể cập nhật lại danh sách thành viên nếu cần (trước khi show diễn ra)
             - Work status sẽ tự động cập nhật sau khi phân công
             - Nếu reassign (thay đổi danh sách), booking hiện tại sẽ được exclude khi check conflict
@@ -866,7 +866,7 @@ class DancerController {
             - **Thành viên:** crewDanceGroups (danh sách members đã phân công)
             - **Dịch vụ:** bookingExtraServices
             - **Flags:** canAcceptNewBooking, canAcceptBooking (dựa trên booking limit)
-            
+
             **Thông tin chi tiết về crew members (crewDanceGroups):**
             - `crewId`, `dancerName`, `sex`, `description`, `dancerId`
             - **Activation Status:** `activationStatus`, `activationStatusDisplay`, `isActivated`
@@ -899,7 +899,8 @@ class DancerController {
         }
 
         // Detail view - cần đầy đủ thông tin, dùng includeDetails = true (default)
-        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew (activationStatus, workStatus, activeBookingCount)
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew (activationStatus, workStatus,
+        // activeBookingCount)
         DancerBookingResponse response = DancerBookingResponse.fromBooking(booking, true, crewAvailabilityService);
 
         User providerUser = null;

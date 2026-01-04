@@ -164,9 +164,8 @@ class BookingServiceImpl implements BookingService {
 
         // Validate bookingNature TRƯỚC KHI xử lý assignments (để tránh rollback không cần thiết)
         if (booking.getStartTime() != null) {
-            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-            LocalDateTime startTime =
-                    booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
+            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+            LocalDateTime startTime = DateTimeUtils.toLocalDateTime(booking.getStartTime());
             String bookingNature = booking.getBookingNature() != null
                     ? booking.getBookingNature().toUpperCase()
                     : null;
@@ -279,11 +278,11 @@ class BookingServiceImpl implements BookingService {
                     throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
                 }
                 updateCrewWorkStatus(crew, activeBookingCount);
-                    log.info(
+                log.info(
                         "Accept booking: Crew ID {} work status updated (active bookings: {})",
-                            crew.getId(),
-                            activeBookingCount);
-                }
+                        crew.getId(),
+                        activeBookingCount);
+            }
         }
 
         // Save lại các crew đã được cập nhật work status
@@ -383,7 +382,7 @@ class BookingServiceImpl implements BookingService {
                         .orElse(null);
 
                 if (firstSession != null) {
-                    LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+                    LocalDateTime now = DateTimeUtils.getCurrentDateTime();
                     LocalDateTime sessionTime = firstSession.getScheduledTime();
 
                     // Kiểm tra session đầu tiên có trong quá khứ không
@@ -422,9 +421,8 @@ class BookingServiceImpl implements BookingService {
             }
 
             if (booking.getDancer() != null && booking.getStartTime() != null) {
-                LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
-                LocalDateTime startTime =
-                        booking.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDateTime();
+                LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+                LocalDateTime startTime = DateTimeUtils.toLocalDateTime(booking.getStartTime());
                 String bookingNature = booking.getBookingNature() != null
                         ? booking.getBookingNature().toUpperCase()
                         : null;
@@ -824,7 +822,7 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Không cho phép start trong quá khứ (so với thời điểm hiện tại)
-        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+        LocalDateTime now = DateTimeUtils.getCurrentDateTime();
         if (startDateTime.isBefore(now)) {
             throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
         }
@@ -870,8 +868,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
-        Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-        Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant startInstant = DateTimeUtils.toInstant(startDateTime);
+        Instant endInstant = DateTimeUtils.toInstant(endDateTime);
 
         LocalDate bookingDate = request.getBookingDate();
         if (dancer.getUser() != null
@@ -922,12 +920,7 @@ class BookingServiceImpl implements BookingService {
                 .goal(goal) // Set goal từ goalId
                 .danceTypes(danceTypes) // Set danceTypes từ danceTypeIds
                 .bookingNature(request.getBookingNature()) // Set bookingNature
-                .callTime(
-                        request.getCallTime() != null
-                                ? request.getCallTime()
-                                        .atZone(DateTimeUtils.VN_ZONE)
-                                        .toInstant()
-                                : null)
+                .callTime(request.getCallTime() != null ? DateTimeUtils.toInstant(request.getCallTime()) : null)
                 .build();
 
         if (request.getActItems() != null && !request.getActItems().isEmpty()) {
@@ -1115,7 +1108,7 @@ class BookingServiceImpl implements BookingService {
 
         if (request.getTrainingSessionRequests() != null
                 && !request.getTrainingSessionRequests().isEmpty()) {
-            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
             for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
                 if (sessionReq.getScheduledTime() != null) {
                     if (sessionReq.getScheduledTime().isBefore(now)) {
@@ -1246,7 +1239,7 @@ class BookingServiceImpl implements BookingService {
                     .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
                     .toList();
 
-            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
 
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
@@ -1326,10 +1319,7 @@ class BookingServiceImpl implements BookingService {
             if (!sortedRequests.isEmpty()) {
                 TrainingSessionRequest firstSession = sortedRequests.get(0);
                 if (firstSession.getScheduledTime() != null) {
-                    LocalDate performanceDate = firstSession
-                            .getScheduledTime()
-                            .atZone(DateTimeUtils.VN_ZONE)
-                            .toLocalDate();
+                    LocalDate performanceDate = firstSession.getScheduledTime().toLocalDate();
                     booking.setPerformanceDate(performanceDate);
                 }
             }
@@ -1447,7 +1437,7 @@ class BookingServiceImpl implements BookingService {
         List<BookingCrewAssignment> assignments =
                 bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
         Status cancelStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
-        
+
         for (BookingCrewAssignment assignment : assignments) {
             // Update assignment status về CANCELLED
             assignment.setStatus(cancelStatus);
@@ -1693,7 +1683,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Map sang DTO trong transactional context để tránh LazyInitializationException
-        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew (activationStatus, workStatus, activeBookingCount)
+        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew (activationStatus, workStatus,
+        // activeBookingCount)
         BookingResponse response = BookingResponse.convert(booking, true, crewAvailabilityService);
 
         // Xác định provider (dancer/choreographer) để set cờ canAccept*
@@ -1730,7 +1721,7 @@ class BookingServiceImpl implements BookingService {
                     .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
                     .toList();
 
-            LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
             String bookingNature = request.getBookingNature() != null
                     ? request.getBookingNature().toUpperCase()
                     : null;
@@ -1837,13 +1828,13 @@ class BookingServiceImpl implements BookingService {
         // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
         // Vậy: suggestedPrice = finalTotalPrice / 0.8 = finalTotalPrice × 1.25
         BigDecimal suggestedPrice = finalTotalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
-        
+
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
 
         // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
         BigDecimal basePrice = suggestedPrice.subtract(platformFee);
-        
+
         totalPriceResponse.setTotalPrice(finalTotalPrice);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
         totalPriceResponse.setBasePrice(basePrice); // Base price = suggestedPrice - platformFee (tiền provider nhận)
@@ -1872,7 +1863,7 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Validation theo bookingNature
-        LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
+        LocalDateTime now = DateTimeUtils.getCurrentDateTime();
         String bookingNature =
                 request.getBookingNature() != null ? request.getBookingNature().toUpperCase() : null;
 
@@ -1897,8 +1888,8 @@ class BookingServiceImpl implements BookingService {
         }
 
         // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
-        Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-        Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+        Instant startInstant = DateTimeUtils.toInstant(startDateTime);
+        Instant endInstant = DateTimeUtils.toInstant(endDateTime);
 
         // Tính giá theo thời gian
         // Công thức: (Giá 1 người/giờ × Số lượng người) × Số giờ thuê
@@ -1945,7 +1936,7 @@ class BookingServiceImpl implements BookingService {
 
         // Tính suggestedPrice: suggestedPrice = totalPrice / 0.8 = totalPrice × 1.25
         BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
-        
+
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
 
@@ -2121,7 +2112,7 @@ class BookingServiceImpl implements BookingService {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_AVAILABLE);
         } else if (activeBookingCount < 3) {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_BUSY);
-                } else {
+        } else {
             newWorkStatus = statusHelperService.get(StatusEnum.DANCE_CREW_FULL);
         }
         crew.setWorkStatus(newWorkStatus);
@@ -2167,15 +2158,14 @@ class BookingServiceImpl implements BookingService {
         if (request.getBookingDate() != null && request.getStartTime() != null && request.getEndTime() != null) {
             java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
             java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
-            Instant startInstant = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-            Instant endInstant = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
+            Instant startInstant = DateTimeUtils.toInstant(startDateTime);
+            Instant endInstant = DateTimeUtils.toInstant(endDateTime);
             booking.setPerformanceDate(request.getBookingDate());
             booking.setStartTime(startInstant);
             booking.setEndTime(endInstant);
         }
         if (request.getCallTime() != null) {
-            booking.setCallTime(
-                    request.getCallTime().atZone(DateTimeUtils.VN_ZONE).toInstant());
+            booking.setCallTime(DateTimeUtils.toInstant(request.getCallTime()));
         }
         if (request.getBookingNature() != null) {
             booking.setBookingNature(request.getBookingNature().toUpperCase());
@@ -2375,7 +2365,7 @@ class BookingServiceImpl implements BookingService {
         log.info("Customer paid booking {} with amount {}", booking.getId(), customerPrice);
         // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
         return BookingResponse.convert(booking, true, crewAvailabilityService);
-                }
+    }
 
     @Override
     @Transactional
