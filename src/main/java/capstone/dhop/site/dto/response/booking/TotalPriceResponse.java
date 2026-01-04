@@ -18,7 +18,7 @@ public class TotalPriceResponse {
             example = "9000000",
             description =
                     """
-            Giá cơ bản (basePrice) - Tổng giá trước platform fee.
+            Tổng giá cơ bản trước platform fee.
             Bao gồm: (giá/người/giờ × số người × số giờ) + dịch vụ thêm + phụ phí urgent (nếu có).
             """)
     private BigDecimal totalPrice;
@@ -33,15 +33,6 @@ public class TotalPriceResponse {
             description = "Số giờ thuê (tự động tính từ startTime - endTime)")
     private BigDecimal durationHours;
 
-    @io.swagger.v3.oas.annotations.media.Schema(
-            example = "9000000",
-            description =
-                    """
-            Giá cơ bản (basePrice) - Giống totalPrice.
-            Đây là giá trước khi cộng platform fee.
-            """)
-    private BigDecimal basePrice;
-
     @io.swagger.v3.oas.annotations.media.Schema(example = "1000000", description = "Tổng giá các dịch vụ thêm (VND)")
     private BigDecimal extraServicesTotal;
 
@@ -51,7 +42,7 @@ public class TotalPriceResponse {
                     """
             Phí nền tảng (platform fee) = 20% của suggestedPrice (tổng tiền customer sẽ trả).
             Công thức: platformFee = suggestedPrice × 20%.
-            Lưu ý: Platform fee được tính trên suggestedPrice, không phải basePrice.
+            Lưu ý: Platform fee được tính trên suggestedPrice (20% của suggestedPrice).
             """)
     private BigDecimal platformFee;
 
@@ -70,8 +61,8 @@ public class TotalPriceResponse {
             example = "9000000",
             description =
                     """
-            Số tiền provider (dancer) nhận được = basePrice.
-            Công thức: providerAmount = basePrice = suggestedPrice - platformFee.
+            Số tiền provider (dancer/choreographer) nhận được khi booking hoàn thành.
+            Công thức: providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%.
             Lưu ý: Nếu customer trả suggestedPrice, thì:
             - platformFee = suggestedPrice × 20%
             - providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%
