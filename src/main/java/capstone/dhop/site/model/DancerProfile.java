@@ -2,6 +2,7 @@ package capstone.dhop.site.model;
 
 import capstone.dhop.site.dto.request.user.UserExperienceUpdate;
 import capstone.dhop.site.dto.request.user.UserPerformanceUpdate;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,18 +27,21 @@ public class DancerProfile extends AbstractBaseModel {
     @ElementCollection
     @Column(name = "video_url")
     @CollectionTable(name = "dancer_profile_videos", joinColumns = @JoinColumn(name = "profile_id"))
+    @JsonIgnore // Ngăn Jackson serialize trực tiếp, chỉ serialize qua DTO
     private Set<String> videos = new HashSet<>();
 
     @Builder.Default
     @ElementCollection
     @Column(name = "image_url")
     @CollectionTable(name = "dancer_profile_images", joinColumns = @JoinColumn(name = "profile_id"))
+    @JsonIgnore // Ngăn Jackson serialize trực tiếp, chỉ serialize qua DTO
     private Set<String> images = new HashSet<>();
 
     @Builder.Default
     @ElementCollection
     @Column(name = "achievement")
     @CollectionTable(name = "dancer_profile_achievements", joinColumns = @JoinColumn(name = "profile_id"))
+    @JsonIgnore // Ngăn Jackson serialize trực tiếp, chỉ serialize qua DTO
     private Set<String> achievements = new HashSet<>();
 
     @Builder.Default
