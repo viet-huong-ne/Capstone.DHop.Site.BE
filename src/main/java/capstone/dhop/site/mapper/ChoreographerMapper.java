@@ -5,6 +5,7 @@ import capstone.dhop.site.dto.response.choreographer.ChoreographerResponse;
 import capstone.dhop.site.model.Choreography;
 import capstone.dhop.site.model.UserSubscription;
 import capstone.dhop.site.model.enums.StatusEnum;
+import capstone.dhop.site.util.HibernateUtils;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -105,10 +106,10 @@ public class ChoreographerMapper {
                 .phone(u != null ? u.getPhone() : null)
                 .email(u != null ? u.getEmail() : null)
                 .userUUID(u != null ? u.getUserUUID() : null)
-                .performances(c.getPerformances().stream()
+                .performances(HibernateUtils.safeGetCollection(c.getPerformances()).stream()
                         .map(PerformanceMapper::from)
                         .collect(Collectors.toList()))
-                .profiles(c.getProfiles().stream()
+                .profiles(HibernateUtils.safeGetCollection(c.getProfiles()).stream()
                         .map(ChoreographerProfileMapper::build)
                         .collect(Collectors.toList()))
                 .build();

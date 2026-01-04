@@ -8,6 +8,7 @@ import capstone.dhop.site.mapper.DanceTypeMapper;
 import capstone.dhop.site.mapper.DancerProfileMapper;
 import capstone.dhop.site.mapper.PerformanceMapper;
 import capstone.dhop.site.model.Dancer;
+import capstone.dhop.site.util.HibernateUtils;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
@@ -83,13 +84,13 @@ public class DancerResponse {
                                 : null)
                 .performances(
                         response.getPerformances() != null
-                                ? response.getPerformances().stream()
+                                ? HibernateUtils.safeGetCollection(response.getPerformances()).stream()
                                         .map(PerformanceMapper::from)
                                         .toList()
                                 : null)
                 .profiles(
                         response.getProfiles() != null
-                                ? response.getProfiles().stream()
+                                ? HibernateUtils.safeGetCollection(response.getProfiles()).stream()
                                         .map(DancerProfileMapper::build)
                                         .toList()
                                 : null)
