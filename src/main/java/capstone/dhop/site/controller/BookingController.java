@@ -127,9 +127,8 @@ class BookingController {
               "customerPrice": 5000000,
               "isPaid": true,
               "paidAt": "2025-12-15T10:30:00Z",
-              "basePrice": 4166666.67,
               "platformFee": 833333.33,
-              "providerAmount": 3333333.34,
+              "providerAmount": 4000000,
               "crewDanceGroups": [
                 {
                   "crewId": 1,
@@ -234,7 +233,7 @@ class BookingController {
             Trả về `BookingResponse` với đầy đủ thông tin:
             - **Thông tin cơ bản:** ID, jobPostId (nếu từ job post), address, detail
             - **Thời gian:** bookingDate (ngày đặt), performanceDate (ngày diễn), startTime, endTime
-            - **Giá:** price, basePrice, platformFee
+            - **Giá:** price, providerAmount, platformFee
             - **Trạng thái:** bookingStatus, statusCode, statusName
             - **Thông tin người dùng:** customer, dancer/choreography
             - **Lịch trình:** trainingSessions (cho CHOREOGRAPHER), eventDate (cho DANCER)
@@ -441,13 +440,12 @@ class BookingController {
             ```json
             {
               "totalPrice": 9000000,
-              "basePrice": 9000000,
               "pricePerHour": 500000,
               "durationHours": 2.0,
               "extraServicesTotal": 1000000,
               "platformFee": 1800000,
               "suggestedPrice": 10800000,
-              "providerAmount": 7200000,
+              "providerAmount": 8640000,
               "extraServices": [
                 {
                   "name": "Trang điểm",
@@ -472,12 +470,9 @@ class BookingController {
               - Công thức: platformFee = suggestedPrice × 20%
               - Lưu ý: Platform fee được tính trên suggestedPrice (tổng tiền customer trả), không phải totalPrice
 
-            - `basePrice`: Số tiền provider nhận được = suggestedPrice - platformFee (8,640,000 VNĐ)
-              - Công thức: basePrice = suggestedPrice - platformFee = suggestedPrice × 80%
-
-            - `providerAmount`: Số tiền provider nhận được = basePrice (8,640,000 VNĐ)
-              - Công thức: providerAmount = basePrice = suggestedPrice - platformFee
-              - Lưu ý: providerAmount = basePrice (không cần trừ platformFee vì basePrice đã = suggestedPrice - platformFee)
+            - `providerAmount`: Số tiền provider nhận được = suggestedPrice - platformFee (8,640,000 VNĐ)
+              - Công thức: providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%
+              - Đây là số tiền provider sẽ nhận khi booking hoàn thành
 
             - `pricePerHour`: Giá 1 người/giờ của dancer (500,000 VNĐ)
             - `durationHours`: Số giờ thuê (2.0 giờ)
@@ -620,8 +615,8 @@ class BookingController {
             - Thời lượng (durationHours = endTime - startTime)
             - Dịch vụ thêm (extra services)
             - Phụ phí URGENT 50% (nếu bookingNature = "URGENT")
-            - Platform fee 20% của basePrice
-            - Suggested price = basePrice + platformFee
+            - Platform fee 20% của suggestedPrice (hoặc customerPrice)
+            - Suggested price = totalPrice × 1.2
 
             **Lưu ý:**
             - `customerPrice` là giá bạn muốn trả (có thể khác với `suggestedPrice`)
@@ -638,9 +633,8 @@ class BookingController {
               "customerPrice": 5000000,
               "isPaid": false,
               "paidAt": null,
-              "basePrice": 4166666.67,
               "platformFee": 833333.33,
-              "providerAmount": 3333333.34,
+              "providerAmount": 4000000,
               "pricePerPersonPerHour": 500000,
               "durationHours": 2.0,
               "goalId": 1,
@@ -974,9 +968,8 @@ class BookingController {
               "customerPrice": 5500000,
               "isPaid": false,
               "paidAt": null,
-              "basePrice": 4583333.33,
               "platformFee": 916666.67,
-              "providerAmount": 3666666.66,
+              "providerAmount": 4400000,
               "goalId": 2,
               "goalName": "Sự kiện khai trương",
               "bookingNature": "URGENT",
@@ -1012,7 +1005,7 @@ class BookingController {
 
             **Luồng sau khi update:**
             1. ✅ Hệ thống tính lại `suggestedPrice` dựa trên thông tin mới
-            2. ✅ Nếu update `customerPrice`, hệ thống tính lại `basePrice` và `platformFee`
+            2. ✅ Nếu update `customerPrice`, hệ thống tính lại `providerAmount` và `platformFee`
             3. ✅ Dancer nhận notification "Booking đã được cập nhật"
             4. ✅ Dancer có thể xem lại thông tin mới (không cần xác nhận lại)
 
@@ -1058,9 +1051,8 @@ class BookingController {
               "customerPrice": 5000000,
               "isPaid": true,
               "paidAt": "2025-12-15T10:30:00Z",
-              "basePrice": 4166666.67,
               "platformFee": 833333.33,
-              "providerAmount": 3333333.34,
+              "providerAmount": 4000000,
               "goalId": 1,
               "goalName": "Sự kiện khai trương",
               "bookingNature": "STANDARD",
@@ -1147,9 +1139,8 @@ class BookingController {
               "customerPrice": 5000000,
               "isPaid": false,
               "paidAt": null,
-              "basePrice": 4166666.67,
               "platformFee": 833333.33,
-              "providerAmount": 3333333.34,
+              "providerAmount": 4000000,
               "goalId": 1,
               "goalName": "Sự kiện khai trương",
               "bookingNature": "STANDARD",

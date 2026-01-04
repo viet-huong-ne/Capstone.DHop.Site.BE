@@ -1832,15 +1832,14 @@ class BookingServiceImpl implements BookingService {
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
 
-        // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
-        BigDecimal basePrice = suggestedPrice.subtract(platformFee);
+        // ProviderAmount = suggestedPrice - platformFee (số tiền provider sẽ nhận)
+        BigDecimal providerAmount = suggestedPrice.subtract(platformFee);
 
         totalPriceResponse.setTotalPrice(finalTotalPrice);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
-        totalPriceResponse.setBasePrice(basePrice); // Base price = suggestedPrice - platformFee (tiền provider nhận)
         totalPriceResponse.setPlatformFee(platformFee); // Phí nền tảng = 20% của suggestedPrice
         totalPriceResponse.setSuggestedPrice(suggestedPrice); // Giá gợi ý = finalTotalPrice × 1.25
-        totalPriceResponse.setProviderAmount(basePrice); // Số tiền provider nhận = basePrice
+        totalPriceResponse.setProviderAmount(providerAmount); // Số tiền provider nhận = suggestedPrice - platformFee
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
@@ -1940,18 +1939,17 @@ class BookingServiceImpl implements BookingService {
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
 
-        // BasePrice = suggestedPrice - platformFee (số tiền provider sẽ nhận)
-        BigDecimal basePrice = suggestedPrice.subtract(platformFee);
+        // ProviderAmount = suggestedPrice - platformFee (số tiền provider sẽ nhận)
+        BigDecimal providerAmount = suggestedPrice.subtract(platformFee);
 
         TotalPriceResponse totalPriceResponse = new TotalPriceResponse();
         totalPriceResponse.setTotalPrice(totalPrice);
         totalPriceResponse.setPricePerHour(dancerPrice);
         totalPriceResponse.setDurationHours(durationHours);
-        totalPriceResponse.setBasePrice(basePrice);
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
         totalPriceResponse.setPlatformFee(platformFee);
         totalPriceResponse.setSuggestedPrice(suggestedPrice);
-        totalPriceResponse.setProviderAmount(basePrice);
+        totalPriceResponse.setProviderAmount(providerAmount); // Số tiền provider nhận = suggestedPrice - platformFee
         totalPriceResponse.setExtraServices(extraServices);
 
         return totalPriceResponse;
