@@ -14,6 +14,7 @@ import capstone.dhop.site.event.UserProfileUpdateEvent;
 import capstone.dhop.site.exception.ApplicationException;
 import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.mapper.BookingFeedBackMapper;
+import capstone.dhop.site.mapper.CrewDanceGroupMapper;
 import capstone.dhop.site.mapper.DancerMapper;
 import capstone.dhop.site.mapper.NotificationMapper;
 import capstone.dhop.site.model.*;
@@ -1008,9 +1009,8 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
-        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED khi đang FULL ======
-        // 2. Kiểm tra nếu đang thay đổi status (legacy) sang INACTIVE hoặc activation status sang DEACTIVATED khi work status = FULL
-        // Note: Request có thể dùng field "status" (legacy) hoặc cần thêm field "activationStatus" mới
+        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED khi đang FULL hoặc có active bookings ======
+        // 2. Kiểm tra nếu đang thay đổi status (legacy) sang INACTIVE hoặc activation status sang DEACTIVATED
         boolean isDeactivating = false;
         if (request.getStatus() != null) {
             // Legacy: DANCE_CREW_INACTIVE = DEACTIVATED
@@ -1018,14 +1018,22 @@ class DancerServiceImpl implements DancerService {
                 isDeactivating = true;
             }
         }
-        // TODO: Nếu request có field activationStatus mới, check thêm ở đây
         
-        if (isDeactivating
-                && crewMember.getWorkStatus() != null
-                && StatusEnum.DANCE_CREW_FULL
-                        .getName()
-                        .equals(crewMember.getWorkStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+        // ✅ Kiểm tra nếu đang deactivate khi work status = FULL hoặc có active bookings
+        if (isDeactivating) {
+            // Check work status = FULL
+            if (crewMember.getWorkStatus() != null
+                    && StatusEnum.DANCE_CREW_FULL
+                            .getName()
+                            .equals(crewMember.getWorkStatus().getStatusName())) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            
+            // Check có active bookings không
+            long activeBookingCount = crewAvailabilityService.countActiveBookings(crewMember.getId());
+            if (activeBookingCount > 0) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
         }
 
         // 3. Kiểm tra crew có đang tham gia booking active không (qua BookingCrewAssignment)
@@ -1198,35 +1206,44 @@ class DancerServiceImpl implements DancerService {
                 })
                 .toList();
 
+        // ✅ Batch load booking counts để tránh N+1 query và cập nhật work status
+        Set<CrewDanceGroup> allCrews = new LinkedHashSet<>();
+        for (Booking booking : bookings) {
+            if (booking.getCrewAssignments() != null && !booking.getCrewAssignments().isEmpty()) {
+                for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
+                    if (assignment.getCrew() != null) {
+                        allCrews.add(assignment.getCrew());
+                    }
+                }
+            }
+        }
+        
+        // Batch count active bookings và cập nhật work status
+        if (!allCrews.isEmpty()) {
+            List<Long> crewIds = allCrews.stream().map(CrewDanceGroup::getId).toList();
+            Map<Long, Long> bookingCountsMap = crewAvailabilityService.countActiveBookingsBatch(crewIds);
+            
+            for (CrewDanceGroup crew : allCrews) {
+                Long activeCount = bookingCountsMap.getOrDefault(crew.getId(), 0L);
+                updateWorkStatus(crew, activeCount);
+            }
+        }
+
         // Convert sang DancerScheduleResponse
         return bookings.stream()
                 .map(booking -> {
                     // Convert CrewDanceGroups từ BookingCrewAssignment
-                    // ✅ Sử dụng BookingCrewAssignment thay vì direct relationship
+                    // ✅ Sử dụng CrewDanceGroupMapper để có đầy đủ thông tin mới
                     Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
                     if (booking.getCrewAssignments() != null
                             && !booking.getCrewAssignments().isEmpty()) {
                         for (BookingCrewAssignment assignment : booking.getCrewAssignments()) {
                             CrewDanceGroup crew = assignment.getCrew();
                             if (crew != null) {
-                                crewResponses.add(CrewDanceGroupResponse.builder()
-                                        .crewId(crew.getId())
-                                        .dancerName(crew.getDancerName())
-                                        .dancerStatus(
-                                                crew.getStatus() != null
-                                                        ? crew.getStatus().getDescription()
-                                                        : null)
-                                        .statusEnumName(
-                                                crew.getStatus() != null
-                                                        ? crew.getStatus().getStatusName()
-                                                        : null)
-                                        .sex(crew.isSex())
-                                        .description(crew.getDescription())
-                                        .dancerId(
-                                                crew.getDancer() != null
-                                                        ? crew.getDancer().getId()
-                                                        : null)
-                                        .build());
+                                // ✅ Sử dụng mapper để có đầy đủ thông tin activationStatus, workStatus, activeBookingCount
+                                CrewDanceGroupResponse crewResponse = CrewDanceGroupMapper.buildResponse(
+                                        crew, crewAvailabilityService);
+                                crewResponses.add(crewResponse);
                             }
                         }
                     }
@@ -1669,7 +1686,19 @@ class DancerServiceImpl implements DancerService {
                 crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
 
         if (StatusEnum.DANCE_CREW_ACTIVATED.getName().equals(currentActivationStatus)) {
-            // Tắt kích hoạt
+            // Tắt kích hoạt - ✅ Validate không cho deactivate khi đang FULL hoặc có active bookings
+            if (crew.getWorkStatus() != null
+                    && StatusEnum.DANCE_CREW_FULL
+                            .getName()
+                            .equals(crew.getWorkStatus().getStatusName())) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            
+            long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+            if (activeBookingCount > 0) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            }
+            
             crew.setActivationStatus(statusHelperService.get(StatusEnum.DANCE_CREW_DEACTIVATED));
             log.info("Crew ID {} activation status: ACTIVATED → DEACTIVATED", crew.getId());
         } else {

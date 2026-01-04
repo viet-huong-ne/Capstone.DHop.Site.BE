@@ -384,16 +384,25 @@ class DancerController {
             - `dancerName`: Tên thành viên (optional)
             - `sex`: Giới tính - true = Nam, false = Nữ (optional)
             - `description`: Mô tả chi tiết (optional)
-            - `status`: Trạng thái (optional)
-              - `DANCE_CREW_ACTIVE`: Đang hoạt động
-              - `DANCE_CREW_INACTIVE`: Không hoạt động
-              - `DANCE_CREW_WORK`: Đang làm việc
+            - `status`: Trạng thái legacy (optional, backward compatibility)
+              - `DANCE_CREW_ACTIVE`: Đang hoạt động → chuyển sang ACTIVATED
+              - `DANCE_CREW_INACTIVE`: Không hoạt động → chuyển sang DEACTIVATED
+              - `DANCE_CREW_WORK`: Đang làm việc → chuyển sang ACTIVATED
+
+            **Validation:**
+            - ❌ Không thể deactivate (INACTIVE) khi work status = FULL hoặc có active bookings
+            - ✅ Có thể cập nhật thông tin (name, description) bất cứ lúc nào
+            - ✅ Work status tự động cập nhật dựa trên số booking active sau khi update
 
             **Quyền truy cập:**
             - ✅ Chỉ owner (nhóm nhảy của thành viên) mới có quyền cập nhật
 
             **Response:**
-            Trả về `CrewDanceGroupResponse` với thông tin thành viên đã được cập nhật.
+            Trả về `CrewDanceGroupResponse` với:
+            - Thông tin thành viên đã được cập nhật
+            - **Activation Status:** `activationStatus`, `activationStatusDisplay`, `isActivated`
+            - **Work Status:** `workStatus`, `workStatusDisplay` (tự động cập nhật)
+            - **Booking Info:** `activeBookingCount`, `canAcceptNewBooking`, `maxActiveBookings`
 
             **Mục đích:** Cập nhật thông tin hoặc thay đổi trạng thái thành viên.
             """)
@@ -450,6 +459,11 @@ class DancerController {
             **Path Parameters:**
             - `crewId`: ID của thành viên cần toggle (bắt buộc)
 
+            **Validation:**
+            - ❌ Không thể deactivate khi work status = FULL
+            - ❌ Không thể deactivate khi có active bookings (> 0)
+            - ✅ Có thể activate bất cứ lúc nào (work status sẽ tự động cập nhật)
+
             **Response:**
             Trả về `CrewDanceGroupResponse` với:
             - `activationStatus`: "DANCE_CREW_ACTIVATED" hoặc "DANCE_CREW_DEACTIVATED"
@@ -461,8 +475,8 @@ class DancerController {
             - `canAcceptNewBooking`: Có thể nhận thêm booking không
 
             **Mục đích:**
-            - Tắt kích hoạt khi thành viên tạm nghỉ
-            - Kích hoạt lại khi thành viên quay lại
+            - Tắt kích hoạt khi thành viên tạm nghỉ (chỉ khi không có active bookings)
+            - Kích hoạt lại khi thành viên quay lại (work status tự động cập nhật)
             """)
     ResponseEntity<ResponseData> toggleCrewActivation(@PathVariable Long crewId) {
         CrewDanceGroupResponse response = dancerService.toggleCrewActivation(crewId);
@@ -654,13 +668,20 @@ class DancerController {
             - Ngày giờ diễn (performanceDate, startTime, endTime)
             - Trạng thái booking
             - Thông tin customer
+            - **Crew Members (crewMembers):** Danh sách thành viên được phân công cho mỗi booking
+              - `crewId`, `dancerName`, `sex`, `description`, `dancerId`
+              - **Activation Status:** `activationStatus`, `activationStatusDisplay`, `isActivated`
+              - **Work Status:** `workStatus`, `workStatusDisplay`
+              - **Booking Info:** `activeBookingCount`, `canAcceptNewBooking`, `maxActiveBookings`
 
             **Mục đích:**
             - Khách hàng xem lịch trình của nhóm nhảy để tránh conflict khi đặt booking
             - Nhóm nhảy xem lịch trình của mình
             - Hiển thị lịch trình trên profile/public page
 
-            **Lưu ý:** Chỉ hiển thị các booking đã được accept/activate, không hiển thị booking pending hoặc rejected.
+            **Lưu ý:** 
+            - Chỉ hiển thị các booking đã được accept/activate, không hiển thị booking pending hoặc rejected.
+            - Work status của crew members được cập nhật tự động dựa trên số booking active trước khi trả về response.
             """)
     ResponseEntity<ResponseData> getDancerSchedule(
             @RequestParam Long dancerId,

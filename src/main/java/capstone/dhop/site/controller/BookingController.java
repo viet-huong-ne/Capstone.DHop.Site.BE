@@ -771,13 +771,16 @@ class BookingController {
 
             **Luồng sau khi hủy:**
             1. ✅ Booking chuyển sang status = CANCELLED
-            2. ✅ Provider (nhóm nhảy/biên đạo) nhận notification "Booking đã bị hủy"
-            3. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
+            2. ✅ Crew assignments (nếu có) chuyển sang status = CANCELLED
+            3. ✅ Work status của crew members được cập nhật tự động dựa trên số booking active còn lại
+            4. ✅ Provider (nhóm nhảy/biên đạo) nhận notification "Booking đã bị hủy"
+            5. ✅ Nếu đã thanh toán, sẽ được refund (nếu có logic refund)
 
             **Lưu ý:**
             - Sau khi hủy, booking không thể được khôi phục
             - Nếu muốn đặt lại, customer cần tạo booking mới
             - Provider sẽ thấy booking này trong danh sách với status CANCELLED
+            - Work status của crew members sẽ tự động cập nhật (AVAILABLE/BUSY/FULL) dựa trên số booking còn lại
             """)
     public ResponseEntity<BookingCancelResponse> cancelBooking(@RequestParam Long bookingId) {
         return ResponseEntity.ok(bookingService.cancelWhenPending(bookingId));
@@ -887,15 +890,18 @@ class BookingController {
 
             **Luồng sau khi xác nhận:**
             1. ✅ Booking chuyển sang status = COMPLETED
-            2. ✅ Rating và comment được lưu
-            3. ✅ Provider nhận notification "Booking đã hoàn thành" kèm feedback
-            4. ✅ Provider có thể xem feedback trong profile
-            5. ✅ Hệ thống tính toán rating trung bình cho provider
+            2. ✅ Crew assignments chuyển sang status = COMPLETED
+            3. ✅ Work status của crew members được cập nhật tự động dựa trên số booking active còn lại
+            4. ✅ Rating và comment được lưu
+            5. ✅ Provider nhận notification "Booking đã hoàn thành" kèm feedback
+            6. ✅ Provider có thể xem feedback trong profile
+            7. ✅ Hệ thống tính toán rating trung bình cho provider
 
             **Lưu ý:**
             - Sau khi xác nhận, booking không thể chỉnh sửa feedback
             - Rating và comment sẽ hiển thị công khai trên profile của provider
             - Provider sẽ nhận được payout (nếu có logic payout)
+            - Work status của crew members sẽ tự động cập nhật (AVAILABLE/BUSY/FULL) dựa trên số booking còn lại
             """)
     public ResponseEntity<ResponseData> confirmBookingCompletion(
             @Valid @RequestBody BookingConfirmCompletionRequest request) {

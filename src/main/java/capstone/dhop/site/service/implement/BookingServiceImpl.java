@@ -1447,24 +1447,36 @@ class BookingServiceImpl implements BookingService {
         List<BookingCrewAssignment> assignments =
                 bookingCrewAssignmentRepository.findByBookingIdWithDetails(booking.getId());
         Status cancelStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+        
         for (BookingCrewAssignment assignment : assignments) {
             // Update assignment status về CANCELLED
             assignment.setStatus(cancelStatus);
-
-            // ✅ Cập nhật work status của crew dựa trên số booking còn lại
-            CrewDanceGroup crew = assignment.getCrew();
-            if (crew != null) {
-                long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
-                // Trừ 1 vì booking này đang bị cancel
-                long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
-                updateCrewWorkStatus(crew, remainingBookings);
-                    log.info(
-                        "Cancel booking: Crew ID {} work status updated (remaining active bookings: {})",
-                            crew.getId(),
-                            remainingBookings);
-            }
         }
         bookingCrewAssignmentRepository.saveAll(assignments);
+
+        // ✅ Flush để đảm bảo changes được persist trước khi count
+        entityManager.flush();
+
+        // ✅ Cập nhật work status của crew SAU KHI đã flush (count sẽ tự động exclude booking này)
+        List<CrewDanceGroup> crewsToUpdate = new ArrayList<>();
+        for (BookingCrewAssignment assignment : assignments) {
+            CrewDanceGroup crew = assignment.getCrew();
+            if (crew != null) {
+                // ✅ Count sau khi đã flush (sẽ tự động exclude booking này vì status đã là CANCELLED)
+                long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+                updateCrewWorkStatus(crew, activeBookingCount);
+                crewsToUpdate.add(crew);
+                log.info(
+                        "Cancel booking: Crew ID {} work status updated (remaining active bookings: {})",
+                        crew.getId(),
+                        activeBookingCount);
+            }
+        }
+
+        // Save lại các crew đã được cập nhật work status
+        if (!crewsToUpdate.isEmpty()) {
+            crewDanceGroupRepository.saveAll(crewsToUpdate);
+        }
 
         // Cộng lại tiền vào ví
         Wallet wallet = booking.getCustomer().getWallet();
@@ -2056,7 +2068,7 @@ class BookingServiceImpl implements BookingService {
 
     /**
      * Release crew assignments sau khi booking kết thúc/hủy.
-     * ✅ Kiểm tra < 3 booking trước khi set crew status ACTIVE
+     * ✅ Cập nhật work status dựa trên số booking active còn lại (sau khi booking complete)
      */
     private void releaseCrewToActive(Booking booking) {
         // Lấy tất cả assignments của booking
@@ -2072,22 +2084,32 @@ class BookingServiceImpl implements BookingService {
         // Update assignment status thành COMPLETED
         for (BookingCrewAssignment assignment : assignments) {
             assignment.setStatus(completedStatus);
+        }
+        bookingCrewAssignmentRepository.saveAll(assignments);
 
-            // ✅ Cập nhật work status của crew dựa trên số booking còn lại
+        // ✅ Flush để đảm bảo changes được persist trước khi count
+        entityManager.flush();
+
+        // ✅ Cập nhật work status của crew SAU KHI đã flush (count sẽ tự động exclude booking này)
+        List<CrewDanceGroup> crewsToUpdate = new ArrayList<>();
+        for (BookingCrewAssignment assignment : assignments) {
             CrewDanceGroup crew = assignment.getCrew();
             if (crew != null) {
+                // ✅ Count sau khi đã flush (sẽ tự động exclude booking này vì status đã là COMPLETE)
                 long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
-                // Trừ 1 vì booking này đang complete
-                long remainingBookings = activeBookingCount > 0 ? activeBookingCount - 1 : 0;
-                updateCrewWorkStatus(crew, remainingBookings);
-                    log.info(
+                updateCrewWorkStatus(crew, activeBookingCount);
+                crewsToUpdate.add(crew);
+                log.info(
                         "Release crew: Crew ID {} work status updated (remaining active bookings: {})",
-                            crew.getId(),
-                            remainingBookings);
+                        crew.getId(),
+                        activeBookingCount);
             }
         }
 
-        bookingCrewAssignmentRepository.saveAll(assignments);
+        // Save lại các crew đã được cập nhật work status
+        if (!crewsToUpdate.isEmpty()) {
+            crewDanceGroupRepository.saveAll(crewsToUpdate);
+        }
     }
 
     /**
