@@ -392,8 +392,12 @@ class DancerController {
 
             **Validation:**
             - ❌ Không thể deactivate (INACTIVE) khi work status = FULL hoặc có active bookings
-            - ✅ Có thể cập nhật thông tin (name, description) bất cứ lúc nào
+            - ✅ Có thể cập nhật thông tin cơ bản (name, description, sex) **ngay cả khi đang có booking active**
             - ✅ Work status tự động cập nhật dựa trên số booking active sau khi update
+            
+            **Lưu ý:**
+            - Update thông tin cơ bản (tên, mô tả, giới tính) không bị chặn khi crew đang tham gia booking
+            - Chỉ hành động **deactivate** (tắt kích hoạt) bị chặn khi có booking active
 
             **Quyền truy cập:**
             - ✅ Chỉ owner (nhóm nhảy của thành viên) mới có quyền cập nhật

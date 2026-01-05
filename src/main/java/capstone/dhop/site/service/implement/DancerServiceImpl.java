@@ -1009,8 +1009,9 @@ class DancerServiceImpl implements DancerService {
             throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
         }
 
-        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED khi đang FULL hoặc có
-        // active bookings ======
+        // ====== VALIDATION: Chỉ block khi thay đổi activation status từ ACTIVATED → DEACTIVATED ======
+        // ✅ Nới lỏng logic: Cho phép update thông tin cơ bản (name, description, sex) ngay cả khi có booking
+        // Chỉ chặn hành động Deactivate khi đang có booking active
         // 2. Kiểm tra nếu đang thay đổi status (legacy) sang INACTIVE hoặc activation status sang DEACTIVATED
         boolean isDeactivating = false;
         if (request.getStatus() != null) {
@@ -1030,44 +1031,44 @@ class DancerServiceImpl implements DancerService {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
 
-            // Check có active bookings không
+            // Check có active bookings không (qua CrewAvailabilityService)
             long activeBookingCount = crewAvailabilityService.countActiveBookings(crewMember.getId());
             if (activeBookingCount > 0) {
                 throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
             }
-        }
 
-        // 3. Kiểm tra crew có đang tham gia booking active không (qua BookingCrewAssignment)
-        // ✅ Sử dụng bookingAssignments thay vì kiểm tra booking FK
-        if (crewMember.getBookingAssignments() != null
-                && !crewMember.getBookingAssignments().isEmpty()) {
-            boolean hasActiveAssignment = crewMember.getBookingAssignments().stream()
-                    .anyMatch(assignment -> assignment.getBooking() != null
-                            && assignment.getBooking().getStatus() != null
-                            && (StatusEnum.BOOKING_ACTIVATE
-                                            .getName()
-                                            .equals(assignment
-                                                    .getBooking()
-                                                    .getStatus()
-                                                    .getStatusName())
-                                    || StatusEnum.BOOKING_IN_PROGRESS
-                                            .getName()
-                                            .equals(assignment
-                                                    .getBooking()
-                                                    .getStatus()
-                                                    .getStatusName())
-                                    || StatusEnum.BOOKING_WORK_DONE
-                                            .getName()
-                                            .equals(assignment
-                                                    .getBooking()
-                                                    .getStatus()
-                                                    .getStatusName())));
-            if (hasActiveAssignment) {
-                throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+            // ✅ Bổ sung: Kiểm tra có active assignment không (double check để đảm bảo)
+            if (crewMember.getBookingAssignments() != null
+                    && !crewMember.getBookingAssignments().isEmpty()) {
+                boolean hasActiveAssignment = crewMember.getBookingAssignments().stream()
+                        .anyMatch(assignment -> assignment.getBooking() != null
+                                && assignment.getBooking().getStatus() != null
+                                && (StatusEnum.BOOKING_ACTIVATE
+                                                .getName()
+                                                .equals(assignment
+                                                        .getBooking()
+                                                        .getStatus()
+                                                        .getStatusName())
+                                        || StatusEnum.BOOKING_IN_PROGRESS
+                                                .getName()
+                                                .equals(assignment
+                                                        .getBooking()
+                                                        .getStatus()
+                                                        .getStatusName())
+                                        || StatusEnum.BOOKING_WORK_DONE
+                                                .getName()
+                                                .equals(assignment
+                                                        .getBooking()
+                                                        .getStatus()
+                                                        .getStatusName())));
+                if (hasActiveAssignment) {
+                    throw new ApplicationException(ErrorConstant.CREW_MEMBER_IN_USE);
+                }
             }
         }
 
         // ====== VALIDATION: Validate input ======
+        // ✅ Cho phép update các trường thông tin cơ bản ngay cả khi đang có booking
         if (request.getDancerName() != null) {
             if (request.getDancerName().trim().isEmpty()) {
                 throw new ApplicationException(ErrorConstant.DANCER_MEMBER_NAME_NOT_EMPTY);
