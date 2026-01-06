@@ -89,7 +89,6 @@ public class StatusConstant {
         public static final String CANCELLED = of(Type.BOOKING, "CANCELLED");
         public static final String OUT_SLOT = of(Type.BOOKING, "OUT_SLOT");
         public static final String COMPLAIN = of(Type.BOOKING, "COMPLAIN");
-        public static final String DISPUTED = of(Type.BOOKING, "DISPUTED");
         public static final String FINISH_WITH_COMPLAIN_REFUND = of(Type.BOOKING, "FINISH_WITH_COMPLAIN_REFUND");
     }
 
@@ -112,7 +111,6 @@ public class StatusConstant {
         public static final String TYPE = Type.COMPLAIN;
         public static final String COMPLAIN_NEW = of(TYPE, "COMPLAIN NEW");
         public static final String COMPLAIN_REVIEW_PROGRESS = of(TYPE, "COMPLAIN REVIEW PROGRESS");
-        public static final String COMPLAIN_APPROVED = of(TYPE, "COMPLAIN APPROVED");
         public static final String COMPLAIN_DENY = of(TYPE, "DENY COMPLAIN");
         public static final String COMPLAIN_CANCELLED = of(TYPE, "COMPLAIN CANCELLED");
         public static final String COMPLAIN_COMPLETED = of(TYPE, "COMPLAIN COMPLETED");

@@ -995,9 +995,7 @@ class ComplainServiceImpl implements ComplainService {
             if (!existingComplains.isEmpty()) {
                 // Tìm complain đang pending
                 List<String> pendingStatuses = Arrays.asList(
-                        StatusEnum.COMPLAIN_NEW.getName(),
-                        StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName(),
-                        StatusEnum.COMPLAIN_APPROVED.getName());
+                        StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
                 Optional<Complain> pendingComplain = existingComplains.stream()
                         .filter(c -> pendingStatuses.contains(c.getStatus().getStatusName()))
                         .findFirst();
@@ -1027,9 +1025,7 @@ class ComplainServiceImpl implements ComplainService {
         // 3. Kiểm tra có complain đang pending không (nếu booking không ở trạng thái COMPLAIN)
         if (!StatusEnum.BOOKING_COMPLAIN.getName().equals(bookingStatusName)) {
             List<String> pendingStatuses = Arrays.asList(
-                    StatusEnum.COMPLAIN_NEW.getName(),
-                    StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName(),
-                    StatusEnum.COMPLAIN_APPROVED.getName());
+                    StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
             Optional<Complain> pendingComplain =
                     complainRepository.findFirstByBooking_IdAndFromUser_IdAndStatus_StatusNameIn(
                             bookingId, userId, pendingStatuses);
@@ -1056,9 +1052,7 @@ class ComplainServiceImpl implements ComplainService {
 
         // Kiểm tra có complain đang pending không
         List<String> pendingStatuses = Arrays.asList(
-                StatusEnum.COMPLAIN_NEW.getName(),
-                StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName(),
-                StatusEnum.COMPLAIN_APPROVED.getName());
+                StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
         Optional<Complain> pendingComplain =
                 complainRepository.findFirstByUserSubscription_IdAndFromUser_IdAndStatus_StatusNameIn(
                         userSubscriptionId, userId, pendingStatuses);
@@ -1078,9 +1072,7 @@ class ComplainServiceImpl implements ComplainService {
 
         // Kiểm tra có general complain đang pending không
         List<String> pendingStatuses = Arrays.asList(
-                StatusEnum.COMPLAIN_NEW.getName(),
-                StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName(),
-                StatusEnum.COMPLAIN_APPROVED.getName());
+                StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
         Optional<Complain> pendingComplain =
                 complainRepository.findFirstGeneralComplainByUserAndStatusIn(userId, pendingStatuses);
 
@@ -1124,35 +1116,6 @@ class ComplainServiceImpl implements ComplainService {
         }
     }
 
-    private void validateRefundEligibility(Complain complain) {
-        // BỎ RÀNG BUỘC: Cho phép hoàn tiền ở bất kỳ trạng thái nào nếu khách hàng là người khiếu nại
-
-        // Chỉ validate payment và user
-        Payment payment = complain.getPayment();
-        if (payment == null
-                || (payment.getStatus() == null
-                        || !StatusEnum.PAYMENT_PAID
-                                .getName()
-                                .equals(payment.getStatus().getStatusName()))) {
-            // Nếu không có payment, kiểm tra booking price
-            Booking booking = complain.getBooking();
-            if (booking == null || booking.getPrice() == null) {
-                throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
-            }
-        }
-
-        if (complain.getFromUser() == null) {
-            throw new ApplicationException(ErrorConstant.USER_NOT_FOUND);
-        }
-
-        // KHÔNG CÒN validate previousStatus nữa - cho phép refund ở mọi trạng thái
-    }
-
-    private BigDecimal calculateRefundAmount(Complain complain, Integer refundPercentage) {
-        BigDecimal baseAmount = resolveRefundBaseAmount(complain);
-        return calculateRefundAmount(baseAmount, refundPercentage);
-    }
-
     /**
      * Calculate refund amount from total amount and percentage
      * @param totalAmount Total amount to calculate refund from
@@ -1169,20 +1132,6 @@ class ComplainServiceImpl implements ComplainService {
         return totalAmount
                 .multiply(BigDecimal.valueOf(percentage))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal resolveRefundBaseAmount(Complain complain) {
-        Payment payment = complain.getPayment();
-        if (payment != null && payment.getAmount() != null) {
-            return BigDecimal.valueOf(payment.getAmount()).setScale(2, RoundingMode.HALF_UP);
-        }
-
-        Booking booking = complain.getBooking();
-        if (booking != null && booking.getPrice() != null) {
-            return booking.getPrice();
-        }
-
-        throw new ApplicationException(ErrorConstant.PAYMENT_NOT_FOUND);
     }
 
     /**
@@ -1282,72 +1231,6 @@ class ComplainServiceImpl implements ComplainService {
                 refundAmount, refundPercentage, platformWallet.getId(), booking.getId());
 
         return refundTransaction;
-    }
-
-    /**
-     * Process refund to platform wallet (TRỪ từ wallet)
-     * @deprecated Sử dụng processRefundToPlatformWalletFromHolding cho booking chưa hoàn thành
-     */
-    @Deprecated
-    private WalletTransaction processRefundToPlatformWallet(
-            Booking booking,
-            PlatformWallet platformWallet,
-            BigDecimal refundAmount,
-            Integer refundPercentage,
-            String descriptionPrefix) {
-        if (refundAmount == null || refundAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            return null;
-        }
-
-        if (platformWallet == null) {
-            throw new ApplicationException(ErrorConstant.PLATFORM_WALLET_NOT_FOUND);
-        }
-
-        // Hoàn trả: trừ tiền ra khỏi platform wallet
-        BigDecimal currentBalance = platformWallet.getBalance() != null ? platformWallet.getBalance() : BigDecimal.ZERO;
-        platformWallet.setBalance(currentBalance.subtract(refundAmount));
-        platformWalletRepository.save(platformWallet);
-
-        // Tạo wallet transaction
-        Status refundStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
-        String description = String.format(
-                "%s - Booking #%d - %d%% (%s)",
-                descriptionPrefix, booking.getId(), refundPercentage != null ? refundPercentage : 0, refundAmount);
-
-        WalletTransaction refundTransaction = WalletTransaction.builder()
-                .platformWallet(platformWallet)
-                .booking(booking)
-                .type(WalletTransactionType.REFUND)
-                .amount(refundAmount)
-                .description(description)
-                .status(refundStatus)
-                .build();
-
-        refundTransaction = walletTransactionRepository.save(refundTransaction);
-
-        return refundTransaction;
-    }
-
-    /**
-     * @deprecated Use processRefundToWallet instead
-     */
-    @Deprecated
-    private WalletTransaction processRefund(
-            Booking booking,
-            User targetUser,
-            BigDecimal refundAmount,
-            Integer refundPercentage,
-            ComplainType complainType) {
-        Wallet wallet = targetUser.getWallet();
-        if (wallet == null) {
-            throw new ApplicationException(ErrorConstant.WALLET_NOT_FOUND);
-        }
-        return processRefundToWallet(
-                booking,
-                wallet,
-                refundAmount,
-                refundPercentage,
-                "Hoàn tiền cho khiếu nại - " + (complainType != null ? complainType.getDescription() : ""));
     }
 
     private String getStatusCode(Status status) {

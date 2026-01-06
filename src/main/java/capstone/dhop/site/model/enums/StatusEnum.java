@@ -54,7 +54,6 @@ public enum StatusEnum {
     BOOKING_CANCELLED(Booking.TYPE, Booking.CANCELLED, "Đơn đặt đã hủy"),
     BOOKING_OUT_SLOT(Booking.TYPE, Booking.OUT_SLOT, "Đơn đặt hết chỗ"),
     BOOKING_COMPLAIN(Booking.TYPE, Booking.COMPLAIN, "Đơn trong trạng thái khiếu nại"),
-    BOOKING_DISPUTED(Booking.TYPE, Booking.DISPUTED, "Đơn đặt có tranh chấp"),
     BOOKING_FINISH_WITH_COMPLAIN_REFUND(
             Booking.TYPE, Booking.FINISH_WITH_COMPLAIN_REFUND, "Đơn đặt đã kết thúc do khiếu nại và hoàn tiền"),
 
@@ -72,7 +71,6 @@ public enum StatusEnum {
     // ================= Complain =================
     COMPLAIN_NEW(Complain.TYPE, Complain.COMPLAIN_NEW, "Khiếu nại mới được tạo"),
     COMPLAIN_REVIEW_PROGRESS(Complain.TYPE, Complain.COMPLAIN_REVIEW_PROGRESS, "Đơn đang được hệ thống xét duyệt"),
-    COMPLAIN_APPROVED(Complain.TYPE, Complain.COMPLAIN_APPROVED, "Khiếu nại về đơn đã được chấp nhận"),
     COMPLAIN_DENY(Complain.TYPE, Complain.COMPLAIN_DENY, "Khiếu nại về đơn bị từ chối"),
     COMPLAIN_CANCELLED(Complain.TYPE, Complain.COMPLAIN_CANCELLED, "Khiếu nại đã được người dùng hủy"),
     COMPLAIN_COMPLETED(Complain.TYPE, Complain.COMPLAIN_COMPLETED, "Xử lý khiếu nại cho dịch vụ thành công"),

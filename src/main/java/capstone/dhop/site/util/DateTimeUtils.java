@@ -160,8 +160,15 @@ public final class DateTimeUtils {
     }
 
     /**
-     * Parse string to LocalDateTime from request format (yyyy-MM-dd HH:mm:ss).
-     * @param dateTimeString DateTime string in yyyy-MM-dd HH:mm:ss format
+     * Parse string to LocalDateTime from request format.
+     * Supports multiple formats:
+     * - yyyy-MM-ddTHH:mm (ISO format without seconds)
+     * - yyyy-MM-ddTHH:mm:ss (ISO format with seconds)
+     * - yyyy-MM-ddTHH:mm:ss.SSS (ISO format with milliseconds)
+     * - yyyy-MM-dd HH:mm (space separated without seconds)
+     * - yyyy-MM-dd HH:mm:ss (space separated with seconds)
+     * - yyyy-MM-dd HH:mm:ss.SSS (space separated with milliseconds)
+     * @param dateTimeString DateTime string in various formats
      * @return LocalDateTime object or null if parsing fails
      */
     public static LocalDateTime parseDateTimeFromRequest(String dateTimeString) {
@@ -172,11 +179,16 @@ public final class DateTimeUtils {
         try {
             // ISO format với 'T'
             if (trimmed.contains("T")) {
-                // ISO format: yyyy-MM-ddTHH:mm:ss hoặc yyyy-MM-ddTHH:mm:ss.SSS
-                if (trimmed.contains(".")) {
-                    return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS"));
-                } else {
-                    return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+                // Thử parse format thiếu giây trước: yyyy-MM-ddTHH:mm
+                try {
+                    return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
+                } catch (Exception e1) {
+                    // Nếu không được, thử format có giây: yyyy-MM-ddTHH:mm:ss hoặc yyyy-MM-ddTHH:mm:ss.SSS
+                    if (trimmed.contains(".")) {
+                        return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS"));
+                    } else {
+                        return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+                    }
                 }
             }
         } catch (Exception e) {
@@ -187,11 +199,16 @@ public final class DateTimeUtils {
         try {
             return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         } catch (Exception e) {
-            // Thử parse với milliseconds
+            // Thử parse với format thiếu giây: yyyy-MM-dd HH:mm
             try {
-                return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+                return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
             } catch (Exception e2) {
-                return null;
+                // Thử parse với milliseconds
+                try {
+                    return LocalDateTime.parse(trimmed, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+                } catch (Exception e3) {
+                    return null;
+                }
             }
         }
     }
