@@ -9,8 +9,12 @@ import java.time.LocalDateTime;
 
 /**
  * Custom deserializer cho LocalDateTime để chấp nhận format từ request:
- * - yyyy-MM-dd HH:mm:ss (space separated)
- * - yyyy-MM-dd HH:mm:ss.SSS (with milliseconds)
+ * - yyyy-MM-dd HH:mm:ss (space separated with seconds)
+ * - yyyy-MM-dd HH:mm (space separated without seconds)
+ * - yyyy-MM-dd HH:mm:ss.SSS (space separated with milliseconds)
+ * - yyyy-MM-ddTHH:mm:ss (ISO format with seconds)
+ * - yyyy-MM-ddTHH:mm (ISO format without seconds)
+ * - yyyy-MM-ddTHH:mm:ss.SSS (ISO format with milliseconds)
  *
  * Sử dụng DateTimeUtils.parseDateTimeFromRequest() để parse.
  */
@@ -29,7 +33,7 @@ public class FlexibleLocalDateTimeDeserializer extends JsonDeserializer<LocalDat
             throw ctxt.weirdStringException(
                     dateTimeString,
                     LocalDateTime.class,
-                    "Expected format: yyyy-MM-dd HH:mm:ss or yyyy-MM-ddTHH:mm:ss (ISO format)");
+                    "Expected format: yyyy-MM-dd HH:mm:ss, yyyy-MM-dd HH:mm, yyyy-MM-ddTHH:mm:ss, or yyyy-MM-ddTHH:mm (ISO format)");
         }
         return result;
     }
