@@ -1401,37 +1401,18 @@ class JobPostServiceImpl implements JobPostService {
             return result;
         }
 
-        // Check dancer bookings
-        if (user.getDancer() != null) {
-            long dancerQueryTime = System.currentTimeMillis();
-            List<Booking> dancerBookings = bookingRepository.findByDancerUserId(user.getId());
-            log.info("[PERF] getUserActiveBookings - Dancer query time: {}ms, found: {}", 
-                    System.currentTimeMillis() - dancerQueryTime, dancerBookings.size());
-            
-            long filterTime = System.currentTimeMillis();
-            result.addAll(dancerBookings.stream()
-                    .filter(b -> BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
-                    .toList());
-            log.info("[PERF] getUserActiveBookings - Dancer filter time: {}ms, filtered: {}", 
-                    System.currentTimeMillis() - filterTime, result.size());
-        }
-
-        // Check choreographer bookings
-        if (user.getChoreography() != null) {
-            long choreographerQueryTime = System.currentTimeMillis();
-            List<Booking> choreographerBookings = bookingRepository.findByUserId(user.getId());
-            log.info("[PERF] getUserActiveBookings - Choreographer query time: {}ms, found: {}", 
-                    System.currentTimeMillis() - choreographerQueryTime, choreographerBookings.size());
-            
-            long filterTime = System.currentTimeMillis();
-            int beforeSize = result.size();
-            result.addAll(choreographerBookings.stream()
-                    .filter(b -> BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
-                    .toList());
-            log.info("[PERF] getUserActiveBookings - Choreographer filter time: {}ms, filtered: {}", 
-                    System.currentTimeMillis() - filterTime, result.size() - beforeSize);
-        }
-
+        // ✅ OPTIMIZED: Query trực tiếp với status filter ở DB thay vì filter trong memory
+        // Chỉ load bookings với BLOCKING statuses và chỉ load relationships cần thiết
+        long queryTime = System.currentTimeMillis();
+        List<String> blockingStatusesList = BLOCKING_STATUSES.stream()
+                .map(String::valueOf)
+                .toList();
+        
+        result = bookingRepository.findBlockingBookingsByUserId(user.getId(), blockingStatusesList);
+        
+        log.info("[PERF] getUserActiveBookings - Optimized query time: {}ms, found: {}", 
+                System.currentTimeMillis() - queryTime, result.size());
+        
         log.info("[PERF] getUserActiveBookings - TOTAL time: {}ms, total bookings: {}", 
                 System.currentTimeMillis() - startTime, result.size());
         return result;
