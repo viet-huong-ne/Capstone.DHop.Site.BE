@@ -2304,16 +2304,52 @@ class JobPostServiceImpl implements JobPostService {
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.DANCER, areaId, now, pageable);
 
-        // ✅ EAGER LOAD: Initialize tất cả lazy relationships để tránh N+1 query
-        // Mapper cần access: area, postedBy, danceTypes, goal, applications, desiredSongLinks
-        for (JobPost jobPost : page.getContent()) {
-            Hibernate.initialize(jobPost.getArea());
-            Hibernate.initialize(jobPost.getPostedBy());
-            Hibernate.initialize(jobPost.getDanceTypes());
-            Hibernate.initialize(jobPost.getGoal());
-            Hibernate.initialize(jobPost.getApplications());
-            Hibernate.initialize(jobPost.getDesiredSongLinks());
-            Hibernate.initialize(jobPost.getActItems());
+        // ✅ BATCH LOAD: Eager load tất cả relationships bằng batch queries thay vì N+1
+        // Chiến lược: Tách thành nhiều queries riêng để tránh Cartesian product
+        List<Long> jobPostIds = page.getContent().stream().map(JobPost::getId).toList();
+        if (!jobPostIds.isEmpty()) {
+            // Load basic relationships (ManyToOne)
+            Map<Long, JobPost> jobPostMap = page.getContent().stream()
+                    .collect(Collectors.toMap(JobPost::getId, jp -> jp));
+            
+            // Batch load và merge vào map
+            jobPostRepository.findByIdsWithBasicRelations(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null) {
+                    existing.setArea(jp.getArea());
+                    existing.setPostedBy(jp.getPostedBy());
+                    existing.setGoal(jp.getGoal());
+                }
+            });
+            
+            // Batch load collections (ManyToMany, OneToMany) - tách riêng để tránh Cartesian product
+            jobPostRepository.findByIdsWithDanceTypes(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getDanceTypes() != null) {
+                    existing.setDanceTypes(jp.getDanceTypes());
+                }
+            });
+            
+            jobPostRepository.findByIdsWithApplications(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getApplications() != null) {
+                    existing.setApplications(jp.getApplications());
+                }
+            });
+            
+            jobPostRepository.findByIdsWithDesiredSongLinks(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getDesiredSongLinks() != null) {
+                    existing.setDesiredSongLinks(jp.getDesiredSongLinks());
+                }
+            });
+            
+            jobPostRepository.findByIdsWithActItems(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getActItems() != null) {
+                    existing.setActItems(jp.getActItems());
+                }
+            });
         }
 
         // Chuẩn bị bookings một lần để tái sử dụng trong vòng lặp, tránh query lặp lại
@@ -2324,10 +2360,7 @@ class JobPostServiceImpl implements JobPostService {
         // ✅ BATCH LOAD: Lấy tất cả applications của user cho các job posts này một lần
         // Thay vì gọi hasAlreadyApplied() N lần (N+1 query), chỉ gọi 1 query duy nhất
         Set<Long> appliedJobPostIds = Collections.emptySet();
-        if (isAuthenticated && currentUser != null && !page.getContent().isEmpty()) {
-            List<Long> jobPostIds = page.getContent().stream()
-                    .map(JobPost::getId)
-                    .toList();
+        if (isAuthenticated && currentUser != null && !jobPostIds.isEmpty()) {
             appliedJobPostIds = jobApplicationRepository
                     .findByJobPostIdInAndProviderUserId(jobPostIds, currentUser.getId())
                     .stream()
@@ -2383,17 +2416,53 @@ class JobPostServiceImpl implements JobPostService {
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, now, pageable);
 
-        // ✅ EAGER LOAD: Initialize tất cả lazy relationships để tránh N+1 query
-        // Mapper cần access: area, postedBy, danceTypes, goal, studentLevel, applications, trainingSessions, desiredSongLinks
-        for (JobPost jobPost : page.getContent()) {
-            Hibernate.initialize(jobPost.getArea());
-            Hibernate.initialize(jobPost.getPostedBy());
-            Hibernate.initialize(jobPost.getDanceTypes());
-            Hibernate.initialize(jobPost.getGoal());
-            Hibernate.initialize(jobPost.getStudentLevel());
-            Hibernate.initialize(jobPost.getApplications());
-            Hibernate.initialize(jobPost.getTrainingSessions());
-            Hibernate.initialize(jobPost.getDesiredSongLinks());
+        // ✅ BATCH LOAD: Eager load tất cả relationships bằng batch queries thay vì N+1
+        // Chiến lược: Tách thành nhiều queries riêng để tránh Cartesian product
+        List<Long> jobPostIds = page.getContent().stream().map(JobPost::getId).toList();
+        if (!jobPostIds.isEmpty()) {
+            // Load basic relationships (ManyToOne)
+            Map<Long, JobPost> jobPostMap = page.getContent().stream()
+                    .collect(Collectors.toMap(JobPost::getId, jp -> jp));
+            
+            // Batch load và merge vào map
+            jobPostRepository.findByIdsWithBasicRelations(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null) {
+                    existing.setArea(jp.getArea());
+                    existing.setPostedBy(jp.getPostedBy());
+                    existing.setGoal(jp.getGoal());
+                    existing.setStudentLevel(jp.getStudentLevel());
+                }
+            });
+            
+            // Batch load collections (ManyToMany, OneToMany) - tách riêng để tránh Cartesian product
+            jobPostRepository.findByIdsWithDanceTypes(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getDanceTypes() != null) {
+                    existing.setDanceTypes(jp.getDanceTypes());
+                }
+            });
+            
+            jobPostRepository.findByIdsWithApplications(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getApplications() != null) {
+                    existing.setApplications(jp.getApplications());
+                }
+            });
+            
+            jobPostRepository.findByIdsWithTrainingSessions(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getTrainingSessions() != null) {
+                    existing.setTrainingSessions(jp.getTrainingSessions());
+                }
+            });
+            
+            jobPostRepository.findByIdsWithDesiredSongLinks(jobPostIds).forEach(jp -> {
+                JobPost existing = jobPostMap.get(jp.getId());
+                if (existing != null && jp.getDesiredSongLinks() != null) {
+                    existing.setDesiredSongLinks(jp.getDesiredSongLinks());
+                }
+            });
         }
 
         List<Booking> userBookings = isAuthenticated && currentUser != null
@@ -2403,10 +2472,7 @@ class JobPostServiceImpl implements JobPostService {
         // ✅ BATCH LOAD: Lấy tất cả applications của user cho các job posts này một lần
         // Thay vì gọi hasAlreadyApplied() N lần (N+1 query), chỉ gọi 1 query duy nhất
         Set<Long> appliedJobPostIds = Collections.emptySet();
-        if (isAuthenticated && currentUser != null && !page.getContent().isEmpty()) {
-            List<Long> jobPostIds = page.getContent().stream()
-                    .map(JobPost::getId)
-                    .toList();
+        if (isAuthenticated && currentUser != null && !jobPostIds.isEmpty()) {
             appliedJobPostIds = jobApplicationRepository
                     .findByJobPostIdInAndProviderUserId(jobPostIds, currentUser.getId())
                     .stream()
@@ -2464,23 +2530,40 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
-        // ✅ EAGER LOAD: Initialize lazy relationships để tránh lazy loading exception
-        Hibernate.initialize(jobPost.getArea());
-        Hibernate.initialize(jobPost.getPostedBy());
-        Hibernate.initialize(jobPost.getDanceTypes());
-        Hibernate.initialize(jobPost.getGoal());
-        Hibernate.initialize(jobPost.getApplications());
-        Hibernate.initialize(jobPost.getDesiredSongLinks());
-        
-        // Initialize actItems collection for DANCER job posts
-        if (jobPost.getActItems() != null) {
-            Hibernate.initialize(jobPost.getActItems());
-            jobPost.getActItems().forEach(actItem -> {
-                if (actItem.getDanceType() != null) {
-                    Hibernate.initialize(actItem.getDanceType());
-                }
-            });
+        // ✅ BATCH LOAD: Eager load tất cả relationships bằng batch queries
+        List<Long> jobPostIds = List.of(jobPost.getId());
+        List<JobPost> loaded = jobPostRepository.findByIdsWithBasicRelations(jobPostIds);
+        if (!loaded.isEmpty()) {
+            JobPost loadedPost = loaded.get(0);
+            jobPost.setArea(loadedPost.getArea());
+            jobPost.setPostedBy(loadedPost.getPostedBy());
+            jobPost.setGoal(loadedPost.getGoal());
         }
+        
+        // Load collections
+        jobPostRepository.findByIdsWithDanceTypes(jobPostIds).forEach(jp -> {
+            if (jp.getDanceTypes() != null) {
+                jobPost.setDanceTypes(jp.getDanceTypes());
+            }
+        });
+        
+        jobPostRepository.findByIdsWithApplications(jobPostIds).forEach(jp -> {
+            if (jp.getApplications() != null) {
+                jobPost.setApplications(jp.getApplications());
+            }
+        });
+        
+        jobPostRepository.findByIdsWithDesiredSongLinks(jobPostIds).forEach(jp -> {
+            if (jp.getDesiredSongLinks() != null) {
+                jobPost.setDesiredSongLinks(jp.getDesiredSongLinks());
+            }
+        });
+        
+        jobPostRepository.findByIdsWithActItems(jobPostIds).forEach(jp -> {
+            if (jp.getActItems() != null) {
+                jobPost.setActItems(jp.getActItems());
+            }
+        });
 
         Boolean canApply = null; // null nếu chưa đăng nhập
         String conflictReason = null;
@@ -2517,15 +2600,41 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
-        // ✅ EAGER LOAD: Initialize lazy relationships để tránh lazy loading exception
-        Hibernate.initialize(jobPost.getArea());
-        Hibernate.initialize(jobPost.getPostedBy());
-        Hibernate.initialize(jobPost.getDanceTypes());
-        Hibernate.initialize(jobPost.getGoal());
-        Hibernate.initialize(jobPost.getStudentLevel());
-        Hibernate.initialize(jobPost.getApplications());
-        Hibernate.initialize(jobPost.getTrainingSessions());
-        Hibernate.initialize(jobPost.getDesiredSongLinks());
+        // ✅ BATCH LOAD: Eager load tất cả relationships bằng batch queries
+        List<Long> jobPostIds = List.of(jobPost.getId());
+        List<JobPost> loaded = jobPostRepository.findByIdsWithBasicRelations(jobPostIds);
+        if (!loaded.isEmpty()) {
+            JobPost loadedPost = loaded.get(0);
+            jobPost.setArea(loadedPost.getArea());
+            jobPost.setPostedBy(loadedPost.getPostedBy());
+            jobPost.setGoal(loadedPost.getGoal());
+            jobPost.setStudentLevel(loadedPost.getStudentLevel());
+        }
+        
+        // Load collections
+        jobPostRepository.findByIdsWithDanceTypes(jobPostIds).forEach(jp -> {
+            if (jp.getDanceTypes() != null) {
+                jobPost.setDanceTypes(jp.getDanceTypes());
+            }
+        });
+        
+        jobPostRepository.findByIdsWithApplications(jobPostIds).forEach(jp -> {
+            if (jp.getApplications() != null) {
+                jobPost.setApplications(jp.getApplications());
+            }
+        });
+        
+        jobPostRepository.findByIdsWithTrainingSessions(jobPostIds).forEach(jp -> {
+            if (jp.getTrainingSessions() != null) {
+                jobPost.setTrainingSessions(jp.getTrainingSessions());
+            }
+        });
+        
+        jobPostRepository.findByIdsWithDesiredSongLinks(jobPostIds).forEach(jp -> {
+            if (jp.getDesiredSongLinks() != null) {
+                jobPost.setDesiredSongLinks(jp.getDesiredSongLinks());
+            }
+        });
 
         Boolean canApply = null; // null nếu chưa đăng nhập
         String conflictReason = null;
