@@ -93,6 +93,33 @@ public class DancerBookingCreateResponse {
                     "Tổng thời lượng toàn bộ buổi diễn (phút), được tính bằng tổng durationMinutes của tất cả actItems")
     private Integer totalActDurationMinutes;
 
+    // ===========================
+    // Pricing fields
+    // ===========================
+    @Schema(example = "5000000", description = "Giá gợi ý của hệ thống (tự động tính)")
+    private BigDecimal suggestedPrice;
+
+    @Schema(example = "5500000", description = "Giá customer muốn trả (bắt buộc)")
+    private BigDecimal customerPrice;
+
+    @Schema(example = "false", description = "Đã thanh toán hay chưa")
+    private Boolean isPaid;
+
+    @Schema(example = "2025-12-15T10:30:00Z", description = "Thời gian thanh toán (nếu đã thanh toán)")
+    private String paidAt;
+
+    @Schema(
+            example = "500000",
+            description = "Phí nền tảng = 20% của customerPrice (tổng tiền customer thanh toán). "
+                    + "Công thức: platformFee = customerPrice × 20%.")
+    private BigDecimal platformFee;
+
+    @Schema(
+            example = "9500000",
+            description = "Số tiền provider (dancer) nhận được khi booking hoàn thành. "
+                    + "Công thức: providerAmount = customerPrice - platformFee = customerPrice × 80%.")
+    private BigDecimal providerAmount;
+
     public static DancerBookingCreateResponse convert(final Booking booking) {
         // Convert CrewDanceGroups
         Set<CrewDanceGroupResponse> crewResponses = new LinkedHashSet<>();
@@ -171,7 +198,14 @@ public class DancerBookingCreateResponse {
                                 : null)
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
-                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null);
+                .callTime(booking.getCallTime() != null ? DateTimeUtils.format(booking.getCallTime()) : null)
+                // Pricing fields
+                .suggestedPrice(booking.getSuggestedPrice())
+                .customerPrice(booking.getCustomerPrice())
+                .isPaid(booking.getIsPaid() != null ? booking.getIsPaid() : false)
+                .paidAt(booking.getPaidAt() != null ? DateTimeUtils.format(booking.getPaidAt()) : null)
+                .platformFee(booking.getPlatformFee())
+                .providerAmount(booking.getBasePrice());
 
         // Map act items nếu có
         if (booking.getActItems() != null && !booking.getActItems().isEmpty()) {

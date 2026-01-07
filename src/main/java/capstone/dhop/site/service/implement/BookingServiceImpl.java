@@ -42,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j(topic = "Booking Feedback Service")
 class BookingServiceImpl implements BookingService {
-    // ❌ REMOVED: CREW_BLOCKING_STATUSES - không còn cần vì đã sử dụng BookingCrewAssignment
     private final DancerRepository dancerRepository;
     private final BookingRepository bookingRepository;
     private final StatusHelperService statusHelperService;
@@ -91,13 +90,11 @@ class BookingServiceImpl implements BookingService {
             return;
         }
 
-        // Load collections bằng batch queries
         List<BookingFeedback> feedbacks = bookingRepository.findFeedbacksByBookingIds(bookingIds);
         List<TrainingSession> sessions = bookingRepository.findSessionsByBookingIds(bookingIds);
         List<BookingCrewAssignment> crewAssignments = bookingRepository.findCrewAssignmentsByBookingIds(bookingIds);
         List<BookingExtraService> extraServices = bookingRepository.findExtraServicesByBookingIds(bookingIds);
 
-        // Group by booking ID
         Map<Long, List<BookingFeedback>> feedbacksMap = feedbacks.stream()
                 .collect(Collectors.groupingBy(bf -> bf.getBooking().getId()));
 
@@ -110,11 +107,8 @@ class BookingServiceImpl implements BookingService {
         Map<Long, List<BookingExtraService>> servicesMap = extraServices.stream()
                 .collect(Collectors.groupingBy(be -> be.getBooking().getId()));
 
-        // Map collections vào bookings
         for (Booking booking : bookings) {
             Long bookingId = booking.getId();
-
-            // Set collections (sử dụng LinkedHashSet để giữ order)
             booking.setBookingFeedbacks(
                     new LinkedHashSet<>(feedbacksMap.getOrDefault(bookingId, Collections.emptyList())));
             booking.setTrainingSessions(
@@ -128,299 +122,53 @@ class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse acceptDancerBooking(DancerBookingAcceptRequest request) {
-        // Lấy booking
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        log.info("Accepting dancer booking - BookingId: {}, CrewIds: {}", request.getBookingId(), request.getCrewIds());
 
-        // Validate: booking phải là dancer booking
-        if (booking.getDancer() == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-        }
+        try {
+            Booking booking = bookingRepository
+                    .findBookingById(request.getBookingId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        // Validate: booking phải ở trạng thái PENDING
-        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
+            if (booking.getDancer() == null) {
+                log.error("Booking is not dancer booking - BookingId: {}", request.getBookingId());
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
 
-        // Validate: booking phải đã thanh toán
-        if (booking.getIsPaid() == null || !booking.getIsPaid()) {
-            throw new ApplicationException(ErrorConstant.BOOKING_NOT_PAID);
-        }
+            if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+                log.warn(
+                        "Booking status invalid for accept - BookingId: {}, Status: {}",
+                        request.getBookingId(),
+                        booking.getStatus().getStatusName());
+                throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+            }
 
-        // Validate quyền: chỉ dancer owner mới accept được
-        User currentUser = authService.getCurrentUser();
-        Long dancerUserId = booking.getDancer().getUser() != null
-                ? booking.getDancer().getUser().getId()
-                : null;
-        if (dancerUserId == null || !dancerUserId.equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-        }
+            if (booking.getIsPaid() == null || !booking.getIsPaid()) {
+                log.warn("Booking not paid - BookingId: {}, IsPaid: {}", request.getBookingId(), booking.getIsPaid());
+                throw new ApplicationException(ErrorConstant.BOOKING_NOT_PAID);
+            }
 
-        // Kiểm tra booking limit của dancer
-        if (!bookingLimitService.canAcceptNewBooking(currentUser)) {
-            throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
-        }
-
-        // Validate bookingNature TRƯỚC KHI xử lý assignments (để tránh rollback không cần thiết)
-        if (booking.getStartTime() != null) {
-            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
-            LocalDateTime startTime = DateTimeUtils.toLocalDateTime(booking.getStartTime());
-            String bookingNature = booking.getBookingNature() != null
-                    ? booking.getBookingNature().toUpperCase()
+            User currentUser = authService.getCurrentUser();
+            Long dancerUserId = booking.getDancer().getUser() != null
+                    ? booking.getDancer().getUser().getId()
                     : null;
-
-            if (bookingNature != null) {
-                if ("URGENT".equals(bookingNature)) {
-                    LocalDateTime minStartTime = now.plusHours(16);
-                    LocalDateTime maxStartTime = now.plusHours(48);
-                    if (startTime.isBefore(minStartTime)) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                    }
-                    if (startTime.isAfter(maxStartTime)) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                    }
-                } else if ("STANDARD".equals(bookingNature)) {
-                    LocalDateTime minStartTime = now.plusWeeks(1);
-                    if (startTime.isBefore(minStartTime)) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                    }
-                }
-            }
-        }
-
-        // Validate số lượng crew phải bằng numberOfTeamMember
-        if (request.getCrewIds() == null || request.getCrewIds().isEmpty()) {
-            throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
-        }
-        if (request.getCrewIds().size() != booking.getNumberOfTeamMember()) {
-            throw new ApplicationException(ErrorConstant.CREW_MEMBERS_IS_NOT_EQUAL_WITH_BOOKING);
-        }
-
-        // Validate và assign crew members
-        Set<Long> seenCrewIds = new HashSet<>();
-        List<BookingCrewAssignment> assignments = new ArrayList<>();
-
-        for (Long crewId : request.getCrewIds()) {
-            if (crewId == null) {
-                throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
-            }
-
-            // Kiểm tra duplicate
-            if (!seenCrewIds.add(crewId)) {
-                throw new ApplicationException(ErrorConstant.DUPLICATE_CREW_MEMBER_SELECTION);
-            }
-
-            // Lấy crew
-            CrewDanceGroup crew = crewDanceGroupRepository
-                    .findByCrewId(crewId)
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
-
-            // Validate: crew thuộc về dancer này
-            if (!crew.getDancer().getId().equals(booking.getDancer().getId())) {
+            if (dancerUserId == null || !dancerUserId.equals(currentUser.getId())) {
+                log.warn(
+                        "Access denied - BookingId: {}, DancerId: {}, CurrentUserId: {}",
+                        request.getBookingId(),
+                        dancerUserId,
+                        currentUser.getId());
                 throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
             }
 
-            // Validate: crew đã được kích hoạt (ACTIVATED)
-            if (crew.getActivationStatus() == null
-                    || !StatusEnum.DANCE_CREW_ACTIVATED
-                            .getName()
-                            .equals(crew.getActivationStatus().getStatusName())) {
-                throw new ApplicationException(ErrorConstant.CREW_MEMBERS_NOT_READY_TO_RECIVE_BOOKING);
+            if (!bookingLimitService.canAcceptNewBooking(currentUser)) {
+                log.warn(
+                        "Booking limit exceeded - BookingId: {}, DancerId: {}",
+                        request.getBookingId(),
+                        currentUser.getId());
+                throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
             }
 
-            // Validate: crew chưa đầy tải (work status != FULL)
-            if (crew.getWorkStatus() != null
-                    && StatusEnum.DANCE_CREW_FULL
-                            .getName()
-                            .equals(crew.getWorkStatus().getStatusName())) {
-                throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
-            }
-
-            // Validate: crew chưa full 3 booking
-            if (!crewAvailabilityService.canAcceptNewBooking(crewId)) {
-                throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
-            }
-
-            // Validate: crew không trùng lịch (exclude booking hiện tại để tránh conflict với chính nó)
-            if (booking.getStartTime() != null && booking.getEndTime() != null) {
-                if (crewAvailabilityService.hasScheduleConflictExcludingBooking(
-                        crewId, booking.getStartTime(), booking.getEndTime(), booking.getId())) {
-                    throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
-                }
-            }
-
-            // Tạo assignment
-            BookingCrewAssignment assignment = BookingCrewAssignment.builder()
-                    .booking(booking)
-                    .crew(crew)
-                    .status(statusHelperService.get(StatusEnum.BOOKING_ACTIVATE))
-                    .assignedAt(Instant.now())
-                    .assignedByUserId(currentUser.getId())
-                    .build();
-            assignments.add(assignment);
-        }
-
-        // Lưu tất cả assignments
-        bookingCrewAssignmentRepository.saveAll(assignments);
-
-        // Flush để đảm bảo assignments được persist trước khi validate lại
-        entityManager.flush();
-
-        // Validate lại sau khi save để tránh race condition
-        // Kiểm tra lại xem crew có vượt quá limit không (có thể có booking khác được accept cùng lúc)
-        for (BookingCrewAssignment assignment : assignments) {
-            CrewDanceGroup crew = assignment.getCrew();
-            if (crew != null) {
-                long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
-                // Nếu vượt quá limit, rollback transaction
-                if (activeBookingCount > 3) {
-                    throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
-                }
-                updateCrewWorkStatus(crew, activeBookingCount);
-                log.info(
-                        "Accept booking: Crew ID {} work status updated (active bookings: {})",
-                        crew.getId(),
-                        activeBookingCount);
-            }
-        }
-
-        // Save lại các crew đã được cập nhật work status
-        List<CrewDanceGroup> crewsToSave = assignments.stream()
-                .map(BookingCrewAssignment::getCrew)
-                .filter(crew -> crew != null)
-                .distinct()
-                .collect(Collectors.toList());
-        if (!crewsToSave.isEmpty()) {
-            crewDanceGroupRepository.saveAll(crewsToSave);
-        }
-
-        // Set activatedAt khi chuyển sang ACTIVATE
-        booking.setActivatedAt(Instant.now());
-
-        // Chuyển status sang ACTIVATE
-        Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
-        booking.setStatus(activateStatus);
-
-        // Lưu booking
-        bookingRepository.save(booking);
-
-        // Gửi notification cho customer
-        String customerUUID = booking.getCustomer().getUserUUID();
-        applicationEventPublisher.publishEvent(new NotificationEvent(
-                this,
-                customerUUID,
-                BOOKING_ACCEPTED,
-                NotificationMapper.dancerAcceptedBookingForCustomer(booking.getId(), customerUUID)));
-
-        // Convert response - không load performances để tránh LazyInitializationException
-        // Khi accept booking, không cần load đầy đủ performances/profiles
-        BookingResponse response = BookingResponse.convert(booking, false);
-        boolean canAccept = bookingLimitService.canAcceptNewBooking(currentUser);
-        response.setCanAcceptNewBooking(canAccept);
-        response.setCanAcceptBooking(canAccept);
-
-        return response;
-    }
-
-    @Override
-    @Transactional
-    public BookingResponse updateStatus(Long bookingId, String statusName) {
-        Booking booking = bookingRepository
-                .findBookingById(bookingId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-        Status status = statusRepository
-                .findByStatusName(statusName)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
-
-        // Chỉ cho phép provider (dancer/choreographer) của booking đổi trạng thái
-        User currentUser = authService.getCurrentUser();
-        Long providerUserId = null;
-        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
-            providerUserId = booking.getDancer().getUser().getId();
-        } else if (booking.getChoreography() != null
-                && booking.getChoreography().getUser() != null) {
-            providerUserId = booking.getChoreography().getUser().getId();
-        }
-        if (providerUserId != null && !providerUserId.equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-        }
-
-        // Kiểm tra booking limit khi chuyển từ PENDING sang ACTIVATE
-        if (StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())
-                && StatusEnum.BOOKING_ACTIVATE.getName().equals(statusName)) {
-
-            // Xác định user (dancer hoặc choreographer)
-            User providerUser = null;
-            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
-                providerUser = booking.getDancer().getUser();
-            } else if (booking.getChoreography() != null
-                    && booking.getChoreography().getUser() != null) {
-                providerUser = booking.getChoreography().getUser();
-            }
-
-            if (providerUser != null) {
-                // Kiểm tra booking limit
-                if (!bookingLimitService.canAcceptNewBooking(providerUser)) {
-                    throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
-                }
-            }
-
-            if (booking.getChoreography() != null
-                    && booking.getTrainingSessions() != null
-                    && !booking.getTrainingSessions().isEmpty()) {
-                // Tìm session đầu tiên (sắp tới nhất)
-                TrainingSession firstSession = booking.getTrainingSessions().stream()
-                        .filter(session -> {
-                            String sessionStatusName = session.getStatus() != null
-                                    ? session.getStatus().getStatusName()
-                                    : null;
-                            return sessionStatusName != null
-                                    && !sessionStatusName.equals(StatusEnum.SESSION_CANCELLED.getName());
-                        })
-                        .min(Comparator.comparing(TrainingSession::getScheduledTime))
-                        .orElse(null);
-
-                if (firstSession != null) {
-                    LocalDateTime now = DateTimeUtils.getCurrentDateTime();
-                    LocalDateTime sessionTime = firstSession.getScheduledTime();
-
-                    // Kiểm tra session đầu tiên có trong quá khứ không
-                    if (sessionTime.isBefore(now)) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
-                    }
-
-                    String bookingNature = booking.getBookingNature() != null
-                            ? booking.getBookingNature().toUpperCase()
-                            : null;
-                    if (bookingNature != null) {
-                        if ("URGENT".equals(bookingNature)) {
-                            // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
-                            LocalDateTime minTime = now.plusHours(16);
-                            LocalDateTime maxTime = now.plusHours(48);
-                            if (sessionTime.isBefore(minTime)) {
-                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                            }
-                            if (sessionTime.isAfter(maxTime)) {
-                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                            }
-                        } else if ("STANDARD".equals(bookingNature)) {
-                            // STANDARD: buổi tập gần nhất phải bắt đầu sau ít nhất 1 tuần
-                            LocalDateTime minTime = now.plusWeeks(1);
-                            if (sessionTime.isBefore(minTime)) {
-                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                            }
-                        }
-                    } else {
-                        // Default: Kiểm tra session đầu tiên có đủ 48 giờ từ thời điểm accept không
-                        if (sessionTime.isBefore(now.plusHours(48))) {
-                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                        }
-                    }
-                }
-            }
-
-            if (booking.getDancer() != null && booking.getStartTime() != null) {
+            if (booking.getStartTime() != null) {
                 LocalDateTime now = DateTimeUtils.getCurrentDateTime();
                 LocalDateTime startTime = DateTimeUtils.toLocalDateTime(booking.getStartTime());
                 String bookingNature = booking.getBookingNature() != null
@@ -429,13 +177,15 @@ class BookingServiceImpl implements BookingService {
 
                 if (bookingNature != null) {
                     if ("URGENT".equals(bookingNature)) {
-                        // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
                         LocalDateTime minStartTime = now.plusHours(16);
+                        LocalDateTime maxStartTime = now.plusHours(48);
                         if (startTime.isBefore(minStartTime)) {
                             throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
                         }
+                        if (startTime.isAfter(maxStartTime)) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                        }
                     } else if ("STANDARD".equals(bookingNature)) {
-                        // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
                         LocalDateTime minStartTime = now.plusWeeks(1);
                         if (startTime.isBefore(minStartTime)) {
                             throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
@@ -444,33 +194,339 @@ class BookingServiceImpl implements BookingService {
                 }
             }
 
-            // Set activatedAt khi chuyển sang ACTIVATE (giống logic trong applyBookingForDancer)
-            booking.setActivatedAt(Instant.now());
-        }
+            if (request.getCrewIds() == null || request.getCrewIds().isEmpty()) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
+            }
+            if (request.getCrewIds().size() != booking.getNumberOfTeamMember()) {
+                throw new ApplicationException(ErrorConstant.CREW_MEMBERS_IS_NOT_EQUAL_WITH_BOOKING);
+            }
 
-        booking.setStatus(status);
-        bookingRepository.save(booking);
-        if (booking.getChoreography() != null) {
-            String userUUID = booking.getCustomer().getUserUUID();
+            Set<Long> seenCrewIds = new HashSet<>();
+            List<BookingCrewAssignment> assignments = new ArrayList<>();
+
+            for (Long crewId : request.getCrewIds()) {
+                if (crewId == null) {
+                    throw new ApplicationException(ErrorConstant.ID_NOT_NULL);
+                }
+
+                if (!seenCrewIds.add(crewId)) {
+                    throw new ApplicationException(ErrorConstant.DUPLICATE_CREW_MEMBER_SELECTION);
+                }
+
+                CrewDanceGroup crew = crewDanceGroupRepository
+                        .findByCrewId(crewId)
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_FOUND));
+
+                if (!crew.getDancer().getId().equals(booking.getDancer().getId())) {
+                    throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+                }
+
+                if (crew.getActivationStatus() == null
+                        || !StatusEnum.DANCE_CREW_ACTIVATED
+                                .getName()
+                                .equals(crew.getActivationStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.CREW_MEMBERS_NOT_READY_TO_RECIVE_BOOKING);
+                }
+
+                if (crew.getWorkStatus() != null
+                        && StatusEnum.DANCE_CREW_FULL
+                                .getName()
+                                .equals(crew.getWorkStatus().getStatusName())) {
+                    throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
+                }
+
+                if (!crewAvailabilityService.canAcceptNewBooking(crewId)) {
+                    throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
+                }
+
+                if (booking.getStartTime() != null && booking.getEndTime() != null) {
+                    if (crewAvailabilityService.hasScheduleConflictExcludingBooking(
+                            crewId, booking.getStartTime(), booking.getEndTime(), booking.getId())) {
+                        throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_CONFLICT);
+                    }
+                }
+
+                BookingCrewAssignment assignment = BookingCrewAssignment.builder()
+                        .booking(booking)
+                        .crew(crew)
+                        .status(statusHelperService.get(StatusEnum.BOOKING_ACTIVATE))
+                        .assignedAt(Instant.now())
+                        .assignedByUserId(currentUser.getId())
+                        .build();
+                assignments.add(assignment);
+            }
+
+            bookingCrewAssignmentRepository.saveAll(assignments);
+            entityManager.flush();
+
+            for (BookingCrewAssignment assignment : assignments) {
+                CrewDanceGroup crew = assignment.getCrew();
+                if (crew != null) {
+                    long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
+                    if (activeBookingCount > 3) {
+                        throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
+                    }
+                    updateCrewWorkStatus(crew, activeBookingCount);
+                    log.info(
+                            "Accept booking: Crew ID {} work status updated (active bookings: {})",
+                            crew.getId(),
+                            activeBookingCount);
+                }
+            }
+
+            List<CrewDanceGroup> crewsToSave = assignments.stream()
+                    .map(BookingCrewAssignment::getCrew)
+                    .filter(crew -> crew != null)
+                    .distinct()
+                    .collect(Collectors.toList());
+            if (!crewsToSave.isEmpty()) {
+                crewDanceGroupRepository.saveAll(crewsToSave);
+            }
+
+            booking.setActivatedAt(Instant.now());
+            Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
+            booking.setStatus(activateStatus);
+            bookingRepository.save(booking);
+            String customerUUID = booking.getCustomer().getUserUUID();
             applicationEventPublisher.publishEvent(new NotificationEvent(
                     this,
-                    userUUID,
+                    customerUUID,
                     BOOKING_ACCEPTED,
-                    NotificationMapper.choreographerAcceptedBookingOfCustomer(bookingId, userUUID)));
-        } else if (booking.getDancer() != null) {
-            // Bổ sung notification cho dancer booking
-            String userUUID = booking.getCustomer().getUserUUID();
-            applicationEventPublisher.publishEvent(new NotificationEvent(
-                    this,
-                    userUUID,
-                    BOOKING_ACCEPTED,
-                    NotificationMapper.dancerAcceptedBookingForCustomer(bookingId, userUUID)));
+                    NotificationMapper.dancerAcceptedBookingForCustomer(booking.getId(), customerUUID)));
+
+            BookingResponse response = BookingResponse.convert(booking, false);
+            boolean canAccept = bookingLimitService.canAcceptNewBooking(currentUser);
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
+
+            log.info(
+                    "Dancer booking accepted successfully - BookingId: {}, DancerId: {}, CrewCount: {}",
+                    booking.getId(),
+                    currentUser.getId(),
+                    request.getCrewIds().size());
+            return response;
+        } catch (ApplicationException e) {
+            log.error(
+                    "Failed to accept dancer booking - BookingId: {}, Error: {}",
+                    request.getBookingId(),
+                    e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error accepting dancer booking - BookingId: {}", request.getBookingId(), e);
+            throw e;
         }
-        BookingResponse response = BookingResponse.convert(booking);
-        boolean canAcceptFlag = providerUserId != null && bookingLimitService.canAcceptNewBooking(currentUser);
-        response.setCanAcceptNewBooking(canAcceptFlag);
-        response.setCanAcceptBooking(canAcceptFlag);
-        return response;
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse updateStatus(Long bookingId, String statusName) {
+        log.info("Updating booking status - BookingId: {}, NewStatus: {}", bookingId, statusName);
+
+        try {
+            Booking booking = bookingRepository
+                    .findBookingById(bookingId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+            Status status = statusRepository
+                    .findByStatusName(statusName)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STATUS_NOT_FOUND));
+
+            User currentUser = authService.getCurrentUser();
+            Long providerUserId = null;
+            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                providerUserId = booking.getDancer().getUser().getId();
+            } else if (booking.getChoreography() != null
+                    && booking.getChoreography().getUser() != null) {
+                providerUserId = booking.getChoreography().getUser().getId();
+            }
+            if (providerUserId != null && !providerUserId.equals(currentUser.getId())) {
+                log.warn(
+                        "Access denied for status update - BookingId: {}, ProviderId: {}, CurrentUserId: {}",
+                        bookingId,
+                        providerUserId,
+                        currentUser.getId());
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
+
+            if (StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())
+                    && StatusEnum.BOOKING_ACTIVATE.getName().equals(statusName)) {
+
+                if (booking.getIsPaid() == null || !booking.getIsPaid()) {
+                    log.warn(
+                            "Booking not paid when trying to activate - BookingId: {}, IsPaid: {}",
+                            bookingId,
+                            booking.getIsPaid());
+                    throw new ApplicationException(ErrorConstant.BOOKING_NOT_PAID);
+                }
+
+                // Xác định user (dancer hoặc choreographer)
+                User providerUser = null;
+                if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                    providerUser = booking.getDancer().getUser();
+                } else if (booking.getChoreography() != null
+                        && booking.getChoreography().getUser() != null) {
+                    providerUser = booking.getChoreography().getUser();
+                }
+
+                if (providerUser != null) {
+                    if (!bookingLimitService.canAcceptNewBooking(providerUser)) {
+                        throw new ApplicationException(ErrorConstant.BOOKING_LIMIT_EXCEEDED);
+                    }
+                }
+
+                if (booking.getChoreography() != null
+                        && booking.getTrainingSessions() != null
+                        && !booking.getTrainingSessions().isEmpty()) {
+                    TrainingSession firstSession = booking.getTrainingSessions().stream()
+                            .filter(session -> {
+                                String sessionStatusName = session.getStatus() != null
+                                        ? session.getStatus().getStatusName()
+                                        : null;
+                                return sessionStatusName != null
+                                        && !sessionStatusName.equals(StatusEnum.SESSION_CANCELLED.getName());
+                            })
+                            .min(Comparator.comparing(TrainingSession::getScheduledTime))
+                            .orElse(null);
+
+                    if (firstSession != null) {
+                        LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+                        LocalDateTime sessionTime = firstSession.getScheduledTime();
+
+                        if (sessionTime.isBefore(now)) {
+                            log.warn(
+                                    "Training session in past - BookingId: {}, SessionTime: {}",
+                                    bookingId,
+                                    sessionTime);
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
+                        }
+
+                        String bookingNature = booking.getBookingNature() != null
+                                ? booking.getBookingNature().toUpperCase()
+                                : null;
+                        if (bookingNature != null) {
+                            if ("URGENT".equals(bookingNature)) {
+                                LocalDateTime minTime = now.plusHours(16);
+                                LocalDateTime maxTime = now.plusHours(48);
+                                if (sessionTime.isBefore(minTime)) {
+                                    log.warn(
+                                            "URGENT training session too soon - BookingId: {}, SessionTime: {}, MinTime: {}",
+                                            bookingId,
+                                            sessionTime,
+                                            minTime);
+                                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                                }
+                                if (sessionTime.isAfter(maxTime)) {
+                                    log.warn(
+                                            "URGENT training session too late - BookingId: {}, SessionTime: {}, MaxTime: {}",
+                                            bookingId,
+                                            sessionTime,
+                                            maxTime);
+                                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                                }
+                            } else if ("STANDARD".equals(bookingNature)) {
+                                LocalDateTime minTime = now.plusWeeks(1);
+                                if (sessionTime.isBefore(minTime)) {
+                                    log.warn(
+                                            "STANDARD training session too soon - BookingId: {}, SessionTime: {}, MinTime: {}",
+                                            bookingId,
+                                            sessionTime,
+                                            minTime);
+                                    throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                                }
+                            }
+                        } else {
+                            if (sessionTime.isBefore(now.plusHours(48))) {
+                                log.warn(
+                                        "Training session too soon (default) - BookingId: {}, SessionTime: {}",
+                                        bookingId,
+                                        sessionTime);
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                            }
+                        }
+                    }
+                }
+
+                if (booking.getDancer() != null && booking.getStartTime() != null) {
+                    LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+                    LocalDateTime startTime = DateTimeUtils.toLocalDateTime(booking.getStartTime());
+                    String bookingNature = booking.getBookingNature() != null
+                            ? booking.getBookingNature().toUpperCase()
+                            : null;
+
+                    if (bookingNature != null) {
+                        if ("URGENT".equals(bookingNature)) {
+                            LocalDateTime minStartTime = now.plusHours(16);
+                            if (startTime.isBefore(minStartTime)) {
+                                log.warn(
+                                        "URGENT dancer booking too soon - BookingId: {}, StartTime: {}, MinTime: {}",
+                                        bookingId,
+                                        startTime,
+                                        minStartTime);
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                            }
+                        } else if ("STANDARD".equals(bookingNature)) {
+                            LocalDateTime minStartTime = now.plusWeeks(1);
+                            if (startTime.isBefore(minStartTime)) {
+                                log.warn(
+                                        "STANDARD dancer booking too soon - BookingId: {}, StartTime: {}, MinTime: {}",
+                                        bookingId,
+                                        startTime,
+                                        minStartTime);
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                            }
+                        }
+                    }
+                }
+
+                booking.setActivatedAt(Instant.now());
+            }
+
+            booking.setStatus(status);
+            bookingRepository.save(booking);
+            if (booking.getChoreography() != null) {
+                String userUUID = booking.getCustomer().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        userUUID,
+                        BOOKING_ACCEPTED,
+                        NotificationMapper.choreographerAcceptedBookingOfCustomer(bookingId, userUUID)));
+            } else if (booking.getDancer() != null) {
+                // Bổ sung notification cho dancer booking
+                String userUUID = booking.getCustomer().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        userUUID,
+                        BOOKING_ACCEPTED,
+                        NotificationMapper.dancerAcceptedBookingForCustomer(bookingId, userUUID)));
+            }
+            BookingResponse response = BookingResponse.convert(booking);
+            boolean canAcceptFlag = providerUserId != null && bookingLimitService.canAcceptNewBooking(currentUser);
+            response.setCanAcceptNewBooking(canAcceptFlag);
+            response.setCanAcceptBooking(canAcceptFlag);
+
+            log.info(
+                    "Booking status updated successfully - BookingId: {}, OldStatus: {}, NewStatus: {}, ProviderId: {}",
+                    bookingId,
+                    booking.getPreviousStatus() != null
+                            ? booking.getPreviousStatus().getStatusName()
+                            : "N/A",
+                    statusName,
+                    providerUserId);
+            return response;
+        } catch (ApplicationException e) {
+            log.error(
+                    "Failed to update booking status - BookingId: {}, StatusName: {}, Error: {}",
+                    bookingId,
+                    statusName,
+                    e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error(
+                    "Unexpected error updating booking status - BookingId: {}, StatusName: {}",
+                    bookingId,
+                    statusName,
+                    e);
+            throw e;
+        }
     }
 
     @Override
@@ -755,295 +811,337 @@ class BookingServiceImpl implements BookingService {
     @Transactional
     public DancerBookingCreateResponse createBookingForDancer(DancerBookingCreateRequest request) {
         User user = authService.getCurrentUser();
+        log.info("Creating dancer booking - CustomerId: {}, DancerId: {}", user.getId(), request.getDancerId());
 
-        // Fetch dancer with crewDanceGroups
-        Dancer dancer = dancerRepository
-                .findDancerDetailById(request.getDancerId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
+        try {
+            Dancer dancer = dancerRepository
+                    .findDancerDetailById(request.getDancerId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCER_NOT_FOUND));
 
-        // Kiểm tra giới hạn booking ngay khi tạo
-        // Sử dụng PROVIDER_BOOKING_LIMIT_EXCEEDED vì đây là khách hàng đặt booking cho dancer
-        if (dancer.getUser() != null && !bookingLimitService.canAcceptNewBooking(dancer.getUser())) {
-            throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
-        }
-
-        Area area = areaRepository
-                .findById(request.getAreaId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
-
-        // Validate and get BookingGoal if goalId provided (for DANCER)
-        BookingGoal goal = null;
-        if (request.getGoalId() != null) {
-            goal = bookingGoalRepository
-                    .findById(request.getGoalId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            // Validate goal is for DANCER
-            if (goal.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.DANCER) {
-                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+            if (dancer.getUser() != null && !bookingLimitService.canAcceptNewBooking(dancer.getUser())) {
+                log.warn(
+                        "Dancer booking limit exceeded - DancerId: {}, CustomerId: {}",
+                        request.getDancerId(),
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
             }
-            // Validate goal is active
-            if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-            }
-        }
 
-        // Validate and get DanceTypes if danceTypeIds provided
-        Set<DanceType> danceTypes = new LinkedHashSet<>();
-        if (request.getDanceTypeIds() != null && !request.getDanceTypeIds().isEmpty()) {
-            for (Long danceTypeId : request.getDanceTypeIds()) {
-                DanceType danceType = danceTypeRepository
-                        .findById(danceTypeId)
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
-                // Validate dance type is active
-                if (danceType.getStatus() != null
-                        && !StatusEnum.DANCE_TYPE_ACTIVE
-                                .getName()
-                                .equals(danceType.getStatus().getStatusName())) {
+            Area area = areaRepository
+                    .findById(request.getAreaId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
+
+            BookingGoal goal = null;
+            if (request.getGoalId() != null) {
+                goal = bookingGoalRepository
+                        .findById(request.getGoalId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                if (goal.getProviderType() != capstone.dhop.site.model.enums.JobProviderType.DANCER) {
+                    log.warn(
+                            "Provider type mismatch for goal - GoalId: {}, Expected: DANCER, CustomerId: {}",
+                            request.getGoalId(),
+                            user.getId());
+                    throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+                }
+                if (!goal.getIsActive()) {
+                    log.warn("Goal is not active - GoalId: {}, CustomerId: {}", request.getGoalId(), user.getId());
                     throw new ApplicationException(ErrorConstant.INVALID_STATUS);
                 }
-                danceTypes.add(danceType);
             }
-        }
 
-        String bookingNature = null;
-        if (request.getBookingNature() != null) {
-            bookingNature = request.getBookingNature().toUpperCase();
-            if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
+            Set<DanceType> danceTypes = new LinkedHashSet<>();
+            if (request.getDanceTypeIds() != null && !request.getDanceTypeIds().isEmpty()) {
+                for (Long danceTypeId : request.getDanceTypeIds()) {
+                    DanceType danceType = danceTypeRepository
+                            .findById(danceTypeId)
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                    if (danceType.getStatus() != null
+                            && !StatusEnum.DANCE_TYPE_ACTIVE
+                                    .getName()
+                                    .equals(danceType.getStatus().getStatusName())) {
+                        log.warn(
+                                "Dance type is not active - DanceTypeId: {}, CustomerId: {}",
+                                danceTypeId,
+                                user.getId());
+                        throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    }
+                    danceTypes.add(danceType);
+                }
+            }
+
+            String bookingNature = null;
+            if (request.getBookingNature() != null) {
+                bookingNature = request.getBookingNature().toUpperCase();
+                if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+            }
+
+            java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
+            java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
+
+            if (request.getEndTime().isBefore(request.getStartTime())) {
+                endDateTime = request.getBookingDate().plusDays(1).atTime(request.getEndTime());
+            }
+
+            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+            if (startDateTime.isBefore(now)) {
+                log.warn(
+                        "Booking date in past - DancerId: {}, StartTime: {}, CustomerId: {}",
+                        request.getDancerId(),
+                        startDateTime,
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+            }
+
+            if (!startDateTime.isBefore(endDateTime)) {
+                log.warn(
+                        "Invalid time range - DancerId: {}, StartTime: {}, EndTime: {}, CustomerId: {}",
+                        request.getDancerId(),
+                        startDateTime,
+                        endDateTime,
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
+            }
+
+            if (bookingNature != null) {
+                if ("URGENT".equals(bookingNature)) {
+                    // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
+                    LocalDateTime minTime = now.plusHours(16);
+                    LocalDateTime maxTime = now.plusHours(48);
+                    if (startDateTime.isBefore(minTime)) {
+                        throw new ApplicationException(ErrorConstant.SHOW_URGENT_MIN);
+                    }
+                    if (startDateTime.isAfter(maxTime)) {
+                        throw new ApplicationException(ErrorConstant.SHOW_URGENT_MAX);
+                    }
+                } else if ("STANDARD".equals(bookingNature)) {
+                    // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
+                    LocalDateTime minStartTime = now.plusWeeks(1);
+                    if (startDateTime.isBefore(minStartTime)) {
+                        throw new ApplicationException(ErrorConstant.SHOW_STANDARD_MIN);
+                    }
+                }
+            }
+
+            if (request.getCallTime() != null) {
+                LocalDateTime callTime = request.getCallTime();
+
+                // callTime không được quá 30 phút trước startDateTime
+                LocalDateTime minCallTime = startDateTime.minusMinutes(30);
+                if (callTime.isAfter(minCallTime) && callTime.isBefore(startDateTime)) {
+                    throw new ApplicationException(ErrorConstant.CALL_TIME_TOO_EARLY);
+                }
+
+                // callTime không được sau startDateTime
+                if (callTime.isAfter(startDateTime)) {
+                    throw new ApplicationException(ErrorConstant.CALL_TIME_AFTER_START);
+                }
+            }
+
+            // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
+            Instant startInstant = DateTimeUtils.toInstant(startDateTime);
+            Instant endInstant = DateTimeUtils.toInstant(endDateTime);
+
+            LocalDate bookingDate = request.getBookingDate();
+            if (dancer.getUser() != null
+                    && userUnavailableService.isUserUnavailable(dancer.getUser().getId(), bookingDate)) {
+                log.warn(
+                        "Dancer unavailable on date - DancerId: {}, Date: {}, CustomerId: {}",
+                        dancer.getUser().getId(),
+                        bookingDate,
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
+            }
+
+            if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
+                log.warn(
+                        "Invalid number of people - DancerId: {}, NumberOfPeople: {}, CustomerId: {}",
+                        request.getDancerId(),
+                        request.getNumberOfPeople(),
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
+            }
+
+            long activeCrewCount = 0;
+            for (CrewDanceGroup crew : dancer.getCrewDanceGroups()) {
+                if (canAcceptNewBooking(crew.getId())) {
+                    activeCrewCount++;
+                }
+            }
+
+            if (activeCrewCount < request.getNumberOfPeople()) {
+                log.warn(
+                        "Insufficient crew members - DancerId: {}, Required: {}, Available: {}, CustomerId: {}",
+                        request.getDancerId(),
+                        request.getNumberOfPeople(),
+                        activeCrewCount,
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND);
+            }
+
+            CrewAvailabilityResponse availability =
+                    crewAvailabilityService.getCrewAvailability(dancer.getId(), startInstant, endInstant);
+
+            if (availability.getAvailableCrewMembers() < request.getNumberOfPeople()) {
+                log.warn(
+                        "Insufficient available crew members - DancerId: {}, Required: {}, Available: {}, CustomerId: {}",
+                        request.getDancerId(),
+                        request.getNumberOfPeople(),
+                        availability.getAvailableCrewMembers(),
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.INSUFFICIENT_AVAILABLE_CREW_MEMBERS);
+            }
+
+            Booking booking = Booking.builder()
+                    .address(request.getLocation())
+                    .detail(request.getDetail())
+                    .area(area)
+                    .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
+                    .performanceDate(request.getBookingDate()) // Ngày diễn (từ request)
+                    .customer(user)
+                    .dancer(dancer)
+                    .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                    .previousStatus(null)
+                    .startTime(startInstant)
+                    .endTime(endInstant)
+                    .numberOfTeamMember(request.getNumberOfPeople())
+                    .goal(goal)
+                    .danceTypes(danceTypes)
+                    .bookingNature(request.getBookingNature())
+                    .callTime(request.getCallTime() != null ? DateTimeUtils.toInstant(request.getCallTime()) : null)
+                    .build();
+
+            if (request.getActItems() != null && !request.getActItems().isEmpty()) {
+                Set<BookingActItem> actItems = new LinkedHashSet<>();
+                int totalDuration = 0;
+
+                for (ActItemRequest actRequest : request.getActItems()) {
+                    if (actRequest == null) {
+                        continue;
+                    }
+                    DanceType actDanceType = danceTypeRepository
+                            .findById(actRequest.getDanceTypeId())
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+
+                    Integer durationMinutes = actRequest.getDurationMinutes();
+                    if (durationMinutes != null) {
+                        totalDuration += durationMinutes;
+                    }
+
+                    BookingActItem actItem = BookingActItem.builder()
+                            .booking(booking)
+                            .danceType(actDanceType)
+                            .songName(actRequest.getSongName())
+                            .durationMinutes(durationMinutes)
+                            .description(actRequest.getDescription())
+                            .referenceLink(actRequest.getReferenceLink())
+                            .orderIndex(actRequest.getOrderIndex())
+                            .build();
+                    actItems.add(actItem);
+                }
+
+                booking.setActItems(actItems);
+                booking.setPerformanceDurationMinutes(totalDuration);
+            } else {
+                booking.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
+            }
+            BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
+            Integer numberOfPeople = request.getNumberOfPeople() != null ? request.getNumberOfPeople() : 1;
+            long durationMinutes =
+                    java.time.Duration.between(startInstant, endInstant).toMinutes();
+            BigDecimal durationHours =
+                    BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+            // Nhân với số lượng người: giá/người/giờ × số người × số giờ
+            BigDecimal bookingTotal =
+                    dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
+
+            BigDecimal serviceTotal = BigDecimal.ZERO;
+            if (request.getBookingExtraServiceRequests() != null
+                    && !request.getBookingExtraServiceRequests().isEmpty()) {
+                Set<BookingExtraService> extraServices = new HashSet<>();
+
+                for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                    ExtraService extra = extraServiceRepository
+                            .findById(req.getExtraServiceId())
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+
+                    // Cộng tổng tiền dịch vụ
+                    BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
+                    serviceTotal = serviceTotal.add(extraCost);
+
+                    BookingExtraService service = new BookingExtraService();
+                    service.setBooking(booking);
+                    service.setExtraService(extra);
+                    service.setQuantity(req.getQuantity());
+                    service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
+                    extraServices.add(service);
+                }
+
+                booking.setBookingExtraServices(extraServices);
+            }
+
+            BigDecimal basePrice = bookingTotal.add(serviceTotal);
+
+            if (bookingNature != null && "URGENT".equals(bookingNature)) {
+                BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5"));
+                basePrice = basePrice.add(urgentSurcharge);
+            }
+
+            BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+
+            BigDecimal customerPrice = request.getCustomerPrice();
+            if (customerPrice == null) {
+                log.error("Customer price is null - DancerId: {}, CustomerId: {}", request.getDancerId(), user.getId());
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
-        }
 
-        java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
-        java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
+            BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
+            BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
 
-        // Nếu endTime < startTime (ví dụ: 23:00 - 01:00), coi như qua ngày hôm sau
-        if (request.getEndTime().isBefore(request.getStartTime())) {
-            endDateTime = request.getBookingDate().plusDays(1).atTime(request.getEndTime());
-        }
+            booking.setPrice(customerPrice);
+            booking.setBasePrice(customerBasePrice);
+            booking.setPlatformFee(customerPlatformFee);
+            booking.setSuggestedPrice(suggestedPrice);
+            booking.setCustomerPrice(customerPrice);
+            booking.setIsPaid(false);
+            booking.setPaidAt(null);
 
-        // Không cho phép start trong quá khứ (so với thời điểm hiện tại)
-        LocalDateTime now = DateTimeUtils.getCurrentDateTime();
-        if (startDateTime.isBefore(now)) {
-            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
-        }
-
-        // Sau khi xử lý qua ngày, đảm bảo start < end
-        if (!startDateTime.isBefore(endDateTime)) {
-            throw new ApplicationException(ErrorConstant.INVALID_TIME_RANGE);
-        }
-
-        if (bookingNature != null) {
-            if ("URGENT".equals(bookingNature)) {
-                // URGENT: phải đặt trước 16 tiếng khi bắt đầu buổi diễn
-                LocalDateTime minTime = now.plusHours(16);
-                LocalDateTime maxTime = now.plusHours(48);
-                if (startDateTime.isBefore(minTime)) {
-                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MIN);
-                }
-                if (startDateTime.isAfter(maxTime)) {
-                    throw new ApplicationException(ErrorConstant.SHOW_URGENT_MAX);
-                }
-            } else if ("STANDARD".equals(bookingNature)) {
-                // STANDARD: chỉ được đặt sau 1 tuần kể từ thời điểm hiện tại
-                LocalDateTime minStartTime = now.plusWeeks(1);
-                if (startDateTime.isBefore(minStartTime)) {
-                    throw new ApplicationException(ErrorConstant.SHOW_STANDARD_MIN);
-                }
+            Booking saved = bookingRepository.save(booking);
+            if (booking.getDancer() == null || booking.getDancer().getUser() == null) {
+                log.error(
+                        "Dancer or user is null after save - BookingId: {}, DancerId: {}",
+                        saved.getId(),
+                        request.getDancerId());
+                throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
             }
+            String targetUserUUID = booking.getDancer().getUser().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    targetUserUUID,
+                    NEW_BOOKING,
+                    NotificationMapper.customerCreateNewBookingForDancer(booking.getId(), targetUserUUID)));
+            log.info(
+                    "Dancer booking created successfully - BookingId: {}, DancerId: {}, CustomerId: {}, CustomerPrice: {}, IsPaid: false",
+                    saved.getId(),
+                    request.getDancerId(),
+                    user.getId(),
+                    customerPrice);
+            return DancerBookingCreateResponse.convert(saved);
+        } catch (ApplicationException e) {
+            log.error(
+                    "Failed to create dancer booking - DancerId: {}, CustomerId: {}, Error: {}",
+                    request.getDancerId(),
+                    user.getId(),
+                    e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error(
+                    "Unexpected error creating dancer booking - DancerId: {}, CustomerId: {}",
+                    request.getDancerId(),
+                    user.getId(),
+                    e);
+            throw e;
         }
-
-        if (request.getCallTime() != null) {
-            LocalDateTime callTime = request.getCallTime();
-
-            // callTime không được quá 30 phút trước startDateTime
-            LocalDateTime minCallTime = startDateTime.minusMinutes(30);
-            if (callTime.isAfter(minCallTime) && callTime.isBefore(startDateTime)) {
-                throw new ApplicationException(ErrorConstant.CALL_TIME_TOO_EARLY);
-            }
-
-            // callTime không được sau startDateTime
-            if (callTime.isAfter(startDateTime)) {
-                throw new ApplicationException(ErrorConstant.CALL_TIME_AFTER_START);
-            }
-        }
-
-        // Convert LocalDateTime sang Instant (sử dụng VN timezone để nhất quán)
-        Instant startInstant = DateTimeUtils.toInstant(startDateTime);
-        Instant endInstant = DateTimeUtils.toInstant(endDateTime);
-
-        LocalDate bookingDate = request.getBookingDate();
-        if (dancer.getUser() != null
-                && userUnavailableService.isUserUnavailable(dancer.getUser().getId(), bookingDate)) {
-            throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
-        }
-
-        if (request.getNumberOfPeople() == null || request.getNumberOfPeople() <= 0) {
-            throw new ApplicationException(ErrorConstant.CREW_MEMBER_NOT_NULL);
-        }
-        // todo
-        long activeCrewCount = 0;
-        for (CrewDanceGroup crew : dancer.getCrewDanceGroups()) {
-            if (canAcceptNewBooking(crew.getId())) {
-                activeCrewCount++;
-            }
-            ;
-        }
-        // Kiểm tra xem có đủ crew members available không
-        if (activeCrewCount < request.getNumberOfPeople()) {
-            throw new ApplicationException(ErrorConstant.CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND);
-        }
-
-        // Sử dụng CrewAvailabilityService để check availability chi tiết
-        // Nếu không đủ crew available → báo lỗi sớm
-        CrewAvailabilityResponse availability =
-                crewAvailabilityService.getCrewAvailability(dancer.getId(), startInstant, endInstant);
-
-        if (availability.getAvailableCrewMembers() < request.getNumberOfPeople()) {
-            throw new ApplicationException(ErrorConstant.INSUFFICIENT_AVAILABLE_CREW_MEMBERS);
-        }
-
-        Booking booking = Booking.builder()
-                .address(request.getLocation())
-                .detail(request.getDetail())
-                .area(area)
-                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
-                .performanceDate(request.getBookingDate()) // Ngày diễn (từ request)
-                .customer(user)
-                .dancer(dancer)
-                .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
-                .previousStatus(
-                        null) // Không set previousStatus khi tạo booking mới (booking mới chưa có status trước đó)
-                .startTime(startInstant) // Giờ bắt đầu show (đã kết hợp ngày + giờ)
-                .endTime(endInstant) // Giờ kết thúc show (đã kết hợp ngày + giờ)
-                .numberOfTeamMember(request.getNumberOfPeople())
-                // Goal (dùng chung cho cả DANCER và CHOREOGRAPHER)
-                .goal(goal) // Set goal từ goalId
-                .danceTypes(danceTypes) // Set danceTypes từ danceTypeIds
-                .bookingNature(request.getBookingNature()) // Set bookingNature
-                .callTime(request.getCallTime() != null ? DateTimeUtils.toInstant(request.getCallTime()) : null)
-                .build();
-
-        if (request.getActItems() != null && !request.getActItems().isEmpty()) {
-            Set<BookingActItem> actItems = new LinkedHashSet<>();
-            int totalDuration = 0;
-
-            for (ActItemRequest actRequest : request.getActItems()) {
-                if (actRequest == null) {
-                    continue;
-                }
-                DanceType actDanceType = danceTypeRepository
-                        .findById(actRequest.getDanceTypeId())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
-
-                Integer durationMinutes = actRequest.getDurationMinutes();
-                if (durationMinutes != null) {
-                    totalDuration += durationMinutes;
-                }
-
-                BookingActItem actItem = BookingActItem.builder()
-                        .booking(booking)
-                        .danceType(actDanceType)
-                        .songName(actRequest.getSongName())
-                        .durationMinutes(durationMinutes)
-                        .description(actRequest.getDescription())
-                        .referenceLink(actRequest.getReferenceLink())
-                        .orderIndex(actRequest.getOrderIndex())
-                        .build();
-                actItems.add(actItem);
-            }
-
-            booking.setActItems(actItems);
-
-            // Lưu tổng thời lượng buổi diễn (phút) để dễ truy vấn/filter
-            booking.setPerformanceDurationMinutes(totalDuration);
-        } else {
-            // Backward compatibility: nếu chưa dùng actItems, giữ nguyên behavior cũ
-            booking.setPerformanceDurationMinutes(request.getPerformanceDurationMinutes());
-        }
-
-        // Công thức: (Giá 1 người/giờ × Số lượng người) × Số giờ thuê
-        BigDecimal dancerPrice = dancer.getPrice() != null ? dancer.getPrice() : BigDecimal.ZERO;
-        Integer numberOfPeople = request.getNumberOfPeople() != null ? request.getNumberOfPeople() : 1;
-        long durationMinutes =
-                java.time.Duration.between(startInstant, endInstant).toMinutes();
-        BigDecimal durationHours =
-                BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        // Nhân với số lượng người: giá/người/giờ × số người × số giờ
-        BigDecimal bookingTotal =
-                dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
-
-        // ====== Xử lý Extra Services ======
-        BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (request.getBookingExtraServiceRequests() != null
-                && !request.getBookingExtraServiceRequests().isEmpty()) {
-            Set<BookingExtraService> extraServices = new HashSet<>();
-
-            for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                ExtraService extra = extraServiceRepository
-                        .findById(req.getExtraServiceId())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-
-                // Cộng tổng tiền dịch vụ
-                BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
-                serviceTotal = serviceTotal.add(extraCost);
-
-                BookingExtraService service = new BookingExtraService();
-                service.setBooking(booking);
-                service.setExtraService(extra);
-                service.setQuantity(req.getQuantity());
-                service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
-                extraServices.add(service);
-            }
-
-            booking.setBookingExtraServices(extraServices);
-        }
-
-        // Tính giá tổng (basePrice)
-        BigDecimal basePrice = bookingTotal.add(serviceTotal);
-
-        // Tính thêm 50% nếu booking URGENT
-        if (bookingNature != null && "URGENT".equals(bookingNature)) {
-            BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5"));
-            basePrice = basePrice.add(urgentSurcharge);
-        }
-
-        // Tính suggestedPrice: suggestedPrice = basePrice / 0.8 = basePrice × 1.25
-        // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
-        BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
-
-        // Lấy customerPrice từ request
-        BigDecimal customerPrice = request.getCustomerPrice();
-        if (customerPrice == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-        }
-
-        // Tính platform fee và basePrice từ customerPrice
-        // Platform fee = 20% của customerPrice
-        // BasePrice = customerPrice - platformFee (số tiền provider sẽ nhận)
-        BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
-        BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
-
-        // Gán giá vào booking
-        booking.setPrice(customerPrice);
-        booking.setBasePrice(customerBasePrice);
-        booking.setPlatformFee(customerPlatformFee);
-        booking.setSuggestedPrice(suggestedPrice);
-        booking.setCustomerPrice(customerPrice);
-        booking.setIsPaid(false);
-        booking.setPaidAt(null);
-
-        Booking saved = bookingRepository.save(booking);
-        // Check null để tránh NPE
-        if (booking.getDancer() == null || booking.getDancer().getUser() == null) {
-            throw new ApplicationException(ErrorConstant.DANCER_NOT_FOUND);
-        }
-        String targetUserUUID = booking.getDancer().getUser().getUserUUID();
-        applicationEventPublisher.publishEvent(new NotificationEvent(
-                this,
-                targetUserUUID,
-                NEW_BOOKING,
-                NotificationMapper.customerCreateNewBookingForDancer(booking.getId(), targetUserUUID)));
-        return DancerBookingCreateResponse.convert(saved);
     }
 
     private boolean canAcceptNewBooking(Long crewId) {
@@ -1095,317 +1193,342 @@ class BookingServiceImpl implements BookingService {
     @Transactional
     public BookingResponse createChoreographyBooking(ChoreographyBookingRequest request) {
         User user = authService.getCurrentUser();
+        log.info(
+                "Creating choreography booking - CustomerId: {}, ChoreographerId: {}",
+                user.getId(),
+                request.getChoreographerId());
 
-        Choreography choreography = choreographyRepository
-                .findByUserId(request.getChoreographerId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
+        try {
+            Choreography choreography = choreographyRepository
+                    .findByUserId(request.getChoreographerId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        // Kiểm tra giới hạn booking ngay khi tạo
-        // Sử dụng PROVIDER_BOOKING_LIMIT_EXCEEDED vì đây là khách hàng đặt booking cho choreographer
-        if (choreography.getUser() != null && !bookingLimitService.canAcceptNewBooking(choreography.getUser())) {
-            throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
-        }
-
-        if (request.getTrainingSessionRequests() != null
-                && !request.getTrainingSessionRequests().isEmpty()) {
-            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
-            for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
-                if (sessionReq.getScheduledTime() != null) {
-                    if (sessionReq.getScheduledTime().isBefore(now)) {
-                        throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
-                    }
-
-                    LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
-                    if (userUnavailableService.isUserUnavailable(
-                            choreography.getUser().getId(), sessionDate)) {
-                        throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
-                    }
-                }
-                LocalDateTime newStart = sessionReq.getScheduledTime();
-                LocalDateTime newEnd = newStart.plusMinutes(sessionReq.getDurationMinutes());
-                LocalDate date = newStart.toLocalDate();
-
-                // Lấy buổi trong DB của biên đạo theo ngày
-                List<TrainingSession> existingSessions =
-                        trainingSessionRepository.findByChoreographerIdAndDate(request.getChoreographerId(), date);
-
-                for (TrainingSession exist : existingSessions) {
-                    // Bỏ qua những buổi nằm trong chính booking đang tạo
-                    // Kiểm tra booking có tồn tại và có ID hợp lệ
-                    if (exist.getBooking() == null || exist.getBooking().getId() == null) {
-                        continue;
-                    }
-
-                    LocalDateTime existStart = exist.getScheduledTime();
-                    LocalDateTime existEnd = existStart.plusMinutes(exist.getDurationMinutes());
-
-                    // Điều kiện overlap hoặc cách < 30 phút
-                    boolean overlap =
-                            newStart.isBefore(existEnd.plusMinutes(30)) && newEnd.isAfter(existStart.minusMinutes(30));
-
-                    if (overlap) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
-                    }
-                }
-            }
-        }
-
-        Area area = areaRepository
-                .findById(request.getAreaId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
-
-        // Get BookingGoal if goalId provided
-        BookingGoal goal = null;
-        if (request.getGoalId() != null) {
-            goal = bookingGoalRepository
-                    .findById(request.getGoalId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            // Validate goal is for CHOREOGRAPHER
-            if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
-                throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
-            }
-            // Validate goal is active
-            if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-            }
-        }
-
-        // Get StudentLevel if studentLevelId provided
-        StudentLevel studentLevel = null;
-        if (request.getStudentLevelId() != null) {
-            studentLevel = studentLevelRepository
-                    .findById(request.getStudentLevelId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
-            // Validate studentLevel is active
-            if (!studentLevel.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.STUDENT_LEVEL_INVALID);
-            }
-        }
-
-        // Validation: numberOfStudents should equal numberOfMaleStudents + numberOfFemaleStudents if both are provided
-        if (request.getNumberOfStudents() != null
-                && request.getNumberOfMaleStudents() != null
-                && request.getNumberOfFemaleStudents() != null) {
-            Integer totalGenderStudents = request.getNumberOfMaleStudents() + request.getNumberOfFemaleStudents();
-            if (!totalGenderStudents.equals(request.getNumberOfStudents())) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-            }
-        }
-
-        if (request.getNumberOfMaleStudents() != null && request.getNumberOfMaleStudents() < 0) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-        }
-        if (request.getNumberOfFemaleStudents() != null && request.getNumberOfFemaleStudents() < 0) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-        }
-
-        String bookingNature = null;
-        if (request.getBookingNature() != null) {
-            bookingNature = request.getBookingNature().toUpperCase();
-            if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-            }
-        }
-
-        Booking booking = Booking.builder()
-                .address(request.getLocation())
-                .detail(request.getDetail())
-                .area(area)
-                .bookingDate(Instant.now()) // Ngày đặt đơn (thời gian tạo booking)
-                .customer(user)
-                .choreography(choreography)
-                .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
-                .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING)) // Thêm previousStatus
-                // Choreographer booking fields
-                .goal(goal) // Set goal từ goalId
-                .numberOfStudents(request.getNumberOfStudents())
-                .numberOfDays(request.getTrainingSessionRequests().size())
-                .numberOfMaleStudents(request.getNumberOfMaleStudents())
-                .numberOfFemaleStudents(request.getNumberOfFemaleStudents())
-                .averageAge(request.getAverageAge())
-                .studentLevel(studentLevel) // Set studentLevel từ studentLevelId
-                .studentGender(request.getStudentGender())
-                .bookingNature(request.getBookingNature())
-                .build();
-
-        BigDecimal trainingTotal = BigDecimal.ZERO;
-
-        if (trainingSessionService.checkSessionAvailable(
-                request.getChoreographerId(), request.getTrainingSessionRequests())) {
-            AtomicInteger counter = new AtomicInteger(1);
-            Set<TrainingSession> sessions = new LinkedHashSet<>();
-
-            List<TrainingSessionRequest> sortedRequests = request.getTrainingSessionRequests().stream()
-                    .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
-                    .toList();
-
-            LocalDateTime now = DateTimeUtils.getCurrentDateTime();
-
-            if (!sortedRequests.isEmpty()) {
-                TrainingSessionRequest firstSession = sortedRequests.get(0);
-                LocalDateTime firstSessionTime = firstSession.getScheduledTime();
-
-                if (bookingNature != null) {
-                    if ("URGENT".equals(bookingNature)) {
-                        // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
-                        LocalDateTime minTime = now.plusHours(16);
-                        LocalDateTime maxTime = now.plusHours(48);
-                        if (firstSessionTime.isBefore(minTime)) {
-                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MIN);
-                        }
-                        if (firstSessionTime.isAfter(maxTime)) {
-                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MAX);
-                        }
-                    } else if ("STANDARD".equals(bookingNature)) {
-                        // STANDARD: buổi tập gần nhất phải bắt đầu sau ít nhất 1 tuần
-                        LocalDateTime minTime = now.plusWeeks(1);
-                        if (firstSessionTime.isBefore(minTime)) {
-                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON_STANDARD);
-                        }
-                    }
-                } else {
-                    // Default: Session phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn
-                    if (firstSessionTime.isBefore(now.plusHours(48))) {
-                        throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
-                    }
-                }
-            }
-
-            for (int i = 0; i < sortedRequests.size() - 1; i++) {
-                LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
-                LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
-                long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime)
-                        .toDays();
-                if (daysBetween > 7) {
-                    throw new ApplicationException(ErrorConstant.TIME_RANGE_BETWEEN_TWO_SESSION);
-                }
-            }
-
-            for (TrainingSessionRequest req : sortedRequests) {
-
-                BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
-                        .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-
-                // Cộng tổng tiền theo số giờ
-                trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
-
-                TrainingSession session = TrainingSession.builder()
-                        .scheduledTime(req.getScheduledTime())
-                        .durationMinutes(req.getDurationMinutes())
-                        .booking(booking)
-                        .choreography(choreography)
-                        .sessionNo(counter.getAndIncrement())
-                        .status(statusHelperService.get(StatusEnum.SESSION_NOT_STARTED))
-                        .choreographerChecked(false)
-                        .customerChecked(false)
-                        .build();
-
-                sessions.add(session);
-            }
-
-            booking.setTrainingSessions(sessions);
-            // Validate numberOfTrainingSessions khớp với số lượng sessions thực tế
-            int actualSessionCount = sessions.size();
-            int calculatedCount = counter.get() - 1;
-            if (actualSessionCount != calculatedCount) {
+            if (choreography.getUser() != null && !bookingLimitService.canAcceptNewBooking(choreography.getUser())) {
                 log.warn(
-                        "Mismatch between actual session count ({}) and calculated count ({}) for booking. Using actual count.",
-                        actualSessionCount,
-                        calculatedCount);
+                        "Choreographer booking limit exceeded - ChoreographerId: {}, CustomerId: {}",
+                        request.getChoreographerId(),
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.PROVIDER_BOOKING_LIMIT_EXCEEDED);
             }
-            booking.setNumberOfTrainingSessions(actualSessionCount);
 
-            // Set performance_date từ training session đầu tiên (sớm nhất)
-            if (!sortedRequests.isEmpty()) {
-                TrainingSessionRequest firstSession = sortedRequests.get(0);
-                if (firstSession.getScheduledTime() != null) {
-                    LocalDate performanceDate = firstSession.getScheduledTime().toLocalDate();
-                    booking.setPerformanceDate(performanceDate);
+            if (request.getTrainingSessionRequests() != null
+                    && !request.getTrainingSessionRequests().isEmpty()) {
+                LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+                for (TrainingSessionRequest sessionReq : request.getTrainingSessionRequests()) {
+                    if (sessionReq.getScheduledTime() != null) {
+                        if (sessionReq.getScheduledTime().isBefore(now)) {
+                            throw new ApplicationException(ErrorConstant.BOOKING_DATE_IN_PAST);
+                        }
+
+                        LocalDate sessionDate = sessionReq.getScheduledTime().toLocalDate();
+                        if (userUnavailableService.isUserUnavailable(
+                                choreography.getUser().getId(), sessionDate)) {
+                            log.warn(
+                                    "Choreographer unavailable on date - ChoreographerId: {}, Date: {}, CustomerId: {}",
+                                    choreography.getUser().getId(),
+                                    sessionDate,
+                                    user.getId());
+                            throw new ApplicationException(ErrorConstant.USER_UNAVAILABLE_ON_DATE);
+                        }
+                    }
+                    LocalDateTime newStart = sessionReq.getScheduledTime();
+                    LocalDateTime newEnd = newStart.plusMinutes(sessionReq.getDurationMinutes());
+                    LocalDate date = newStart.toLocalDate();
+
+                    // Lấy buổi trong DB của biên đạo theo ngày
+                    List<TrainingSession> existingSessions =
+                            trainingSessionRepository.findByChoreographerIdAndDate(request.getChoreographerId(), date);
+
+                    for (TrainingSession exist : existingSessions) {
+                        if (exist.getBooking() == null || exist.getBooking().getId() == null) {
+                            continue;
+                        }
+
+                        LocalDateTime existStart = exist.getScheduledTime();
+                        LocalDateTime existEnd = existStart.plusMinutes(exist.getDurationMinutes());
+
+                        boolean overlap = newStart.isBefore(existEnd.plusMinutes(30))
+                                && newEnd.isAfter(existStart.minusMinutes(30));
+
+                        if (overlap) {
+                            log.warn(
+                                    "Training session conflict - ChoreographerId: {}, SessionTime: {}, ExistingBookingId: {}, CustomerId: {}",
+                                    request.getChoreographerId(),
+                                    newStart,
+                                    exist.getBooking().getId(),
+                                    user.getId());
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
+                        }
+                    }
                 }
             }
-        } else throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
 
-        // ====== Xử lý Extra Services ======
-        BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (request.getBookingExtraServiceRequests() != null
-                && !request.getBookingExtraServiceRequests().isEmpty()) {
-            Set<BookingExtraService> extraServices = new HashSet<>();
+            Area area = areaRepository
+                    .findById(request.getAreaId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.AREA_NOT_FOUND));
 
-            for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                ExtraService extra = extraServiceRepository
-                        .findById(req.getExtraServiceId())
+            BookingGoal goal = null;
+            if (request.getGoalId() != null) {
+                goal = bookingGoalRepository
+                        .findById(request.getGoalId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-
-                // Cộng tổng tiền dịch vụ
-                BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
-                serviceTotal = serviceTotal.add(extraCost);
-
-                BookingExtraService service = new BookingExtraService();
-                service.setBooking(booking);
-                service.setExtraService(extra);
-                service.setQuantity(req.getQuantity());
-                service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
-                extraServices.add(service);
+                if (goal.getProviderType() != JobProviderType.CHOREOGRAPHER) {
+                    log.warn(
+                            "Provider type mismatch for goal - GoalId: {}, Expected: CHOREOGRAPHER, CustomerId: {}",
+                            request.getGoalId(),
+                            user.getId());
+                    throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
+                }
+                if (!goal.getIsActive()) {
+                    log.warn("Goal is not active - GoalId: {}, CustomerId: {}", request.getGoalId(), user.getId());
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
             }
 
-            booking.setBookingExtraServices(extraServices);
+            StudentLevel studentLevel = null;
+            if (request.getStudentLevelId() != null) {
+                studentLevel = studentLevelRepository
+                        .findById(request.getStudentLevelId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+                if (!studentLevel.getIsActive()) {
+                    log.warn(
+                            "Student level is not active - StudentLevelId: {}, CustomerId: {}",
+                            request.getStudentLevelId(),
+                            user.getId());
+                    throw new ApplicationException(ErrorConstant.STUDENT_LEVEL_INVALID);
+                }
+            }
+            if (request.getNumberOfStudents() != null
+                    && request.getNumberOfMaleStudents() != null
+                    && request.getNumberOfFemaleStudents() != null) {
+                Integer totalGenderStudents = request.getNumberOfMaleStudents() + request.getNumberOfFemaleStudents();
+                if (!totalGenderStudents.equals(request.getNumberOfStudents())) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+            }
+
+            if (request.getNumberOfMaleStudents() != null && request.getNumberOfMaleStudents() < 0) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+            if (request.getNumberOfFemaleStudents() != null && request.getNumberOfFemaleStudents() < 0) {
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            String bookingNature = null;
+            if (request.getBookingNature() != null) {
+                bookingNature = request.getBookingNature().toUpperCase();
+                if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+            }
+
+            Booking booking = Booking.builder()
+                    .address(request.getLocation())
+                    .detail(request.getDetail())
+                    .area(area)
+                    .bookingDate(Instant.now())
+                    .customer(user)
+                    .choreography(choreography)
+                    .status(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                    .previousStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING))
+                    .goal(goal)
+                    .numberOfStudents(request.getNumberOfStudents())
+                    .numberOfDays(request.getTrainingSessionRequests().size())
+                    .numberOfMaleStudents(request.getNumberOfMaleStudents())
+                    .numberOfFemaleStudents(request.getNumberOfFemaleStudents())
+                    .averageAge(request.getAverageAge())
+                    .studentLevel(studentLevel)
+                    .studentGender(request.getStudentGender())
+                    .bookingNature(request.getBookingNature())
+                    .build();
+
+            BigDecimal trainingTotal = BigDecimal.ZERO;
+
+            if (trainingSessionService.checkSessionAvailable(
+                    request.getChoreographerId(), request.getTrainingSessionRequests())) {
+                AtomicInteger counter = new AtomicInteger(1);
+                Set<TrainingSession> sessions = new LinkedHashSet<>();
+
+                List<TrainingSessionRequest> sortedRequests = request.getTrainingSessionRequests().stream()
+                        .sorted(Comparator.comparing(TrainingSessionRequest::getScheduledTime))
+                        .toList();
+
+                LocalDateTime now = DateTimeUtils.getCurrentDateTime();
+
+                if (!sortedRequests.isEmpty()) {
+                    TrainingSessionRequest firstSession = sortedRequests.get(0);
+                    LocalDateTime firstSessionTime = firstSession.getScheduledTime();
+
+                    if (bookingNature != null) {
+                        if ("URGENT".equals(bookingNature)) {
+                            // URGENT: buổi tập gần nhất phải bắt đầu sau ít nhất 16 tiếng nhưng không quá 48 tiếng
+                            LocalDateTime minTime = now.plusHours(16);
+                            LocalDateTime maxTime = now.plusHours(48);
+                            if (firstSessionTime.isBefore(minTime)) {
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MIN);
+                            }
+                            if (firstSessionTime.isAfter(maxTime)) {
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_URGENT_MAX);
+                            }
+                        } else if ("STANDARD".equals(bookingNature)) {
+                            // STANDARD: buổi tập gần nhất phải bắt đầu sau ít nhất 1 tuần
+                            LocalDateTime minTime = now.plusWeeks(1);
+                            if (firstSessionTime.isBefore(minTime)) {
+                                throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON_STANDARD);
+                            }
+                        }
+                    } else {
+                        // Default: Session phải diễn ra sau ít nhất 48 giờ kể từ thời điểm đặt đơn
+                        if (firstSessionTime.isBefore(now.plusHours(48))) {
+                            throw new ApplicationException(ErrorConstant.TRAINING_SESSION_TOO_SOON);
+                        }
+                    }
+                }
+
+                for (int i = 0; i < sortedRequests.size() - 1; i++) {
+                    LocalDateTime currentSessionTime = sortedRequests.get(i).getScheduledTime();
+                    LocalDateTime nextSessionTime = sortedRequests.get(i + 1).getScheduledTime();
+                    long daysBetween = java.time.Duration.between(currentSessionTime, nextSessionTime)
+                            .toDays();
+                    if (daysBetween > 7) {
+                        throw new ApplicationException(ErrorConstant.TIME_RANGE_BETWEEN_TWO_SESSION);
+                    }
+                }
+
+                for (TrainingSessionRequest req : sortedRequests) {
+
+                    BigDecimal durationHours = BigDecimal.valueOf(req.getDurationMinutes())
+                            .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+
+                    trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
+
+                    TrainingSession session = TrainingSession.builder()
+                            .scheduledTime(req.getScheduledTime())
+                            .durationMinutes(req.getDurationMinutes())
+                            .booking(booking)
+                            .choreography(choreography)
+                            .sessionNo(counter.getAndIncrement())
+                            .status(statusHelperService.get(StatusEnum.SESSION_NOT_STARTED))
+                            .choreographerChecked(false)
+                            .customerChecked(false)
+                            .build();
+
+                    sessions.add(session);
+                }
+
+                booking.setTrainingSessions(sessions);
+                // Validate numberOfTrainingSessions khớp với số lượng sessions thực tế
+                int actualSessionCount = sessions.size();
+                int calculatedCount = counter.get() - 1;
+                if (actualSessionCount != calculatedCount) {
+                    log.warn(
+                            "Mismatch between actual session count ({}) and calculated count ({}) for booking. Using actual count.",
+                            actualSessionCount,
+                            calculatedCount);
+                }
+                booking.setNumberOfTrainingSessions(actualSessionCount);
+
+                // Set performance_date từ training session đầu tiên (sớm nhất)
+                if (!sortedRequests.isEmpty()) {
+                    TrainingSessionRequest firstSession = sortedRequests.get(0);
+                    if (firstSession.getScheduledTime() != null) {
+                        LocalDate performanceDate =
+                                firstSession.getScheduledTime().toLocalDate();
+                        booking.setPerformanceDate(performanceDate);
+                    }
+                }
+            } else throw new ApplicationException(ErrorConstant.TRAINING_SESSION_UNAVAILABLE);
+
+            // ====== Xử lý Extra Services ======
+            BigDecimal serviceTotal = BigDecimal.ZERO;
+            if (request.getBookingExtraServiceRequests() != null
+                    && !request.getBookingExtraServiceRequests().isEmpty()) {
+                Set<BookingExtraService> extraServices = new HashSet<>();
+
+                for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                    ExtraService extra = extraServiceRepository
+                            .findById(req.getExtraServiceId())
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+
+                    // Cộng tổng tiền dịch vụ
+                    BigDecimal extraCost = extra.getPrice().multiply(BigDecimal.valueOf(req.getQuantity()));
+                    serviceTotal = serviceTotal.add(extraCost);
+
+                    BookingExtraService service = new BookingExtraService();
+                    service.setBooking(booking);
+                    service.setExtraService(extra);
+                    service.setQuantity(req.getQuantity());
+                    service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
+                    extraServices.add(service);
+                }
+
+                booking.setBookingExtraServices(extraServices);
+            }
+
+            BigDecimal totalPrice = trainingTotal.add(serviceTotal);
+
+            if (bookingNature != null && "URGENT".equals(bookingNature)) {
+                BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5"));
+                totalPrice = totalPrice.add(urgentSurcharge);
+            }
+
+            BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+
+            BigDecimal customerPrice = request.getCustomerPrice();
+            if (customerPrice == null) {
+                log.error(
+                        "Customer price is null - ChoreographerId: {}, CustomerId: {}",
+                        request.getChoreographerId(),
+                        user.getId());
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
+            BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
+
+            booking.setPrice(customerPrice);
+            booking.setBasePrice(customerBasePrice);
+            booking.setPlatformFee(customerPlatformFee);
+            booking.setSuggestedPrice(suggestedPrice);
+            booking.setCustomerPrice(customerPrice);
+            booking.setIsPaid(false);
+            booking.setPaidAt(null);
+
+            Booking saved = bookingRepository.save(booking);
+            log.info(
+                    "Choreography booking created successfully - BookingId: {}, ChoreographerId: {}, CustomerId: {}, CustomerPrice: {}, IsPaid: false",
+                    saved.getId(),
+                    request.getChoreographerId(),
+                    user.getId(),
+                    customerPrice);
+
+            String targetUserUUID = booking.getChoreography().getUser().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    targetUserUUID,
+                    NEW_BOOKING,
+                    NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID)));
+            BookingResponse response = BookingResponse.convert(saved);
+            boolean canAccept =
+                    choreography.getUser() != null && bookingLimitService.canAcceptNewBooking(choreography.getUser());
+            response.setCanAcceptNewBooking(canAccept);
+            response.setCanAcceptBooking(canAccept);
+            return response;
+        } catch (ApplicationException e) {
+            log.error(
+                    "Failed to create choreography booking - ChoreographerId: {}, CustomerId: {}, Error: {}",
+                    request.getChoreographerId(),
+                    user.getId(),
+                    e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error(
+                    "Unexpected error creating choreography booking - ChoreographerId: {}, CustomerId: {}",
+                    request.getChoreographerId(),
+                    user.getId(),
+                    e);
+            throw e;
         }
-
-        BigDecimal totalPrice = trainingTotal.add(serviceTotal); // ví dụ: 6_000_000
-
-        // ====== Tính thêm 50% nếu booking URGENT ======
-        if (bookingNature != null && "URGENT".equals(bookingNature)) {
-            BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5")); // 50% phụ phí
-            totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
-        }
-
-        // Tính platform fee và basePrice từ totalPrice (choreography booking logic)
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice);
-        BigDecimal basePrice = totalPrice.subtract(platformFee);
-
-        booking.setPrice(totalPrice);
-        booking.setBasePrice(basePrice);
-        booking.setPlatformFee(platformFee);
-
-        if (user.getWallet().getBalance().compareTo(totalPrice) < 0) {
-            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
-        }
-
-        booking.getCustomer()
-                .getWallet()
-                .setBalance(user.getWallet().getBalance().subtract(totalPrice));
-        Status successStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
-        WalletTransaction holdTransaction = WalletTransaction.builder()
-                .wallet(user.getWallet())
-                .booking(booking)
-                .type(WalletTransactionType.HOLDING)
-                .amount(totalPrice)
-                .description("Giữ tiền đơn hàng choreography (tổng bill đã bao gồm platform fee)")
-                .status(successStatus)
-                .build();
-        booking.getCustomer().getWallet().getTransactions().add(holdTransaction);
-        BookingTransaction bookingTransaction = BookingTransaction.builder()
-                .booking(booking)
-                .price(totalPrice)
-                .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của biên đạo")
-                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
-                .build();
-        booking.getBookingTransactions().add(bookingTransaction);
-
-        Booking saved = bookingRepository.save(booking);
-
-        String targetUserUUID = booking.getChoreography().getUser().getUserUUID();
-        applicationEventPublisher.publishEvent(new NotificationEvent(
-                this,
-                targetUserUUID,
-                NEW_BOOKING,
-                NotificationMapper.customerCreateNewBookingForChoreographer(booking.getId(), targetUserUUID)));
-        BookingResponse response = BookingResponse.convert(saved);
-        boolean canAccept =
-                choreography.getUser() != null && bookingLimitService.canAcceptNewBooking(choreography.getUser());
-        response.setCanAcceptNewBooking(canAccept);
-        response.setCanAcceptBooking(canAccept);
-        return response;
     }
 
     @Override
@@ -1444,15 +1567,12 @@ class BookingServiceImpl implements BookingService {
         }
         bookingCrewAssignmentRepository.saveAll(assignments);
 
-        // ✅ Flush để đảm bảo changes được persist trước khi count
         entityManager.flush();
 
-        // ✅ Cập nhật work status của crew SAU KHI đã flush (count sẽ tự động exclude booking này)
         List<CrewDanceGroup> crewsToUpdate = new ArrayList<>();
         for (BookingCrewAssignment assignment : assignments) {
             CrewDanceGroup crew = assignment.getCrew();
             if (crew != null) {
-                // ✅ Count sau khi đã flush (sẽ tự động exclude booking này vì status đã là CANCELLED)
                 long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                 updateCrewWorkStatus(crew, activeBookingCount);
                 crewsToUpdate.add(crew);
@@ -1463,17 +1583,14 @@ class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Save lại các crew đã được cập nhật work status
         if (!crewsToUpdate.isEmpty()) {
             crewDanceGroupRepository.saveAll(crewsToUpdate);
         }
 
-        // Cộng lại tiền vào ví
         Wallet wallet = booking.getCustomer().getWallet();
         BigDecimal refundAmount = booking.getPrice();
         wallet.setBalance(wallet.getBalance().add(refundAmount));
 
-        // Ghi nhận transaction hoàn tiền
         Status successStatus = statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_REFUNDED);
         WalletTransaction refundTransaction = WalletTransaction.builder()
                 .wallet(wallet)
@@ -1485,20 +1602,6 @@ class BookingServiceImpl implements BookingService {
                 .build();
 
         wallet.getTransactions().add(refundTransaction);
-
-        // Không set bookingDate = null để tránh ảnh hưởng đến query/filter
-        // Giữ nguyên bookingDate để có thể track lịch sử
-
-        // ============================================================
-        // FE NOTE: Job Post Lifecycle khi Booking bị Cancel
-        // ============================================================
-        // Nếu booking này được tạo từ Job Post (booking.getJobPost() != null):
-        // - Job Post sẽ GIỮ NGUYÊN status CLOSED (không được reopen)
-        // - Lý do: Một job post chỉ accept một lần, giữ lịch sử rõ ràng
-        // - Nếu customer muốn tìm ứng viên khác sau khi cancel:
-        //   → Customer cần tạo job post MỚI (không reuse job post cũ)
-        // - FE có thể check booking.getJobPost() để biết booking có từ job post không
-        // ============================================================
 
         bookingRepository.save(booking);
 
@@ -1983,76 +2086,81 @@ class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingConfirmCompletionResponse confirmBookingCompletion(BookingConfirmCompletionRequest request) {
-        // Lấy user hiện tại
-        String userUUID = SecurityContextHolder.getContext().getAuthentication().getName();
-        User customer = bookingRepository
-                .findBookingById(request.getBookingId())
-                .map(Booking::getCustomer)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        log.info("Confirming booking completion - BookingId: {}", request.getBookingId());
 
-        // Kiểm tra quyền sở hữu booking
-        if (!customer.getUserUUID().equals(userUUID)) {
-            throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+        try {
+            String userUUID =
+                    SecurityContextHolder.getContext().getAuthentication().getName();
+            User customer = bookingRepository
+                    .findBookingById(request.getBookingId())
+                    .map(Booking::getCustomer)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+            if (!customer.getUserUUID().equals(userUUID)) {
+                log.warn("Unauthorized - BookingId: {}, UserUUID: {}", request.getBookingId(), userUUID);
+                throw new ApplicationException(ErrorConstant.UNAUTHORIZED);
+            }
+
+            Booking booking = bookingRepository
+                    .findBookingById(request.getBookingId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+            if (!StatusEnum.BOOKING_WORK_DONE
+                    .getName()
+                    .equals(booking.getStatus().getStatusName())) {
+                log.warn(
+                        "Booking status invalid for completion - BookingId: {}, Status: {}",
+                        request.getBookingId(),
+                        booking.getStatus().getStatusName());
+                throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+            }
+
+            Status completeStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
+            booking.setStatus(completeStatus);
+
+            releaseCrewToActive(booking);
+
+            if (booking.getDancer() != null
+                    && booking.getPrice() != null
+                    && booking.getBasePrice() != null
+                    && booking.getPlatformFee() != null) {
+                bookingPayoutService.payDancerForBooking(booking);
+            } else if (booking.getChoreography() != null
+                    && booking.getPrice() != null
+                    && booking.getBasePrice() != null
+                    && booking.getPlatformFee() != null) {
+                bookingPayoutService.payChoreographerForBooking(booking);
+            }
+
+            bookingRepository.save(booking);
+
+            String targetUserUUID = booking.getCustomer().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    targetUserUUID,
+                    BOOKING_COMPLETED,
+                    NotificationMapper.bookingCompleted(booking.getId(), targetUserUUID)));
+
+            log.info(
+                    "Booking completion confirmed successfully - BookingId: {}, CustomerId: {}",
+                    booking.getId(),
+                    customer.getId());
+            return BookingConfirmCompletionResponse.builder()
+                    .bookingId(booking.getId())
+                    .statusCode(completeStatus.getStatusName())
+                    .statusName(completeStatus.getDescription())
+                    .message("Xác nhận hoàn thành booking thành công")
+                    .build();
+        } catch (ApplicationException e) {
+            log.error(
+                    "Failed to confirm booking completion - BookingId: {}, Error: {}",
+                    request.getBookingId(),
+                    e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error confirming booking completion - BookingId: {}", request.getBookingId(), e);
+            throw e;
         }
-
-        // Lấy booking
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
-
-        // Kiểm tra trạng thái booking phải là BOOKING_WORK_DONE
-        if (!StatusEnum.BOOKING_WORK_DONE.getName().equals(booking.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
-
-        // Chuyển trạng thái booking thành COMPLETE
-        Status completeStatus = statusHelperService.get(StatusEnum.BOOKING_COMPLETE);
-        booking.setStatus(completeStatus);
-
-        // Trả trạng thái crew về ACTIVE
-        releaseCrewToActive(booking);
-
-        // ====== Xử lý chuyển tiền khi booking hoàn thành ======
-        // Validate đầy đủ các field cần thiết trước khi payout
-        if (booking.getDancer() != null
-                && booking.getPrice() != null
-                && booking.getBasePrice() != null
-                && booking.getPlatformFee() != null) {
-            // Dancer booking
-            bookingPayoutService.payDancerForBooking(booking);
-        } else if (booking.getChoreography() != null
-                && booking.getPrice() != null
-                && booking.getBasePrice() != null
-                && booking.getPlatformFee() != null) {
-            // Choreographer booking
-            bookingPayoutService.payChoreographerForBooking(booking);
-        }
-
-        // ============================================================
-        // FE NOTE: Job Post Lifecycle khi Booking Complete
-        // ============================================================
-        // Nếu booking này được tạo từ Job Post (booking.getJobPost() != null):
-        // - Job Post sẽ GIỮ NGUYÊN status CLOSED (đã đóng từ khi accept application)
-        // - Job Post không thay đổi status khi booking complete
-        // - Lý do: Giữ lịch sử rõ ràng, một job post chỉ accept một lần
-        // ============================================================
-
-        // Lưu booking
-        bookingRepository.save(booking);
-
-        String targetUserUUID = booking.getCustomer().getUserUUID();
-        applicationEventPublisher.publishEvent(new NotificationEvent(
-                this,
-                targetUserUUID,
-                BOOKING_COMPLETED,
-                NotificationMapper.bookingCompleted(booking.getId(), targetUserUUID)));
-
-        return BookingConfirmCompletionResponse.builder()
-                .bookingId(booking.getId())
-                .statusCode(completeStatus.getStatusName())
-                .statusName(completeStatus.getDescription())
-                .message("Xác nhận hoàn thành booking thành công")
-                .build();
     }
 
     /**
@@ -2119,318 +2227,543 @@ class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse updateDancerBooking(Long bookingId, DancerBookingUpdateRequest request) {
-        // Validate booking
-        Booking booking = bookingRepository
-                .findBookingById(bookingId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        log.info("Updating dancer booking - BookingId: {}", bookingId);
 
-        // Validate: booking phải là dancer booking
-        if (booking.getDancer() == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
-        }
+        try {
+            Booking booking = bookingRepository
+                    .findBookingById(bookingId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
 
-        // Validate: booking phải ở trạng thái PENDING và chưa thanh toán
-        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
-        if (booking.getIsPaid() != null && booking.getIsPaid()) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // Đã thanh toán, không thể update
-        }
-
-        // Validate quyền: chỉ customer owner mới update được
-        User currentUser = authService.getCurrentUser();
-        if (!booking.getCustomer().getId().equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-        }
-
-        // Update các field nếu được gửi
-        if (request.getLocation() != null) {
-            booking.setAddress(request.getLocation());
-        }
-        if (request.getDetail() != null) {
-            booking.setDetail(request.getDetail());
-        }
-        if (request.getNumberOfPeople() != null) {
-            booking.setNumberOfTeamMember(request.getNumberOfPeople());
-        }
-        if (request.getBookingDate() != null && request.getStartTime() != null && request.getEndTime() != null) {
-            java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
-            java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
-            Instant startInstant = DateTimeUtils.toInstant(startDateTime);
-            Instant endInstant = DateTimeUtils.toInstant(endDateTime);
-            booking.setPerformanceDate(request.getBookingDate());
-            booking.setStartTime(startInstant);
-            booking.setEndTime(endInstant);
-        }
-        if (request.getCallTime() != null) {
-            booking.setCallTime(DateTimeUtils.toInstant(request.getCallTime()));
-        }
-        if (request.getBookingNature() != null) {
-            booking.setBookingNature(request.getBookingNature().toUpperCase());
-        }
-        if (request.getGoalId() != null) {
-            BookingGoal goal = bookingGoalRepository
-                    .findById(request.getGoalId())
-                    .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-            booking.setGoal(goal);
-        }
-
-        // Update actItems nếu được gửi
-        if (request.getActItems() != null && !request.getActItems().isEmpty()) {
-            // Xóa actItems cũ
-            booking.getActItems().clear();
-            // Thêm actItems mới
-            Set<BookingActItem> newActItems = new LinkedHashSet<>();
-            int totalDuration = 0;
-            for (int i = 0; i < request.getActItems().size(); i++) {
-                ActItemRequest actReq = request.getActItems().get(i);
-                DanceType danceType = danceTypeRepository
-                        .findById(actReq.getDanceTypeId())
-                        .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
-                BookingActItem actItem = BookingActItem.builder()
-                        .booking(booking)
-                        .danceType(danceType)
-                        .songName(actReq.getSongName())
-                        .durationMinutes(actReq.getDurationMinutes())
-                        .description(actReq.getDescription())
-                        .referenceLink(actReq.getReferenceLink())
-                        .orderIndex(actReq.getOrderIndex() != null ? actReq.getOrderIndex() : i + 1)
-                        .build();
-                newActItems.add(actItem);
-                totalDuration += actReq.getDurationMinutes() != null ? actReq.getDurationMinutes() : 0;
+            if (booking.getDancer() == null) {
+                log.error("Booking is not dancer booking - BookingId: {}", bookingId);
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
-            booking.setActItems(newActItems);
-            booking.setPerformanceDurationMinutes(totalDuration);
-        }
 
-        // Update extra services nếu được gửi
-        if (request.getBookingExtraServiceRequests() != null) {
-            booking.getBookingExtraServices().clear();
-            if (!request.getBookingExtraServiceRequests().isEmpty()) {
-                Set<BookingExtraService> extraServices = new HashSet<>();
-                for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
-                    ExtraService extra = extraServiceRepository
-                            .findById(req.getExtraServiceId())
-                            .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
-                    BookingExtraService service = new BookingExtraService();
-                    service.setBooking(booking);
-                    service.setExtraService(extra);
-                    service.setQuantity(req.getQuantity());
-                    service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
-                    extraServices.add(service);
+            if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+                log.warn(
+                        "Booking status invalid for update - BookingId: {}, Status: {}",
+                        bookingId,
+                        booking.getStatus().getStatusName());
+                throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+            }
+            if (booking.getIsPaid() != null && booking.getIsPaid()) {
+                log.warn("Booking already paid, cannot update - BookingId: {}", bookingId);
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            User currentUser = authService.getCurrentUser();
+            if (!booking.getCustomer().getId().equals(currentUser.getId())) {
+                log.warn(
+                        "Access denied for update - BookingId: {}, CustomerId: {}, CurrentUserId: {}",
+                        bookingId,
+                        booking.getCustomer().getId(),
+                        currentUser.getId());
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
+
+            if (request.getLocation() != null) {
+                booking.setAddress(request.getLocation());
+            }
+            if (request.getDetail() != null) {
+                booking.setDetail(request.getDetail());
+            }
+            if (request.getNumberOfPeople() != null) {
+                booking.setNumberOfTeamMember(request.getNumberOfPeople());
+            }
+            if (request.getBookingDate() != null && request.getStartTime() != null && request.getEndTime() != null) {
+                java.time.LocalDateTime startDateTime = request.getBookingDate().atTime(request.getStartTime());
+                java.time.LocalDateTime endDateTime = request.getBookingDate().atTime(request.getEndTime());
+                Instant startInstant = DateTimeUtils.toInstant(startDateTime);
+                Instant endInstant = DateTimeUtils.toInstant(endDateTime);
+                booking.setPerformanceDate(request.getBookingDate());
+                booking.setStartTime(startInstant);
+                booking.setEndTime(endInstant);
+            }
+            if (request.getCallTime() != null) {
+                booking.setCallTime(DateTimeUtils.toInstant(request.getCallTime()));
+            }
+            if (request.getBookingNature() != null) {
+                booking.setBookingNature(request.getBookingNature().toUpperCase());
+            }
+            if (request.getGoalId() != null) {
+                BookingGoal goal = bookingGoalRepository
+                        .findById(request.getGoalId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                booking.setGoal(goal);
+            }
+
+            if (request.getActItems() != null && !request.getActItems().isEmpty()) {
+                booking.getActItems().clear();
+                Set<BookingActItem> newActItems = new LinkedHashSet<>();
+                int totalDuration = 0;
+                for (int i = 0; i < request.getActItems().size(); i++) {
+                    ActItemRequest actReq = request.getActItems().get(i);
+                    DanceType danceType = danceTypeRepository
+                            .findById(actReq.getDanceTypeId())
+                            .orElseThrow(() -> new ApplicationException(ErrorConstant.DANCE_TYPE_NOT_FOUND));
+                    BookingActItem actItem = BookingActItem.builder()
+                            .booking(booking)
+                            .danceType(danceType)
+                            .songName(actReq.getSongName())
+                            .durationMinutes(actReq.getDurationMinutes())
+                            .description(actReq.getDescription())
+                            .referenceLink(actReq.getReferenceLink())
+                            .orderIndex(actReq.getOrderIndex() != null ? actReq.getOrderIndex() : i + 1)
+                            .build();
+                    newActItems.add(actItem);
+                    totalDuration += actReq.getDurationMinutes() != null ? actReq.getDurationMinutes() : 0;
                 }
-                booking.setBookingExtraServices(extraServices);
+                booking.setActItems(newActItems);
+                booking.setPerformanceDurationMinutes(totalDuration);
             }
-        }
 
-        // Tính lại suggestedPrice dựa trên thông tin mới
-        BigDecimal dancerPrice =
-                booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
-        Integer numberOfPeople = booking.getNumberOfTeamMember() != null ? booking.getNumberOfTeamMember() : 1;
-        long durationMinutes = booking.getStartTime() != null && booking.getEndTime() != null
-                ? java.time.Duration.between(booking.getStartTime(), booking.getEndTime())
-                        .toMinutes()
-                : 0;
-        BigDecimal durationHours =
-                BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        BigDecimal bookingTotal =
-                dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
-
-        BigDecimal serviceTotal = BigDecimal.ZERO;
-        if (booking.getBookingExtraServices() != null
-                && !booking.getBookingExtraServices().isEmpty()) {
-            for (BookingExtraService extra : booking.getBookingExtraServices()) {
-                BigDecimal extraCost =
-                        extra.getExtraService().getPrice().multiply(BigDecimal.valueOf(extra.getQuantity()));
-                serviceTotal = serviceTotal.add(extraCost);
+            if (request.getBookingExtraServiceRequests() != null) {
+                booking.getBookingExtraServices().clear();
+                if (!request.getBookingExtraServiceRequests().isEmpty()) {
+                    Set<BookingExtraService> extraServices = new HashSet<>();
+                    for (BookingExtraServiceRequest req : request.getBookingExtraServiceRequests()) {
+                        ExtraService extra = extraServiceRepository
+                                .findById(req.getExtraServiceId())
+                                .orElseThrow(() -> new ApplicationException(ErrorConstant.EXTRA_SERVICE_NOT_FOUND));
+                        BookingExtraService service = new BookingExtraService();
+                        service.setBooking(booking);
+                        service.setExtraService(extra);
+                        service.setQuantity(req.getQuantity());
+                        service.setStatus(statusHelperService.get(StatusEnum.ACTIVE));
+                        extraServices.add(service);
+                    }
+                    booking.setBookingExtraServices(extraServices);
+                }
             }
+
+            BigDecimal dancerPrice =
+                    booking.getDancer().getPrice() != null ? booking.getDancer().getPrice() : BigDecimal.ZERO;
+            Integer numberOfPeople = booking.getNumberOfTeamMember() != null ? booking.getNumberOfTeamMember() : 1;
+            long durationMinutes = booking.getStartTime() != null && booking.getEndTime() != null
+                    ? java.time.Duration.between(booking.getStartTime(), booking.getEndTime())
+                            .toMinutes()
+                    : 0;
+            BigDecimal durationHours =
+                    BigDecimal.valueOf(durationMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+            BigDecimal bookingTotal =
+                    dancerPrice.multiply(BigDecimal.valueOf(numberOfPeople)).multiply(durationHours);
+
+            BigDecimal serviceTotal = BigDecimal.ZERO;
+            if (booking.getBookingExtraServices() != null
+                    && !booking.getBookingExtraServices().isEmpty()) {
+                for (BookingExtraService extra : booking.getBookingExtraServices()) {
+                    BigDecimal extraCost =
+                            extra.getExtraService().getPrice().multiply(BigDecimal.valueOf(extra.getQuantity()));
+                    serviceTotal = serviceTotal.add(extraCost);
+                }
+            }
+
+            BigDecimal basePrice = bookingTotal.add(serviceTotal);
+            if (booking.getBookingNature() != null && "URGENT".equals(booking.getBookingNature())) {
+                BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5"));
+                basePrice = basePrice.add(urgentSurcharge);
+            }
+
+            BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+            booking.setSuggestedPrice(suggestedPrice);
+
+            if (request.getCustomerPrice() != null) {
+                BigDecimal customerPrice = request.getCustomerPrice();
+                BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
+                BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
+                booking.setCustomerPrice(customerPrice);
+                booking.setPrice(customerPrice);
+                booking.setBasePrice(customerBasePrice);
+                booking.setPlatformFee(customerPlatformFee);
+            }
+
+            bookingRepository.save(booking);
+
+            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                String dancerUUID = booking.getDancer().getUser().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        dancerUUID,
+                        BOOKING_UPDATED,
+                        NotificationMapper.bookingUpdatedForDancer(booking.getId(), dancerUUID)));
+            }
+
+            log.info(
+                    "Dancer booking updated successfully - BookingId: {}, CustomerId: {}",
+                    bookingId,
+                    currentUser.getId());
+            return BookingResponse.convert(booking, true, crewAvailabilityService);
+        } catch (ApplicationException e) {
+            log.error("Failed to update dancer booking - BookingId: {}, Error: {}", bookingId, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error updating dancer booking - BookingId: {}", bookingId, e);
+            throw e;
         }
+    }
 
-        BigDecimal basePrice = bookingTotal.add(serviceTotal);
-        if (booking.getBookingNature() != null && "URGENT".equals(booking.getBookingNature())) {
-            BigDecimal urgentSurcharge = basePrice.multiply(new BigDecimal("0.5"));
-            basePrice = basePrice.add(urgentSurcharge);
+    @Override
+    @Transactional
+    public BookingResponse updateChoreographyBooking(Long bookingId, ChoreographyBookingUpdateRequest request) {
+        log.info("Updating choreography booking - BookingId: {}", bookingId);
+
+        try {
+            Booking booking = bookingRepository
+                    .findBookingById(bookingId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+            if (booking.getChoreography() == null) {
+                log.error("Booking is not choreography booking - BookingId: {}", bookingId);
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+                log.warn("Booking status invalid for update - BookingId: {}, Status: {}", 
+                        bookingId, booking.getStatus().getStatusName());
+                throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+            }
+            if (booking.getIsPaid() != null && booking.getIsPaid()) {
+                log.warn("Booking already paid, cannot update - BookingId: {}", bookingId);
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            User currentUser = authService.getCurrentUser();
+            if (!booking.getCustomer().getId().equals(currentUser.getId())) {
+                log.warn("Access denied for update - BookingId: {}, CustomerId: {}, CurrentUserId: {}", 
+                        bookingId, booking.getCustomer().getId(), currentUser.getId());
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
+
+            if (request.getLocation() != null) {
+                booking.setAddress(request.getLocation());
+            }
+            if (request.getDetail() != null) {
+                booking.setDetail(request.getDetail());
+            }
+
+            if (request.getNumberOfStudents() != null) {
+                booking.setNumberOfStudents(request.getNumberOfStudents());
+            }
+            if (request.getNumberOfMaleStudents() != null) {
+                if (request.getNumberOfMaleStudents() < 0) {
+                    log.warn("Invalid number of male students - BookingId: {}, NumberOfMaleStudents: {}", 
+                            bookingId, request.getNumberOfMaleStudents());
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                booking.setNumberOfMaleStudents(request.getNumberOfMaleStudents());
+            }
+            if (request.getNumberOfFemaleStudents() != null) {
+                if (request.getNumberOfFemaleStudents() < 0) {
+                    log.warn("Invalid number of female students - BookingId: {}, NumberOfFemaleStudents: {}", 
+                            bookingId, request.getNumberOfFemaleStudents());
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+                booking.setNumberOfFemaleStudents(request.getNumberOfFemaleStudents());
+            }
+            if (request.getAverageAge() != null) {
+                booking.setAverageAge(request.getAverageAge());
+            }
+            if (request.getStudentLevelId() != null) {
+                StudentLevel studentLevel = studentLevelRepository
+                        .findById(request.getStudentLevelId())
+                        .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
+                if (!studentLevel.getIsActive()) {
+                    log.warn("Student level is not active - BookingId: {}, StudentLevelId: {}", 
+                            bookingId, request.getStudentLevelId());
+                    throw new ApplicationException(ErrorConstant.STUDENT_LEVEL_INVALID);
+                }
+                booking.setStudentLevel(studentLevel);
+            }
+            if (request.getStudentGender() != null) {
+                booking.setStudentGender(request.getStudentGender());
+            }
+
+            if (booking.getNumberOfStudents() != null
+                    && booking.getNumberOfMaleStudents() != null
+                    && booking.getNumberOfFemaleStudents() != null) {
+                Integer totalGenderStudents = booking.getNumberOfMaleStudents() + booking.getNumberOfFemaleStudents();
+                if (!totalGenderStudents.equals(booking.getNumberOfStudents())) {
+                    log.warn("Number of students mismatch - BookingId: {}, Total: {}, Male: {}, Female: {}", 
+                            bookingId, booking.getNumberOfStudents(), 
+                            booking.getNumberOfMaleStudents(), booking.getNumberOfFemaleStudents());
+                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                }
+            }
+
+            BigDecimal trainingTotal = BigDecimal.ZERO;
+            if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+                Choreography choreography = booking.getChoreography();
+                if (choreography != null && choreography.getPrice() != null) {
+                    for (TrainingSession session : booking.getTrainingSessions()) {
+                        if (session.getDurationMinutes() != null) {
+                            BigDecimal durationHours = BigDecimal.valueOf(session.getDurationMinutes())
+                                    .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+                            trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
+                        }
+                    }
+                }
+            }
+
+            BigDecimal serviceTotal = BigDecimal.ZERO;
+            if (booking.getBookingExtraServices() != null && !booking.getBookingExtraServices().isEmpty()) {
+                for (BookingExtraService extra : booking.getBookingExtraServices()) {
+                    if (extra.getExtraService() != null && extra.getExtraService().getPrice() != null) {
+                        BigDecimal extraCost = extra.getExtraService()
+                                .getPrice()
+                                .multiply(BigDecimal.valueOf(extra.getQuantity() != null ? extra.getQuantity() : 1));
+                        serviceTotal = serviceTotal.add(extraCost);
+                    }
+                }
+            }
+
+            BigDecimal totalPrice = trainingTotal.add(serviceTotal);
+            String bookingNature = booking.getBookingNature();
+            if (bookingNature != null && "URGENT".equals(bookingNature)) {
+                BigDecimal urgentSurcharge = totalPrice.multiply(new BigDecimal("0.5"));
+                totalPrice = totalPrice.add(urgentSurcharge);
+            }
+
+            BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+            booking.setSuggestedPrice(suggestedPrice);
+
+            if (request.getCustomerPrice() != null) {
+                BigDecimal customerPrice = request.getCustomerPrice();
+                BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
+                BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
+                booking.setCustomerPrice(customerPrice);
+                booking.setPrice(customerPrice);
+                booking.setBasePrice(customerBasePrice);
+                booking.setPlatformFee(customerPlatformFee);
+            }
+
+            bookingRepository.save(booking);
+
+            if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
+                String choreographerUUID = booking.getChoreography().getUser().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        choreographerUUID,
+                        BOOKING_UPDATED,
+                        NotificationMapper.bookingUpdatedForChoreographer(booking.getId(), choreographerUUID)));
+            }
+
+            log.info("Choreography booking updated successfully - BookingId: {}, CustomerId: {}", 
+                    bookingId, currentUser.getId());
+            return BookingResponse.convert(booking, true);
+        } catch (ApplicationException e) {
+            log.error("Failed to update choreography booking - BookingId: {}, Error: {}", bookingId, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error updating choreography booking - BookingId: {}", bookingId, e);
+            throw e;
         }
-
-        // Tính suggestedPrice: suggestedPrice = basePrice / 0.8 = basePrice × 1.25
-        BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
-        booking.setSuggestedPrice(suggestedPrice);
-
-        // Update customerPrice nếu được gửi
-        if (request.getCustomerPrice() != null) {
-            BigDecimal customerPrice = request.getCustomerPrice();
-            // Platform fee = 20% của customerPrice (KHÔNG phải 20% của basePrice)
-            BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
-            // BasePrice = customerPrice - platformFee (số tiền provider sẽ nhận)
-            BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
-            booking.setCustomerPrice(customerPrice);
-            booking.setPrice(customerPrice);
-            booking.setBasePrice(customerBasePrice);
-            booking.setPlatformFee(customerPlatformFee);
-        }
-
-        bookingRepository.save(booking);
-
-        // Gửi notification cho Dancer
-        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
-            String dancerUUID = booking.getDancer().getUser().getUserUUID();
-            applicationEventPublisher.publishEvent(new NotificationEvent(
-                    this,
-                    dancerUUID,
-                    BOOKING_UPDATED,
-                    NotificationMapper.bookingUpdatedForDancer(booking.getId(), dancerUUID)));
-        }
-
-        log.info("Customer updated booking {}", bookingId);
-        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
-        return BookingResponse.convert(booking, true, crewAvailabilityService);
     }
 
     @Override
     @Transactional
     public BookingResponse payBooking(Long bookingId) {
-        // Validate booking
-        Booking booking = bookingRepository
-                .findBookingById(bookingId)
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        log.info("Paying booking - BookingId: {}", bookingId);
 
-        // Validate: booking phải ở trạng thái PENDING và chưa thanh toán
-        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+        try {
+            Booking booking = bookingRepository
+                    .findBookingById(bookingId)
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+            if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+                log.warn(
+                        "Booking status invalid for payment - BookingId: {}, Status: {}",
+                        bookingId,
+                        booking.getStatus().getStatusName());
+                throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+            }
+            if (booking.getIsPaid() != null && booking.getIsPaid()) {
+                log.warn("Booking already paid - BookingId: {}", bookingId);
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            User currentUser = authService.getCurrentUser();
+            if (!booking.getCustomer().getId().equals(currentUser.getId())) {
+                log.warn(
+                        "Access denied for payment - BookingId: {}, CustomerId: {}, CurrentUserId: {}",
+                        bookingId,
+                        booking.getCustomer().getId(),
+                        currentUser.getId());
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
+
+            if (booking.getCustomerPrice() == null) {
+                log.error("Customer price is null - BookingId: {}", bookingId);
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            BigDecimal customerPrice = booking.getCustomerPrice();
+            Wallet wallet = booking.getCustomer().getWallet();
+            if (wallet.getBalance().compareTo(customerPrice) < 0) {
+                log.warn(
+                        "Insufficient balance - BookingId: {}, CustomerId: {}, Required: {}, Balance: {}",
+                        bookingId,
+                        currentUser.getId(),
+                        customerPrice,
+                        wallet.getBalance());
+                throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
+            }
+
+            // Trừ tiền từ ví
+            wallet.setBalance(wallet.getBalance().subtract(customerPrice));
+
+            // Tạo WalletTransaction HOLDING
+            Status holdStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+            String transactionDescription = booking.getDancer() != null
+                    ? "Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)"
+                    : "Giữ tiền đơn hàng choreographer (tổng bill đã bao gồm platform fee)";
+            WalletTransaction holdTransaction = WalletTransaction.builder()
+                    .wallet(wallet)
+                    .booking(booking)
+                    .type(WalletTransactionType.HOLDING)
+                    .amount(customerPrice)
+                    .description(transactionDescription)
+                    .status(holdStatus)
+                    .build();
+            walletTransactionRepository.save(holdTransaction);
+
+            // Tạo BookingTransaction
+            String bookingTransactionType = booking.getDancer() != null
+                    ? "Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer"
+                    : "Đơn hàng đã thanh toán tiền đang chờ xác nhận của choreographer";
+            BookingTransaction bookingTransaction = BookingTransaction.builder()
+                    .booking(booking)
+                    .price(customerPrice)
+                    .type(bookingTransactionType)
+                    .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
+                    .build();
+            booking.getBookingTransactions().add(bookingTransaction);
+
+            // Cập nhật booking
+            booking.setIsPaid(true);
+            booking.setPaidAt(Instant.now());
+            bookingRepository.save(booking);
+
+            // Gửi notification cho Dancer hoặc Choreographer
+            if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
+                String dancerUUID = booking.getDancer().getUser().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        dancerUUID,
+                        BOOKING_PAID,
+                        NotificationMapper.bookingPaidForDancer(booking.getId(), dancerUUID)));
+            } else if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
+                String choreographerUUID = booking.getChoreography().getUser().getUserUUID();
+                applicationEventPublisher.publishEvent(new NotificationEvent(
+                        this,
+                        choreographerUUID,
+                        BOOKING_PAID,
+                        NotificationMapper.bookingPaidForChoreographer(booking.getId(), choreographerUUID)));
+            }
+
+            log.info(
+                    "Booking paid successfully - BookingId: {}, CustomerId: {}, Amount: {}",
+                    bookingId,
+                    currentUser.getId(),
+                    customerPrice);
+            return BookingResponse.convert(booking, true, crewAvailabilityService);
+        } catch (ApplicationException e) {
+            log.error("Failed to pay booking - BookingId: {}, Error: {}", bookingId, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error paying booking - BookingId: {}", bookingId, e);
+            throw e;
         }
-        if (booking.getIsPaid() != null && booking.getIsPaid()) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // Đã thanh toán rồi
-        }
-
-        // Validate quyền: chỉ customer owner mới thanh toán được
-        User currentUser = authService.getCurrentUser();
-        if (!booking.getCustomer().getId().equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-        }
-
-        // Validate customerPrice phải có
-        if (booking.getCustomerPrice() == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS); // customerPrice bắt buộc
-        }
-
-        BigDecimal customerPrice = booking.getCustomerPrice();
-
-        // Kiểm tra số dư ví
-        Wallet wallet = booking.getCustomer().getWallet();
-        if (wallet.getBalance().compareTo(customerPrice) < 0) {
-            throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
-        }
-
-        // Trừ tiền từ ví
-        wallet.setBalance(wallet.getBalance().subtract(customerPrice));
-
-        // Tạo WalletTransaction HOLDING
-        Status holdStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
-        WalletTransaction holdTransaction = WalletTransaction.builder()
-                .wallet(wallet)
-                .booking(booking)
-                .type(WalletTransactionType.HOLDING)
-                .amount(customerPrice)
-                .description("Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)")
-                .status(holdStatus)
-                .build();
-        walletTransactionRepository.save(holdTransaction);
-
-        // Tạo BookingTransaction
-        BookingTransaction bookingTransaction = BookingTransaction.builder()
-                .booking(booking)
-                .price(customerPrice)
-                .type("Đơn hàng đã thanh toán tiền đang chờ xác nhận của dancer")
-                .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
-                .build();
-        booking.getBookingTransactions().add(bookingTransaction);
-
-        // Cập nhật booking
-        booking.setIsPaid(true);
-        booking.setPaidAt(Instant.now());
-        bookingRepository.save(booking);
-
-        // Gửi notification cho Dancer
-        if (booking.getDancer() != null && booking.getDancer().getUser() != null) {
-            String dancerUUID = booking.getDancer().getUser().getUserUUID();
-            applicationEventPublisher.publishEvent(new NotificationEvent(
-                    this,
-                    dancerUUID,
-                    BOOKING_PAID,
-                    NotificationMapper.bookingPaidForDancer(booking.getId(), dancerUUID)));
-        }
-
-        log.info("Customer paid booking {} with amount {}", booking.getId(), customerPrice);
-        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
-        return BookingResponse.convert(booking, true, crewAvailabilityService);
     }
 
     @Override
     @Transactional
     public BookingResponse rejectDancerBooking(DancerBookingRejectRequest request) {
-        // Validate booking
-        Booking booking = bookingRepository
-                .findBookingById(request.getBookingId())
-                .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+        log.info("Rejecting dancer booking - BookingId: {}", request.getBookingId());
 
-        // Validate: booking phải là dancer booking
-        if (booking.getDancer() == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        try {
+            Booking booking = bookingRepository
+                    .findBookingById(request.getBookingId())
+                    .orElseThrow(() -> new ApplicationException(ErrorConstant.BOOKING_NOT_FOUND));
+
+            if (booking.getDancer() == null) {
+                log.error("Booking is not dancer booking - BookingId: {}", request.getBookingId());
+                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            }
+
+            if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
+                log.warn(
+                        "Booking status invalid for reject - BookingId: {}, Status: {}",
+                        request.getBookingId(),
+                        booking.getStatus().getStatusName());
+                throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
+            }
+
+            User currentUser = authService.getCurrentUser();
+            Long dancerUserId = booking.getDancer().getUser() != null
+                    ? booking.getDancer().getUser().getId()
+                    : null;
+            if (dancerUserId == null || !dancerUserId.equals(currentUser.getId())) {
+                log.warn(
+                        "Access denied for reject - BookingId: {}, DancerId: {}, CurrentUserId: {}",
+                        request.getBookingId(),
+                        dancerUserId,
+                        currentUser.getId());
+                throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            }
+
+            // Nếu đã thanh toán, refund 100%
+            if (booking.getIsPaid() != null && booking.getIsPaid() && booking.getCustomerPrice() != null) {
+                Wallet customerWallet = booking.getCustomer().getWallet();
+                BigDecimal refundAmount = booking.getCustomerPrice();
+
+                // Cộng tiền lại vào wallet
+                customerWallet.setBalance(customerWallet.getBalance().add(refundAmount));
+                walletRepository.save(customerWallet);
+
+                // Tạo WalletTransaction REFUND
+                Status refundStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
+                WalletTransaction refundTransaction = WalletTransaction.builder()
+                        .wallet(customerWallet)
+                        .booking(booking)
+                        .type(WalletTransactionType.REFUND)
+                        .amount(refundAmount)
+                        .description("Hoàn tiền do Dancer reject booking: " + refundAmount + " VNĐ")
+                        .status(refundStatus)
+                        .build();
+                walletTransactionRepository.save(refundTransaction);
+
+                log.info("Refunded {} VNĐ to customer for rejected booking {}", refundAmount, booking.getId());
+            }
+
+            // Cập nhật status sang CANCELLED
+            Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
+            booking.setStatus(cancelledStatus);
+            bookingRepository.save(booking);
+
+            // Gửi notification cho Customer
+            String customerUUID = booking.getCustomer().getUserUUID();
+            applicationEventPublisher.publishEvent(new NotificationEvent(
+                    this,
+                    customerUUID,
+                    BOOKING_REJECTED,
+                    NotificationMapper.bookingRejectedForCustomer(booking.getId(), customerUUID)));
+
+            log.info(
+                    "Dancer booking rejected successfully - BookingId: {}, DancerId: {}, IsPaid: {}, Refunded: {}",
+                    booking.getId(),
+                    currentUser.getId(),
+                    booking.getIsPaid(),
+                    booking.getIsPaid() != null && booking.getIsPaid() ? booking.getCustomerPrice() : BigDecimal.ZERO);
+            return BookingResponse.convert(booking, true, crewAvailabilityService);
+        } catch (ApplicationException e) {
+            log.error(
+                    "Failed to reject dancer booking - BookingId: {}, Error: {}",
+                    request.getBookingId(),
+                    e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error rejecting dancer booking - BookingId: {}", request.getBookingId(), e);
+            throw e;
         }
-
-        // Validate: booking phải ở trạng thái PENDING
-        if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
-            throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
-        }
-
-        // Validate quyền: chỉ dancer owner mới reject được
-        User currentUser = authService.getCurrentUser();
-        Long dancerUserId = booking.getDancer().getUser() != null
-                ? booking.getDancer().getUser().getId()
-                : null;
-        if (dancerUserId == null || !dancerUserId.equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
-        }
-
-        // Nếu đã thanh toán, refund 100%
-        if (booking.getIsPaid() != null && booking.getIsPaid() && booking.getCustomerPrice() != null) {
-            Wallet customerWallet = booking.getCustomer().getWallet();
-            BigDecimal refundAmount = booking.getCustomerPrice();
-
-            // Cộng tiền lại vào wallet
-            customerWallet.setBalance(customerWallet.getBalance().add(refundAmount));
-            walletRepository.save(customerWallet);
-
-            // Tạo WalletTransaction REFUND
-            Status refundStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
-            WalletTransaction refundTransaction = WalletTransaction.builder()
-                    .wallet(customerWallet)
-                    .booking(booking)
-                    .type(WalletTransactionType.REFUND)
-                    .amount(refundAmount)
-                    .description("Hoàn tiền do Dancer reject booking: " + refundAmount + " VNĐ")
-                    .status(refundStatus)
-                    .build();
-            walletTransactionRepository.save(refundTransaction);
-
-            log.info("Refunded {} VNĐ to customer for rejected booking {}", refundAmount, booking.getId());
-        }
-
-        // Cập nhật status sang CANCELLED
-        Status cancelledStatus = statusHelperService.get(StatusEnum.BOOKING_CANCELLED);
-        booking.setStatus(cancelledStatus);
-        bookingRepository.save(booking);
-
-        // Gửi notification cho Customer
-        String customerUUID = booking.getCustomer().getUserUUID();
-        applicationEventPublisher.publishEvent(new NotificationEvent(
-                this,
-                customerUUID,
-                BOOKING_REJECTED,
-                NotificationMapper.bookingRejectedForCustomer(booking.getId(), customerUUID)));
-
-        log.info("Dancer rejected booking {}", booking.getId());
-        // ✅ Truyền crewAvailabilityService để có đầy đủ thông tin về crew
-        return BookingResponse.convert(booking, true, crewAvailabilityService);
     }
 }

@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingRejectRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingUpdateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingUpdateRequest;
 import capstone.dhop.site.dto.response.booking.BookingCancelResponse;
 import capstone.dhop.site.dto.response.booking.BookingConfirmCompletionResponse;
@@ -83,6 +84,12 @@ public interface BookingService {
      * Customer cập nhật booking DANCER (chỉ khi chưa thanh toán và status = PENDING)
      */
     BookingResponse updateDancerBooking(Long bookingId, DancerBookingUpdateRequest request);
+
+    /**
+     * Customer cập nhật booking CHOREOGRAPHER (chỉ khi chưa thanh toán và status = PENDING)
+     * Chỉ cho phép update thông tin học viên và địa chỉ
+     */
+    BookingResponse updateChoreographyBooking(Long bookingId, ChoreographyBookingUpdateRequest request);
 
     /**
      * Customer thanh toán booking

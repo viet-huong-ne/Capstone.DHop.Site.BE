@@ -5,6 +5,7 @@ import static org.springframework.data.domain.PageRequest.of;
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.booking.BookingConfirmCompletionRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographyBookingRequest;
+import capstone.dhop.site.dto.request.booking.ChoreographyBookingUpdateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingAcceptRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingCreateRequest;
 import capstone.dhop.site.dto.request.booking.DancerBookingPriceRequest;
@@ -69,20 +70,32 @@ class BookingController {
             - `statusName`: Tên trạng thái mới (bắt buộc)
 
             **Các trạng thái có thể set:**
-            - `BOOKING_ACCEPTED`: Chấp nhận booking (từ PENDING → ACCEPTED)
             - `BOOKING_REJECTED`: Từ chối booking (từ PENDING → REJECTED)
-            - `BOOKING_ACTIVATE`: Kích hoạt booking sau khi customer thanh toán (từ ACCEPTED → ACTIVATE)
+            - `BOOKING_ACTIVATE`: Kích hoạt booking (từ PENDING → ACTIVATE) - **QUAN TRỌNG: Chỉ accept được khi booking đã thanh toán**
             - `BOOKING_COMPLETED`: Hoàn thành công việc (từ ACTIVATE → COMPLETED)
 
-            **Điều kiện:**
-            - Chỉ owner (biên đạo viên của booking) mới có quyền cập nhật
-            - Phải tuân theo flow trạng thái hợp lệ
-            - Khi accept booking, hệ thống sẽ kiểm tra booking limit
+            **Điều kiện khi accept (PENDING → ACTIVATE):**
+            - ✅ Chỉ owner (biên đạo viên của booking) mới có quyền cập nhật
+            - ✅ Booking phải ở trạng thái `PENDING`
+            - ✅ **Booking phải đã thanh toán (`isPaid = true`)** - **QUAN TRỌNG**
+            - ✅ Hệ thống sẽ kiểm tra booking limit
+            - ✅ Training session đầu tiên phải hợp lệ theo bookingNature:
+              - URGENT: sau 16-48 giờ
+              - STANDARD: sau ít nhất 1 tuần
+
+            **Luồng đầy đủ:**
+            1. Customer tạo booking → Status = `PENDING`, `isPaid = false`
+            2. Customer thanh toán → `isPaid = true`
+            3. Biên đạo viên accept → Status = `ACTIVATE` (chỉ được khi `isPaid = true`)
+            4. Biên đạo thực hiện các buổi tập
+            5. Customer xác nhận hoàn thành → Status = `COMPLETED`
 
             **Response:**
             Trả về `BookingResponse` với booking đã được cập nhật trạng thái.
 
-            **Lưu ý:** Customer sẽ nhận được notification khi trạng thái thay đổi.
+            **Lưu ý:**
+            - Customer sẽ nhận được notification khi trạng thái thay đổi
+            - **Nếu booking chưa thanh toán, sẽ trả về lỗi `BOOKING_NOT_PAID`**
             """)
     public ResponseEntity<BookingResponse> bookingStatus(
             @RequestParam Long bookingId, @RequestParam String statusName) {
@@ -365,17 +378,33 @@ class BookingController {
 
             **Response:**
             Trả về `TotalPriceResponse` với:
-            - `totalPrice`: Tổng giá booking (VND) - bao gồm giá training sessions + extra services + platform fee
+            - `totalPrice`: Tổng giá cơ bản trước platform fee (VND) - bao gồm giá training sessions + extra services + phụ phí urgent (nếu có)
+            - `suggestedPrice`: Giá gợi ý của hệ thống (VND) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
+              - Công thức: suggestedPrice = totalPrice × 1.25
+              - Đây là giá customer nên điền vào `customerPrice` khi tạo booking
+            - `platformFee`: Phí nền tảng = 20% của suggestedPrice
+              - Công thức: platformFee = suggestedPrice × 20%
+            - `providerAmount`: Số tiền provider nhận được = suggestedPrice - platformFee = suggestedPrice × 80%
             - `trainingSessions`: Chi tiết giá từng buổi tập
             - `extraServices`: Chi tiết giá dịch vụ thêm
-            - `breakdown`: Phân tích chi tiết (nếu có)
+
+            **Luồng sử dụng:**
+            1. Customer chọn thông tin booking (choreographerId, trainingSessionRequests, dịch vụ thêm, bookingNature)
+            2. Gọi API này để tính giá
+            3. Hiển thị `suggestedPrice` cho customer
+            4. Customer quyết định giá (dùng `suggestedPrice` hoặc giá khác)
+            5. Gọi API POST /booking/choreographer với `customerPrice` = `suggestedPrice` (hoặc giá khác)
 
             **Mục đích:**
             - Giúp customer biết giá trước khi quyết định tạo booking
             - So sánh giá giữa các biên đạo viên
             - Tính toán ngân sách
+            - Hiển thị breakdown chi tiết các thành phần giá
 
-            **Lưu ý:** API này chỉ tính giá, không tạo booking. Để tạo booking thực tế, sử dụng POST /booking/choreographer.
+            **Lưu ý:**
+            - API này chỉ tính giá, không tạo booking
+            - Để tạo booking thực tế, sử dụng POST /booking/choreographer với `customerPrice` = `suggestedPrice` (hoặc giá khác)
+            - Các field trong request PHẢI GIỐNG với các field tương ứng khi tạo booking
             """)
     public ResponseEntity<TotalPriceResponse> getChoreographerBookingTotalPrice(
             @Valid @RequestBody ChoreographyBookingRequest request) {
@@ -518,27 +547,69 @@ class BookingController {
             - `studentGender`: Giới tính học viên (MALE, FEMALE, BOTH)
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
+            - `customerPrice`: Giá customer muốn trả (VND) - **BẮT BUỘC**. Có thể dùng giá gợi ý từ API POST /booking/choreographer/total-price
 
             **Response:**
             Trả về `BookingResponse` với booking vừa tạo:
-            - Status = `BOOKING_PENDING` (chờ biên đạo accept/reject)
+            - Status = `BOOKING_PENDING`, `isPaid = false` (chưa thanh toán)
             - `performanceDate`: Ngày diễn (từ training session đầu tiên)
             - `trainingSessions`: Danh sách các buổi tập đã tạo
-            - `price`: Tổng giá booking
+            - `price`: Giá customer trả (`customerPrice`)
+            - `suggestedPrice`: Giá gợi ý của hệ thống
+            - `customerPrice`: Giá customer muốn trả
+            - `platformFee`: Phí nền tảng (20% của customerPrice)
+            - `providerAmount`: Số tiền provider nhận được (customerPrice - platformFee)
+            - `isPaid`: false (chưa thanh toán)
+            - `paidAt`: null
 
-            **Luồng sau khi tạo:**
-            1. ✅ Booking được tạo với status = PENDING
-            2. ✅ Biên đạo viên nhận notification "Có booking mới"
-            3. ✅ Biên đạo viên có thể accept/reject qua PATCH /booking/choreographer/status
-            4. ✅ Customer thanh toán → Booking chuyển sang ACTIVATE
-            5. ✅ Biên đạo thực hiện các buổi tập
-            6. ✅ Customer xác nhận hoàn thành → Booking COMPLETED
+            **Luồng đầy đủ:**
+
+            **Bước 1: Tạo booking**
+            1. ✅ Booking được tạo với status = `PENDING`, `isPaid = false`
+            2. ✅ Hệ thống tính `suggestedPrice` và lưu `customerPrice`
+            3. ✅ Tiền CHƯA được trừ (chưa thanh toán)
+            4. ✅ Biên đạo viên nhận notification "Có booking mới"
+
+            **Bước 2: Thanh toán**
+            5. ✅ Customer thanh toán booking (POST /booking/{bookingId}/pay)
+               - Tiền được trừ từ wallet với `customerPrice`
+               - `isPaid = true`, `paidAt = now()`
+               - Biên đạo viên nhận notification "Booking đã được thanh toán"
+
+            **Bước 3: Biên đạo accept**
+            6. ✅ Biên đạo viên accept booking (PATCH /booking/choreographer/status?bookingId=X&statusName=BOOKING_ACTIVATE)
+               - Chỉ accept được khi `isPaid = true`
+               - Booking chuyển sang `ACTIVATE`
+               - Customer nhận notification "Booking đã được accept"
+
+            **Bước 4: Thực hiện các buổi tập**
+            7. ✅ Biên đạo thực hiện các buổi tập theo lịch đã đặt
+
+            **Bước 5: Hoàn thành**
+            8. ✅ Customer xác nhận hoàn thành → Booking `COMPLETED`
+
+            **⚠️ Auto-Cancel (Tự động hủy):**
+            Hệ thống tự động hủy booking trong các trường hợp sau:
+
+            **Trường hợp 1: Booking chưa thanh toán sau 2 ngày**
+            - Booking `PENDING`, `isPaid = false` sau 2 ngày từ `createdAt`
+            - → Booking tự động chuyển sang `CANCELLED`
+            - → Không có refund (vì chưa thanh toán)
+
+            **Trường hợp 2: Booking đã thanh toán nhưng chưa accept sau 2 ngày**
+            - Booking `PENDING`, `isPaid = true` nhưng chưa accept sau 2 ngày từ `createdAt`
+            - → Booking tự động chuyển sang `CANCELLED`
+            - → Refund 100% `customerPrice` cho customer
+            - → Tạo `WalletTransaction` REFUND
+
+            **Lưu ý:** Auto-cancel chạy mỗi giờ, nên có thể có độ trễ tối đa 1 giờ.
 
             **Validation:**
             - Training sessions không được trùng lịch với booking khác của biên đạo
             - ScheduledTime phải trong tương lai
             - Nếu bookingNature = URGENT: buổi tập đầu tiên phải sau 16-48 giờ
             - Nếu bookingNature = STANDARD: buổi tập đầu tiên phải sau 1 tuần
+            - `customerPrice` bắt buộc phải có và > 0
             """)
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {
@@ -1019,6 +1090,110 @@ class BookingController {
         return ResponseEntity.ok(response);
     }
 
+    @PatchMapping("/choreographer/{bookingId}")
+    @PreAuthorize("hasRole('USER')")
+    @Operation(
+            summary = "Cập nhật booking CHOREOGRAPHER (Customer)",
+            description =
+                    """
+            **Roles:** USER (Customer - Owner của booking)
+
+            Khách hàng cập nhật thông tin học viên, địa chỉ và mô tả của booking trước khi thanh toán.
+
+            **Path Parameters:**
+            - `bookingId`: ID của booking cần cập nhật (bắt buộc)
+
+            **Request Body Example:**
+            ```json
+            {
+              "location": "Phòng tập mới, 456 Đường ABC",
+              "detail": "Cần choreographer dạy nhảy cho nhóm học viên trình độ trung cấp, tập luyện 2 buổi/tuần",
+              "numberOfStudents": 8,
+              "numberOfMaleStudents": 3,
+              "numberOfFemaleStudents": 5,
+              "averageAge": 22,
+              "studentLevelId": 2,
+              "studentGender": "BOTH",
+              "customerPrice": 5500000
+            }
+            ```
+
+            **Lưu ý:** Tất cả các field đều optional, chỉ update những field được gửi.
+
+            **Điều kiện:**
+            - ✅ Chỉ owner (customer tạo booking) mới có quyền update
+            - ✅ Chỉ update được khi status = `BOOKING_PENDING` và chưa thanh toán (`isPaid = false`)
+            - ❌ Không thể update khi đã thanh toán hoặc đã được accept
+            - ✅ Chỉ cho phép update thông tin học viên, địa chỉ, mô tả và giá (không thể update training sessions, extra services, etc.)
+
+            **Các field có thể update:**
+            - `location`: Địa điểm tập luyện
+            - `detail`: Mô tả chi tiết về yêu cầu booking (tối đa 2000 ký tự)
+            - `numberOfStudents`: Số lượng học viên
+            - `numberOfMaleStudents`: Số lượng học viên Nam
+            - `numberOfFemaleStudents`: Số lượng học viên Nữ
+            - `averageAge`: Độ tuổi trung bình
+            - `studentLevelId`: ID trình độ học viên
+            - `studentGender`: Giới tính (MALE, FEMALE, BOTH)
+            - `customerPrice`: Giá customer muốn trả (VND). Khi update, hệ thống sẽ tính lại `suggestedPrice`, `platformFee` và `providerAmount`
+
+            **Validation:**
+            - `numberOfStudents` phải bằng `numberOfMaleStudents` + `numberOfFemaleStudents` (nếu cả 3 đều có)
+            - `numberOfMaleStudents` và `numberOfFemaleStudents` không được < 0
+            - `studentLevelId` phải tồn tại và đang active
+            - `customerPrice` phải >= 0
+
+            **Response Example:**
+            ```json
+            {
+              "id": 123,
+              "status": "BOOKING_PENDING",
+              "price": 5000000,
+              "suggestedPrice": 4800000,
+              "customerPrice": 5000000,
+              "isPaid": false,
+              "paidAt": null,
+              "platformFee": 833333.33,
+              "providerAmount": 4000000,
+              "numberOfStudents": 8,
+              "numberOfMaleStudents": 3,
+              "numberOfFemaleStudents": 5,
+              "averageAge": 22,
+              "studentLevelId": 2,
+              "studentLevelName": "Trung cấp",
+              "studentGender": "BOTH",
+              "address": "Phòng tập mới, 456 Đường ABC",
+              "detail": "Cần choreographer dạy nhảy cho nhóm học viên trình độ trung cấp, tập luyện 2 buổi/tuần",
+              "trainingSessions": [...],
+              "bookingExtraServices": [...],
+              "choreography": {
+                "id": 5,
+                "choreographerName": "Nguyễn Văn A"
+              },
+              "customer": {
+                "id": 1,
+                "email": "customer@example.com"
+              }
+            }
+            ```
+
+            **Luồng sau khi update:**
+            1. ✅ Hệ thống cập nhật các field được gửi
+            2. ✅ Nếu update `customerPrice`, hệ thống tính lại `suggestedPrice` dựa trên training sessions và extra services hiện tại
+            3. ✅ Nếu update `customerPrice`, hệ thống tính lại `platformFee` và `providerAmount` dựa trên giá mới
+            4. ✅ Choreographer nhận notification "Booking đã được cập nhật"
+            5. ✅ Choreographer có thể xem lại thông tin mới (không cần xác nhận lại)
+
+            **⚠️ Lưu ý về Auto-Cancel:**
+            - Booking chưa thanh toán sẽ tự động hủy sau 2 ngày từ `createdAt`
+            - Sau khi update, thời gian auto-cancel vẫn tính từ `createdAt` ban đầu (không reset)
+            """)
+    public ResponseEntity<BookingResponse> updateChoreographyBooking(
+            @PathVariable Long bookingId, @Valid @RequestBody ChoreographyBookingUpdateRequest request) {
+        BookingResponse response = bookingService.updateChoreographyBooking(bookingId, request);
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/{bookingId}/pay")
     @PreAuthorize("hasRole('USER')")
     @Operation(
@@ -1027,7 +1202,7 @@ class BookingController {
                     """
             **Roles:** USER (Customer - Owner của booking)
 
-            Khách hàng thanh toán booking sau khi đã thỏa thuận giá với Dancer.
+            Khách hàng thanh toán booking (DANCER hoặc CHOREOGRAPHER) sau khi đã thỏa thuận giá với Provider.
 
             **Path Parameters:**
             - `bookingId`: ID của booking cần thanh toán (bắt buộc)
@@ -1092,15 +1267,19 @@ class BookingController {
             1. ✅ Tiền được trừ từ wallet với `customerPrice`
             2. ✅ Tạo `WalletTransaction` HOLDING
             3. ✅ Cập nhật `isPaid = true`, `paidAt = now()`
-            4. ✅ Dancer nhận notification "Booking đã được thanh toán"
-            5. ✅ Dancer có thể accept và assign crew → Booking ACTIVATE
+            4. ✅ Provider (Dancer/Choreographer) nhận notification "Booking đã được thanh toán"
+            5. ✅ Provider có thể accept booking → Booking ACTIVATE
+               - Dancer: Accept và assign crew qua POST /booking/dancer/accept
+               - Choreographer: Accept qua PATCH /booking/choreographer/status?statusName=BOOKING_ACTIVATE
 
             **⚠️ Lưu ý về Auto-Cancel:**
             - Booking đã thanh toán nhưng chưa accept sẽ tự động hủy sau 2 ngày từ `createdAt`
             - Nếu bị auto-cancel, customer sẽ được refund 100% `customerPrice`
             - Thời gian auto-cancel tính từ `createdAt` ban đầu (không tính từ `paidAt`)
 
-            **Lưu ý:** Sau khi thanh toán, Dancer có thể accept booking và chuyển sang ACTIVATE.
+            **Lưu ý:**
+            - Sau khi thanh toán, Provider có thể accept booking và chuyển sang ACTIVATE
+            - Áp dụng cho cả DANCER và CHOREOGRAPHER booking
             """)
     public ResponseEntity<BookingResponse> payBooking(@PathVariable Long bookingId) {
         BookingResponse response = bookingService.payBooking(bookingId);

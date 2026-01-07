@@ -62,7 +62,7 @@ public final class NumberUtils {
      * Format decimal number with up to 2 decimal places
      * Example: 1234.567 -> "1,234.57"
      * @param number Number to format
-     * @return Formatted decimal string                                                                                             
+     * @return Formatted decimal string
      */
     public static String formatDecimal(BigDecimal number) {
         if (number == null) return "0";
