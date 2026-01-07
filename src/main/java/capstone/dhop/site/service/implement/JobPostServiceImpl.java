@@ -2227,48 +2227,10 @@ class JobPostServiceImpl implements JobPostService {
         // Load applications với providerUser đã được fetch để tránh lazy initialization
         List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPostId);
 
-        // Initialize provider profiles before mapping to avoid lazy initialization exception
-        // Phải initialize trong cùng transaction và trước khi map
-        // Đảm bảo tất cả ElementCollections được initialize đầy đủ
+        // Initialize provider profiles before mapping to avoid lazy initialization exception.
+        // Đã gói gọn logic initialize trong helper để tránh lặp code và giảm overhead không cần thiết.
         for (JobApplication application : applications) {
-            User providerUser = application.getProviderUser();
-            if (providerUser != null) {
-                // Initialize tất cả collections
-                initializeProviderProfileForSerialization(providerUser);
-
-                // Force initialize ElementCollections một lần nữa để đảm bảo
-                // vì ElementCollections không thể được fetch bằng JOIN FETCH
-                Dancer dancer = providerUser.getDancer();
-                if (dancer != null && dancer.getProfiles() != null) {
-                    for (DancerProfile profile : dancer.getProfiles()) {
-                        // Force initialize ElementCollections
-                        Hibernate.initialize(profile.getVideos());
-                        Hibernate.initialize(profile.getImages());
-                        Hibernate.initialize(profile.getAchievements());
-                        Hibernate.initialize(profile.getExperiences());
-                    }
-                }
-
-                Choreography choreography = providerUser.getChoreography();
-                if (choreography != null && choreography.getProfiles() != null) {
-                    for (ChoreographerProfile profile : choreography.getProfiles()) {
-                        // Force initialize ElementCollections
-                        Hibernate.initialize(profile.getVideos());
-                        Hibernate.initialize(profile.getImages());
-                        Hibernate.initialize(profile.getAchievements());
-                        Hibernate.initialize(profile.getExperiences());
-                    }
-                }
-                // Initialize Performance videos and images
-                if (choreography != null
-                        && choreography.getPerformances() != null
-                        && !choreography.getPerformances().isEmpty()) {
-                    for (Performance performance : choreography.getPerformances()) {
-                        Hibernate.initialize(performance.getVideos());
-                        Hibernate.initialize(performance.getImages());
-                    }
-                }
-            }
+            initializeProviderProfileForSerialization(application.getProviderUser());
         }
 
         // Initialize actItems collection for DANCER job posts
@@ -2302,48 +2264,9 @@ class JobPostServiceImpl implements JobPostService {
         // Load applications với providerUser đã được fetch để tránh lazy initialization
         List<JobApplication> applications = jobApplicationRepository.findByJobPost(jobPostId);
 
-        // Initialize provider profiles before mapping to avoid lazy initialization exception
-        // Phải initialize trong cùng transaction và trước khi map
-        // Đảm bảo tất cả ElementCollections được initialize đầy đủ
+        // Initialize provider profiles before mapping to avoid lazy initialization exception.
         for (JobApplication application : applications) {
-            User providerUser = application.getProviderUser();
-            if (providerUser != null) {
-                // Initialize tất cả collections
-                initializeProviderProfileForSerialization(providerUser);
-
-                // Force initialize ElementCollections một lần nữa để đảm bảo
-                // vì ElementCollections không thể được fetch bằng JOIN FETCH
-                Dancer dancer = providerUser.getDancer();
-                if (dancer != null && dancer.getProfiles() != null) {
-                    for (DancerProfile profile : dancer.getProfiles()) {
-                        // Force initialize ElementCollections
-                        Hibernate.initialize(profile.getVideos());
-                        Hibernate.initialize(profile.getImages());
-                        Hibernate.initialize(profile.getAchievements());
-                        Hibernate.initialize(profile.getExperiences());
-                    }
-                }
-
-                Choreography choreography = providerUser.getChoreography();
-                if (choreography != null && choreography.getProfiles() != null) {
-                    for (ChoreographerProfile profile : choreography.getProfiles()) {
-                        // Force initialize ElementCollections
-                        Hibernate.initialize(profile.getVideos());
-                        Hibernate.initialize(profile.getImages());
-                        Hibernate.initialize(profile.getAchievements());
-                        Hibernate.initialize(profile.getExperiences());
-                    }
-                }
-                // Initialize Performance videos and images
-                if (choreography != null
-                        && choreography.getPerformances() != null
-                        && !choreography.getPerformances().isEmpty()) {
-                    for (Performance performance : choreography.getPerformances()) {
-                        Hibernate.initialize(performance.getVideos());
-                        Hibernate.initialize(performance.getImages());
-                    }
-                }
-            }
+            initializeProviderProfileForSerialization(application.getProviderUser());
         }
 
         // Map sau khi đã initialize tất cả collections
@@ -2367,19 +2290,12 @@ class JobPostServiceImpl implements JobPostService {
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
         }
 
-        // Repository method trả về List, không phải Page, nên cần lấy tất cả rồi paginate thủ công
-        // Không truyền pageable vào repository vì nó không hỗ trợ pagination đúng cách
-        List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
-                JobPostStatus.OPEN, JobProviderType.DANCER, areaId, null, null, null);
-
-        // Filter job posts đã hết hạn (expiresAt < now)
         Instant now = Instant.now();
-        List<JobPost> validJobPosts = allJobPosts.stream()
-                .filter(jp -> jp.getExpiresAt() == null || jp.getExpiresAt().isAfter(now))
-                .toList();
+        Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
+                JobPostStatus.OPEN, JobProviderType.DANCER, areaId, now, pageable);
 
         List<DancerJobPostResponse> items = new ArrayList<>();
-        for (JobPost jobPost : validJobPosts) {
+        for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
             String conflictReason = null;
             boolean alreadyApplied = false;
@@ -2399,18 +2315,12 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
-        // Paginate sau khi đã convert tất cả
-        int total = items.size();
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), total);
-        List<DancerJobPostResponse> pagedItems = start < total ? items.subList(start, end) : new ArrayList<>();
-
         return DancerJobPostPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
-                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
-                .totalElements(total)
-                .items(pagedItems)
+                .totalPage(page.getTotalPages())
+                .totalElements((int) page.getTotalElements())
+                .items(items)
                 .build();
     }
 
@@ -2428,19 +2338,12 @@ class JobPostServiceImpl implements JobPostService {
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
         }
 
-        // Repository method trả về List, không phải Page, nên cần lấy tất cả rồi paginate thủ công
-        // Không truyền pageable vào repository vì nó không hỗ trợ pagination đúng cách
-        List<JobPost> allJobPosts = jobPostRepository.searchOpenJobsForProvider(
-                JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, null, null, null);
-
-        // Filter job posts đã hết hạn (expiresAt < now)
         Instant now = Instant.now();
-        List<JobPost> validJobPosts = allJobPosts.stream()
-                .filter(jp -> jp.getExpiresAt() == null || jp.getExpiresAt().isAfter(now))
-                .toList();
+        Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
+                JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, now, pageable);
 
         List<ChoreographerJobPostResponse> items = new ArrayList<>();
-        for (JobPost jobPost : validJobPosts) {
+        for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
             String conflictReason = null;
             boolean alreadyApplied = false;
@@ -2460,18 +2363,12 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
-        // Paginate sau khi đã convert tất cả
-        int total = items.size();
-        int start = (int) pageable.getOffset();
-        int end = Math.min(start + pageable.getPageSize(), total);
-        List<ChoreographerJobPostResponse> pagedItems = start < total ? items.subList(start, end) : new ArrayList<>();
-
         return ChoreographerJobPostPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
                 .pageSize(pageable.getPageSize())
-                .totalPage((int) Math.ceil((double) total / pageable.getPageSize()))
-                .totalElements(total)
-                .items(pagedItems)
+                .totalPage(page.getTotalPages())
+                .totalElements((int) page.getTotalElements())
+                .items(items)
                 .build();
     }
 

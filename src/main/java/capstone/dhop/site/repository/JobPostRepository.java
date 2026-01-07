@@ -20,10 +20,10 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
     @Query(
             """
             SELECT jp FROM JobPost jp
-            LEFT JOIN FETCH jp.area
+            LEFT JOIN jp.area a
             WHERE jp.status = :status
             AND jp.providerType = :providerType
-            AND (:areaId IS NULL OR jp.area.id = :areaId)
+            AND (:areaId IS NULL OR a.id = :areaId)
             AND (:eventDateFrom IS NULL OR jp.eventDate >= :eventDateFrom)
             AND (:eventDateTo IS NULL OR jp.eventDate <= :eventDateTo)
             """)
@@ -33,6 +33,39 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
             @Param("areaId") Long areaId,
             @Param("eventDateFrom") LocalDate eventDateFrom,
             @Param("eventDateTo") LocalDate eventDateTo,
+            Pageable pageable);
+
+    /**
+     * Phiên bản có pagination thực sự (Page) cho các API provider xem danh sách job post đang mở.
+     *
+     * LƯU Ý: Không dùng FETCH JOIN để tránh lỗi pagination với JPA và tránh nhân bản dòng.
+     * Nếu cần eager load thêm quan hệ, hãy làm bằng batch/EntityGraph hoặc initialize có kiểm soát
+     * trong service thay vì fetch join ở đây.
+     */
+    @Query(
+            value =
+                    """
+                    SELECT jp FROM JobPost jp
+                    LEFT JOIN jp.area a
+                    WHERE jp.status = :status
+                    AND jp.providerType = :providerType
+                    AND (:areaId IS NULL OR a.id = :areaId)
+                    AND (jp.expiresAt IS NULL OR jp.expiresAt > :now)
+                    """,
+            countQuery =
+                    """
+                    SELECT COUNT(jp) FROM JobPost jp
+                    LEFT JOIN jp.area a
+                    WHERE jp.status = :status
+                    AND jp.providerType = :providerType
+                    AND (:areaId IS NULL OR a.id = :areaId)
+                    AND (jp.expiresAt IS NULL OR jp.expiresAt > :now)
+                    """)
+    Page<JobPost> searchOpenJobsForProviderPaged(
+            @Param("status") JobPostStatus status,
+            @Param("providerType") JobProviderType providerType,
+            @Param("areaId") Long areaId,
+            @Param("now") Instant now,
             Pageable pageable);
 
     /**
