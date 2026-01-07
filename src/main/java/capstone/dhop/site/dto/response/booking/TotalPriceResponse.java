@@ -51,8 +51,8 @@ public class TotalPriceResponse {
             example = "10800000",
             description =
                     """
-            Giá gợi ý của hệ thống (suggestedPrice) = totalPrice / 0.8 (tăng 25% để sau khi trừ 20% phí, provider nhận đủ 80%).
-            Nếu customer không nhập giá khi tạo booking, hệ thống sẽ dùng suggestedPrice làm giá áp dụng để chia 20/80.
+            Giá gợi ý của hệ thống (suggestedPrice) = totalPrice (tổng bill khách phải trả cho cấu hình hiện tại).
+            Nếu customer không nhập giá khi tạo booking, hệ thống sẽ dùng suggestedPrice làm giá áp dụng để chia 20/80 (20% platform fee, 80% provider).
             """)
     private BigDecimal suggestedPrice;
 

@@ -1087,8 +1087,8 @@ class BookingServiceImpl implements BookingService {
                 basePrice = basePrice.add(urgentSurcharge);
             }
 
-            // suggestedPrice = base / 0.8 => đảm bảo provider nhận đủ 80% sau khi trừ 20% phí
-            BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+            // Mô hình mới: pricePerHour là giá khách trả (gross), suggestedPrice = basePrice (không markup)
+            BigDecimal suggestedPrice = basePrice;
             BigDecimal customerPrice = request.getCustomerPrice();
 
             // Nếu khách không nhập giá -> dùng suggestedPrice làm giá áp dụng
@@ -1099,10 +1099,10 @@ class BookingServiceImpl implements BookingService {
             BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice); // 20% applied price
             BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee); // 80% applied price
 
-            booking.setPrice(appliedPrice); // Tổng khách trả
+            booking.setPrice(appliedPrice); // Tổng khách trả (gross)
             booking.setBasePrice(appliedNet); // Tiền provider thực nhận (net)
             booking.setPlatformFee(appliedPlatformFee); // Phí nền tảng dựa trên appliedPrice
-            booking.setSuggestedPrice(suggestedPrice); // Lưu lại giá gợi ý để tham chiếu
+            booking.setSuggestedPrice(suggestedPrice); // Giá gợi ý = tổng tiền khách nên trả
             booking.setCustomerPrice(appliedPrice); // Giá khách chọn (hoặc suggested nếu null)
             booking.setIsPaid(false);
             booking.setPaidAt(null);
@@ -1473,7 +1473,8 @@ class BookingServiceImpl implements BookingService {
                 totalPrice = totalPrice.add(urgentSurcharge);
             }
 
-            BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+            // Mô hình mới: tổng tiền training + extra (+ urgent) chính là giá khách trả
+            BigDecimal suggestedPrice = totalPrice;
 
             BigDecimal customerPrice = request.getCustomerPrice();
             // Nếu khách không nhập giá -> dùng suggestedPrice làm giá áp dụng
@@ -1485,10 +1486,10 @@ class BookingServiceImpl implements BookingService {
             BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice);
             BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee);
 
-            booking.setPrice(appliedPrice);
-            booking.setBasePrice(appliedNet);
+            booking.setPrice(appliedPrice);          // Tổng khách trả (gross)
+            booking.setBasePrice(appliedNet);        // Provider nhận (net)
             booking.setPlatformFee(appliedPlatformFee);
-            booking.setSuggestedPrice(suggestedPrice);
+            booking.setSuggestedPrice(suggestedPrice); // Giá gợi ý = tổng tiền khách nên trả
             booking.setCustomerPrice(appliedPrice);
             booking.setIsPaid(false);
             booking.setPaidAt(null);
@@ -1926,22 +1927,21 @@ class BookingServiceImpl implements BookingService {
             BigDecimal urgentSurcharge = trainingTotal.multiply(new BigDecimal("0.5")); // 50% phụ phí
             finalTotalPrice = trainingTotal.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
-        // ====== Tính suggestedPrice và platform fee ======
-        // Logic: Khi customer trả suggestedPrice, platformFee = 20% của suggestedPrice
-        // Vậy: suggestedPrice = finalTotalPrice / 0.8 = finalTotalPrice × 1.25
-        BigDecimal suggestedPrice = finalTotalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+        // ====== Tính suggestedPrice và platform fee (mô hình: khách trả = base, provider cắt 20%) ======
+        // finalTotalPrice đã là tổng tiền khách phải trả (gross, gồm urgent & extra).
+        BigDecimal suggestedPrice = finalTotalPrice; // Giá gợi ý = tổng bill khách trả
 
-        // Platform fee = 20% của suggestedPrice
+        // Platform fee = 20% của giá gợi ý
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
 
-        // ProviderAmount = suggestedPrice - platformFee (số tiền provider sẽ nhận)
+        // ProviderAmount = suggestedPrice - platformFee (số tiền provider sẽ nhận, ~80%)
         BigDecimal providerAmount = suggestedPrice.subtract(platformFee);
 
         totalPriceResponse.setTotalPrice(finalTotalPrice);
         totalPriceResponse.setPricePerHour(choreography.getPrice());
-        totalPriceResponse.setPlatformFee(platformFee); // Phí nền tảng = 20% của suggestedPrice
-        totalPriceResponse.setSuggestedPrice(suggestedPrice); // Giá gợi ý = finalTotalPrice × 1.25
-        totalPriceResponse.setProviderAmount(providerAmount); // Số tiền provider nhận = suggestedPrice - platformFee
+        totalPriceResponse.setPlatformFee(platformFee);
+        totalPriceResponse.setSuggestedPrice(suggestedPrice);
+        totalPriceResponse.setProviderAmount(providerAmount);
         totalPriceResponse.setExtraServicesTotal(serviceTotal);
 
         return totalPriceResponse;
@@ -2035,8 +2035,8 @@ class BookingServiceImpl implements BookingService {
             totalPrice = totalPrice.add(urgentSurcharge); // Tổng giá = giá gốc + 50%
         }
 
-        // Tính suggestedPrice: suggestedPrice = totalPrice / 0.8 = totalPrice × 1.25
-        BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+        // Mô hình mới: suggestedPrice = totalPrice (tổng bill khách trả)
+        BigDecimal suggestedPrice = totalPrice;
 
         // Platform fee = 20% của suggestedPrice
         BigDecimal platformFee = platformFeeService.calculatePlatformFee(suggestedPrice);
@@ -2363,7 +2363,8 @@ class BookingServiceImpl implements BookingService {
                 basePrice = basePrice.add(urgentSurcharge);
             }
 
-            BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+            // suggestedPrice = tổng bill khách trả với cấu hình hiện tại
+            BigDecimal suggestedPrice = basePrice;
             booking.setSuggestedPrice(suggestedPrice);
 
             if (request.getCustomerPrice() != null) {
@@ -2522,7 +2523,8 @@ class BookingServiceImpl implements BookingService {
                 totalPrice = totalPrice.add(urgentSurcharge);
             }
 
-            BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
+            // suggestedPrice = tổng bill khách trả với cấu hình hiện tại
+            BigDecimal suggestedPrice = totalPrice;
             booking.setSuggestedPrice(suggestedPrice);
 
             if (request.getCustomerPrice() != null) {
