@@ -123,11 +123,11 @@ public class ChoreographyBookingRequest {
             example = "5000000",
             description =
                     """
-            Giá customer muốn trả (VND). Có thể dùng giá gợi ý từ API POST /booking/choreographer/total-price.
+            Giá customer muốn trả (VND, optional). Có thể dùng giá gợi ý từ API POST /booking/choreographer/total-price.
 
             **Lưu ý:**
-            - Field này bắt buộc khi tạo booking
-            - Có thể dùng `suggestedPrice` từ API tính giá trước, hoặc giá khác do customer tự quyết định
+            - Nếu bỏ trống, hệ thống tự dùng `suggestedPrice` làm giá áp dụng.
+            - Nếu nhập, hệ thống dùng giá bạn nhập để tính platformFee (20%) và số tiền provider nhận (80%).
             - Tiền CHƯA được trừ khi tạo booking, customer cần thanh toán sau qua API POST /booking/{bookingId}/pay
             """)
     private BigDecimal customerPrice;

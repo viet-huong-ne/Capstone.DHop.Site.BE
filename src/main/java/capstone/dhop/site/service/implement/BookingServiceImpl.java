@@ -1088,21 +1088,21 @@ class BookingServiceImpl implements BookingService {
             }
 
             BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
-
             BigDecimal customerPrice = request.getCustomerPrice();
-            if (customerPrice == null) {
-                log.error("Customer price is null - DancerId: {}, CustomerId: {}", request.getDancerId(), user.getId());
+
+            // Nếu khách không nhập giá -> dùng suggestedPrice làm giá áp dụng
+            BigDecimal appliedPrice = customerPrice != null ? customerPrice : suggestedPrice;
+            if (appliedPrice.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
+            BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice); // 20% applied price
+            BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee); // 80% applied price
 
-            BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
-            BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
-
-            booking.setPrice(customerPrice);
-            booking.setBasePrice(customerBasePrice);
-            booking.setPlatformFee(customerPlatformFee);
-            booking.setSuggestedPrice(suggestedPrice);
-            booking.setCustomerPrice(customerPrice);
+            booking.setPrice(appliedPrice); // Tổng khách trả
+            booking.setBasePrice(appliedNet); // Tiền provider thực nhận (net)
+            booking.setPlatformFee(appliedPlatformFee); // Phí nền tảng dựa trên appliedPrice
+            booking.setSuggestedPrice(suggestedPrice); // Lưu lại giá gợi ý để tham chiếu
+            booking.setCustomerPrice(appliedPrice); // Giá khách chọn (hoặc suggested nếu null)
             booking.setIsPaid(false);
             booking.setPaidAt(null);
 
@@ -1121,11 +1121,11 @@ class BookingServiceImpl implements BookingService {
                     NEW_BOOKING,
                     NotificationMapper.customerCreateNewBookingForDancer(booking.getId(), targetUserUUID)));
             log.info(
-                    "Dancer booking created successfully - BookingId: {}, DancerId: {}, CustomerId: {}, CustomerPrice: {}, IsPaid: false",
+                    "Dancer booking created successfully - BookingId: {}, DancerId: {}, CustomerId: {}, AppliedPrice: {}, IsPaid: false",
                     saved.getId(),
                     request.getDancerId(),
                     user.getId(),
-                    customerPrice);
+                    appliedPrice);
             return DancerBookingCreateResponse.convert(saved);
         } catch (ApplicationException e) {
             log.error(
@@ -1475,22 +1475,20 @@ class BookingServiceImpl implements BookingService {
             BigDecimal suggestedPrice = totalPrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
 
             BigDecimal customerPrice = request.getCustomerPrice();
-            if (customerPrice == null) {
-                log.error(
-                        "Customer price is null - ChoreographerId: {}, CustomerId: {}",
-                        request.getChoreographerId(),
-                        user.getId());
+            // Nếu khách không nhập giá -> dùng suggestedPrice làm giá áp dụng
+            BigDecimal appliedPrice = customerPrice != null ? customerPrice : suggestedPrice;
+            if (appliedPrice.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new ApplicationException(ErrorConstant.INVALID_STATUS);
             }
 
-            BigDecimal customerPlatformFee = platformFeeService.calculatePlatformFee(customerPrice);
-            BigDecimal customerBasePrice = customerPrice.subtract(customerPlatformFee);
+            BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice);
+            BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee);
 
-            booking.setPrice(customerPrice);
-            booking.setBasePrice(customerBasePrice);
-            booking.setPlatformFee(customerPlatformFee);
+            booking.setPrice(appliedPrice);
+            booking.setBasePrice(appliedNet);
+            booking.setPlatformFee(appliedPlatformFee);
             booking.setSuggestedPrice(suggestedPrice);
-            booking.setCustomerPrice(customerPrice);
+            booking.setCustomerPrice(appliedPrice);
             booking.setIsPaid(false);
             booking.setPaidAt(null);
 

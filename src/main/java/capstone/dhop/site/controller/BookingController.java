@@ -381,10 +381,9 @@ class BookingController {
             - `totalPrice`: Tổng giá cơ bản trước platform fee (VND) - bao gồm giá training sessions + extra services + phụ phí urgent (nếu có)
             - `suggestedPrice`: Giá gợi ý của hệ thống (VND) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
               - Công thức: suggestedPrice = totalPrice × 1.25
-              - Đây là giá customer nên điền vào `customerPrice` khi tạo booking
-            - `platformFee`: Phí nền tảng = 20% của suggestedPrice
-              - Công thức: platformFee = suggestedPrice × 20%
-            - `providerAmount`: Số tiền provider nhận được = suggestedPrice - platformFee = suggestedPrice × 80%
+              - Nếu không nhập `customerPrice` khi tạo booking, hệ thống sẽ lấy `suggestedPrice` làm giá áp dụng.
+            - `platformFee`: Phí nền tảng = 20% của giá được áp dụng (suggestedPrice nếu khách không nhập)
+            - `providerAmount`: Số tiền provider nhận được = giá áp dụng × 80%
             - `trainingSessions`: Chi tiết giá từng buổi tập
             - `extraServices`: Chi tiết giá dịch vụ thêm
 
@@ -393,7 +392,7 @@ class BookingController {
             2. Gọi API này để tính giá
             3. Hiển thị `suggestedPrice` cho customer
             4. Customer quyết định giá (dùng `suggestedPrice` hoặc giá khác)
-            5. Gọi API POST /booking/choreographer với `customerPrice` = `suggestedPrice` (hoặc giá khác)
+            5. Gọi API POST /booking/choreographer. Nếu không gửi `customerPrice`, hệ thống tự dùng `suggestedPrice`; nếu gửi, hệ thống dùng giá bạn gửi để tính phí (20/80).
 
             **Mục đích:**
             - Giúp customer biết giá trước khi quyết định tạo booking
@@ -426,7 +425,7 @@ class BookingController {
             2. Gọi API này để tính giá
             3. Hiển thị `suggestedPrice` cho customer
             4. Customer quyết định giá (dùng `suggestedPrice` hoặc giá khác)
-            5. Gọi API POST /booking/dancers với `customerPrice` = `suggestedPrice` (hoặc giá khác)
+            5. Gọi API POST /booking/dancers. Nếu không gửi `customerPrice`, hệ thống tự dùng `suggestedPrice`; nếu gửi, hệ thống dùng giá bạn gửi để tính phí (20/80).
 
             **Request Body Example:**
             ```json
@@ -493,14 +492,11 @@ class BookingController {
 
             - `suggestedPrice`: Giá gợi ý của hệ thống (10,800,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
               - Công thức: suggestedPrice = totalPrice × 1.2
-              - Đây là giá customer nên điền vào `customerPrice` khi tạo booking
+              - Nếu không nhập `customerPrice` khi tạo booking, hệ thống sẽ lấy `suggestedPrice` làm giá áp dụng.
 
-            - `platformFee`: Phí nền tảng = 20% của suggestedPrice (2,160,000 VNĐ)
-              - Công thức: platformFee = suggestedPrice × 20%
-              - Lưu ý: Platform fee được tính trên suggestedPrice (tổng tiền customer trả), không phải totalPrice
+            - `platformFee`: Phí nền tảng = 20% của giá được áp dụng (suggestedPrice nếu khách không nhập)
 
-            - `providerAmount`: Số tiền provider nhận được = suggestedPrice - platformFee (8,640,000 VNĐ)
-              - Công thức: providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%
+            - `providerAmount`: Số tiền provider nhận được = giá áp dụng × 80%
               - Đây là số tiền provider sẽ nhận khi booking hoàn thành
 
             - `pricePerHour`: Giá 1 người/giờ của dancer (500,000 VNĐ)
@@ -547,18 +543,18 @@ class BookingController {
             - `studentGender`: Giới tính học viên (MALE, FEMALE, BOTH)
             - `bookingExtraServiceRequests`: Danh sách dịch vụ thêm (optional)
             - `bookingNature`: STANDARD hoặc URGENT (optional)
-            - `customerPrice`: Giá customer muốn trả (VND) - **BẮT BUỘC**. Có thể dùng giá gợi ý từ API POST /booking/choreographer/total-price
+            - `customerPrice`: Giá customer muốn trả (VND) - **TÙY CHỌN**. Nếu bỏ trống, hệ thống sẽ dùng `suggestedPrice` từ API /total-price làm giá áp dụng và tính fee 20/80 trên giá đó.
 
             **Response:**
             Trả về `BookingResponse` với booking vừa tạo:
             - Status = `BOOKING_PENDING`, `isPaid = false` (chưa thanh toán)
             - `performanceDate`: Ngày diễn (từ training session đầu tiên)
             - `trainingSessions`: Danh sách các buổi tập đã tạo
-            - `price`: Giá customer trả (`customerPrice`)
+            - `price`: Giá áp dụng (customerPrice nếu có, nếu không = suggestedPrice)
             - `suggestedPrice`: Giá gợi ý của hệ thống
-            - `customerPrice`: Giá customer muốn trả
-            - `platformFee`: Phí nền tảng (20% của customerPrice)
-            - `providerAmount`: Số tiền provider nhận được (customerPrice - platformFee)
+            - `customerPrice`: Giá customer muốn trả (hoặc null nếu không gửi)
+            - `platformFee`: Phí nền tảng (20% của giá áp dụng)
+            - `providerAmount`: Số tiền provider nhận được (80% giá áp dụng)
             - `isPaid`: false (chưa thanh toán)
             - `paidAt`: null
 
@@ -609,7 +605,7 @@ class BookingController {
             - ScheduledTime phải trong tương lai
             - Nếu bookingNature = URGENT: buổi tập đầu tiên phải sau 16-48 giờ
             - Nếu bookingNature = STANDARD: buổi tập đầu tiên phải sau 1 tuần
-            - `customerPrice` bắt buộc phải có và > 0
+            - `customerPrice` nếu không gửi, hệ thống sẽ dùng `suggestedPrice`; nếu gửi phải > 0
             """)
     public ResponseEntity<BookingResponse> addChoreographyBooking(
             @Valid @RequestBody ChoreographyBookingRequest request) {
@@ -676,7 +672,7 @@ class BookingController {
             - `startTime` (bắt buộc): Giờ bắt đầu show (HH:mm)
             - `endTime` (bắt buộc): Giờ kết thúc show (HH:mm)
             - `numberOfPeople` (bắt buộc): Số lượng thành viên cần thuê
-            - `customerPrice` (bắt buộc): Giá customer muốn trả (VND). Có thể dùng giá gợi ý từ API `POST /booking/dancers/total-price`
+            - `customerPrice` (tùy chọn): Giá customer muốn trả (VND). Nếu bỏ trống, hệ thống dùng `suggestedPrice` từ API `POST /booking/dancers/total-price` làm giá áp dụng
             - `actItems` (bắt buộc): Danh sách các tiết mục (ít nhất 1 item)
 
             **Tính giá tự động:**
@@ -1213,7 +1209,7 @@ class BookingController {
             **Điều kiện:**
             - ✅ Chỉ owner (customer tạo booking) mới có quyền thanh toán
             - ✅ Booking phải ở trạng thái `BOOKING_PENDING` và chưa thanh toán
-            - ✅ Booking phải có `customerPrice` (bắt buộc)
+            - ✅ Booking phải có `customerPrice` (nếu không gửi khi tạo, hệ thống đã tự set = suggestedPrice)
             - ✅ Số dư wallet phải đủ để thanh toán
 
             **Response Example:**

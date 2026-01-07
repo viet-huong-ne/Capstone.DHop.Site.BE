@@ -40,9 +40,10 @@ public class TotalPriceResponse {
             example = "1800000",
             description =
                     """
-            Phí nền tảng (platform fee) = 20% của suggestedPrice (tổng tiền customer sẽ trả).
-            Công thức: platformFee = suggestedPrice × 20%.
-            Lưu ý: Platform fee được tính trên suggestedPrice (20% của suggestedPrice).
+            Phí nền tảng (platform fee) tính trên giá gợi ý = 20% của suggestedPrice.
+            - Công thức gợi ý: platformFee = suggestedPrice × 20%.
+            - Nếu customer không nhập giá khi tạo booking, giá áp dụng = suggestedPrice → platformFee này chính là phí sẽ thu.
+            - Nếu customer nhập giá khác, phí thực tế sẽ được tính lại = 20% của giá khách nhập.
             """)
     private BigDecimal platformFee;
 
@@ -51,9 +52,7 @@ public class TotalPriceResponse {
             description =
                     """
             Giá gợi ý của hệ thống (suggestedPrice) = totalPrice × 1.2.
-            Đây là giá customer nên dùng khi tạo booking (điền vào customerPrice).
-            Công thức: suggestedPrice = totalPrice × 1.2 = totalPrice + (totalPrice × 20%).
-            Khi customer trả suggestedPrice, platformFee thực tế = 20% của suggestedPrice.
+            Nếu customer không nhập giá khi tạo booking, hệ thống sẽ dùng suggestedPrice làm giá áp dụng để chia 20/80.
             """)
     private BigDecimal suggestedPrice;
 
@@ -61,11 +60,10 @@ public class TotalPriceResponse {
             example = "9000000",
             description =
                     """
-            Số tiền provider (dancer/choreographer) nhận được khi booking hoàn thành.
-            Công thức: providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%.
-            Lưu ý: Nếu customer trả suggestedPrice, thì:
-            - platformFee = suggestedPrice × 20%
-            - providerAmount = suggestedPrice - platformFee = suggestedPrice × 80%
+            Số tiền provider (dancer/choreographer) nhận được dựa trên giá gợi ý.
+            - Công thức gợi ý: providerAmount = suggestedPrice × 80%.
+            - Nếu customer không nhập giá khi tạo booking, providerAmount thực tế = 80% của suggestedPrice.
+            - Nếu customer nhập giá khác, providerAmount thực tế = 80% của giá khách nhập.
             """)
     private BigDecimal providerAmount;
 
