@@ -69,6 +69,71 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
             Pageable pageable);
 
     /**
+     * ✅ OPTIMIZED VERSION: Eager load tất cả relationships cần thiết để tránh N+1 query.
+     * 
+     * Chiến lược 2-phase query:
+     * 1. Query pagination để lấy IDs (không FETCH JOIN để tránh Cartesian product)
+     * 2. Query lại với FETCH JOIN cho các IDs đã lấy
+     * 
+     * Sử dụng cho API list job posts với performance cao.
+     */
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.area
+            LEFT JOIN FETCH jp.postedBy
+            LEFT JOIN FETCH jp.goal
+            LEFT JOIN FETCH jp.studentLevel
+            WHERE jp.id IN :jobPostIds
+            """)
+    List<JobPost> findByIdsWithBasicRelations(@Param("jobPostIds") List<Long> jobPostIds);
+
+    /**
+     * ✅ Query riêng để eager load collections (ManyToMany, OneToMany) sau khi đã có IDs.
+     * Tránh Cartesian product bằng cách tách thành nhiều queries.
+     */
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.danceTypes
+            WHERE jp.id IN :jobPostIds
+            """)
+    List<JobPost> findByIdsWithDanceTypes(@Param("jobPostIds") List<Long> jobPostIds);
+
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.applications
+            WHERE jp.id IN :jobPostIds
+            """)
+    List<JobPost> findByIdsWithApplications(@Param("jobPostIds") List<Long> jobPostIds);
+
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.trainingSessions
+            WHERE jp.id IN :jobPostIds
+            """)
+    List<JobPost> findByIdsWithTrainingSessions(@Param("jobPostIds") List<Long> jobPostIds);
+
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.desiredSongLinks
+            WHERE jp.id IN :jobPostIds
+            """)
+    List<JobPost> findByIdsWithDesiredSongLinks(@Param("jobPostIds") List<Long> jobPostIds);
+
+    @Query(
+            """
+            SELECT DISTINCT jp FROM JobPost jp
+            LEFT JOIN FETCH jp.actItems ai
+            LEFT JOIN FETCH ai.danceType
+            WHERE jp.id IN :jobPostIds
+            """)
+    List<JobPost> findByIdsWithActItems(@Param("jobPostIds") List<Long> jobPostIds);
+
+    /**
      * Tìm các job post đã hết hạn nhưng chưa được đánh dấu là EXPIRED.
      * Dùng cho scheduled job để tự động đánh dấu và gửi thông báo.
      */
