@@ -380,7 +380,7 @@ class BookingController {
             Trả về `TotalPriceResponse` với:
             - `totalPrice`: Tổng giá cơ bản trước platform fee (VND) - bao gồm giá training sessions + extra services + phụ phí urgent (nếu có)
             - `suggestedPrice`: Giá gợi ý của hệ thống (VND) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
-              - Công thức: suggestedPrice = totalPrice × 1.25
+              - Công thức: suggestedPrice = totalPrice / 0.8 (để sau khi trừ 20% phí, provider nhận đủ 80%)
               - Nếu không nhập `customerPrice` khi tạo booking, hệ thống sẽ lấy `suggestedPrice` làm giá áp dụng.
             - `platformFee`: Phí nền tảng = 20% của giá được áp dụng (suggestedPrice nếu khách không nhập)
             - `providerAmount`: Số tiền provider nhận được = giá áp dụng × 80%
@@ -491,7 +491,7 @@ class BookingController {
               - Ví dụ: (500,000 × 5 × 2) + 1,000,000 + 3,000,000 (urgent) = 9,000,000
 
             - `suggestedPrice`: Giá gợi ý của hệ thống (10,800,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
-              - Công thức: suggestedPrice = totalPrice × 1.2
+              - Công thức: suggestedPrice = totalPrice / 0.8
               - Nếu không nhập `customerPrice` khi tạo booking, hệ thống sẽ lấy `suggestedPrice` làm giá áp dụng.
 
             - `platformFee`: Phí nền tảng = 20% của giá được áp dụng (suggestedPrice nếu khách không nhập)
