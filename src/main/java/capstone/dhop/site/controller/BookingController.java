@@ -378,9 +378,9 @@ class BookingController {
 
             **Response:**
             Trả về `TotalPriceResponse` với:
-            - `totalPrice`: Tổng giá cơ bản trước platform fee (VND) - bao gồm giá training sessions + extra services + phụ phí urgent (nếu có)
+            - `totalPrice`: Tổng giá cơ bản khách phải trả (VND) - bao gồm giá training sessions + extra services + phụ phí urgent (nếu có)
             - `suggestedPrice`: Giá gợi ý của hệ thống (VND) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
-              - Công thức: suggestedPrice = totalPrice / 0.8 (để sau khi trừ 20% phí, provider nhận đủ 80%)
+              - Công thức: suggestedPrice = totalPrice (không cộng thêm % nào)
               - Nếu không nhập `customerPrice` khi tạo booking, hệ thống sẽ lấy `suggestedPrice` làm giá áp dụng.
             - `platformFee`: Phí nền tảng = 20% của giá được áp dụng (suggestedPrice nếu khách không nhập)
             - `providerAmount`: Số tiền provider nhận được = giá áp dụng × 80%
@@ -472,8 +472,8 @@ class BookingController {
               "durationHours": 2.0,
               "extraServicesTotal": 1000000,
               "platformFee": 1800000,
-              "suggestedPrice": 10800000,
-              "providerAmount": 8640000,
+              "suggestedPrice": 9000000,
+              "providerAmount": 7200000,
               "extraServices": [
                 {
                   "name": "Trang điểm",
@@ -486,12 +486,12 @@ class BookingController {
             ```
 
             **Giải thích các field trong response:**
-            - `totalPrice`: Giá cơ bản trước platform fee (9,000,000 VNĐ)
+            - `totalPrice`: Tổng bill khách phải trả (9,000,000 VNĐ)
               - Công thức: (giá/người/giờ × số người × số giờ) + dịch vụ thêm + phụ phí urgent (nếu có)
               - Ví dụ: (500,000 × 5 × 2) + 1,000,000 + 3,000,000 (urgent) = 9,000,000
 
-            - `suggestedPrice`: Giá gợi ý của hệ thống (10,800,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
-              - Công thức: suggestedPrice = totalPrice / 0.8
+            - `suggestedPrice`: Giá gợi ý của hệ thống (9,000,000 VNĐ) ⭐ **DÙNG GIÁ NÀY KHI TẠO BOOKING**
+              - Công thức: suggestedPrice = totalPrice (không markup)
               - Nếu không nhập `customerPrice` khi tạo booking, hệ thống sẽ lấy `suggestedPrice` làm giá áp dụng.
 
             - `platformFee`: Phí nền tảng = 20% của giá được áp dụng (suggestedPrice nếu khách không nhập)
