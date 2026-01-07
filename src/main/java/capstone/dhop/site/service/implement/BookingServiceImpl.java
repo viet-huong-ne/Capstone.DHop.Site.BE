@@ -1087,6 +1087,7 @@ class BookingServiceImpl implements BookingService {
                 basePrice = basePrice.add(urgentSurcharge);
             }
 
+            // suggestedPrice = base / 0.8 => đảm bảo provider nhận đủ 80% sau khi trừ 20% phí
             BigDecimal suggestedPrice = basePrice.divide(new BigDecimal("0.8"), 2, RoundingMode.HALF_UP);
             BigDecimal customerPrice = request.getCustomerPrice();
 
