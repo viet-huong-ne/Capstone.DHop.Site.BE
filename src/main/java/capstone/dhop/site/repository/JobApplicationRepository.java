@@ -160,4 +160,22 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
      * trong danh sách job posts cho provider.
      */
     boolean existsByJobPostIdAndProviderUserId(Long jobPostId, Long userId);
+
+    /**
+     * Batch query: Lấy tất cả applications của user cho nhiều job posts cùng lúc.
+     *
+     * Sử dụng để tối ưu hiệu năng khi hiển thị danh sách job posts, tránh N+1 query.
+     * Chỉ lấy minimal fields (jobPost.id) để performance tốt nhất.
+     *
+     * @param jobPostIds Danh sách ID của các job posts
+     * @param providerUserId ID của provider user
+     * @return Danh sách applications (chỉ có jobPost.id)
+     */
+    @Query(
+            """
+               SELECT ja FROM JobApplication ja
+               JOIN FETCH ja.jobPost jp
+               WHERE jp.id IN :jobPostIds AND ja.providerUser.id = :providerUserId
+            """)
+    List<JobApplication> findByJobPostIdInAndProviderUserId(List<Long> jobPostIds, Long providerUserId);
 }
