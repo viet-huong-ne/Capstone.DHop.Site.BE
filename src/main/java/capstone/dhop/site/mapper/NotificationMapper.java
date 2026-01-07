@@ -573,6 +573,21 @@ public class NotificationMapper {
     }
 
     /**
+     * Notification khi customer cập nhật booking (gửi cho Choreographer)
+     */
+    public static NotificationRequest bookingUpdatedForChoreographer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã được cập nhật")
+                .userUUID(userUUID)
+                .message("Khách hàng đã cập nhật thông tin đơn hàng mã số " + bookingId)
+                .type(NotificationType.info)
+                .link("/choreographer-home?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_UPDATED)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
      * Notification khi customer thanh toán booking (gửi cho Dancer)
      */
     public static NotificationRequest bookingPaidForDancer(Long bookingId, String userUUID) {
@@ -583,6 +598,22 @@ public class NotificationMapper {
                         + ". Bạn có thể chấp nhận và assign crew")
                 .type(NotificationType.success)
                 .link("/dance-crew-home?tab=bookings&bookingId=" + bookingId)
+                .event(NotificationEventEnum.BOOKING_PAID)
+                .bookingId(bookingId)
+                .build();
+    }
+
+    /**
+     * Notification khi customer thanh toán booking (gửi cho Choreographer)
+     */
+    public static NotificationRequest bookingPaidForChoreographer(Long bookingId, String userUUID) {
+        return NotificationRequest.builder()
+                .title("Đơn hàng đã được thanh toán")
+                .userUUID(userUUID)
+                .message("Khách hàng đã thanh toán đơn hàng mã số " + bookingId
+                        + ". Bạn có thể chấp nhận booking")
+                .type(NotificationType.success)
+                .link("/choreographer-home?tab=bookings&bookingId=" + bookingId)
                 .event(NotificationEventEnum.BOOKING_PAID)
                 .bookingId(bookingId)
                 .build();

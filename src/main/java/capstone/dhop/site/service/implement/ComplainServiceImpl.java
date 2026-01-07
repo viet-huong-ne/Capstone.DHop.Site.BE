@@ -994,8 +994,8 @@ class ComplainServiceImpl implements ComplainService {
             List<Complain> existingComplains = complainRepository.findByBooking_Id(bookingId);
             if (!existingComplains.isEmpty()) {
                 // Tìm complain đang pending
-                List<String> pendingStatuses = Arrays.asList(
-                        StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
+                List<String> pendingStatuses =
+                        Arrays.asList(StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
                 Optional<Complain> pendingComplain = existingComplains.stream()
                         .filter(c -> pendingStatuses.contains(c.getStatus().getStatusName()))
                         .findFirst();
@@ -1024,8 +1024,8 @@ class ComplainServiceImpl implements ComplainService {
 
         // 3. Kiểm tra có complain đang pending không (nếu booking không ở trạng thái COMPLAIN)
         if (!StatusEnum.BOOKING_COMPLAIN.getName().equals(bookingStatusName)) {
-            List<String> pendingStatuses = Arrays.asList(
-                    StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
+            List<String> pendingStatuses =
+                    Arrays.asList(StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
             Optional<Complain> pendingComplain =
                     complainRepository.findFirstByBooking_IdAndFromUser_IdAndStatus_StatusNameIn(
                             bookingId, userId, pendingStatuses);
@@ -1051,8 +1051,8 @@ class ComplainServiceImpl implements ComplainService {
         }
 
         // Kiểm tra có complain đang pending không
-        List<String> pendingStatuses = Arrays.asList(
-                StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
+        List<String> pendingStatuses =
+                Arrays.asList(StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
         Optional<Complain> pendingComplain =
                 complainRepository.findFirstByUserSubscription_IdAndFromUser_IdAndStatus_StatusNameIn(
                         userSubscriptionId, userId, pendingStatuses);
@@ -1071,8 +1071,8 @@ class ComplainServiceImpl implements ComplainService {
         Long userId = currentUser.getId();
 
         // Kiểm tra có general complain đang pending không
-        List<String> pendingStatuses = Arrays.asList(
-                StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
+        List<String> pendingStatuses =
+                Arrays.asList(StatusEnum.COMPLAIN_NEW.getName(), StatusEnum.COMPLAIN_REVIEW_PROGRESS.getName());
         Optional<Complain> pendingComplain =
                 complainRepository.findFirstGeneralComplainByUserAndStatusIn(userId, pendingStatuses);
 

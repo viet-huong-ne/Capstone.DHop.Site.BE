@@ -6,6 +6,7 @@ import capstone.dhop.site.dto.request.training.TrainingSessionRequest;
 import capstone.dhop.site.exception.ErrorKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
@@ -117,4 +118,17 @@ public class ChoreographyBookingRequest {
     @Schema(example = "3", description = "Số lượng học viên Nữ")
     @Builder.Default
     private Integer numberOfFemaleStudents = 0;
+
+    @Schema(
+            example = "5000000",
+            description =
+                    """
+            Giá customer muốn trả (VND). Có thể dùng giá gợi ý từ API POST /booking/choreographer/total-price.
+
+            **Lưu ý:**
+            - Field này bắt buộc khi tạo booking
+            - Có thể dùng `suggestedPrice` từ API tính giá trước, hoặc giá khác do customer tự quyết định
+            - Tiền CHƯA được trừ khi tạo booking, customer cần thanh toán sau qua API POST /booking/{bookingId}/pay
+            """)
+    private BigDecimal customerPrice;
 }
