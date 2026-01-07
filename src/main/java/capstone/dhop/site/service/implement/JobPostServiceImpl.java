@@ -2309,15 +2309,29 @@ class JobPostServiceImpl implements JobPostService {
                 ? getUserActiveBookings(currentUser)
                 : Collections.emptyList();
 
+        // ✅ BATCH LOAD: Lấy tất cả applications của user cho các job posts này một lần
+        // Thay vì gọi hasAlreadyApplied() N lần (N+1 query), chỉ gọi 1 query duy nhất
+        Set<Long> appliedJobPostIds = Collections.emptySet();
+        if (isAuthenticated && currentUser != null && !page.getContent().isEmpty()) {
+            List<Long> jobPostIds = page.getContent().stream()
+                    .map(JobPost::getId)
+                    .toList();
+            appliedJobPostIds = jobApplicationRepository
+                    .findByJobPostIdInAndProviderUserId(jobPostIds, currentUser.getId())
+                    .stream()
+                    .map(app -> app.getJobPost().getId())
+                    .collect(Collectors.toSet());
+        }
+
         List<DancerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
             String conflictReason = null;
-            boolean alreadyApplied = false;
+            // ✅ Sử dụng Set lookup O(1) thay vì query DB riêng lẻ
+            boolean alreadyApplied = appliedJobPostIds.contains(jobPost.getId());
 
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
-                alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
                 ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser, userBookings);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;
@@ -2361,15 +2375,29 @@ class JobPostServiceImpl implements JobPostService {
                 ? getUserActiveBookings(currentUser)
                 : Collections.emptyList();
 
+        // ✅ BATCH LOAD: Lấy tất cả applications của user cho các job posts này một lần
+        // Thay vì gọi hasAlreadyApplied() N lần (N+1 query), chỉ gọi 1 query duy nhất
+        Set<Long> appliedJobPostIds = Collections.emptySet();
+        if (isAuthenticated && currentUser != null && !page.getContent().isEmpty()) {
+            List<Long> jobPostIds = page.getContent().stream()
+                    .map(JobPost::getId)
+                    .toList();
+            appliedJobPostIds = jobApplicationRepository
+                    .findByJobPostIdInAndProviderUserId(jobPostIds, currentUser.getId())
+                    .stream()
+                    .map(app -> app.getJobPost().getId())
+                    .collect(Collectors.toSet());
+        }
+
         List<ChoreographerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
             String conflictReason = null;
-            boolean alreadyApplied = false;
+            // ✅ Sử dụng Set lookup O(1) thay vì query DB riêng lẻ
+            boolean alreadyApplied = appliedJobPostIds.contains(jobPost.getId());
 
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
-                alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
                 ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser, userBookings);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;

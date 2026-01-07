@@ -852,7 +852,16 @@ class DancerServiceImpl implements DancerService {
     /**
      * Helper method: Build CrewDanceGroupResponse từ CrewDanceGroup entity
      */
-    private CrewDanceGroupResponse buildCrewDanceGroupResponse(CrewDanceGroup crew) {
+    /**
+     * Build CrewDanceGroupResponse với batch data từ Map (tối ưu performance).
+     * Sử dụng khi có nhiều crew cùng lúc (list/page).
+     *
+     * @param crew Crew member
+     * @param bookingCountsMap Map chứa số booking active của các crew (đã được batch load)
+     * @return CrewDanceGroupResponse
+     */
+    private CrewDanceGroupResponse buildCrewDanceGroupResponse(
+            CrewDanceGroup crew, Map<Long, Long> bookingCountsMap) {
         // ✅ Lấy activation status
         String activationStatusName =
                 crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
@@ -864,8 +873,8 @@ class DancerServiceImpl implements DancerService {
                 crew.getWorkStatus() != null ? crew.getWorkStatus().getStatusName() : null;
         String workDisplay = getWorkStatusDisplay(workStatusName);
 
-        // ✅ Đếm số booking active
-        long activeCount = crewAvailabilityService.countActiveBookings(crew.getId());
+        // ✅ Sử dụng batch data thay vì query riêng lẻ
+        long activeCount = bookingCountsMap.getOrDefault(crew.getId(), 0L);
         boolean canAccept = isActivated && !StatusEnum.DANCE_CREW_FULL.getName().equals(workStatusName);
 
         return CrewDanceGroupResponse.builder()
@@ -889,6 +898,17 @@ class DancerServiceImpl implements DancerService {
                 .dancerStatus(crew.getStatus() != null ? crew.getStatus().getDescription() : null)
                 .statusEnumName(crew.getStatus() != null ? crew.getStatus().getStatusName() : null)
                 .build();
+    }
+
+    /**
+     * Build CrewDanceGroupResponse cho single crew (backward compatibility).
+     * Sử dụng khi chỉ có 1 crew (getById, update, etc).
+     */
+    private CrewDanceGroupResponse buildCrewDanceGroupResponse(CrewDanceGroup crew) {
+        // Query riêng lẻ cho single crew - chấp nhận được
+        long activeCount = crewAvailabilityService.countActiveBookings(crew.getId());
+        // Sử dụng batch version với Map chứa 1 entry
+        return buildCrewDanceGroupResponse(crew, Map.of(crew.getId(), activeCount));
     }
 
     /**
@@ -925,7 +945,10 @@ class DancerServiceImpl implements DancerService {
             updateWorkStatus(crew, activeCount);
         }
 
-        return crewMembers.stream().map(this::buildCrewDanceGroupResponse).toList();
+        // ✅ Sử dụng batch version của buildCrewDanceGroupResponse
+        return crewMembers.stream()
+                .map(crew -> buildCrewDanceGroupResponse(crew, bookingCountsMap))
+                .toList();
     }
 
     @Override
@@ -952,8 +975,10 @@ class DancerServiceImpl implements DancerService {
             updateWorkStatus(crew, activeCount);
         }
 
-        List<CrewDanceGroupResponse> items =
-                crewMembers.stream().map(this::buildCrewDanceGroupResponse).toList();
+        // ✅ Sử dụng batch version của buildCrewDanceGroupResponse
+        List<CrewDanceGroupResponse> items = crewMembers.stream()
+                .map(crew -> buildCrewDanceGroupResponse(crew, bookingCountsMap))
+                .toList();
 
         return CrewDanceGroupPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1) // Spring Data JPA uses 0-based page numbers
