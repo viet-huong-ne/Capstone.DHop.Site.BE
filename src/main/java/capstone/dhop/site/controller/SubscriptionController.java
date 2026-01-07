@@ -172,7 +172,7 @@ class SubscriptionController {
                     """
             **Roles:** STAFF, ADMIN
 
-            Staff xóa gói đăng ký khỏi hệ thống.
+            Staff "xóa" (ngừng bán) một gói đăng ký khỏi hệ thống.
 
             **Path Parameters:**
             - `id`: ID của gói đăng ký cần xóa
@@ -181,8 +181,12 @@ class SubscriptionController {
             - `204 No Content` nếu xóa thành công
 
             **Lưu ý:**
-            - Không thể xóa gói đang được sử dụng bởi user
-            - Nên toggle inactive thay vì xóa nếu gói đang được sử dụng
+            - Hành động này thực chất là: set `status = SUBSCRIPTION_INACTIVE` cho gói
+            - Các user đã mua gói này vẫn tiếp tục sử dụng quyền lợi cho tới khi hết hạn (permissions không bị xóa)
+            - Gói INACTIVE sẽ:
+              - Không hiển thị trong API public `/subscription` (vì chỉ trả về gói ACTIVE)
+              - Không thể mua mới qua API `/subscription/buy/{id}` (server sẽ trả lỗi SUBSCRIPTION_NOT_FOUND)
+            - Dùng khi muốn ngừng bán gói nhưng không làm mất quyền của user đã mua trước đó
             """)
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<Void> deleteSubscription(@PathVariable Long id) {
@@ -294,9 +298,12 @@ class SubscriptionController {
             3. User có quyền lợi tương ứng với gói đã mua
 
             **Lưu ý:**
+            - Chỉ có thể mua các gói đang ở trạng thái `SUBSCRIPTION_ACTIVE`
+              - Nếu gói đã bị ngừng bán (`SUBSCRIPTION_INACTIVE`), API sẽ trả lỗi SUBSCRIPTION_NOT_FOUND
+              - Điều này đảm bảo user mới không thể mua gói cũ đã ngừng bán, nhưng user cũ vẫn giữ quyền lợi tới khi hết hạn
             - Cần thanh toán để kích hoạt gói
-            - Có thể mua nhiều gói cùng lúc
-            - Gói có thời hạn, hết hạn cần gia hạn
+            - Có thể mua nhiều gói cùng lúc (ví dụ: 1 gói VIP + nhiều gói Boost)
+            - Gói có thời hạn, hết hạn cần gia hạn hoặc mua lại
             """)
     public ResponseEntity<ResponseData> buySubscription(@PathVariable Long id) {
         return ok(userSubscriptionService.checkoutUrlForSubscription(id));
