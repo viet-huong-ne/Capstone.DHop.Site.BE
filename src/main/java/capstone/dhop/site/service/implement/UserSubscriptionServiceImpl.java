@@ -64,6 +64,12 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 .getSubscription(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
 
+        // Chỉ cho phép mua gói đang active
+        if (subscription.getStatus() == null
+                || !StatusEnum.SUBSCRIPTION_ACTIVE.getName().equals(subscription.getStatus().getStatusName())) {
+            throw new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND);
+        }
+
         Wallet wallet = user.getWallet();
         BigDecimal balance = wallet.getBalance();
         BigDecimal price = subscription.getPrice();

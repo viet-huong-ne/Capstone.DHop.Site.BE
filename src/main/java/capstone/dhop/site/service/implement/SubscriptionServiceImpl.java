@@ -101,8 +101,9 @@ class SubscriptionServiceImpl implements SubscriptionService {
         Subscription subscription = subscriptionRepository
                 .findBySubscriptionId(id)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND));
+        // Ngừng bán gói: chuyển sang INACTIVE nhưng giữ lại permissions
+        // để các user đã mua vẫn tiếp tục sử dụng quyền lợi cho tới khi hết hạn.
         subscription.setStatus(statusHelperService.get(StatusEnum.SUBSCRIPTION_INACTIVE));
-        subscription.clearPermissions();
         subscriptionRepository.save(subscription);
     }
 

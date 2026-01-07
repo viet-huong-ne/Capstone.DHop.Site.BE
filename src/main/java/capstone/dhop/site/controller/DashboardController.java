@@ -114,6 +114,11 @@ public class DashboardController {
             - Nếu không có startDate/endDate, hệ thống sẽ tự động lấy tháng hiện tại
             - Comparison period được tính tự động dựa trên period hiện tại (ví dụ: tháng này vs tháng trước)
             - Tất cả giá trị revenue đều tính bằng VND
+            - totalRevenue, pendingRevenue, averagePerBooking/averagePerSession đều dựa trên **tiền công thực nhận** (net = customerPrice - platformFee), **không phải** tổng tiền customer thanh toán
+            - Giải thích chi tiết cho FE:
+              - `totalRevenue`: Tổng tiền công đã vào ví biên đạo (DEPOSIT gắn với booking COMPLETE)
+              - `pendingRevenue`: Tiền công của các booking COMPLETE nhưng chưa vào ví (net = customerPrice - platformFee)
+              - `averagePerBooking`/`averagePerSession`: Trung bình theo tiền công thực nhận (net)
             """)
     @ApiResponses(
             value = {
@@ -273,6 +278,12 @@ public class DashboardController {
             **Lưu ý:**
             - totalPerformances: Tổng số lần biểu diễn đã hoàn thành
             - performanceCompletionRate: Tỷ lệ hoàn thành performance (completed / total bookings)
+            - Tất cả giá trị revenue đều tính bằng VND
+            - totalRevenue, pendingRevenue, averagePerBooking đều dựa trên **tiền công thực nhận** (net = customerPrice - platformFee), **không phải** tổng tiền customer thanh toán
+            - Giải thích chi tiết cho FE:
+              - `totalRevenue`: Tổng tiền công đã vào ví dancer (DEPOSIT gắn với booking COMPLETE)
+              - `pendingRevenue`: Tiền công của các booking COMPLETE nhưng chưa vào ví (net = customerPrice - platformFee)
+              - `averagePerBooking`: Trung bình theo tiền công thực nhận (net)
             """)
     @ApiResponses(
             value = {

@@ -223,9 +223,11 @@ public class DashboardServiceImpl implements DashboardService {
         BigDecimal availableBalance = wallet != null ? wallet.getBalance() : BigDecimal.ZERO;
 
         if (wallet != null) {
+            // Doanh thu đã nhận: lấy các giao dịch DEPOSIT vào ví choreographer
+            // với trạng thái WALLET_STATUS_BOOKING_RECEIVE gắn với booking COMPLETE.
             List<WalletTransaction> tx =
                     walletTransactionRepository
-                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT)
+                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.DEPOSIT)
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
@@ -241,16 +243,18 @@ public class DashboardServiceImpl implements DashboardService {
 
             totalRevenue = tx.stream().map(WalletTransaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            // Pending revenue (bookings completed but not yet paid)
-            pendingRevenue = bookings.stream()
+            // Pending revenue (bookings completed but tiền công chưa về ví choreographer)
+            BigDecimal completedNet = bookings.stream()
                     .filter(b -> b.getStatus() != null
                             && StatusEnum.BOOKING_COMPLETE
                                     .getName()
                                     .equals(b.getStatus().getStatusName()))
-                    .filter(b -> b.getPrice() != null)
-                    .map(Booking::getPrice)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .subtract(totalRevenue);
+                    .map(b -> b.getBasePrice() != null
+                            ? b.getBasePrice()
+                            : (b.getPrice() != null ? b.getPrice() : BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            pendingRevenue = completedNet.subtract(totalRevenue);
             if (pendingRevenue.compareTo(BigDecimal.ZERO) < 0) {
                 pendingRevenue = BigDecimal.ZERO;
             }
@@ -317,7 +321,7 @@ public class DashboardServiceImpl implements DashboardService {
             final LocalDateTime finalPrevTo = prevTo;
             List<WalletTransaction> prevTx =
                     walletTransactionRepository
-                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT)
+                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.DEPOSIT)
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
@@ -568,9 +572,11 @@ public class DashboardServiceImpl implements DashboardService {
         BigDecimal availableBalance = wallet != null ? wallet.getBalance() : BigDecimal.ZERO;
 
         if (wallet != null) {
+            // Doanh thu đã nhận: các giao dịch DEPOSIT vào ví dancer
+            // với trạng thái WALLET_STATUS_BOOKING_RECEIVE gắn với booking COMPLETE.
             List<WalletTransaction> tx =
                     walletTransactionRepository
-                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT)
+                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.DEPOSIT)
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
@@ -586,16 +592,18 @@ public class DashboardServiceImpl implements DashboardService {
 
             totalRevenue = tx.stream().map(WalletTransaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            // Pending revenue (bookings completed but not yet paid)
-            pendingRevenue = bookings.stream()
+            // Pending revenue (bookings completed nhưng tiền công chưa về ví dancer)
+            BigDecimal completedNet = bookings.stream()
                     .filter(b -> b.getStatus() != null
                             && StatusEnum.BOOKING_COMPLETE
                                     .getName()
                                     .equals(b.getStatus().getStatusName()))
-                    .filter(b -> b.getPrice() != null)
-                    .map(Booking::getPrice)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .subtract(totalRevenue);
+                    .map(b -> b.getBasePrice() != null
+                            ? b.getBasePrice()
+                            : (b.getPrice() != null ? b.getPrice() : BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            pendingRevenue = completedNet.subtract(totalRevenue);
             if (pendingRevenue.compareTo(BigDecimal.ZERO) < 0) {
                 pendingRevenue = BigDecimal.ZERO;
             }
@@ -652,7 +660,7 @@ public class DashboardServiceImpl implements DashboardService {
             final LocalDateTime finalPrevTo = prevTo;
             List<WalletTransaction> prevTx =
                     walletTransactionRepository
-                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.PAYMENT)
+                            .findByWalletIdAndType(wallet.getId(), WalletTransactionType.DEPOSIT)
                             .stream()
                             .filter(t -> {
                                 if (t.getCreatedAt() == null) return false;
