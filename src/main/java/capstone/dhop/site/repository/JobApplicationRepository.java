@@ -152,4 +152,12 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
                 WHERE ja.id = :applicationId
             """)
     Optional<JobApplication> findByIdWithFullProfile(Long applicationId);
+
+    /**
+     * Kiểm tra nhanh xem provider hiện tại đã apply vào job post hay chưa.
+     *
+     * Sử dụng query tối giản (không FETCH JOIN) để tránh overhead lớn khi được gọi nhiều lần
+     * trong danh sách job posts cho provider.
+     */
+    boolean existsByJobPostIdAndProviderUserId(Long jobPostId, Long userId);
 }
