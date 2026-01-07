@@ -148,15 +148,15 @@ public class DancerBookingCreateRequest {
     // ===========================
     // Payment field
     // ===========================
-    @NotNull(message = "Giá customer muốn trả không được để trống")
     @DecimalMin(value = "0", message = "Giá phải lớn hơn hoặc bằng 0")
     @Schema(
             description =
                     """
-            Giá customer muốn trả (VND, bắt buộc).
+            Giá customer muốn trả (VND, optional).
 
             **Lưu ý:**
-            - Đây là giá bạn muốn trả cho booking này
+            - Nếu bỏ trống, hệ thống tự dùng suggestedPrice (giá gợi ý) làm giá áp dụng.
+            - Nếu nhập, đây là giá bạn muốn trả cho booking này.
             - Bạn có thể dùng giá gợi ý từ hệ thống (gọi API GET /booking/dancers/total-price trước)
             - Hoặc nhập giá tùy ý
             - Giá này sẽ được dùng để thanh toán khi bạn gọi API POST /booking/{bookingId}/pay
