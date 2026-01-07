@@ -2304,6 +2304,18 @@ class JobPostServiceImpl implements JobPostService {
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.DANCER, areaId, now, pageable);
 
+        // ✅ EAGER LOAD: Initialize tất cả lazy relationships để tránh N+1 query
+        // Mapper cần access: area, postedBy, danceTypes, goal, applications, desiredSongLinks
+        for (JobPost jobPost : page.getContent()) {
+            Hibernate.initialize(jobPost.getArea());
+            Hibernate.initialize(jobPost.getPostedBy());
+            Hibernate.initialize(jobPost.getDanceTypes());
+            Hibernate.initialize(jobPost.getGoal());
+            Hibernate.initialize(jobPost.getApplications());
+            Hibernate.initialize(jobPost.getDesiredSongLinks());
+            Hibernate.initialize(jobPost.getActItems());
+        }
+
         // Chuẩn bị bookings một lần để tái sử dụng trong vòng lặp, tránh query lặp lại
         List<Booking> userBookings = isAuthenticated && currentUser != null
                 ? getUserActiveBookings(currentUser)
@@ -2370,6 +2382,19 @@ class JobPostServiceImpl implements JobPostService {
         Instant now = Instant.now();
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, now, pageable);
+
+        // ✅ EAGER LOAD: Initialize tất cả lazy relationships để tránh N+1 query
+        // Mapper cần access: area, postedBy, danceTypes, goal, studentLevel, applications, trainingSessions, desiredSongLinks
+        for (JobPost jobPost : page.getContent()) {
+            Hibernate.initialize(jobPost.getArea());
+            Hibernate.initialize(jobPost.getPostedBy());
+            Hibernate.initialize(jobPost.getDanceTypes());
+            Hibernate.initialize(jobPost.getGoal());
+            Hibernate.initialize(jobPost.getStudentLevel());
+            Hibernate.initialize(jobPost.getApplications());
+            Hibernate.initialize(jobPost.getTrainingSessions());
+            Hibernate.initialize(jobPost.getDesiredSongLinks());
+        }
 
         List<Booking> userBookings = isAuthenticated && currentUser != null
                 ? getUserActiveBookings(currentUser)
@@ -2439,6 +2464,24 @@ class JobPostServiceImpl implements JobPostService {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
 
+        // ✅ EAGER LOAD: Initialize lazy relationships để tránh lazy loading exception
+        Hibernate.initialize(jobPost.getArea());
+        Hibernate.initialize(jobPost.getPostedBy());
+        Hibernate.initialize(jobPost.getDanceTypes());
+        Hibernate.initialize(jobPost.getGoal());
+        Hibernate.initialize(jobPost.getApplications());
+        Hibernate.initialize(jobPost.getDesiredSongLinks());
+        
+        // Initialize actItems collection for DANCER job posts
+        if (jobPost.getActItems() != null) {
+            Hibernate.initialize(jobPost.getActItems());
+            jobPost.getActItems().forEach(actItem -> {
+                if (actItem.getDanceType() != null) {
+                    Hibernate.initialize(actItem.getDanceType());
+                }
+            });
+        }
+
         Boolean canApply = null; // null nếu chưa đăng nhập
         String conflictReason = null;
         boolean alreadyApplied = false;
@@ -2449,16 +2492,6 @@ class JobPostServiceImpl implements JobPostService {
             ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
             canApply = !conflictResult.hasConflict && !alreadyApplied;
             conflictReason = conflictResult.reason;
-        }
-
-        // Initialize actItems collection for DANCER job posts
-        if (jobPost.getActItems() != null) {
-            Hibernate.initialize(jobPost.getActItems());
-            jobPost.getActItems().forEach(actItem -> {
-                if (actItem.getDanceType() != null) {
-                    Hibernate.initialize(actItem.getDanceType());
-                }
-            });
         }
 
         return JobPostMapper.toDancerResponseWithApplyInfo(jobPost, canApply, conflictReason, alreadyApplied);
@@ -2483,6 +2516,16 @@ class JobPostServiceImpl implements JobPostService {
         if (jobPost.getProviderType() != JobProviderType.CHOREOGRAPHER) {
             throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
         }
+
+        // ✅ EAGER LOAD: Initialize lazy relationships để tránh lazy loading exception
+        Hibernate.initialize(jobPost.getArea());
+        Hibernate.initialize(jobPost.getPostedBy());
+        Hibernate.initialize(jobPost.getDanceTypes());
+        Hibernate.initialize(jobPost.getGoal());
+        Hibernate.initialize(jobPost.getStudentLevel());
+        Hibernate.initialize(jobPost.getApplications());
+        Hibernate.initialize(jobPost.getTrainingSessions());
+        Hibernate.initialize(jobPost.getDesiredSongLinks());
 
         Boolean canApply = null; // null nếu chưa đăng nhập
         String conflictReason = null;
