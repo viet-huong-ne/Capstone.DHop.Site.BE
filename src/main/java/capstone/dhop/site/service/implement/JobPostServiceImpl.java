@@ -1234,6 +1234,7 @@ class JobPostServiceImpl implements JobPostService {
      * trong các vòng lặp (ví dụ danh sách job posts) mà không phải query DB nhiều lần.
      */
     private ScheduleConflictResult checkScheduleConflict(JobPost jobPost, User user, List<Booking> userBookings) {
+        long conflictCheckStartTime = System.currentTimeMillis();
         // Validate không được đặt trong quá khứ
         LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
 
@@ -1383,10 +1384,16 @@ class JobPostServiceImpl implements JobPostService {
             }
         }
 
+        long totalTime = System.currentTimeMillis() - conflictCheckStartTime;
+        if (totalTime > 10) { // Log nếu mất > 10ms
+            log.warn("[PERF] checkScheduleConflict - Slow check: {}ms, jobPostId: {}, bookings: {}", 
+                    totalTime, jobPost.getId(), userBookings != null ? userBookings.size() : 0);
+        }
         return new ScheduleConflictResult(false, null);
     }
 
     private List<Booking> getUserActiveBookings(User user) {
+        long startTime = System.currentTimeMillis();
         List<Booking> result = new ArrayList<>();
 
         // Nếu user chưa đăng nhập, không có bookings nào
@@ -1396,20 +1403,37 @@ class JobPostServiceImpl implements JobPostService {
 
         // Check dancer bookings
         if (user.getDancer() != null) {
+            long dancerQueryTime = System.currentTimeMillis();
             List<Booking> dancerBookings = bookingRepository.findByDancerUserId(user.getId());
+            log.info("[PERF] getUserActiveBookings - Dancer query time: {}ms, found: {}", 
+                    System.currentTimeMillis() - dancerQueryTime, dancerBookings.size());
+            
+            long filterTime = System.currentTimeMillis();
             result.addAll(dancerBookings.stream()
                     .filter(b -> BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
                     .toList());
+            log.info("[PERF] getUserActiveBookings - Dancer filter time: {}ms, filtered: {}", 
+                    System.currentTimeMillis() - filterTime, result.size());
         }
 
         // Check choreographer bookings
         if (user.getChoreography() != null) {
+            long choreographerQueryTime = System.currentTimeMillis();
             List<Booking> choreographerBookings = bookingRepository.findByUserId(user.getId());
+            log.info("[PERF] getUserActiveBookings - Choreographer query time: {}ms, found: {}", 
+                    System.currentTimeMillis() - choreographerQueryTime, choreographerBookings.size());
+            
+            long filterTime = System.currentTimeMillis();
+            int beforeSize = result.size();
             result.addAll(choreographerBookings.stream()
                     .filter(b -> BLOCKING_STATUSES.contains(b.getStatus().getStatusName()))
                     .toList());
+            log.info("[PERF] getUserActiveBookings - Choreographer filter time: {}ms, filtered: {}", 
+                    System.currentTimeMillis() - filterTime, result.size() - beforeSize);
         }
 
+        log.info("[PERF] getUserActiveBookings - TOTAL time: {}ms, total bookings: {}", 
+                System.currentTimeMillis() - startTime, result.size());
         return result;
     }
 
@@ -2289,7 +2313,10 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public DancerJobPostPageResponse getOpenDancerJobPosts(Long areaId, Pageable pageable) {
+        long totalStartTime = System.currentTimeMillis();
+        
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        long authStartTime = System.currentTimeMillis();
         User currentUser = null;
         boolean isAuthenticated = false;
         try {
@@ -2299,19 +2326,25 @@ class JobPostServiceImpl implements JobPostService {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
         }
+        log.info("[PERF] getOpenDancerJobPosts - Auth time: {}ms", System.currentTimeMillis() - authStartTime);
 
+        long queryStartTime = System.currentTimeMillis();
         Instant now = Instant.now();
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.DANCER, areaId, now, pageable);
+        log.info("[PERF] getOpenDancerJobPosts - Main query time: {}ms, items: {}", 
+                System.currentTimeMillis() - queryStartTime, page.getContent().size());
 
         // ✅ BATCH LOAD: Eager load tất cả relationships bằng batch queries thay vì N+1
         // Chiến lược: Tách thành nhiều queries riêng để tránh Cartesian product
+        long batchLoadStartTime = System.currentTimeMillis();
         List<Long> jobPostIds = page.getContent().stream().map(JobPost::getId).toList();
         if (!jobPostIds.isEmpty()) {
             // Load basic relationships (ManyToOne)
             Map<Long, JobPost> jobPostMap = page.getContent().stream()
                     .collect(Collectors.toMap(JobPost::getId, jp -> jp));
             
+            long basicRelTime = System.currentTimeMillis();
             // Batch load và merge vào map
             jobPostRepository.findByIdsWithBasicRelations(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
@@ -2321,44 +2354,64 @@ class JobPostServiceImpl implements JobPostService {
                     existing.setGoal(jp.getGoal());
                 }
             });
+            log.info("[PERF] getOpenDancerJobPosts - Basic relations load: {}ms", 
+                    System.currentTimeMillis() - basicRelTime);
             
             // Batch load collections (ManyToMany, OneToMany) - tách riêng để tránh Cartesian product
+            long danceTypesTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithDanceTypes(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getDanceTypes() != null) {
                     existing.setDanceTypes(jp.getDanceTypes());
                 }
             });
+            log.info("[PERF] getOpenDancerJobPosts - DanceTypes load: {}ms", 
+                    System.currentTimeMillis() - danceTypesTime);
             
+            long applicationsTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithApplications(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getApplications() != null) {
                     existing.setApplications(jp.getApplications());
                 }
             });
+            log.info("[PERF] getOpenDancerJobPosts - Applications load: {}ms", 
+                    System.currentTimeMillis() - applicationsTime);
             
+            long songLinksTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithDesiredSongLinks(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getDesiredSongLinks() != null) {
                     existing.setDesiredSongLinks(jp.getDesiredSongLinks());
                 }
             });
+            log.info("[PERF] getOpenDancerJobPosts - DesiredSongLinks load: {}ms", 
+                    System.currentTimeMillis() - songLinksTime);
             
+            long actItemsTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithActItems(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getActItems() != null) {
                     existing.setActItems(jp.getActItems());
                 }
             });
+            log.info("[PERF] getOpenDancerJobPosts - ActItems load: {}ms", 
+                    System.currentTimeMillis() - actItemsTime);
         }
+        log.info("[PERF] getOpenDancerJobPosts - Total batch load time: {}ms", 
+                System.currentTimeMillis() - batchLoadStartTime);
 
         // Chuẩn bị bookings một lần để tái sử dụng trong vòng lặp, tránh query lặp lại
+        long bookingsStartTime = System.currentTimeMillis();
         List<Booking> userBookings = isAuthenticated && currentUser != null
                 ? getUserActiveBookings(currentUser)
                 : Collections.emptyList();
+        log.info("[PERF] getOpenDancerJobPosts - Get user bookings time: {}ms, count: {}", 
+                System.currentTimeMillis() - bookingsStartTime, userBookings.size());
 
         // ✅ BATCH LOAD: Lấy tất cả applications của user cho các job posts này một lần
         // Thay vì gọi hasAlreadyApplied() N lần (N+1 query), chỉ gọi 1 query duy nhất
+        long appliedCheckStartTime = System.currentTimeMillis();
         Set<Long> appliedJobPostIds = Collections.emptySet();
         if (isAuthenticated && currentUser != null && !jobPostIds.isEmpty()) {
             appliedJobPostIds = jobApplicationRepository
@@ -2367,7 +2420,11 @@ class JobPostServiceImpl implements JobPostService {
                     .map(app -> app.getJobPost().getId())
                     .collect(Collectors.toSet());
         }
+        log.info("[PERF] getOpenDancerJobPosts - Check applied job posts time: {}ms", 
+                System.currentTimeMillis() - appliedCheckStartTime);
 
+        long mappingStartTime = System.currentTimeMillis();
+        long conflictCheckTotalTime = 0;
         List<DancerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
@@ -2377,7 +2434,9 @@ class JobPostServiceImpl implements JobPostService {
 
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
+                long conflictStartTime = System.currentTimeMillis();
                 ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser, userBookings);
+                conflictCheckTotalTime += (System.currentTimeMillis() - conflictStartTime);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;
             }
@@ -2388,6 +2447,14 @@ class JobPostServiceImpl implements JobPostService {
                 items.add(response);
             }
         }
+        log.info("[PERF] getOpenDancerJobPosts - Conflict check total time: {}ms (avg: {}ms per item)", 
+                conflictCheckTotalTime, 
+                page.getContent().isEmpty() ? 0 : conflictCheckTotalTime / page.getContent().size());
+        log.info("[PERF] getOpenDancerJobPosts - Mapping time: {}ms", 
+                System.currentTimeMillis() - mappingStartTime);
+        
+        long totalTime = System.currentTimeMillis() - totalStartTime;
+        log.info("[PERF] getOpenDancerJobPosts - TOTAL TIME: {}ms ({}s)", totalTime, totalTime / 1000.0);
 
         return DancerJobPostPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
@@ -2401,7 +2468,10 @@ class JobPostServiceImpl implements JobPostService {
     @Override
     @Transactional(readOnly = true)
     public ChoreographerJobPostPageResponse getOpenChoreographerJobPosts(Long areaId, Pageable pageable) {
+        long totalStartTime = System.currentTimeMillis();
+        
         // Lấy current user (có thể null nếu chưa đăng nhập - API này là public)
+        long authStartTime = System.currentTimeMillis();
         User currentUser = null;
         boolean isAuthenticated = false;
         try {
@@ -2411,19 +2481,25 @@ class JobPostServiceImpl implements JobPostService {
             // User chưa đăng nhập, currentUser = null
             log.debug("User chưa đăng nhập, sẽ hiển thị job posts mà không check canApply/alreadyApplied");
         }
+        log.info("[PERF] getOpenChoreographerJobPosts - Auth time: {}ms", System.currentTimeMillis() - authStartTime);
 
+        long queryStartTime = System.currentTimeMillis();
         Instant now = Instant.now();
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, now, pageable);
+        log.info("[PERF] getOpenChoreographerJobPosts - Main query time: {}ms, items: {}", 
+                System.currentTimeMillis() - queryStartTime, page.getContent().size());
 
         // ✅ BATCH LOAD: Eager load tất cả relationships bằng batch queries thay vì N+1
         // Chiến lược: Tách thành nhiều queries riêng để tránh Cartesian product
+        long batchLoadStartTime = System.currentTimeMillis();
         List<Long> jobPostIds = page.getContent().stream().map(JobPost::getId).toList();
         if (!jobPostIds.isEmpty()) {
             // Load basic relationships (ManyToOne)
             Map<Long, JobPost> jobPostMap = page.getContent().stream()
                     .collect(Collectors.toMap(JobPost::getId, jp -> jp));
             
+            long basicRelTime = System.currentTimeMillis();
             // Batch load và merge vào map
             jobPostRepository.findByIdsWithBasicRelations(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
@@ -2434,43 +2510,63 @@ class JobPostServiceImpl implements JobPostService {
                     existing.setStudentLevel(jp.getStudentLevel());
                 }
             });
+            log.info("[PERF] getOpenChoreographerJobPosts - Basic relations load: {}ms", 
+                    System.currentTimeMillis() - basicRelTime);
             
             // Batch load collections (ManyToMany, OneToMany) - tách riêng để tránh Cartesian product
+            long danceTypesTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithDanceTypes(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getDanceTypes() != null) {
                     existing.setDanceTypes(jp.getDanceTypes());
                 }
             });
+            log.info("[PERF] getOpenChoreographerJobPosts - DanceTypes load: {}ms", 
+                    System.currentTimeMillis() - danceTypesTime);
             
+            long applicationsTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithApplications(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getApplications() != null) {
                     existing.setApplications(jp.getApplications());
                 }
             });
+            log.info("[PERF] getOpenChoreographerJobPosts - Applications load: {}ms", 
+                    System.currentTimeMillis() - applicationsTime);
             
+            long trainingSessionsTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithTrainingSessions(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getTrainingSessions() != null) {
                     existing.setTrainingSessions(jp.getTrainingSessions());
                 }
             });
+            log.info("[PERF] getOpenChoreographerJobPosts - TrainingSessions load: {}ms", 
+                    System.currentTimeMillis() - trainingSessionsTime);
             
+            long songLinksTime = System.currentTimeMillis();
             jobPostRepository.findByIdsWithDesiredSongLinks(jobPostIds).forEach(jp -> {
                 JobPost existing = jobPostMap.get(jp.getId());
                 if (existing != null && jp.getDesiredSongLinks() != null) {
                     existing.setDesiredSongLinks(jp.getDesiredSongLinks());
                 }
             });
+            log.info("[PERF] getOpenChoreographerJobPosts - DesiredSongLinks load: {}ms", 
+                    System.currentTimeMillis() - songLinksTime);
         }
+        log.info("[PERF] getOpenChoreographerJobPosts - Total batch load time: {}ms", 
+                System.currentTimeMillis() - batchLoadStartTime);
 
+        long bookingsStartTime = System.currentTimeMillis();
         List<Booking> userBookings = isAuthenticated && currentUser != null
                 ? getUserActiveBookings(currentUser)
                 : Collections.emptyList();
+        log.info("[PERF] getOpenChoreographerJobPosts - Get user bookings time: {}ms, count: {}", 
+                System.currentTimeMillis() - bookingsStartTime, userBookings.size());
 
         // ✅ BATCH LOAD: Lấy tất cả applications của user cho các job posts này một lần
         // Thay vì gọi hasAlreadyApplied() N lần (N+1 query), chỉ gọi 1 query duy nhất
+        long appliedCheckStartTime = System.currentTimeMillis();
         Set<Long> appliedJobPostIds = Collections.emptySet();
         if (isAuthenticated && currentUser != null && !jobPostIds.isEmpty()) {
             appliedJobPostIds = jobApplicationRepository
@@ -2479,7 +2575,11 @@ class JobPostServiceImpl implements JobPostService {
                     .map(app -> app.getJobPost().getId())
                     .collect(Collectors.toSet());
         }
+        log.info("[PERF] getOpenChoreographerJobPosts - Check applied job posts time: {}ms", 
+                System.currentTimeMillis() - appliedCheckStartTime);
 
+        long mappingStartTime = System.currentTimeMillis();
+        long conflictCheckTotalTime = 0;
         List<ChoreographerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
@@ -2489,7 +2589,9 @@ class JobPostServiceImpl implements JobPostService {
 
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
+                long conflictStartTime = System.currentTimeMillis();
                 ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser, userBookings);
+                conflictCheckTotalTime += (System.currentTimeMillis() - conflictStartTime);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;
             }
@@ -2500,6 +2602,14 @@ class JobPostServiceImpl implements JobPostService {
                 items.add(response);
             }
         }
+        log.info("[PERF] getOpenChoreographerJobPosts - Conflict check total time: {}ms (avg: {}ms per item)", 
+                conflictCheckTotalTime, 
+                page.getContent().isEmpty() ? 0 : conflictCheckTotalTime / page.getContent().size());
+        log.info("[PERF] getOpenChoreographerJobPosts - Mapping time: {}ms", 
+                System.currentTimeMillis() - mappingStartTime);
+        
+        long totalTime = System.currentTimeMillis() - totalStartTime;
+        log.info("[PERF] getOpenChoreographerJobPosts - TOTAL TIME: {}ms ({}s)", totalTime, totalTime / 1000.0);
 
         return ChoreographerJobPostPageResponse.builder()
                 .pageNo(pageable.getPageNumber() + 1)
