@@ -756,11 +756,16 @@ class JobPostServiceImpl implements JobPostService {
         List<JobPost> allJobPosts =
                 jobPostRepository.searchOpenJobsForProvider(JobPostStatus.OPEN, type, areaId, null, null, null);
 
-        // Filter job posts đã hết hạn (expiresAt < now)
         Instant now = Instant.now();
+        // Filter job posts đã hết hạn (expiresAt < now)
         List<JobPost> validJobPosts = allJobPosts.stream()
                 .filter(jp -> jp.getExpiresAt() == null || jp.getExpiresAt().isAfter(now))
                 .toList();
+
+        // Chuẩn bị bookings một lần để reuse trong vòng lặp
+        List<Booking> userBookings = isAuthenticated && currentUser != null
+                ? getUserActiveBookings(currentUser)
+                : Collections.emptyList();
 
         // Check canApply for each job post và convert to response
         List<JobPostResponse> items = new ArrayList<>();
@@ -772,7 +777,8 @@ class JobPostServiceImpl implements JobPostService {
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
                 alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+                ScheduleConflictResult conflictResult =
+                        checkScheduleConflict(jobPost, currentUser, userBookings);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;
             }
@@ -822,6 +828,7 @@ class JobPostServiceImpl implements JobPostService {
         if (isAuthenticated && currentUser != null) {
             // Chỉ check khi đã đăng nhập
             alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
+            // Với single job post, có thể dùng version đơn giản
             ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
             canApply = !conflictResult.hasConflict && !alreadyApplied;
             conflictReason = conflictResult.reason;
@@ -1212,12 +1219,21 @@ class JobPostServiceImpl implements JobPostService {
         if (user == null) {
             return false;
         }
-        return jobApplicationRepository
-                .findByJobPostAndProviderUser(jobPost, user)
-                .isPresent();
+        // Sử dụng exists query tối giản để tránh FETCH JOIN nặng nề khi lặp qua nhiều job post
+        return jobApplicationRepository.existsByJobPostIdAndProviderUserId(jobPost.getId(), user.getId());
     }
 
     private ScheduleConflictResult checkScheduleConflict(JobPost jobPost, User user) {
+        // Lấy danh sách booking đang hoạt động một lần cho user hiện tại
+        List<Booking> userBookings = getUserActiveBookings(user);
+        return checkScheduleConflict(jobPost, user, userBookings);
+    }
+
+    /**
+     * Version tối ưu: nhận sẵn danh sách booking đang hoạt động của user để có thể tái sử dụng
+     * trong các vòng lặp (ví dụ danh sách job posts) mà không phải query DB nhiều lần.
+     */
+    private ScheduleConflictResult checkScheduleConflict(JobPost jobPost, User user, List<Booking> userBookings) {
         // Validate không được đặt trong quá khứ
         LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
 
@@ -1247,9 +1263,6 @@ class JobPostServiceImpl implements JobPostService {
 
             Instant jobStart = startDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
             Instant jobEnd = endDateTime.atZone(DateTimeUtils.VN_ZONE).toInstant();
-
-            // Check against user's existing bookings
-            List<Booking> userBookings = getUserActiveBookings(user);
 
             for (Booking booking : userBookings) {
                 Instant bookingStart = booking.getStartTime();
@@ -1304,9 +1317,6 @@ class JobPostServiceImpl implements JobPostService {
                     }
                 }
             }
-
-            // Check conflict với training sessions của existing bookings
-            List<Booking> userBookings = getUserActiveBookings(user);
 
             for (JobPostTrainingSession jobSession : jobPost.getTrainingSessions()) {
                 if (jobSession.getScheduledTime() == null || jobSession.getDurationMinutes() == null) {
@@ -2294,6 +2304,11 @@ class JobPostServiceImpl implements JobPostService {
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.DANCER, areaId, now, pageable);
 
+        // Chuẩn bị bookings một lần để tái sử dụng trong vòng lặp, tránh query lặp lại
+        List<Booking> userBookings = isAuthenticated && currentUser != null
+                ? getUserActiveBookings(currentUser)
+                : Collections.emptyList();
+
         List<DancerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
@@ -2303,7 +2318,7 @@ class JobPostServiceImpl implements JobPostService {
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
                 alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser, userBookings);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;
             }
@@ -2342,6 +2357,10 @@ class JobPostServiceImpl implements JobPostService {
         Page<JobPost> page = jobPostRepository.searchOpenJobsForProviderPaged(
                 JobPostStatus.OPEN, JobProviderType.CHOREOGRAPHER, areaId, now, pageable);
 
+        List<Booking> userBookings = isAuthenticated && currentUser != null
+                ? getUserActiveBookings(currentUser)
+                : Collections.emptyList();
+
         List<ChoreographerJobPostResponse> items = new ArrayList<>();
         for (JobPost jobPost : page.getContent()) {
             Boolean canApply = null; // null nếu chưa đăng nhập
@@ -2351,7 +2370,7 @@ class JobPostServiceImpl implements JobPostService {
             if (isAuthenticated && currentUser != null) {
                 // Chỉ check khi đã đăng nhập
                 alreadyApplied = hasAlreadyApplied(jobPost, currentUser);
-                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser);
+                ScheduleConflictResult conflictResult = checkScheduleConflict(jobPost, currentUser, userBookings);
                 canApply = !conflictResult.hasConflict && !alreadyApplied;
                 conflictReason = conflictResult.reason;
             }
