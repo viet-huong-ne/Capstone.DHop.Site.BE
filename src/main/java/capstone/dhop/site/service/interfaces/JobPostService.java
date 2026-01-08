@@ -1,5 +1,6 @@
 package capstone.dhop.site.service.interfaces;
 
+import capstone.dhop.site.dto.request.booking.AcceptApplicationRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographerJobPostCreateRequest;
 import capstone.dhop.site.dto.request.booking.ChoreographerJobPostUpdateRequest;
 import capstone.dhop.site.dto.request.booking.DancerJobPostCreateRequest;
@@ -77,9 +78,10 @@ public interface JobPostService {
      *
      * @param jobPostId ID của job post
      * @param applicationId ID của application
+     * @param request Request chứa lựa chọn giá (useProposedPrice). Có thể null để backward compatible.
      * @return AcceptApplicationResponse (bao gồm booking info)
      */
-    AcceptApplicationResponse acceptApplication(Long jobPostId, Long applicationId);
+    AcceptApplicationResponse acceptApplication(Long jobPostId, Long applicationId, AcceptApplicationRequest request);
 
     /**
      * Từ chối một ứng viên.

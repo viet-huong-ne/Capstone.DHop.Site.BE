@@ -580,7 +580,7 @@ class JobPostServiceImpl implements JobPostService {
 
     @Override
     @Transactional
-    public AcceptApplicationResponse acceptApplication(Long jobPostId, Long applicationId) {
+    public AcceptApplicationResponse acceptApplication(Long jobPostId, Long applicationId, AcceptApplicationRequest request) {
         User currentUser = authService.getCurrentUser();
         JobPost jobPost = getJobPostOrThrow(jobPostId);
 
@@ -614,9 +614,28 @@ class JobPostServiceImpl implements JobPostService {
         application.setStatus(JobApplicationStatus.ACCEPTED);
         jobApplicationRepository.save(application);
 
-        // Get effective price (proposed or expected)
-        BigDecimal effectivePrice =
-                application.getProposedPrice() != null ? application.getProposedPrice() : jobPost.getExpectedPrice();
+        // Tính effective price dựa trên lựa chọn của user
+        BigDecimal effectivePrice;
+        if (request != null && Boolean.TRUE.equals(request.getUseProposedPrice())) {
+            // User chọn "chấp nhận giá đề xuất"
+            // Nếu có proposedPrice thì dùng, không có thì dùng expectedPrice
+            effectivePrice = application.getProposedPrice() != null 
+                    ? application.getProposedPrice() 
+                    : jobPost.getExpectedPrice();
+            log.info(
+                    "User chose to use proposed price - ApplicationId: {}, ProposedPrice: {}, EffectivePrice: {}",
+                    applicationId,
+                    application.getProposedPrice(),
+                    effectivePrice);
+        } else {
+            // User chọn "giữ nguyên giá gốc" hoặc không truyền request (backward compatible)
+            effectivePrice = jobPost.getExpectedPrice();
+            log.info(
+                    "User chose to keep original price - ApplicationId: {}, ExpectedPrice: {}, EffectivePrice: {}",
+                    applicationId,
+                    jobPost.getExpectedPrice(),
+                    effectivePrice);
+        }
 
         // Create Booking with PENDING status
         Booking booking = createBookingFromJobPost(jobPost, application, effectivePrice);
@@ -638,10 +657,11 @@ class JobPostServiceImpl implements JobPostService {
         jobPostRepository.save(jobPost);
 
         log.info(
-                "Accepted application {} for job post {}, created booking {}, job post closed",
+                "Accepted application {} for job post {}, created booking {} with price {}, job post closed",
                 applicationId,
                 jobPostId,
-                booking.getId());
+                booking.getId(),
+                effectivePrice);
 
         // Notify provider
         String providerUUID = application.getProviderUser().getUserUUID();
