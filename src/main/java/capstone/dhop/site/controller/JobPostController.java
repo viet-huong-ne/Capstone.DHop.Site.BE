@@ -379,11 +379,45 @@ class JobPostController {
 
             Customer chọn một ứng viên cho Job Post.
 
+            **Request Body (Optional - có thể bỏ qua để backward compatible):**
+            ```json
+            {
+              "useProposedPrice": false
+            }
+            ```
+            
+            **Field:**
+            - `useProposedPrice` (Boolean, optional, nullable):
+              - `true`: Sử dụng giá đề xuất của biên đạo/choreographer (proposedPrice). 
+                - Nếu biên đạo đã đề xuất giá → dùng `proposedPrice`
+                - Nếu biên đạo không đề xuất giá (proposedPrice = null) → fallback về `expectedPrice` (giá gốc)
+              - `false`: Giữ nguyên giá gốc của job post (expectedPrice), bỏ qua giá đề xuất nếu có.
+              - `null` hoặc không truyền body: Mặc định giữ nguyên giá gốc (backward compatible với code cũ).
+
+            **Ví dụ cụ thể:**
+            
+            *Trường hợp 1: Job post 800k, biên đạo đề xuất 900k*
+            - Request: `{"useProposedPrice": false}` → Booking tạo với giá **800k** (giữ nguyên giá gốc)
+            - Request: `{"useProposedPrice": true}` → Booking tạo với giá **900k** (chấp nhận giá đề xuất)
+            - Request: `null` hoặc không gửi body → Booking tạo với giá **800k** (mặc định)
+            
+            *Trường hợp 2: Job post 800k, biên đạo không đề xuất giá (proposedPrice = null)*
+            - Request: `{"useProposedPrice": false}` → Booking tạo với giá **800k**
+            - Request: `{"useProposedPrice": true}` → Booking tạo với giá **800k** (fallback vì không có proposedPrice)
+            - Request: `null` hoặc không gửi body → Booking tạo với giá **800k**
+            
+            **Lưu ý quan trọng:**
+            - Request body là **optional**, có thể gửi `null` hoặc không gửi body để tương thích với code cũ
+            - Áp dụng cho cả **DANCER** và **CHOREOGRAPHER** job posts
+            - Giá cuối cùng sẽ được hiển thị trong response booking để FE có thể verify
+
             **Sau khi chấp nhận:**
             - Application được chọn → status = ACCEPTED
             - Tạo Booking với status = PENDING
             - Hệ thống giữ tiền ngay lập tức (HOLD) giống luồng Booking thường: trừ ví khách, tạo transaction HOLDING
-            - Giá booking = `proposedPrice` của ứng viên (hoặc `expectedPrice` nếu không có)
+            - Giá booking được xác định dựa trên `useProposedPrice`:
+              - Nếu `useProposedPrice = true`: dùng `proposedPrice` (nếu có), nếu không có thì dùng `expectedPrice`
+              - Nếu `useProposedPrice = false` hoặc `null`: dùng `expectedPrice` (giá gốc của job post)
             - Provider được thông báo, chờ provider kích hoạt (customer không cần bước thanh toán riêng)
 
             **Đối với Job Post loại DANCER:**
@@ -408,21 +442,53 @@ class JobPostController {
             **Response:**
             ```json
             {
-              "message": "Đã chọn ứng viên. Hệ thống đã giữ tiền, chờ provider kích hoạt.",
-              "booking": { ... booking info ... }
+              "code": 200,
+              "message": "Đã chọn ứng viên",
+              "result": {
+                "message": "Đã chọn ứng viên. Hệ thống đã giữ tiền, chờ provider kích hoạt.",
+                "booking": {
+                  "id": 123,
+                  "price": 800000,
+                  "status": "BOOKING_PENDING",
+                  ... other booking fields ...
+                }
+              }
             }
             ```
+            
+            **Response Fields:**
+            - `booking.price`: Giá cuối cùng được áp dụng cho booking (có thể là expectedPrice hoặc proposedPrice tùy theo request)
+            - `booking.status`: Luôn là `BOOKING_PENDING` sau khi accept
+            - Các field khác của booking theo cấu trúc BookingResponse chuẩn
+            
+            **Error Codes có thể xảy ra:**
+            - `400`: 
+              - `JOB_APPLICATION_ALREADY_ACCEPTED`: Đã có ứng viên khác được chọn
+              - `JOB_POST_NOT_OPEN`: Job post không ở trạng thái OPEN
+              - `JOB_APPLICATION_INVALID_STATUS`: Application không ở trạng thái APPLIED
+              - `INSUFFICIENT_BALLANCE`: Số dư ví không đủ để giữ tiền
+              - `USER_UNAVAILABLE_ON_DATE`: (DANCER only) Dancer không available trong ngày diễn
+              - `CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND`: (DANCER only) Không đủ crew
+              - `INSUFFICIENT_AVAILABLE_CREW_MEMBERS`: (DANCER only) Không đủ crew available
+            - `403`: `ACCESS_DENIED_`: Không phải owner của job post
+            - `404`: 
+              - `JOB_POST_NOT_FOUND`: Không tìm thấy job post
+              - `JOB_APPLICATION_NOT_FOUND`: Không tìm thấy application
             """)
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Chấp nhận thành công"),
-        @ApiResponse(responseCode = "400", description = "Đã có ứng viên được chọn / Status không hợp lệ"),
+        @ApiResponse(responseCode = "400", description = "Đã có ứng viên được chọn / Status không hợp lệ / Số dư ví không đủ"),
         @ApiResponse(responseCode = "403", description = "Không có quyền"),
-        @ApiResponse(responseCode = "404", description = "Không tìm thấy")
+        @ApiResponse(responseCode = "404", description = "Không tìm thấy job post hoặc application")
     })
     public ResponseEntity<ResponseData> acceptApplication(
             @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
-            @Parameter(description = "ID của application", example = "1") @PathVariable Long applicationId) {
-        AcceptApplicationResponse response = jobPostService.acceptApplication(jobPostId, applicationId);
+            @Parameter(description = "ID của application (đơn ứng tuyển)", example = "1") @PathVariable Long applicationId,
+            @Parameter(
+                    description = "Request body chứa lựa chọn giá. Có thể bỏ qua (null) để giữ nguyên giá gốc (backward compatible).",
+                    example = "{\"useProposedPrice\": false}")
+            @RequestBody(required = false) @Valid AcceptApplicationRequest request) {
+        AcceptApplicationResponse response = jobPostService.acceptApplication(jobPostId, applicationId, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)
                 .message("Đã chọn ứng viên")
