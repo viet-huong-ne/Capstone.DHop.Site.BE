@@ -256,7 +256,11 @@ public enum ErrorConstant {
             400, "Trạng thái booking sau khi hoàn tiền không hợp lệ.", HttpStatus.BAD_REQUEST),
     OTP_NOT_NULL(400, "OTP không được trống", HttpStatus.BAD_REQUEST),
     AREA_CITY_NOT_BLANK(400, "Thành phố không được để trống", HttpStatus.BAD_REQUEST),
-    AREA_WARD_NOT_BLANK(400, "Quận không được để trống", HttpStatus.BAD_REQUEST);
+    AREA_WARD_NOT_BLANK(400, "Quận không được để trống", HttpStatus.BAD_REQUEST),
+    GOAL_INVALID(400, "Mục tiêu đang không hợp lệ", HttpStatus.BAD_REQUEST),
+    DANCE_TYPE_INVALID(400, "Thể loại nhảy đang không hợp lệ", HttpStatus.BAD_REQUEST),
+    BOOKING_NATURE_INVALID(400, "Loại booking không hợp lệ", HttpStatus.BAD_REQUEST)
+    ;
 
     private final int code;
     private final String message;

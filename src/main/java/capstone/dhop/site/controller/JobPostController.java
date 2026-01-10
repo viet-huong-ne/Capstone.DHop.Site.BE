@@ -411,14 +411,32 @@ class JobPostController {
             - Áp dụng cho cả **DANCER** và **CHOREOGRAPHER** job posts
             - Giá cuối cùng sẽ được hiển thị trong response booking để FE có thể verify
 
-            **Sau khi chấp nhận:**
-            - Application được chọn → status = ACCEPTED
-            - Tạo Booking với status = PENDING
-            - Hệ thống giữ tiền ngay lập tức (HOLD) giống luồng Booking thường: trừ ví khách, tạo transaction HOLDING
-            - Giá booking được xác định dựa trên `useProposedPrice`:
-              - Nếu `useProposedPrice = true`: dùng `proposedPrice` (nếu có), nếu không có thì dùng `expectedPrice`
-              - Nếu `useProposedPrice = false` hoặc `null`: dùng `expectedPrice` (giá gốc của job post)
-            - Provider được thông báo, chờ provider kích hoạt (customer không cần bước thanh toán riêng)
+            **🔄 Luồng xử lý sau khi chấp nhận:**
+            
+            **Bước 1: Tính giá (Price Calculation)**
+            1. ✅ Xác định `effectivePrice` dựa trên `useProposedPrice`:
+               - `true` → Dùng proposedPrice (fallback expectedPrice nếu null)
+               - `false/null` → Dùng expectedPrice (giá gốc)
+            2. ✅ Tính platform fee: `platformFee = effectivePrice × 20%`
+            3. ✅ Tính provider amount: `basePrice = effectivePrice - platformFee = effectivePrice × 80%`
+            
+            **Bước 2: Kiểm tra & Giữ tiền (Payment Hold)**
+            4. ✅ Kiểm tra số dư ví customer >= effectivePrice
+            5. ✅ Trừ tiền từ ví: `wallet.balance -= effectivePrice`
+            6. ✅ Set payment status: `isPaid = true`, `paidAt = now()`
+            7. ✅ Tạo WalletTransaction type = HOLDING
+            
+            **Bước 3: Tạo Booking & Notification**
+            8. ✅ Tạo Booking với status = PENDING, lưu tất cả field giá
+            9. ✅ Application status → ACCEPTED
+            10. ✅ Job Post status → CLOSED
+            11. ✅ Provider nhận notification "Bạn đã được chọn"
+            
+            **⚠️ LƯU Ý QUAN TRỌNG CHO FE:**
+            - ❌ **Customer KHÔNG CẦN thanh toán thêm** (khác booking trực tiếp)
+            - ✅ **Tiền đã được hold ngay** khi accept application
+            - ✅ **Provider chỉ cần kích hoạt** để bắt đầu công việc
+            - ✅ **Booking đã PAID** (`isPaid = true`) ngay từ đầu
 
             **Đối với Job Post loại DANCER:**
             - Booking được tạo với các ràng buộc thời gian tương tự luồng đặt trực tiếp:
@@ -433,13 +451,33 @@ class JobPostController {
                 - `CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND`
                 - `INSUFFICIENT_AVAILABLE_CREW_MEMBERS`
 
-            **Lưu ý:**
+            **💡 Hướng dẫn FE hiển thị thông tin giá:**
+            
+            ```typescript
+            // Response từ API
+            const booking = response.result.booking;
+            
+            // Hiển thị cho Customer
+            "Tổng thanh toán: {booking.price} VNĐ"           // 900,000 VNĐ
+            "Phí nền tảng (20%): {booking.platformFee} VNĐ"  // 180,000 VNĐ
+            "Trạng thái: Đã thanh toán"                      // isPaid = true
+            "Thời gian: {booking.paidAt}"                     // 2025-01-10 10:30
+            
+            // Hiển thị cho Provider
+            "Tổng booking: {booking.price} VNĐ"              // 900,000 VNĐ
+            "Bạn sẽ nhận: {booking.basePrice} VNĐ"           // 720,000 VNĐ (80%)
+            "Phí nền tảng: {booking.platformFee} VNĐ"        // 180,000 VNĐ (20%)
+            "Trạng thái: Đã thanh toán, chờ bạn kích hoạt"   // isPaid = true
+            ```
+            
+            **🎯 Business Rules:**
             - Chỉ có thể chấp nhận 1 ứng viên
             - Không có bước thanh toán tách riêng: tiền đã được hold khi chấp nhận
             - Khi provider kích hoạt/hoàn thành, hệ thống payout từ khoản hold
             - Các application khác vẫn tồn tại để xem lịch sử (job post đóng)
+            - Job post status = CLOSED ngay sau khi accept (không thể reopen)
 
-            **Response:**
+            **Response Example:**
             ```json
             {
               "code": 200,
@@ -448,18 +486,69 @@ class JobPostController {
                 "message": "Đã chọn ứng viên. Hệ thống đã giữ tiền, chờ provider kích hoạt.",
                 "booking": {
                   "id": 123,
-                  "price": 800000,
                   "status": "BOOKING_PENDING",
+                  
+                  "price": 900000,
+                  "basePrice": 720000,
+                  "platformFee": 180000,
+                  "suggestedPrice": 900000,
+                  "customerPrice": 900000,
+                  "isPaid": true,
+                  "paidAt": "2025-01-10T10:30:00Z",
+                  
+                  "dancer": { "id": 16, "danceCrewName": "Nhóm ABC" },
+                  "customer": { "id": 1, "email": "customer@example.com" },
+                  "area": { "id": 37, "city": "Hồ Chí Minh" },
                   ... other booking fields ...
                 }
               }
             }
             ```
             
-            **Response Fields:**
-            - `booking.price`: Giá cuối cùng được áp dụng cho booking (có thể là expectedPrice hoặc proposedPrice tùy theo request)
+            **📊 PRICING FIELDS - Giải thích chi tiết cho FE:**
+            
+            Hệ thống tính giá theo mô hình **20/80 split** (giống booking trực tiếp):
+            
+            | Field | Giá trị | Mô tả | Công thức |
+            |-------|---------|-------|-----------|
+            | **`price`** | 900,000 | 💰 Tổng tiền customer phải trả (100%) | `effectivePrice` |
+            | **`platformFee`** | 180,000 | 🏦 Phí nền tảng (20%) | `price × 20%` |
+            | **`basePrice`** | 720,000 | 👤 Tiền provider thực nhận (80%) | `price - platformFee` |
+            | **`suggestedPrice`** | 900,000 | 💡 Giá gợi ý = effectivePrice | Từ job post |
+            | **`customerPrice`** | 900,000 | 🎯 Giá customer đã chọn | = effectivePrice |
+            | **`providerAmount`** | 720,000 | 💵 Alias của basePrice (trong response) | = basePrice |
+            
+            **🔑 effectivePrice là gì?**
+            - Nếu `useProposedPrice = true`: effectivePrice = proposedPrice (hoặc expectedPrice nếu không có proposedPrice)
+            - Nếu `useProposedPrice = false/null`: effectivePrice = expectedPrice (giá gốc job post)
+            
+            **💳 Payment Status:**
+            - **`isPaid`**: `true` - Tiền đã được hold ngay khi accept (khác booking trực tiếp)
+            - **`paidAt`**: Thời điểm accept application = thời điểm thanh toán
+            
+            **📝 Ví dụ tính toán cụ thể:**
+            
+            *Scenario 1: Job post 800k, Provider đề xuất 900k, Customer chọn `useProposedPrice = true`*
+            ```
+            effectivePrice = 900,000 VNĐ (chấp nhận giá đề xuất)
+            ├─ price (100%)        = 900,000 VNĐ ← Customer trả
+            ├─ platformFee (20%)   = 180,000 VNĐ ← Hệ thống thu
+            └─ basePrice (80%)     = 720,000 VNĐ ← Provider nhận
+            ```
+            
+            *Scenario 2: Job post 800k, Provider đề xuất 900k, Customer chọn `useProposedPrice = false`*
+            ```
+            effectivePrice = 800,000 VNĐ (giữ giá gốc)
+            ├─ price (100%)        = 800,000 VNĐ ← Customer trả
+            ├─ platformFee (20%)   = 160,000 VNĐ ← Hệ thống thu
+            └─ basePrice (80%)     = 640,000 VNĐ ← Provider nhận
+            ```
+            
+            **✅ Response Fields Summary:**
             - `booking.status`: Luôn là `BOOKING_PENDING` sau khi accept
-            - Các field khác của booking theo cấu trúc BookingResponse chuẩn
+            - `booking.isPaid`: Luôn là `true` (tiền đã hold ngay)
+            - Tất cả field giá được tính tự động, FE chỉ cần hiển thị
+            - Provider amount = basePrice = 80% của price
             
             **Error Codes có thể xảy ra:**
             - `400`: 
