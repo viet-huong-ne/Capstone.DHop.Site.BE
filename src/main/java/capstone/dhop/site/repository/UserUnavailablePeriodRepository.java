@@ -14,6 +14,9 @@ public interface UserUnavailablePeriodRepository extends JpaRepository<UserUnava
     // Kiểm tra có period ACTIVE không
     boolean existsByUserIdAndTypeAndStatus(Long userId, UnavailableType type, UnavailableStatus status);
 
+    // ✅ Kiểm tra có period với status cụ thể không (bất kỳ type nào)
+    boolean existsByUserIdAndStatus(Long userId, UnavailableStatus status);
+
     // Kiểm tra có period overlap không
     @Query(
             """

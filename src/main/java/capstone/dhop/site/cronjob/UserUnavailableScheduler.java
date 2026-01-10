@@ -26,35 +26,54 @@ public class UserUnavailableScheduler {
     @Transactional
     public void processUnavailablePeriods() {
         LocalDate today = LocalDate.now();
-        log.info("Processing unavailable periods for date: {}", today);
+        log.info("⏰ Processing unavailable periods for date: {}", today);
 
-        // 1. Activate các LONG_TERM periods bắt đầu hôm nay
+        // ===== 1. Activate các periods bắt đầu hôm nay (LONG_TERM và SHORT_TERM) =====
         List<UserUnavailablePeriod> startingPeriods =
                 periodRepository.findByStartDateAndStatus(today, UnavailableStatus.ACTIVE);
 
         for (UserUnavailablePeriod period : startingPeriods) {
-            if (period.getType() == UnavailableType.LONG_TERM) {
-                period.getUser().setActive(false);
-                userRepository.save(period.getUser());
-                log.info(
-                        "Deactivated user {} for LONG_TERM period starting today",
-                        period.getUser().getId());
-            }
+            // ✅ FIX: Set active = false cho CẢ LONG_TERM và SHORT_TERM
+            period.getUser().setActive(false);
+            userRepository.save(period.getUser());
+            log.info(
+                    "🔒 Deactivated user {} for {} period starting today",
+                    period.getUser().getId(),
+                    period.getType());
         }
 
-        // 2. Complete các SHORT_TERM periods đã kết thúc (endDate là hôm qua)
+        // ===== 2. Complete các SHORT_TERM periods đã kết thúc (endDate là hôm qua) =====
         List<UserUnavailablePeriod> endingPeriods = periodRepository.findByEndDateAndStatusAndType(
                 today.minusDays(1), UnavailableStatus.ACTIVE, UnavailableType.SHORT_TERM);
 
         for (UserUnavailablePeriod period : endingPeriods) {
             period.setStatus(UnavailableStatus.COMPLETED);
             periodRepository.save(period);
+
+            // ✅ FIX: Set user.active = true nếu không còn period active nào khác
+            boolean hasOtherActivePeriods =
+                    periodRepository.existsByUserIdAndStatus(period.getUser().getId(), UnavailableStatus.ACTIVE);
+
+            if (!hasOtherActivePeriods) {
+                period.getUser().setActive(true);
+                userRepository.save(period.getUser());
+                log.info(
+                        "✅ Reactivated user {} after SHORT_TERM period ended (no other active periods)",
+                        period.getUser().getId());
+            } else {
+                log.info(
+                        "⏳ User {} still has other active periods, keeping inactive",
+                        period.getUser().getId());
+            }
+
             log.info(
-                    "Completed SHORT_TERM period {} for user {}",
+                    "✅ Completed SHORT_TERM period {} for user {}",
                     period.getId(),
                     period.getUser().getId());
         }
 
-        log.info("Finished processing unavailable periods");
+        log.info("✅ Finished processing unavailable periods - {} started, {} ended", 
+                startingPeriods.size(), 
+                endingPeriods.size());
     }
 }
