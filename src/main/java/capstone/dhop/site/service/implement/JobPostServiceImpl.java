@@ -1556,7 +1556,7 @@ class JobPostServiceImpl implements JobPostService {
         BigDecimal providerAmount = totalPrice.subtract(platformFee);
 
         booking.setPrice(totalPrice);
-        booking.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee (Option 1)
+        booking.setBasePrice(providerAmount); // providerAmount = số tiền provider nhận được (80% của totalPrice)
         booking.setPlatformFee(platformFee);
 
         // Kiểm tra ví khách hàng và trừ tiền ngay khi tạo booking
