@@ -844,7 +844,7 @@ class BookingServiceImpl implements BookingService {
                 }
                 if (!goal.getIsActive()) {
                     log.warn("Goal is not active - GoalId: {}, CustomerId: {}", request.getGoalId(), user.getId());
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.GOAL_INVALID);
                 }
             }
 
@@ -862,7 +862,7 @@ class BookingServiceImpl implements BookingService {
                                 "Dance type is not active - DanceTypeId: {}, CustomerId: {}",
                                 danceTypeId,
                                 user.getId());
-                        throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                        throw new ApplicationException(ErrorConstant.DANCE_TYPE_INVALID);
                     }
                     danceTypes.add(danceType);
                 }
@@ -872,7 +872,7 @@ class BookingServiceImpl implements BookingService {
             if (request.getBookingNature() != null) {
                 bookingNature = request.getBookingNature().toUpperCase();
                 if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.BOOKING_NATURE_INVALID);
                 }
             }
 

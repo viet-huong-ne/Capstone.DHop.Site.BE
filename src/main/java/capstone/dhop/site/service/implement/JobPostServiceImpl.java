@@ -657,11 +657,11 @@ class JobPostServiceImpl implements JobPostService {
         jobPostRepository.save(jobPost);
 
         log.info(
-                "Accepted application {} for job post {}, created booking {} with price {}, job post closed",
+                "✅ Accepted application {} for job post {}, created booking {} with appliedPrice {}, isPaid=true, job post closed",
                 applicationId,
                 jobPostId,
                 booking.getId(),
-                effectivePrice);
+                booking.getPrice());
 
         // Notify provider
         String providerUUID = application.getProviderUser().getUserUUID();
@@ -1550,24 +1550,59 @@ class JobPostServiceImpl implements JobPostService {
         }
 
         // ===================== PAYMENT (HOLD) LOGIC =====================
+        // ⭐ Chuẩn hóa theo mô hình booking trực tiếp (DANCER/CHOREOGRAPHER)
         // Tính phí nền tảng và số tiền thực nhận của provider
-        BigDecimal totalPrice = price;
-        BigDecimal platformFee = platformFeeService.calculatePlatformFee(totalPrice);
-        BigDecimal providerAmount = totalPrice.subtract(platformFee);
 
-        booking.setPrice(totalPrice);
-        booking.setBasePrice(totalPrice); // Base price = tổng bill trước platform fee (Option 1)
-        booking.setPlatformFee(platformFee);
+        // Bước 1: Xác định giá gợi ý và giá customer (effectivePrice đã được tính ở line 617-638)
+        BigDecimal suggestedPrice = price;           // Giá gợi ý = effectivePrice (expectedPrice hoặc proposedPrice)
+        BigDecimal customerPrice = price;            // Giá customer trả = effectivePrice
 
-        // Kiểm tra ví khách hàng và trừ tiền ngay khi tạo booking
+        // Bước 2: Xác định giá áp dụng (appliedPrice = customerPrice vì không cho custom)
+        BigDecimal appliedPrice = customerPrice;     // Giá áp dụng = effectivePrice
+
+        // Validate giá áp dụng
+        if (appliedPrice == null || appliedPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+        }
+
+        // Bước 3: Tính platform fee và provider amount (20/80 split)
+        BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice); // 20% của appliedPrice
+        BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee);                     // 80% của appliedPrice
+
+        // Bước 4: Set các field giá vào booking (giống y hệt booking trực tiếp)
+        booking.setPrice(appliedPrice);              // Tổng tiền customer trả (gross price, 100%)
+        booking.setBasePrice(appliedNet);            // Tiền provider thực nhận (net price, 80%)
+        booking.setPlatformFee(appliedPlatformFee);  // Phí nền tảng (20%)
+        booking.setSuggestedPrice(suggestedPrice);   // Giá gợi ý hệ thống = effectivePrice
+        booking.setCustomerPrice(customerPrice);     // Giá customer quyết định trả = effectivePrice
+
+        // Bước 5: Kiểm tra ví khách hàng và trừ tiền TRƯỚC KHI set isPaid
         Wallet wallet = booking.getCustomer().getWallet();
         if (wallet == null || wallet.getBalance() == null) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
-        if (wallet.getBalance().compareTo(totalPrice) < 0) {
+        if (wallet.getBalance().compareTo(appliedPrice) < 0) {
             throw new ApplicationException(ErrorConstant.INSUFFICIENT_BALLANCE);
         }
-        wallet.setBalance(wallet.getBalance().subtract(totalPrice));
+        wallet.setBalance(wallet.getBalance().subtract(appliedPrice));
+
+        // ⭐ Bước 6: Set payment status SAU KHI đã trừ tiền thành công
+        booking.setIsPaid(true);                     // ĐÃ THANH TOÁN (tiền đã được hold từ wallet)
+        booking.setPaidAt(Instant.now());            // Thời gian thanh toán = thời điểm accept application
+
+        // Log chi tiết để audit và debugging
+        log.info(
+                "💰 Payment completed for Job Post → Booking: " +
+                "JobPostId={}, ApplicationId={}, " +
+                "AppliedPrice={}, PlatformFee={} (20%), ProviderNet={} (80%), " +
+                "WalletBalance={}, IsPaid=true",
+                jobPost.getId(),
+                application.getId(),
+                appliedPrice,
+                appliedPlatformFee,
+                appliedNet,
+                wallet.getBalance()
+        );
 
         // Lưu booking trước để có ID tham chiếu cho transaction
         booking = bookingRepository.save(booking);
@@ -1578,7 +1613,7 @@ class JobPostServiceImpl implements JobPostService {
                 .wallet(wallet)
                 .booking(booking)
                 .type(WalletTransactionType.HOLDING)
-                .amount(totalPrice)
+                .amount(appliedPrice)
                 .description("Giữ tiền booking từ job post #" + jobPost.getId())
                 .status(holdStatus)
                 .build();
@@ -1594,7 +1629,7 @@ class JobPostServiceImpl implements JobPostService {
         }
         BookingTransaction bookingTransaction = BookingTransaction.builder()
                 .booking(booking)
-                .price(totalPrice)
+                .price(appliedPrice)
                 .type("Booking từ job post đã giữ tiền, chờ provider kích hoạt")
                 .status(statusHelperService.get(StatusEnum.BOOKING_TRANSACTION_PENDING))
                 .build();

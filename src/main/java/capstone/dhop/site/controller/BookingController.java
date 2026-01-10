@@ -190,7 +190,26 @@ class BookingController {
             Trả về `BookingPageResponse` với:
             - Danh sách booking CHOREOGRAPHER của biên đạo viên hiện tại
             - Thông tin pagination (pageNo, pageSize, totalPage, totalElements)
-            - Mỗi booking bao gồm: thông tin customer, lịch tập (trainingSessions), giá, trạng thái, performanceDate, etc.
+            - Mỗi booking bao gồm:
+              - **Thông tin cơ bản:** id, status, jobPostId (nếu từ job post)
+              - **Thông tin customer:** customer info
+              - **Lịch tập:** trainingSessions (danh sách buổi tập)
+              - **Thời gian:** performanceDate, bookingDate
+              - **💰 Pricing Fields (ĐẦY ĐỦ):**
+                - `price`: Tổng tiền (100%)
+                - `platformFee`: Phí nền tảng (20%)
+                - `providerAmount`: Tiền provider nhận (80%)
+                - `suggestedPrice`: Giá gợi ý
+                - `customerPrice`: Giá customer chọn
+                - `isPaid`: Đã thanh toán? (true/false)
+                - `paidAt`: Thời gian thanh toán
+              - **Học viên:** numberOfStudents, studentLevel, studentGender
+            
+            **📝 Lưu ý cho FE:**
+            - Response list cũng có **đầy đủ pricing fields**
+            - Job Post bookings: `isPaid = true` ngay, `jobPostId != null`
+            - Direct bookings: kiểm tra `isPaid` để biết đã thanh toán chưa
+            - Provider dùng `providerAmount` để biết sẽ nhận bao nhiêu
 
             **Mục đích:** Giúp biên đạo viên quản lý tất cả booking của mình, filter theo trạng thái, và xem lịch trình.
             """)
@@ -246,7 +265,17 @@ class BookingController {
             Trả về `BookingResponse` với đầy đủ thông tin:
             - **Thông tin cơ bản:** ID, jobPostId (nếu từ job post), address, detail
             - **Thời gian:** bookingDate (ngày đặt), performanceDate (ngày diễn), startTime, endTime
-            - **Giá:** price, providerAmount, platformFee
+            - **💰 Giá (Pricing Fields):**
+              - `price`: Tổng tiền customer trả (100%)
+              - `platformFee`: Phí nền tảng (20%)
+              - `providerAmount` / `basePrice`: Tiền provider nhận (80%)
+              - `suggestedPrice`: Giá gợi ý hệ thống
+              - `customerPrice`: Giá customer đã chọn
+              - `pricePerPersonPerHour`: Giá/người/giờ (DANCER only)
+              - `durationHours`: Thời lượng thuê (DANCER only)
+            - **💳 Payment Status:**
+              - `isPaid`: Đã thanh toán hay chưa (true/false)
+              - `paidAt`: Thời gian thanh toán (ISO-8601, null nếu chưa thanh toán)
             - **Trạng thái:** bookingStatus, statusCode, statusName
             - **Thông tin người dùng:** customer, dancer/choreography
             - **Lịch trình:** trainingSessions (cho CHOREOGRAPHER), eventDate (cho DANCER)
@@ -259,6 +288,43 @@ class BookingController {
             - **Activation Status:** `activationStatus`, `activationStatusDisplay`, `isActivated`
             - **Work Status:** `workStatus`, `workStatusDisplay`
             - **Booking Info:** `activeBookingCount`, `canAcceptNewBooking`, `maxActiveBookings`
+
+            **📝 Response Example (Job Post → Booking):**
+            ```json
+            {
+              "id": 123,
+              "jobPostId": 45,
+              "status": "BOOKING_PENDING",
+              
+              "price": 900000,
+              "platformFee": 180000,
+              "providerAmount": 720000,
+              "basePrice": 720000,
+              "suggestedPrice": 900000,
+              "customerPrice": 900000,
+              
+              "isPaid": true,
+              "paidAt": "2025-01-10T10:30:00Z",
+              
+              "customer": { "id": 1, "name": "Nguyễn Văn A" },
+              "dancer": { "id": 16, "danceCrewName": "Nhóm ABC" },
+              "area": { "id": 37, "city": "Hồ Chí Minh" },
+              "performanceDate": "2025-02-15",
+              "startTime": "2025-02-15T14:00:00Z",
+              "endTime": "2025-02-15T16:00:00Z",
+              
+              "bookingExtraServices": [...],
+              "crewDanceGroups": [...],
+              "actItems": [...]
+            }
+            ```
+            
+            **📊 Pricing Fields Explanation:**
+            - Tất cả booking (bao gồm từ job post) đều có đầy đủ 7 field giá
+            - Job Post → Booking: `isPaid = true` ngay từ đầu (tiền đã hold)
+            - Booking trực tiếp: `isPaid = false` → gọi /pay → `isPaid = true`
+            - FE dùng `isPaid` để show/hide button "Thanh toán"
+            - Split 20/80: platformFee (20%) + providerAmount (80%) = price (100%)
 
             **Mục đích:** Xem chi tiết booking để quản lý, theo dõi tiến độ, hoặc xác nhận thông tin.
             """)
@@ -293,7 +359,25 @@ class BookingController {
             Trả về `DancerBookingPageResponse` với:
             - Danh sách booking DANCER của khách hàng hiện tại
             - Thông tin pagination (pageNo, pageSize, totalPage, totalElements)
-            - Mỗi booking bao gồm: thông tin nhóm nhảy, ngày giờ diễn (performanceDate, startTime, endTime), giá, trạng thái, etc.
+            - Mỗi booking bao gồm:
+              - **Thông tin cơ bản:** id, status, jobPostId (nếu từ job post)
+              - **Thông tin nhóm nhảy:** dancer info, crew members
+              - **Thời gian:** performanceDate, startTime, endTime, bookingDate
+              - **💰 Pricing Fields (ĐẦY ĐỦ):**
+                - `price`: Tổng tiền (100%)
+                - `platformFee`: Phí nền tảng (20%)
+                - `providerAmount`: Tiền provider nhận (80%)
+                - `suggestedPrice`: Giá gợi ý
+                - `customerPrice`: Giá customer chọn
+                - `isPaid`: Đã thanh toán? (true/false)
+                - `paidAt`: Thời gian thanh toán
+              - **Dịch vụ:** bookingExtraServices, actItems
+            
+            **📝 Lưu ý cho FE:**
+            - Response list cũng có **đầy đủ pricing fields** như detail API
+            - Sử dụng `isPaid` để hiển thị badge "Đã thanh toán" / "Chờ thanh toán"
+            - Job Post bookings: `isPaid = true`, `jobPostId != null`
+            - Direct bookings: `isPaid` có thể false/true, `jobPostId = null`
 
             **Mục đích:** Giúp customer quản lý tất cả booking nhóm nhảy, filter theo trạng thái, và xem lịch trình.
             """)
