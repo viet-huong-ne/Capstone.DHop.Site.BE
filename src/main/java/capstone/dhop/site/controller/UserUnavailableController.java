@@ -65,9 +65,11 @@ public class UserUnavailableController {
             - `reason`: Lý do vô hiệu hóa (optional)
 
             **Validation:**
-            - startDate phải trong tương lai
-            - Không được có booking/session đã được confirm trong thời gian vô hiệu hóa
-            - Thời gian vô hiệu hóa phải tối thiểu 14 ngày
+            - startDate phải >= hôm nay (không được trong quá khứ)
+            - ✅ **KHÔNG được có bookings/sessions đang active trong 6 tháng tới**
+            - ✅ **KHÔNG được có job applications (APPLIED) chưa được xét duyệt**
+            - Không được có LONG_TERM period ACTIVE khác
+            - Thời gian vô hiệu hóa phải tối thiểu 14 ngày để kích hoạt lại
 
             **Response:**
             Trả về `ResponseData` với:
@@ -92,7 +94,14 @@ public class UserUnavailableController {
             - Có thể ảnh hưởng đến rating và uy tín của Provider
 
             **Error Responses:**
-            - `400 BAD_REQUEST`: Có booking/session trùng lịch hoặc startDate không hợp lệ
+            - `400 CONFLICTING_BOOKINGS`: Có booking/session/application trùng lịch
+            - `400 INVALID_DATE`: startDate không hợp lệ (trong quá khứ)
+            - `400 ALREADY_DEACTIVATED`: Đã có LONG_TERM period ACTIVE
+            
+            **⚠️ Lưu ý quan trọng:**
+            - Hệ thống kiểm tra conflict trong **6 THÁNG TỚI** (không chỉ 14 ngày)
+            - Bao gồm cả **job applications chưa được accept** (tránh conflict sau khi customer chọn)
+            - Validation check **performanceDate** của booking (chính xác hơn bookingDate)
             """)
     public ResponseEntity<ResponseData> deactivateLongTerm(@RequestBody @Valid LongTermDeactivationRequest request) {
         return ok(ResponseData.builder()
@@ -117,8 +126,11 @@ public class UserUnavailableController {
             - `reason`: Lý do vô hiệu hóa (optional)
 
             **Validation:**
-            - Tất cả các ngày phải trong tương lai
-            - Không được có booking/session đã được confirm trong các ngày này
+            - ✅ Tất cả các ngày phải >= hôm nay (CHO PHÉP today - provider có thể ốm đột ngột)
+            - ✅ **KHÔNG được có bookings đang active** (performanceDate trùng với ngày chọn)
+            - ✅ **KHÔNG được có training sessions đang active** (scheduledTime trùng với ngày chọn)
+            - ✅ **KHÔNG được có job applications (APPLIED)** chưa được xét duyệt
+            - Không được overlap với period ACTIVE khác
             - Có thể chọn nhiều ngày không liên tiếp
 
             **Response:**
@@ -138,9 +150,15 @@ public class UserUnavailableController {
             - Linh hoạt hơn long-term (có thể hủy)
 
             **Lưu ý:**
+            - ✅ **CHO PHÉP chọn hôm nay** (provider ốm đột ngột, cần nghỉ gấp)
             - Có thể hủy bất cứ lúc nào trước khi đến ngày vô hiệu hóa
             - Có thể tạo nhiều short-term periods khác nhau
             - Không có thời gian chờ tối thiểu như long-term
+            
+            **⚠️ Validation mạnh hơn:**
+            - Check cả **job applications (APPLIED)** chưa được accept
+            - Check **performanceDate** của booking (không chỉ bookingDate)
+            - Check **tất cả booking status active** (PENDING, ACTIVATE, etc.)
 
             **Ví dụ:**
             - Vô hiệu hóa các ngày lễ: ["2024-12-25", "2024-12-26"]

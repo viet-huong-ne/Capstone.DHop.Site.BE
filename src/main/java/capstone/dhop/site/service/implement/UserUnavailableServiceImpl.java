@@ -9,12 +9,14 @@ import capstone.dhop.site.exception.ErrorConstant;
 import capstone.dhop.site.model.*;
 import capstone.dhop.site.model.UserUnavailablePeriod.UnavailableStatus;
 import capstone.dhop.site.model.UserUnavailablePeriod.UnavailableType;
+import capstone.dhop.site.model.enums.JobApplicationStatus;
 import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.UserUnavailableService;
 import capstone.dhop.site.util.DateTimeUtils;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
     private final TrainingSessionRepository trainingSessionRepository;
+    private final JobApplicationRepository jobApplicationRepository;
     private final AuthService authService;
 
     @Override
@@ -51,6 +54,11 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
             throw new ApplicationException(ErrorConstant.INVALID_DATE);
         }
 
+        // ✅ FIX: Validate conflict với bookings/sessions/applications trong 6 tháng tới
+        // LONG_TERM có thể kéo dài, nên cần check xa hơn để tránh conflict
+        LocalDate endDateCheck = request.getStartDate().plusMonths(6);
+        validateNoConflictingBookingsInRange(user.getId(), request.getStartDate(), endDateCheck);
+
         // Tính reactivationAvailableDate (14 ngày sau startDate)
         LocalDate reactivationDate = request.getStartDate().plusDays(14);
 
@@ -67,10 +75,16 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         period = periodRepository.save(period);
 
-        // Set user.active = false nếu startDate là hôm nay
-        if (request.getStartDate().equals(today)) {
+        // ✅ FIX: Set user.active = false ngay nếu startDate trong vòng 1 ngày
+        // (Tránh nhận booking mới trong thời gian chờ cronjob chạy lúc 00:00)
+        if (!request.getStartDate().isAfter(today.plusDays(1))) {
             user.setActive(false);
             userRepository.save(user);
+            log.info(
+                    "Set user {} inactive immediately for LONG_TERM (startDate: {}, today: {})",
+                    user.getId(),
+                    request.getStartDate(),
+                    today);
         }
 
         return convertToResponse(period);
@@ -81,10 +95,10 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
     public UnavailablePeriodResponse deactivateShortTerm(ShortTermDeactivationRequest request) {
         User user = authService.getCurrentUser();
 
-        // Validate: Tất cả dates phải trong tương lai
+        // ✅ FIX: Validate dates không được trong quá khứ (CHO PHÉP today - provider có thể ốm đột ngột)
         LocalDate today = LocalDate.now();
         for (LocalDate date : request.getUnavailableDates()) {
-            if (!date.isAfter(today)) {
+            if (date.isBefore(today)) {
                 throw new ApplicationException(ErrorConstant.INVALID_DATE);
             }
         }
@@ -125,64 +139,158 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                 .findById(userId)
                 .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        // Kiểm tra cho Choreographer
+        List<String> conflicts = new ArrayList<>();
+
+        // ===== 1. Check Job Applications (APPLIED) =====
+        for (LocalDate date : dates) {
+            List<JobApplication> applications = jobApplicationRepository
+                    .findByProviderUser(user)
+                    .stream()
+                    .filter(app -> app.getStatus() == JobApplicationStatus.APPLIED)
+                    .filter(app -> {
+                        JobPost jobPost = app.getJobPost();
+                        if (jobPost == null) return false;
+
+                        // Check DANCER job post
+                        if (jobPost.getEventDate() != null) {
+                            return jobPost.getEventDate().equals(date);
+                        }
+
+                        // Check CHOREOGRAPHER job post
+                        if (jobPost.getTrainingSessions() != null) {
+                            return jobPost.getTrainingSessions().stream().anyMatch(session -> {
+                                if (session.getScheduledTime() == null) return false;
+                                LocalDate sessionDate = session.getScheduledTime().toLocalDate();
+                                return sessionDate.equals(date);
+                            });
+                        }
+
+                        return false;
+                    })
+                    .toList();
+
+            if (!applications.isEmpty()) {
+                conflicts.add("ngày " + date + ": " + applications.size() + " đơn ứng tuyển chờ duyệt");
+            }
+        }
+
+        // ===== 2. Kiểm tra cho Choreographer =====
         if (user.getChoreography() != null) {
             for (LocalDate date : dates) {
-                // Kiểm tra TrainingSessions
-                List<TrainingSession> sessions =
-                        trainingSessionRepository
-                                .getAllByChoreographerId(user.getChoreography().getId())
-                                .stream()
-                                .filter(s -> {
-                                    if (s.getScheduledTime() == null) return false;
-                                    LocalDate sessionDate = s.getScheduledTime().toLocalDate();
-                                    return sessionDate.equals(date)
-                                            && !StatusEnum.SESSION_CANCELLED
-                                                    .getName()
-                                                    .equals(s.getStatus().getStatusName());
-                                })
-                                .toList();
+                // ✅ FIX: Kiểm tra TrainingSessions với validation mạnh hơn
+                List<TrainingSession> sessions = trainingSessionRepository
+                        .getAllByChoreographerId(user.getChoreography().getId())
+                        .stream()
+                        .filter(s -> {
+                            if (s.getScheduledTime() == null) return false;
+                            LocalDate sessionDate = s.getScheduledTime().toLocalDate();
+
+                            // ✅ Check tất cả status active, không chỉ CANCELLED
+                            return sessionDate.equals(date) && isActiveSessionStatus(s.getStatus());
+                        })
+                        .toList();
 
                 if (!sessions.isEmpty()) {
-                    throw new ApplicationException(ErrorConstant.CONFLICTING_SESSIONS);
+                    conflicts.add("ngày " + date + ": " + sessions.size() + " buổi tập đang active");
                 }
             }
         }
 
-        // Kiểm tra cho Dancer
+        // ===== 3. Kiểm tra cho Dancer =====
         if (user.getDancer() != null) {
             for (LocalDate date : dates) {
-                // Kiểm tra Bookings
-                // Sử dụng startTime/endTime thay vì bookingDate vì bookingDate là ngày đặt đơn, không phải ngày diễn ra
-                // booking
+                // ✅ FIX: Ưu tiên check performanceDate, fallback startTime
                 List<Booking> bookings = bookingRepository.findByDancerUserId(userId).stream()
                         .filter(b -> {
-                            // Chỉ check dựa trên startTime/endTime (ngày diễn ra booking)
-                            if (b.getStartTime() == null || b.getEndTime() == null) {
-                                return false;
+                            LocalDate bookingPerformanceDate = null;
+
+                            // Ưu tiên performanceDate (chính xác nhất)
+                            if (b.getPerformanceDate() != null) {
+                                bookingPerformanceDate = b.getPerformanceDate();
+                            } else if (b.getStartTime() != null) {
+                                // Fallback: dùng startTime
+                                bookingPerformanceDate =
+                                        b.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
                             }
 
-                            LocalDate startDate = b.getStartTime()
-                                    .atZone(DateTimeUtils.VN_ZONE)
-                                    .toLocalDate();
-                            LocalDate endDate =
-                                    b.getEndTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
+                            if (bookingPerformanceDate == null) return false;
 
-                            // Kiểm tra date có nằm trong khoảng startDate và endDate không
-                            boolean timeOverlaps = !date.isBefore(startDate) && !date.isAfter(endDate);
-
-                            return timeOverlaps
-                                    && !StatusEnum.BOOKING_CANCELLED
-                                            .getName()
-                                            .equals(b.getStatus().getStatusName());
+                            // ✅ Check date match VÀ status active
+                            return bookingPerformanceDate.equals(date) && isActiveBookingStatus(b.getStatus());
                         })
                         .toList();
 
                 if (!bookings.isEmpty()) {
-                    throw new ApplicationException(ErrorConstant.CONFLICTING_BOOKINGS);
+                    conflicts.add("ngày " + date + ": " + bookings.size() + " booking đang active");
                 }
             }
         }
+
+        // ===== Throw error nếu có conflict =====
+        if (!conflicts.isEmpty()) {
+            String message = "Không thể vô hiệu hóa vì có lịch trình: " + String.join("; ", conflicts);
+            log.warn("SHORT_TERM validation failed - UserId: {}, Dates: {}, Conflicts: {}", userId, dates, conflicts);
+            throw new ApplicationException(ErrorConstant.CONFLICTING_BOOKINGS);
+        }
+    }
+
+    /**
+     * ✅ Helper: Kiểm tra booking status có đang active không
+     * Active = tất cả trừ CANCELLED và COMPLETE
+     */
+    private boolean isActiveBookingStatus(Status status) {
+        if (status == null) return false;
+        String statusName = status.getStatusName();
+
+        return !StatusEnum.BOOKING_CANCELLED.getName().equals(statusName)
+                && !StatusEnum.BOOKING_COMPLETE.getName().equals(statusName);
+    }
+
+    /**
+     * ✅ Helper: Kiểm tra session status có đang active không
+     * Active = tất cả trừ CANCELLED và SUCCESSFUL (hoàn thành)
+     */
+    private boolean isActiveSessionStatus(Status status) {
+        if (status == null) return false;
+        String statusName = status.getStatusName();
+
+        return !StatusEnum.SESSION_CANCELLED.getName().equals(statusName)
+                && !StatusEnum.SESSION_SUCCESSFUL.getName().equals(statusName);
+    }
+
+    private UnavailablePeriodResponse convertToResponse(UserUnavailablePeriod period) {
+        boolean canReactivate = false;
+        String message = "";
+
+        if (period.getType() == UnavailableType.LONG_TERM) {
+            if (period.getReactivationAvailableDate() != null) {
+                canReactivate = LocalDate.now().isAfter(period.getReactivationAvailableDate())
+                        || LocalDate.now().equals(period.getReactivationAvailableDate());
+                if (!canReactivate) {
+                    message = "Có thể kích hoạt lại sau ngày " + period.getReactivationAvailableDate();
+                } else {
+                    message = "Có thể kích hoạt lại ngay bây giờ";
+                }
+            }
+        } else {
+            // SHORT_TERM có thể hủy bất cứ lúc nào
+            canReactivate = period.getStatus() == UnavailableStatus.ACTIVE;
+            if (canReactivate) {
+                message = "Có thể hủy bất cứ lúc nào";
+            }
+        }
+
+        return UnavailablePeriodResponse.builder()
+                .id(period.getId())
+                .type(period.getType().name())
+                .startDate(period.getStartDate())
+                .endDate(period.getEndDate())
+                .reason(period.getReason())
+                .status(period.getStatus().name())
+                .reactivationAvailableDate(period.getReactivationAvailableDate())
+                .canReactivate(canReactivate)
+                .message(message)
+                .build();
     }
 
     @Override
@@ -279,38 +387,110 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         return periodRepository.existsActivePeriodForDateRange(userId, startDate, endDate);
     }
 
-    private UnavailablePeriodResponse convertToResponse(UserUnavailablePeriod period) {
-        boolean canReactivate = false;
-        String message = "";
+    /**
+     * ✅ FIX: Validation mạnh hơn cho LONG_TERM - check conflict trong khoảng thời gian
+     * Kiểm tra bookings, sessions, và job applications trong date range
+     */
+    @Transactional(readOnly = true)
+    public void validateNoConflictingBookingsInRange(Long userId, LocalDate startDate, LocalDate endDate) {
+        User user = userRepository
+                .findById(userId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.USER_NOT_FOUND));
 
-        if (period.getType() == UnavailableType.LONG_TERM) {
-            if (period.getReactivationAvailableDate() != null) {
-                canReactivate = LocalDate.now().isAfter(period.getReactivationAvailableDate())
-                        || LocalDate.now().equals(period.getReactivationAvailableDate());
-                if (!canReactivate) {
-                    message = "Có thể kích hoạt lại sau ngày " + period.getReactivationAvailableDate();
-                } else {
-                    message = "Có thể kích hoạt lại ngay bây giờ";
-                }
-            }
-        } else {
-            // SHORT_TERM có thể hủy bất cứ lúc nào
-            canReactivate = period.getStatus() == UnavailableStatus.ACTIVE;
-            if (canReactivate) {
-                message = "Có thể hủy bất cứ lúc nào";
+        List<String> conflicts = new ArrayList<>();
+
+        // ===== 1. Check Job Applications (APPLIED) =====
+        List<JobApplication> applications = jobApplicationRepository
+                .findByProviderUser(user)
+                .stream()
+                .filter(app -> app.getStatus() == JobApplicationStatus.APPLIED)
+                .filter(app -> {
+                    JobPost jobPost = app.getJobPost();
+                    if (jobPost == null) return false;
+
+                    // Check DANCER job post
+                    if (jobPost.getEventDate() != null) {
+                        return !jobPost.getEventDate().isBefore(startDate)
+                                && !jobPost.getEventDate().isAfter(endDate);
+                    }
+
+                    // Check CHOREOGRAPHER job post - có training sessions
+                    if (jobPost.getTrainingSessions() != null) {
+                        return jobPost.getTrainingSessions().stream().anyMatch(session -> {
+                            if (session.getScheduledTime() == null) return false;
+                            LocalDate sessionDate = session.getScheduledTime().toLocalDate();
+                            return !sessionDate.isBefore(startDate) && !sessionDate.isAfter(endDate);
+                        });
+                    }
+
+                    return false;
+                })
+                .toList();
+
+        if (!applications.isEmpty()) {
+            conflicts.add(applications.size() + " đơn ứng tuyển đang chờ xét duyệt");
+        }
+
+        // ===== 2. Check Choreographer Sessions =====
+        if (user.getChoreography() != null) {
+            List<TrainingSession> sessions = trainingSessionRepository
+                    .getAllByChoreographerId(user.getChoreography().getId())
+                    .stream()
+                    .filter(s -> {
+                        if (s.getScheduledTime() == null) return false;
+                        LocalDate sessionDate = s.getScheduledTime().toLocalDate();
+
+                        // ✅ Check date trong range VÀ status active
+                        return !sessionDate.isBefore(startDate)
+                                && !sessionDate.isAfter(endDate)
+                                && isActiveSessionStatus(s.getStatus());
+                    })
+                    .toList();
+
+            if (!sessions.isEmpty()) {
+                conflicts.add(sessions.size() + " buổi tập đang hoạt động");
             }
         }
 
-        return UnavailablePeriodResponse.builder()
-                .id(period.getId())
-                .type(period.getType().name())
-                .startDate(period.getStartDate())
-                .endDate(period.getEndDate())
-                .reason(period.getReason())
-                .status(period.getStatus().name())
-                .reactivationAvailableDate(period.getReactivationAvailableDate())
-                .canReactivate(canReactivate)
-                .message(message)
-                .build();
+        // ===== 3. Check Dancer Bookings =====
+        if (user.getDancer() != null) {
+            List<Booking> bookings = bookingRepository.findByDancerUserId(userId).stream()
+                    .filter(b -> {
+                        // ✅ FIX: Ưu tiên check performanceDate (chính xác nhất)
+                        LocalDate bookingPerformanceDate = null;
+
+                        if (b.getPerformanceDate() != null) {
+                            bookingPerformanceDate = b.getPerformanceDate();
+                        } else if (b.getStartTime() != null) {
+                            // Fallback: dùng startTime nếu không có performanceDate
+                            bookingPerformanceDate =
+                                    b.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
+                        }
+
+                        if (bookingPerformanceDate == null) return false;
+
+                        // ✅ Check date trong range VÀ status active
+                        return !bookingPerformanceDate.isBefore(startDate)
+                                && !bookingPerformanceDate.isAfter(endDate)
+                                && isActiveBookingStatus(b.getStatus());
+                    })
+                    .toList();
+
+            if (!bookings.isEmpty()) {
+                conflicts.add(bookings.size() + " booking đang hoạt động");
+            }
+        }
+
+        // ===== Throw error nếu có conflict =====
+        if (!conflicts.isEmpty()) {
+            String message = "Không thể vô hiệu hóa tài khoản vì: " + String.join(", ", conflicts);
+            log.warn(
+                    "Validation failed for unavailable period - UserId: {}, StartDate: {}, EndDate: {}, Conflicts: {}",
+                    userId,
+                    startDate,
+                    endDate,
+                    conflicts);
+            throw new ApplicationException(ErrorConstant.CONFLICTING_BOOKINGS);
+        }
     }
 }
