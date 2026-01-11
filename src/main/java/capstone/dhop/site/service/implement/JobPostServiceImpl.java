@@ -93,7 +93,7 @@ class JobPostServiceImpl implements JobPostService {
         // Validate provider type
         JobProviderType providerType = JobProviderType.fromCode(request.getProviderType());
         if (providerType == null) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            throw new ApplicationException(ErrorConstant.JOB_POST_INVALID_PROVIDER_TYPE);
         }
 
         // Validate area if provided
@@ -118,7 +118,7 @@ class JobPostServiceImpl implements JobPostService {
                     .findById(request.getStudentLevelId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
             if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.JOB_POST_STUDENT_LEVEL_INACTIVE);
             }
             if (providerType != JobProviderType.CHOREOGRAPHER) {
                 throw new ApplicationException(ErrorConstant.PROVIDER_TYPE_MISMATCH);
@@ -137,7 +137,7 @@ class JobPostServiceImpl implements JobPostService {
                         && !StatusEnum.DANCE_TYPE_ACTIVE
                                 .getName()
                                 .equals(danceType.getStatus().getStatusName())) {
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.JOB_POST_DANCE_TYPE_INACTIVE);
                 }
                 danceTypes.add(danceType);
             }
@@ -155,7 +155,7 @@ class JobPostServiceImpl implements JobPostService {
             }
             // Validate goal is active
             if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.JOB_POST_GOAL_INACTIVE);
             }
         }
 
@@ -1000,7 +1000,7 @@ class JobPostServiceImpl implements JobPostService {
         // Check ownership (provider)
         if (application.getProviderUser() == null
                 || !application.getProviderUser().getId().equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_OWNER);
         }
 
         initializeProviderProfileForSerialization(application.getProviderUser());
@@ -1019,7 +1019,7 @@ class JobPostServiceImpl implements JobPostService {
         // Check ownership (provider)
         if (application.getProviderUser() == null
                 || !application.getProviderUser().getId().equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_OWNER);
         }
 
         // Only allow update when application still APPLIED and job post OPEN
@@ -1027,7 +1027,7 @@ class JobPostServiceImpl implements JobPostService {
         if (application.getStatus() != JobApplicationStatus.APPLIED
                 || jobPost == null
                 || jobPost.getStatus() != JobPostStatus.OPEN) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            throw new ApplicationException(ErrorConstant.JOB_POST_STATUS_NOT_OPEN);
         }
 
         // Update fields if provided
@@ -1065,7 +1065,7 @@ class JobPostServiceImpl implements JobPostService {
         // Check ownership (customer)
         if (application.getJobPost().getPostedBy() == null
                 || !application.getJobPost().getPostedBy().getId().equals(currentUser.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.JOB_APPLICATION_NOT_POSTER);
         }
 
         initializeProviderProfileForSerialization(application.getProviderUser());
@@ -1116,7 +1116,7 @@ class JobPostServiceImpl implements JobPostService {
 
         // Validate user is a choreographer
         if (currentUser.getChoreography() == null) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.JOB_POST_ACCESS_DENIED_NOT_CHOREOGRAPHER);
         }
 
         List<JobApplication> allApplications;
@@ -1167,7 +1167,7 @@ class JobPostServiceImpl implements JobPostService {
 
         // Validate user is a dancer
         if (currentUser.getDancer() == null) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.JOB_POST_ACCESS_DENIED_NOT_DANCER);
         }
 
         List<JobApplication> allApplications;
@@ -1562,7 +1562,7 @@ class JobPostServiceImpl implements JobPostService {
 
         // Validate giá áp dụng
         if (appliedPrice == null || appliedPrice.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            throw new ApplicationException(ErrorConstant.JOB_POST_INVALID_APPLIED_PRICE);
         }
 
         // Bước 3: Tính platform fee và provider amount (20/80 split)
@@ -1743,7 +1743,7 @@ class JobPostServiceImpl implements JobPostService {
         if (bookingNatureRaw != null) {
             bookingNature = bookingNatureRaw.toUpperCase();
             if (!"STANDARD".equals(bookingNature) && !"URGENT".equals(bookingNature)) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.JOB_POST_BOOKING_NATURE_INVALID);
             }
         }
 
@@ -2018,7 +2018,7 @@ class JobPostServiceImpl implements JobPostService {
                         && !StatusEnum.DANCE_TYPE_ACTIVE
                                 .getName()
                                 .equals(danceType.getStatus().getStatusName())) {
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.JOB_POST_DANCE_TYPE_INACTIVE);
                 }
                 danceTypes.add(danceType);
             }
@@ -2036,7 +2036,7 @@ class JobPostServiceImpl implements JobPostService {
             }
             // Validate goal is active
             if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.JOB_POST_GOAL_INACTIVE);
             }
         }
 
@@ -2158,7 +2158,7 @@ class JobPostServiceImpl implements JobPostService {
             }
             // Validate goal is active
             if (!goal.getIsActive()) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.JOB_POST_GOAL_INACTIVE);
             }
         }
 
@@ -2168,7 +2168,7 @@ class JobPostServiceImpl implements JobPostService {
                     .findById(request.getStudentLevelId())
                     .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
             if (!Boolean.TRUE.equals(studentLevel.getIsActive())) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.JOB_POST_STUDENT_LEVEL_INACTIVE);
             }
         }
 
@@ -2184,7 +2184,7 @@ class JobPostServiceImpl implements JobPostService {
                         && !StatusEnum.DANCE_TYPE_ACTIVE
                                 .getName()
                                 .equals(danceType.getStatus().getStatusName())) {
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.JOB_POST_DANCE_TYPE_INACTIVE);
                 }
                 danceTypes.add(danceType);
             }

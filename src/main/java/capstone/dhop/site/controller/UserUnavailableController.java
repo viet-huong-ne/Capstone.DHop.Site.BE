@@ -94,9 +94,9 @@ public class UserUnavailableController {
             - Có thể ảnh hưởng đến rating và uy tín của Provider
 
             **Error Responses:**
-            - `400 CONFLICTING_BOOKINGS`: Có booking/session/application trùng lịch
-            - `400 INVALID_DATE`: startDate không hợp lệ (trong quá khứ)
-            - `400 ALREADY_DEACTIVATED`: Đã có LONG_TERM period ACTIVE
+            - `400 UNAVAILABLE_HAS_CONFLICTS`: Có booking/session/application trùng lịch trong khoảng thời gian này
+            - `400 UNAVAILABLE_START_DATE_IN_PAST`: Ngày bắt đầu không được trong quá khứ
+            - `400 UNAVAILABLE_LONG_TERM_ALREADY_EXISTS`: Đã có kỳ vô hiệu hóa dài hạn đang hoạt động
             
             **⚠️ Lưu ý quan trọng:**
             - Hệ thống kiểm tra conflict trong **6 THÁNG TỚI** (không chỉ 14 ngày)
@@ -165,7 +165,9 @@ public class UserUnavailableController {
             - Vô hiệu hóa cuối tuần: ["2024-12-28", "2024-12-29"]
 
             **Error Responses:**
-            - `400 BAD_REQUEST`: Có booking/session trùng lịch hoặc ngày không hợp lệ
+            - `400 UNAVAILABLE_HAS_CONFLICTS`: Có booking/session/application trùng lịch
+            - `400 UNAVAILABLE_DATE_IN_PAST`: Các ngày vô hiệu hóa không được trong quá khứ
+            - `400 OVERLAPPING_UNAVAILABLE_PERIOD`: Kỳ vô hiệu hóa bị trùng lặp với period khác
             """)
     public ResponseEntity<ResponseData> deactivateShortTerm(@RequestBody @Valid ShortTermDeactivationRequest request) {
         return ok(ResponseData.builder()
@@ -210,8 +212,10 @@ public class UserUnavailableController {
             - Sau khi kích hoạt lại, Provider có thể nhận booking ngay
 
             **Error Responses:**
-            - `400 BAD_REQUEST`: Chưa đủ 14 ngày (với long-term) hoặc period không ở trạng thái ACTIVE
-            - `404 NOT_FOUND`: Không tìm thấy period với ID được cung cấp
+            - `400 UNAVAILABLE_REACTIVATION_TOO_EARLY`: Chưa đủ 14 ngày (với long-term)
+            - `400 UNAVAILABLE_PERIOD_NOT_ACTIVE`: Period không ở trạng thái ACTIVE
+            - `403 UNAVAILABLE_PERIOD_ACCESS_DENIED`: Không phải chủ sở hữu của period này
+            - `404 UNAVAILABLE_PERIOD_NOT_FOUND`: Không tìm thấy period với ID được cung cấp
             """)
     public ResponseEntity<ResponseData> reactivateAccount(@RequestBody @Valid ReactivateAccountRequest request) {
         return ok(ResponseData.builder()
@@ -262,9 +266,9 @@ public class UserUnavailableController {
             - Sau khi hủy, có thể tạo period mới nếu cần
 
             **Error Responses:**
-            - `404 NOT_FOUND`: Không tìm thấy period
-            - `400 INVALID_STATUS`: Period không ở trạng thái ACTIVE
-            - `403 ACCESS_DENIED`: Không phải owner của period
+            - `404 UNAVAILABLE_PERIOD_NOT_FOUND`: Không tìm thấy period với ID này
+            - `400 UNAVAILABLE_PERIOD_NOT_ACTIVE`: Period không ở trạng thái ACTIVE (có thể đã CANCELLED hoặc COMPLETED)
+            - `403 UNAVAILABLE_PERIOD_ACCESS_DENIED`: Không phải chủ sở hữu của period này
             """)
     public ResponseEntity<ResponseData> cancelUnavailable(@PathVariable Long periodId) {
         return ok(ResponseData.builder()
@@ -366,7 +370,7 @@ public class UserUnavailableController {
             ```
 
             **Error Responses:**
-            - `404 NOT_FOUND`: Không tìm thấy period với ID này
+            - `404 UNAVAILABLE_PERIOD_NOT_FOUND`: Không tìm thấy period với ID này
 
             **Lưu ý:**
             - Endpoint này PUBLIC - không cần authentication

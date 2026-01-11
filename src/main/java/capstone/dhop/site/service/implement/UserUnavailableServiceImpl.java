@@ -45,13 +45,13 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         // Validate: Không có period LONG_TERM ACTIVE nào
         if (periodRepository.existsByUserIdAndTypeAndStatus(
                 user.getId(), UnavailableType.LONG_TERM, UnavailableStatus.ACTIVE)) {
-            throw new ApplicationException(ErrorConstant.ALREADY_DEACTIVATED);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_LONG_TERM_ALREADY_EXISTS);
         }
 
         // Validate: startDate phải trong tương lai hoặc hôm nay
         LocalDate today = LocalDate.now();
         if (request.getStartDate().isBefore(today)) {
-            throw new ApplicationException(ErrorConstant.INVALID_DATE);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_START_DATE_IN_PAST);
         }
 
         // ✅ FIX: Validate conflict với bookings/sessions/applications trong 6 tháng tới
@@ -99,7 +99,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         LocalDate today = LocalDate.now();
         for (LocalDate date : request.getUnavailableDates()) {
             if (date.isBefore(today)) {
-                throw new ApplicationException(ErrorConstant.INVALID_DATE);
+                throw new ApplicationException(ErrorConstant.UNAVAILABLE_DATE_IN_PAST);
             }
         }
 
@@ -229,7 +229,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         // ===== Throw error nếu có conflict =====
         if (!conflicts.isEmpty()) {
             log.warn("SHORT_TERM validation failed - UserId: {}, Dates: {}, Conflicts: {}", userId, dates, conflicts);
-            throw new ApplicationException(ErrorConstant.CONFLICTING_BOOKINGS);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_HAS_CONFLICTS);
         }
     }
 
@@ -303,23 +303,23 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // Validate: Phải là period của user hiện tại
         if (!period.getUser().getId().equals(user.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_ACCESS_DENIED);
         }
 
         // Validate: Phải là LONG_TERM và đã qua 14 ngày
         if (period.getType() == UnavailableType.LONG_TERM) {
             if (period.getReactivationAvailableDate() == null) {
-                throw new ApplicationException(ErrorConstant.CANNOT_REACTIVATE_YET);
+                throw new ApplicationException(ErrorConstant.UNAVAILABLE_REACTIVATION_TOO_EARLY);
             }
 
             if (LocalDate.now().isBefore(period.getReactivationAvailableDate())) {
-                throw new ApplicationException(ErrorConstant.CANNOT_REACTIVATE_YET);
+                throw new ApplicationException(ErrorConstant.UNAVAILABLE_REACTIVATION_TOO_EARLY);
             }
         }
 
         // Validate: Status phải là ACTIVE
         if (period.getStatus() != UnavailableStatus.ACTIVE) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_NOT_ACTIVE);
         }
 
         // Cập nhật status
@@ -344,12 +344,12 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // Validate: Phải là period của user hiện tại
         if (!period.getUser().getId().equals(user.getId())) {
-            throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_ACCESS_DENIED);
         }
 
         // Validate: Status phải là ACTIVE
         if (period.getStatus() != UnavailableStatus.ACTIVE) {
-            throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_NOT_ACTIVE);
         }
 
         // Cập nhật status
@@ -517,7 +517,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                     startDate,
                     endDate,
                     conflicts);
-            throw new ApplicationException(ErrorConstant.CONFLICTING_BOOKINGS);
+            throw new ApplicationException(ErrorConstant.UNAVAILABLE_HAS_CONFLICTS);
         }
     }
 }
