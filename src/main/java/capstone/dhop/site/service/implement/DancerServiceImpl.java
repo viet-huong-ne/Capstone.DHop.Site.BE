@@ -2165,10 +2165,24 @@ class DancerServiceImpl implements DancerService {
     public ResponseData resubmitDancerApplication() {
         User user = authService.getCurrentUser();
         Dancer dancer = user.getDancer();
+
+        // ✅ FIX: Validation - Chỉ cho phép resubmit khi đang bị từ chối hoặc inactive
+        String currentStatus = dancer.getStatus().getStatusName();
+        if (!StatusEnum.DANCER_DENY_APPROVAL.getName().equals(currentStatus)
+                && !StatusEnum.DANCER_INACTIVE.getName().equals(currentStatus)) {
+            throw new ApplicationException(ErrorConstant.CANNOT_RESUBMIT);
+        }
+
         dancer.setStatus(statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL));
         dancerRepository.save(dancer);
+
+        log.info(
+                "Dancer {} resubmitted application (previous status: {})",
+                dancer.getId(),
+                currentStatus);
+
         return ResponseData.builder()
-                .code(null)
+                .code(200)
                 .message("Nộp lại đơn thành công")
                 .result(null)
                 .build();

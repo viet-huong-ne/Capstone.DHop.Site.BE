@@ -228,7 +228,6 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // ===== Throw error nếu có conflict =====
         if (!conflicts.isEmpty()) {
-            String message = "Không thể vô hiệu hóa vì có lịch trình: " + String.join("; ", conflicts);
             log.warn("SHORT_TERM validation failed - UserId: {}, Dates: {}, Conflicts: {}", userId, dates, conflicts);
             throw new ApplicationException(ErrorConstant.CONFLICTING_BOOKINGS);
         }
@@ -357,11 +356,23 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         period.setStatus(UnavailableStatus.CANCELLED);
         period = periodRepository.save(period);
 
-        // Nếu là LONG_TERM và đang active, set user.active = true
-        if (period.getType() == UnavailableType.LONG_TERM
-                && period.getStartDate().equals(LocalDate.now())) {
+        // ✅ FIX: Kiểm tra nếu không còn period ACTIVE nào khác → set user.active = true
+        // Logic tương tự cronjob để đảm bảo consistency
+        boolean hasOtherActivePeriods =
+                periodRepository.existsByUserIdAndStatus(user.getId(), UnavailableStatus.ACTIVE);
+
+        if (!hasOtherActivePeriods) {
             user.setActive(true);
             userRepository.save(user);
+            log.info(
+                    "✅ Reactivated user {} after cancelling period {} (no other active periods)",
+                    user.getId(),
+                    periodId);
+        } else {
+            log.info(
+                    "⏳ User {} still has other active periods, keeping inactive after cancelling period {}",
+                    user.getId(),
+                    periodId);
         }
 
         return convertToResponse(period);
@@ -373,6 +384,23 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         User user = authService.getCurrentUser();
         List<UserUnavailablePeriod> periods = periodRepository.findByUserIdOrderByStartDateDesc(user.getId());
         return periods.stream().map(this::convertToResponse).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UnavailablePeriodResponse getPeriodById(Long periodId) {
+        UserUnavailablePeriod period = periodRepository
+                .findById(periodId)
+                .orElseThrow(() -> new ApplicationException(ErrorConstant.UNAVAILABLE_PERIOD_NOT_FOUND));
+
+        // Không cần check owner - endpoint này có thể public để customer xem
+        // Nếu muốn check owner, uncomment dòng dưới:
+        // User currentUser = authService.getCurrentUser();
+        // if (!period.getUser().getId().equals(currentUser.getId())) {
+        //     throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
+        // }
+
+        return convertToResponse(period);
     }
 
     @Override
@@ -483,7 +511,6 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // ===== Throw error nếu có conflict =====
         if (!conflicts.isEmpty()) {
-            String message = "Không thể vô hiệu hóa tài khoản vì: " + String.join(", ", conflicts);
             log.warn(
                     "Validation failed for unavailable period - UserId: {}, StartDate: {}, EndDate: {}, Conflicts: {}",
                     userId,

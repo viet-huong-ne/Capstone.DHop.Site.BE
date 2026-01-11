@@ -3,6 +3,7 @@ package capstone.dhop.site.service.implement;
 import static capstone.dhop.site.model.enums.StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL;
 
 import capstone.dhop.site.dto.ResponseData;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
@@ -199,10 +200,24 @@ class ChoreographyServiceImpl implements ChoreographyService {
     public ResponseData resubmitChoreographerApplication() {
         User user = authService.getCurrentUser();
         Choreography choreography = user.getChoreography();
+
+        // ✅ FIX: Validation - Chỉ cho phép resubmit khi đang bị từ chối hoặc inactive
+        String currentStatus = choreography.getStatus().getStatusName();
+        if (!StatusEnum.CHOREOGRAPHER_DENY_APPROVAL.getName().equals(currentStatus)
+                && !StatusEnum.CHOREOGRAPHER_INACTIVE.getName().equals(currentStatus)) {
+            throw new ApplicationException(ErrorConstant.CANNOT_RESUBMIT);
+        }
+
         choreography.setStatus(statusHelperService.get(CHOREOGRAPHER_PENDING_APPROVAL));
         choreographyRepository.save(choreography);
+
+        log.info(
+                "Choreographer {} resubmitted application (previous status: {})",
+                choreography.getId(),
+                currentStatus);
+
         return ResponseData.builder()
-                .code(null)
+                .code(200)
                 .message("Nộp lại đơn thành công")
                 .result(null)
                 .build();

@@ -23,6 +23,9 @@ public interface UserUnavailableService {
     // Lấy danh sách periods của user hiện tại
     List<UnavailablePeriodResponse> getMyUnavailablePeriods();
 
+    // Lấy chi tiết 1 period cụ thể
+    UnavailablePeriodResponse getPeriodById(Long periodId);
+
     // Kiểm tra user có unavailable trong ngày cụ thể không
     boolean isUserUnavailable(Long userId, LocalDate date);
 
