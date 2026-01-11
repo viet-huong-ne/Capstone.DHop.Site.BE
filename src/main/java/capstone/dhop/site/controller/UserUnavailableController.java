@@ -97,7 +97,7 @@ public class UserUnavailableController {
             - `400 UNAVAILABLE_HAS_CONFLICTS`: Có booking/session/application trùng lịch trong khoảng thời gian này
             - `400 UNAVAILABLE_START_DATE_IN_PAST`: Ngày bắt đầu không được trong quá khứ
             - `400 UNAVAILABLE_LONG_TERM_ALREADY_EXISTS`: Đã có kỳ vô hiệu hóa dài hạn đang hoạt động
-            
+
             **⚠️ Lưu ý quan trọng:**
             - Hệ thống kiểm tra conflict trong **6 THÁNG TỚI** (không chỉ 14 ngày)
             - Bao gồm cả **job applications chưa được accept** (tránh conflict sau khi customer chọn)
@@ -154,7 +154,7 @@ public class UserUnavailableController {
             - Có thể hủy bất cứ lúc nào trước khi đến ngày vô hiệu hóa
             - Có thể tạo nhiều short-term periods khác nhau
             - Không có thời gian chờ tối thiểu như long-term
-            
+
             **⚠️ Validation mạnh hơn:**
             - Check cả **job applications (APPLIED)** chưa được accept
             - Check **performanceDate** của booking (không chỉ bookingDate)
@@ -415,11 +415,11 @@ public class UserUnavailableController {
             1. **Customer check trước khi book:**
                - Kiểm tra provider có rảnh trong ngày performance không
                - Hiển thị warning nếu unavailable
-            
+
             2. **Frontend Calendar Integration:**
                - Highlight các ngày unavailable trên calendar
                - Disable date picker cho các ngày không available
-            
+
             3. **Pre-booking Validation:**
                - Validate phía client trước khi submit booking form
                - Cải thiện UX bằng cách báo lỗi sớm
@@ -473,7 +473,7 @@ public class UserUnavailableController {
                 `/api/user/unavailable/check-availability?userId=${providerId}&startDate=${date}`
               );
               const data = await response.json();
-              
+
               if (!data.result.isAvailable) {
                 showWarning('Provider không available trong ngày này');
                 disableBookingButton();
@@ -485,16 +485,16 @@ public class UserUnavailableController {
               // Fetch cho từng ngày trong tháng
               const dates = getDatesInMonth(month);
               const checks = await Promise.all(
-                dates.map(date => 
+                dates.map(date =>
                   fetch(`/api/user/unavailable/check-availability?userId=${providerId}&startDate=${date}`)
                 )
               );
-              
+
               // Filter unavailable dates
               const unavailableDates = checks
                 .filter(r => !r.result.isAvailable)
                 .map(r => r.result.startDate);
-              
+
               highlightCalendar(unavailableDates);
             }
             ```
@@ -514,8 +514,14 @@ public class UserUnavailableController {
             """)
     public ResponseEntity<ResponseData> checkAvailability(
             @RequestParam Long userId,
-            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
-            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
+            @RequestParam
+                    @org.springframework.format.annotation.DateTimeFormat(
+                            iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                    java.time.LocalDate startDate,
+            @RequestParam(required = false)
+                    @org.springframework.format.annotation.DateTimeFormat(
+                            iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                    java.time.LocalDate endDate) {
 
         boolean isUnavailable = endDate != null
                 ? unavailableService.isUserUnavailable(userId, startDate, endDate)
@@ -525,10 +531,14 @@ public class UserUnavailableController {
                 .code(200)
                 .message(isUnavailable ? "Provider không available" : "Provider available")
                 .result(java.util.Map.of(
-                        "userId", userId,
-                        "startDate", startDate,
-                        "endDate", endDate != null ? endDate : startDate,
-                        "isAvailable", !isUnavailable))
+                        "userId",
+                        userId,
+                        "startDate",
+                        startDate,
+                        "endDate",
+                        endDate != null ? endDate : startDate,
+                        "isAvailable",
+                        !isUnavailable))
                 .build());
     }
 }

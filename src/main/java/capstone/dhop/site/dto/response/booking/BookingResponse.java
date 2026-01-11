@@ -62,19 +62,20 @@ public class BookingResponse {
 
     @Schema(
             example = "900000",
-            description = """
+            description =
+                    """
                     💰 Tổng tiền customer phải trả (100%) = Gross Price
-                    
+
                     Công thức:
                     - Booking trực tiếp: price = customerPrice (customer tự chọn giá)
                     - Job Post → Booking: price = effectivePrice
                       • effectivePrice = proposedPrice (nếu useProposedPrice = true)
                       • effectivePrice = expectedPrice (nếu useProposedPrice = false/null)
-                    
+
                     Split 20/80:
                     - Platform fee (20%): platformFee = price × 20%
                     - Provider nhận (80%): basePrice = price × 80%
-                    
+
                     📝 Ví dụ: price = 900,000 VNĐ
                     → platformFee = 180,000 VNĐ (20%)
                     → providerAmount = 720,000 VNĐ (80%)
@@ -168,21 +169,22 @@ public class BookingResponse {
 
     @Schema(
             example = "180000",
-            description = """
+            description =
+                    """
                     🏦 Phí nền tảng (Platform Fee) = 20% của price
-                    
+
                     Công thức:
                     platformFee = price × 20% = customerPrice × 20%
-                    
+
                     📊 Breakdown:
                     - price = 900,000 VNĐ (100%)
                     - platformFee = 180,000 VNĐ (20%) ← Hệ thống thu
                     - providerAmount = 720,000 VNĐ (80%) ← Provider nhận
-                    
+
                     ✅ Áp dụng cho:
                     - Booking trực tiếp (DANCER/CHOREOGRAPHER)
                     - Job Post → Booking (cả 2 loại)
-                    
+
                     💡 FE hiển thị:
                     "Phí nền tảng (20%): {platformFee} VNĐ"
                     """)
@@ -190,24 +192,25 @@ public class BookingResponse {
 
     @Schema(
             example = "720000",
-            description = """
+            description =
+                    """
                     💵 Số tiền provider nhận được = 80% của price (Net Amount)
-                    
+
                     Công thức:
                     providerAmount = price - platformFee = price × 80%
-                    
+
                     📊 Breakdown:
                     - price = 900,000 VNĐ (100%)
                     - platformFee = 180,000 VNĐ (20%)
                     - providerAmount = 720,000 VNĐ (80%) ← Provider nhận khi hoàn thành
-                    
+
                     🔑 Alias: providerAmount = basePrice (cùng giá trị)
-                    
+
                     💰 Khi nào provider nhận tiền?
                     1. Customer xác nhận hoàn thành booking
                     2. Hệ thống payout providerAmount vào ví provider
                     3. Status: HOLDING → COMPLETED
-                    
+
                     💡 FE hiển thị cho provider:
                     "Bạn sẽ nhận: {providerAmount} VNĐ (sau trừ phí 20%)"
                     """)
@@ -218,38 +221,40 @@ public class BookingResponse {
     // ===========================
     @Schema(
             example = "900000",
-            description = """
+            description =
+                    """
                     💡 Giá gợi ý của hệ thống (tự động tính)
-                    
+
                     Cách tính:
                     - Booking trực tiếp: Tổng (giá base + dịch vụ thêm + urgent 50%)
                     - Job Post → Booking: suggestedPrice = effectivePrice
-                    
+
                     📌 Lưu ý:
                     - Đây là giá hệ thống khuyến nghị
                     - Customer có thể chọn giá khác (customerPrice)
                     - Nếu không chọn → price = suggestedPrice
-                    
+
                     ⚠️ Job Post: suggestedPrice = customerPrice = price (đã thỏa thuận)
                     """)
     private BigDecimal suggestedPrice;
 
     @Schema(
             example = "900000",
-            description = """
+            description =
+                    """
                     🎯 Giá customer quyết định trả (có thể khác suggestedPrice)
-                    
+
                     Flow:
                     1. Booking trực tiếp:
                        - Customer nhập customerPrice hoặc để trống
                        - Nếu null → customerPrice = suggestedPrice
                        - price = customerPrice (giá áp dụng)
-                    
+
                     2. Job Post → Booking:
                        - customerPrice = effectivePrice (đã thỏa thuận)
                        - effectivePrice = proposedPrice hoặc expectedPrice
                        - Không cho phép customer tự nhập giá mới
-                    
+
                     📝 Công thức:
                     price = customerPrice
                     platformFee = customerPrice × 20%
@@ -259,23 +264,24 @@ public class BookingResponse {
 
     @Schema(
             example = "true",
-            description = """
+            description =
+                    """
                     💳 Trạng thái thanh toán
-                    
+
                     Giá trị:
                     - true: Đã thanh toán (tiền đã được trừ khỏi ví)
                     - false: Chưa thanh toán (booking đang chờ thanh toán)
-                    
+
                     📌 Lưu ý quan trọng:
                     1. Booking trực tiếp:
                        - Tạo booking → isPaid = false
                        - Gọi API /pay → isPaid = true
-                    
+
                     2. Job Post → Booking:
                        - Accept application → isPaid = TRUE NGAY
                        - Tiền đã được hold tự động
                        - Customer KHÔNG cần gọi API /pay
-                    
+
                     🎯 FE check isPaid để:
                     - Hiển thị status "Đã thanh toán" / "Chưa thanh toán"
                     - Ẩn/hiện button "Thanh toán"
@@ -285,21 +291,22 @@ public class BookingResponse {
 
     @Schema(
             example = "2025-01-10T10:30:00Z",
-            description = """
+            description =
+                    """
                     🕐 Thời gian thanh toán (ISO-8601 format)
-                    
+
                     Giá trị:
                     - null: Chưa thanh toán (isPaid = false)
                     - timestamp: Thời điểm thanh toán thành công
-                    
+
                     📅 Timestamp khác nhau giữa 2 flow:
                     1. Booking trực tiếp:
                        - paidAt = thời điểm gọi API POST /pay
-                    
+
                     2. Job Post → Booking:
                        - paidAt = thời điểm accept application
                        - Trùng với thời điểm tạo booking
-                    
+
                     💡 FE hiển thị:
                     format(paidAt, "dd/MM/yyyy HH:mm")
                     → "10/01/2025 10:30"

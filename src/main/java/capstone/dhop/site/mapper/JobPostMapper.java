@@ -109,6 +109,8 @@ public class JobPostMapper {
                 .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
                 // scheduleType đã bị deprecated và không còn được sử dụng
                 .numberOfStudents(jobPost.getNumberOfStudents())
+                .numberOfMaleStudents(jobPost.getNumberOfMaleStudents()) // ✅ ADDED
+                .numberOfFemaleStudents(jobPost.getNumberOfFemaleStudents()) // ✅ ADDED
                 .averageAge(jobPost.getAverageAge())
                 .studentLevelId(
                         jobPost.getStudentLevel() != null
@@ -238,6 +240,8 @@ public class JobPostMapper {
                 .goalDescription(jobPost.getGoal() != null ? jobPost.getGoal().getDescription() : null)
                 // scheduleType đã bị deprecated và không còn được sử dụng
                 .numberOfStudents(jobPost.getNumberOfStudents())
+                .numberOfMaleStudents(jobPost.getNumberOfMaleStudents()) // ✅ ADDED
+                .numberOfFemaleStudents(jobPost.getNumberOfFemaleStudents()) // ✅ ADDED
                 .averageAge(jobPost.getAverageAge())
                 .studentLevelId(
                         jobPost.getStudentLevel() != null

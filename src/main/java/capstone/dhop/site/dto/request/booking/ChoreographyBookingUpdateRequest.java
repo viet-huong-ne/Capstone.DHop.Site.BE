@@ -86,4 +86,3 @@ public class ChoreographyBookingUpdateRequest {
             example = "5000000")
     private BigDecimal customerPrice;
 }
-

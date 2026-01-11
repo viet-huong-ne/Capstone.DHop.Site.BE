@@ -147,8 +147,40 @@ public class ChoreographerJobPostCreateRequest {
             example = "1")
     private Long goalId;
 
-    @Schema(description = "Số lượng học viên trong nhóm", example = "15")
+    @Schema(description = "Số lượng học viên trong nhóm (tổng)", example = "15")
     private Integer numberOfStudents;
+
+    @Schema(
+            description =
+                    """
+            Số lượng học viên nam (optional).
+
+            **Lưu ý:**
+            - Nếu không nhập → Default = 0
+            - Nếu nhập cả numberOfMaleStudents và numberOfFemaleStudents:
+              → Hệ thống sẽ validate: numberOfStudents = numberOfMaleStudents + numberOfFemaleStudents
+            - Giúp biên đạo chuẩn bị bài tập phù hợp với giới tính
+
+            **Ví dụ:**
+            - Nhóm 15 người: 8 nam + 7 nữ
+            - Nhóm toàn nam: 10 nam + 0 nữ
+            - Nhóm toàn nữ: 0 nam + 12 nữ
+            """,
+            example = "8")
+    private Integer numberOfMaleStudents;
+
+    @Schema(
+            description =
+                    """
+            Số lượng học viên nữ (optional).
+
+            **Lưu ý:**
+            - Nếu không nhập → Default = 0
+            - Phải nhập cùng với numberOfMaleStudents để có ý nghĩa
+            - Validation: numberOfStudents = numberOfMaleStudents + numberOfFemaleStudents
+            """,
+            example = "7")
+    private Integer numberOfFemaleStudents;
 
     @Schema(description = "Độ tuổi trung bình của học viên", example = "20")
     private Integer averageAge;

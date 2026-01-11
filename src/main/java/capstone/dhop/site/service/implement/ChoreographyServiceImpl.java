@@ -3,7 +3,6 @@ package capstone.dhop.site.service.implement;
 import static capstone.dhop.site.model.enums.StatusEnum.CHOREOGRAPHER_PENDING_APPROVAL;
 
 import capstone.dhop.site.dto.ResponseData;
-import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.dto.request.choreographer.ChoreographerUpdateRequest;
 import capstone.dhop.site.dto.request.user.UserUpdateProfile;
 import capstone.dhop.site.dto.response.booking.BookingFeedbackResponse;
@@ -20,6 +19,7 @@ import capstone.dhop.site.mapper.ChoreographerMapper;
 import capstone.dhop.site.mapper.ChoreographerProfileMapper;
 import capstone.dhop.site.mapper.TrainingSessionMapper;
 import capstone.dhop.site.model.*;
+import capstone.dhop.site.model.enums.StatusEnum;
 import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AuthService;
 import capstone.dhop.site.service.interfaces.BookingLimitService;
@@ -211,10 +211,7 @@ class ChoreographyServiceImpl implements ChoreographyService {
         choreography.setStatus(statusHelperService.get(CHOREOGRAPHER_PENDING_APPROVAL));
         choreographyRepository.save(choreography);
 
-        log.info(
-                "Choreographer {} resubmitted application (previous status: {})",
-                choreography.getId(),
-                currentStatus);
+        log.info("Choreographer {} resubmitted application (previous status: {})", choreography.getId(), currentStatus);
 
         return ResponseData.builder()
                 .code(200)
