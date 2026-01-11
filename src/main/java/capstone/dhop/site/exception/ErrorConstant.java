@@ -259,7 +259,10 @@ public enum ErrorConstant {
     AREA_WARD_NOT_BLANK(400, "Quận không được để trống", HttpStatus.BAD_REQUEST),
     GOAL_INVALID(400, "Mục tiêu đang không hợp lệ", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_INVALID(400, "Thể loại nhảy đang không hợp lệ", HttpStatus.BAD_REQUEST),
-    BOOKING_NATURE_INVALID(400, "Loại booking không hợp lệ", HttpStatus.BAD_REQUEST)
+    BOOKING_NATURE_INVALID(400, "Loại booking không hợp lệ", HttpStatus.BAD_REQUEST),
+    
+    // ================= USER UNAVAILABLE =================
+    CANNOT_RESUBMIT(400, "Chỉ có thể gửi lại đơn khi bị từ chối hoặc không hoạt động", HttpStatus.BAD_REQUEST)
     ;
 
     private final int code;

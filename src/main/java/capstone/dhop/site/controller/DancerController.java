@@ -1101,26 +1101,42 @@ class DancerController {
             summary = "Gửi lại đơn đăng ký nhóm nhảy (DANCER)",
             description =
                     """
-            **Roles:** DANCER (Nhóm nhảy có đơn bị từ chối)
+            **Roles:** DANCER (Nhóm nhảy có đơn bị từ chối hoặc không hoạt động)
 
-            Nhóm nhảy gửi lại đơn đăng ký sau khi bị từ chối hoặc muốn cập nhật thông tin.
+            Nhóm nhảy gửi lại đơn đăng ký sau khi bị từ chối để xét duyệt lại.
 
             **Request Body:**
             Không cần request body.
 
-            **Điều kiện:**
-            - ✅ Nhóm nhảy phải có đơn đăng ký trước đó
-            - ✅ Đơn trước đó phải ở trạng thái DENY hoặc muốn cập nhật
+            **Validation (Mới):**
+            - ✅ **DANCER_DENY_APPROVAL**: Đơn đã bị từ chối → Có thể resubmit
+            - ✅ **DANCER_INACTIVE**: Tài khoản không hoạt động → Có thể resubmit
+            - ❌ **DANCER_ACTIVE**: Đang hoạt động bình thường → KHÔNG cho phép resubmit
+            - ❌ **DANCER_PENDING_APPROVAL**: Đang chờ duyệt → KHÔNG cho phép resubmit
 
             **Response:**
-            Trả về `ResponseData` với message "Thành công".
+            Trả về `ResponseData` với:
+            - `code`: 200 (OK)
+            - `message`: "Nộp lại đơn thành công"
+            - `result`: null
 
             **Luồng sau khi resubmit:**
-            1. ✅ Đơn đăng ký mới được tạo với status = PENDING_APPROVAL
-            2. ✅ Admin sẽ được thông báo để duyệt đơn
+            1. ✅ Status chuyển sang PENDING_APPROVAL
+            2. ✅ Staff/Admin sẽ được thông báo để duyệt đơn
             3. ✅ Sau khi được duyệt → Status = ACTIVE
+            4. ✅ Sau khi bị từ chối → Status = DENY_APPROVAL
 
-            **Mục đích:** Cho phép nhóm nhảy gửi lại đơn sau khi bị từ chối hoặc cập nhật thông tin.
+            **Mục đích:** 
+            - Cho phép nhóm nhảy gửi lại đơn sau khi bị từ chối
+            - Tránh việc gửi lại đơn nhầm khi đang ACTIVE
+
+            **Error Responses:**
+            - `400 CANNOT_RESUBMIT`: Chỉ có thể gửi lại đơn khi bị từ chối hoặc không hoạt động
+            - `404 DANCER_NOT_FOUND`: Không tìm thấy thông tin dancer
+
+            **⚠️ Lưu ý quan trọng:**
+            - **KHÔNG** gọi API này khi đang ACTIVE (sẽ bị lỗi)
+            - Chỉ dùng khi muốn xét duyệt lại sau khi bị từ chối
             """)
     ResponseEntity<ResponseData> resubmitApplication() {
         return ResponseEntity.ok(dancerService.resubmitDancerApplication());

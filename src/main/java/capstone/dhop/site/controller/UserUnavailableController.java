@@ -236,8 +236,7 @@ public class UserUnavailableController {
             **Validation:**
             - Chỉ có thể hủy các period đang ở trạng thái ACTIVE
             - Chỉ owner của period mới có quyền hủy
-            - Long-term: Không thể hủy trong 14 ngày đầu (phải dùng reactivate sau 14 ngày)
-            - Short-term: Có thể hủy bất cứ lúc nào trước khi đến ngày
+            - Áp dụng cho cả LONG_TERM và SHORT_TERM
 
             **Response:**
             Trả về `ResponseData` với:
@@ -247,7 +246,8 @@ public class UserUnavailableController {
 
             **Hành động:**
             - Period được chuyển sang status CANCELLED
-            - Tài khoản có thể nhận booking mới ngay lập tức
+            - ✅ **AUTO REACTIVATE:** Nếu không còn period ACTIVE nào khác → `user.active = true` (tự động kích hoạt lại)
+            - ⏳ **KEEP INACTIVE:** Nếu vẫn còn period ACTIVE khác → `user.active = false` (giữ nguyên trạng thái)
             - Các ngày đã đặt vô hiệu hóa không còn hiệu lực
 
             **Mục đích:**
@@ -255,15 +255,16 @@ public class UserUnavailableController {
             - Linh hoạt quản lý lịch trình
             - Tránh mất cơ hội nhận booking
 
-            **Lưu ý:**
-            - Long-term: Không thể hủy trong 14 ngày đầu, phải đợi reactivate
-            - Short-term: Có thể hủy tự do trước khi đến ngày
+            **Lưu ý quan trọng:**
+            - ✅ Có thể hủy bất cứ lúc nào (không giới hạn 14 ngày như trước)
+            - ✅ Logic tự động kiểm tra và kích hoạt lại user nếu cần
+            - ✅ An toàn khi có nhiều period đồng thời
             - Sau khi hủy, có thể tạo period mới nếu cần
 
             **Error Responses:**
             - `404 NOT_FOUND`: Không tìm thấy period
-            - `400 BAD_REQUEST`: Không thể hủy (long-term trong 14 ngày đầu hoặc period không ở trạng thái ACTIVE)
-            - `403 FORBIDDEN`: Không phải owner của period
+            - `400 INVALID_STATUS`: Period không ở trạng thái ACTIVE
+            - `403 ACCESS_DENIED`: Không phải owner của period
             """)
     public ResponseEntity<ResponseData> cancelUnavailable(@PathVariable Long periodId) {
         return ok(ResponseData.builder()
@@ -308,6 +309,222 @@ public class UserUnavailableController {
                 .code(200)
                 .message("Lấy danh sách kỳ vô hiệu hóa thành công")
                 .result(unavailableService.getMyUnavailablePeriods())
+                .build());
+    }
+
+    @GetMapping("/{periodId}")
+    @Operation(
+            summary = "Lấy chi tiết một kỳ vô hiệu hóa cụ thể",
+            description =
+                    """
+            **Roles:** PUBLIC (Tất cả users - không cần đăng nhập)
+
+            Lấy thông tin chi tiết của một unavailable period cụ thể theo ID.
+
+            **Path Parameters:**
+            - `periodId`: ID của unavailable period cần xem (bắt buộc)
+
+            **Response:**
+            Trả về `ResponseData` với thông tin chi tiết period:
+            - `id`: ID của period
+            - `type`: Loại period (LONG_TERM hoặc SHORT_TERM)
+            - `startDate`: Ngày bắt đầu vô hiệu hóa
+            - `endDate`: Ngày kết thúc (null nếu là LONG_TERM)
+            - `status`: Trạng thái hiện tại (ACTIVE, CANCELLED, COMPLETED)
+            - `reason`: Lý do vô hiệu hóa
+            - `reactivationAvailableDate`: Ngày có thể kích hoạt lại (cho LONG_TERM)
+            - `canReactivate`: Có thể kích hoạt lại không (boolean)
+            - `message`: Message hướng dẫn cho user
+            - `createdAt`: Thời gian tạo
+            - `updatedAt`: Thời gian cập nhật cuối
+
+            **Use cases:**
+            - Provider xem chi tiết period của mình
+            - Customer xem lý do provider unavailable
+            - Frontend hiển thị detail modal/page
+            - Integration với calendar component
+
+            **Example Response:**
+            ```json
+            {
+              "code": 200,
+              "message": "Lấy thông tin period thành công",
+              "result": {
+                "id": 123,
+                "type": "LONG_TERM",
+                "startDate": "2024-12-25",
+                "endDate": null,
+                "status": "ACTIVE",
+                "reason": "Nghỉ lễ Giáng sinh",
+                "reactivationAvailableDate": "2025-01-08",
+                "canReactivate": false,
+                "message": "Có thể kích hoạt lại sau ngày 2025-01-08",
+                "createdAt": "2024-12-20T10:30:00",
+                "updatedAt": "2024-12-20T10:30:00"
+              }
+            }
+            ```
+
+            **Error Responses:**
+            - `404 NOT_FOUND`: Không tìm thấy period với ID này
+
+            **Lưu ý:**
+            - Endpoint này PUBLIC - không cần authentication
+            - Phù hợp để customer xem chi tiết unavailability của provider
+            - Nếu cần restrict chỉ owner xem được, có thể thêm authorization check
+            """)
+    public ResponseEntity<ResponseData> getPeriodDetail(@PathVariable Long periodId) {
+        return ok(ResponseData.builder()
+                .code(200)
+                .message("Lấy thông tin period thành công")
+                .result(unavailableService.getPeriodById(periodId))
+                .build());
+    }
+
+    @GetMapping("/check-availability")
+    @Operation(
+            summary = "Kiểm tra Provider có available trong khoảng thời gian không",
+            description =
+                    """
+            **Roles:** PUBLIC (Tất cả users - không cần đăng nhập)
+
+            Kiểm tra xem một Provider có available (không bị vô hiệu hóa) trong ngày hoặc khoảng thời gian cụ thể.
+
+            **Query Parameters:**
+            - `userId`: ID của Provider cần kiểm tra (bắt buộc)
+            - `startDate`: Ngày bắt đầu cần check (format: yyyy-MM-dd, bắt buộc)
+            - `endDate`: Ngày kết thúc cần check (format: yyyy-MM-dd, optional)
+
+            **Logic:**
+            - Nếu **có** `endDate`: Kiểm tra cả khoảng thời gian [startDate, endDate]
+            - Nếu **không có** `endDate`: Chỉ kiểm tra ngày `startDate`
+            - Trả về `isAvailable = false` nếu có BẤT KỲ unavailable period ACTIVE nào overlap
+
+            **Response:**
+            Trả về `ResponseData` với thông tin availability:
+            - `userId`: ID của Provider được kiểm tra
+            - `startDate`: Ngày bắt đầu đã check
+            - `endDate`: Ngày kết thúc đã check
+            - `isAvailable`: Provider có available không (true/false)
+
+            **Use cases:**
+            1. **Customer check trước khi book:**
+               - Kiểm tra provider có rảnh trong ngày performance không
+               - Hiển thị warning nếu unavailable
+            
+            2. **Frontend Calendar Integration:**
+               - Highlight các ngày unavailable trên calendar
+               - Disable date picker cho các ngày không available
+            
+            3. **Pre-booking Validation:**
+               - Validate phía client trước khi submit booking form
+               - Cải thiện UX bằng cách báo lỗi sớm
+
+            **Example Requests:**
+
+            1. **Check một ngày:**
+            ```
+            GET /api/user/unavailable/check-availability?userId=123&startDate=2024-12-25
+            ```
+
+            Response:
+            ```json
+            {
+              "code": 200,
+              "message": "Provider không available",
+              "result": {
+                "userId": 123,
+                "startDate": "2024-12-25",
+                "endDate": "2024-12-25",
+                "isAvailable": false
+              }
+            }
+            ```
+
+            2. **Check khoảng thời gian:**
+            ```
+            GET /api/user/unavailable/check-availability?userId=123&startDate=2024-12-25&endDate=2024-12-31
+            ```
+
+            Response:
+            ```json
+            {
+              "code": 200,
+              "message": "Provider available",
+              "result": {
+                "userId": 123,
+                "startDate": "2024-12-25",
+                "endDate": "2024-12-31",
+                "isAvailable": true
+              }
+            }
+            ```
+
+            **Frontend Integration Example:**
+
+            ```javascript
+            // Check trước khi customer chọn ngày
+            async function checkProviderAvailability(providerId, date) {
+              const response = await fetch(
+                `/api/user/unavailable/check-availability?userId=${providerId}&startDate=${date}`
+              );
+              const data = await response.json();
+              
+              if (!data.result.isAvailable) {
+                showWarning('Provider không available trong ngày này');
+                disableBookingButton();
+              }
+            }
+
+            // Highlight calendar
+            async function getUnavailableDates(providerId, month) {
+              // Fetch cho từng ngày trong tháng
+              const dates = getDatesInMonth(month);
+              const checks = await Promise.all(
+                dates.map(date => 
+                  fetch(`/api/user/unavailable/check-availability?userId=${providerId}&startDate=${date}`)
+                )
+              );
+              
+              // Filter unavailable dates
+              const unavailableDates = checks
+                .filter(r => !r.result.isAvailable)
+                .map(r => r.result.startDate);
+              
+              highlightCalendar(unavailableDates);
+            }
+            ```
+
+            **Lưu ý quan trọng:**
+            - ✅ Endpoint PUBLIC - không cần authentication
+            - ✅ Performance: Query database efficient với index
+            - ✅ Chỉ check ACTIVE periods (không check CANCELLED hoặc COMPLETED)
+            - ⚠️ Kết quả có thể thay đổi nếu provider cancel/create period mới
+            - 💡 Nên cache kết quả trong vài phút để giảm load
+
+            **Best Practices:**
+            - Luôn check availability trước khi cho phép booking
+            - Hiển thị message rõ ràng cho user khi unavailable
+            - Integrate với calendar để UX tốt hơn
+            - Consider caching để improve performance
+            """)
+    public ResponseEntity<ResponseData> checkAvailability(
+            @RequestParam Long userId,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate) {
+
+        boolean isUnavailable = endDate != null
+                ? unavailableService.isUserUnavailable(userId, startDate, endDate)
+                : unavailableService.isUserUnavailable(userId, startDate);
+
+        return ok(ResponseData.builder()
+                .code(200)
+                .message(isUnavailable ? "Provider không available" : "Provider available")
+                .result(java.util.Map.of(
+                        "userId", userId,
+                        "startDate", startDate,
+                        "endDate", endDate != null ? endDate : startDate,
+                        "isAvailable", !isUnavailable))
                 .build());
     }
 }
