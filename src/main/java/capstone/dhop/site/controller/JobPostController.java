@@ -385,53 +385,53 @@ class JobPostController {
               "useProposedPrice": false
             }
             ```
-            
+
             **Field:**
             - `useProposedPrice` (Boolean, optional, nullable):
-              - `true`: Sử dụng giá đề xuất của biên đạo/choreographer (proposedPrice). 
+              - `true`: Sử dụng giá đề xuất của biên đạo/choreographer (proposedPrice).
                 - Nếu biên đạo đã đề xuất giá → dùng `proposedPrice`
                 - Nếu biên đạo không đề xuất giá (proposedPrice = null) → fallback về `expectedPrice` (giá gốc)
               - `false`: Giữ nguyên giá gốc của job post (expectedPrice), bỏ qua giá đề xuất nếu có.
               - `null` hoặc không truyền body: Mặc định giữ nguyên giá gốc (backward compatible với code cũ).
 
             **Ví dụ cụ thể:**
-            
+
             *Trường hợp 1: Job post 800k, biên đạo đề xuất 900k*
             - Request: `{"useProposedPrice": false}` → Booking tạo với giá **800k** (giữ nguyên giá gốc)
             - Request: `{"useProposedPrice": true}` → Booking tạo với giá **900k** (chấp nhận giá đề xuất)
             - Request: `null` hoặc không gửi body → Booking tạo với giá **800k** (mặc định)
-            
+
             *Trường hợp 2: Job post 800k, biên đạo không đề xuất giá (proposedPrice = null)*
             - Request: `{"useProposedPrice": false}` → Booking tạo với giá **800k**
             - Request: `{"useProposedPrice": true}` → Booking tạo với giá **800k** (fallback vì không có proposedPrice)
             - Request: `null` hoặc không gửi body → Booking tạo với giá **800k**
-            
+
             **Lưu ý quan trọng:**
             - Request body là **optional**, có thể gửi `null` hoặc không gửi body để tương thích với code cũ
             - Áp dụng cho cả **DANCER** và **CHOREOGRAPHER** job posts
             - Giá cuối cùng sẽ được hiển thị trong response booking để FE có thể verify
 
             **🔄 Luồng xử lý sau khi chấp nhận:**
-            
+
             **Bước 1: Tính giá (Price Calculation)**
             1. ✅ Xác định `effectivePrice` dựa trên `useProposedPrice`:
                - `true` → Dùng proposedPrice (fallback expectedPrice nếu null)
                - `false/null` → Dùng expectedPrice (giá gốc)
             2. ✅ Tính platform fee: `platformFee = effectivePrice × 20%`
             3. ✅ Tính provider amount: `basePrice = effectivePrice - platformFee = effectivePrice × 80%`
-            
+
             **Bước 2: Kiểm tra & Giữ tiền (Payment Hold)**
             4. ✅ Kiểm tra số dư ví customer >= effectivePrice
             5. ✅ Trừ tiền từ ví: `wallet.balance -= effectivePrice`
             6. ✅ Set payment status: `isPaid = true`, `paidAt = now()`
             7. ✅ Tạo WalletTransaction type = HOLDING
-            
+
             **Bước 3: Tạo Booking & Notification**
             8. ✅ Tạo Booking với status = PENDING, lưu tất cả field giá
             9. ✅ Application status → ACCEPTED
             10. ✅ Job Post status → CLOSED
             11. ✅ Provider nhận notification "Bạn đã được chọn"
-            
+
             **⚠️ LƯU Ý QUAN TRỌNG CHO FE:**
             - ❌ **Customer KHÔNG CẦN thanh toán thêm** (khác booking trực tiếp)
             - ✅ **Tiền đã được hold ngay** khi accept application
@@ -452,24 +452,24 @@ class JobPostController {
                 - `INSUFFICIENT_AVAILABLE_CREW_MEMBERS`
 
             **💡 Hướng dẫn FE hiển thị thông tin giá:**
-            
+
             ```typescript
             // Response từ API
             const booking = response.result.booking;
-            
+
             // Hiển thị cho Customer
             "Tổng thanh toán: {booking.price} VNĐ"           // 900,000 VNĐ
             "Phí nền tảng (20%): {booking.platformFee} VNĐ"  // 180,000 VNĐ
             "Trạng thái: Đã thanh toán"                      // isPaid = true
             "Thời gian: {booking.paidAt}"                     // 2025-01-10 10:30
-            
+
             // Hiển thị cho Provider
             "Tổng booking: {booking.price} VNĐ"              // 900,000 VNĐ
             "Bạn sẽ nhận: {booking.basePrice} VNĐ"           // 720,000 VNĐ (80%)
             "Phí nền tảng: {booking.platformFee} VNĐ"        // 180,000 VNĐ (20%)
             "Trạng thái: Đã thanh toán, chờ bạn kích hoạt"   // isPaid = true
             ```
-            
+
             **🎯 Business Rules:**
             - Chỉ có thể chấp nhận 1 ứng viên
             - Không có bước thanh toán tách riêng: tiền đã được hold khi chấp nhận
@@ -487,7 +487,7 @@ class JobPostController {
                 "booking": {
                   "id": 123,
                   "status": "BOOKING_PENDING",
-                  
+
                   "price": 900000,
                   "basePrice": 720000,
                   "platformFee": 180000,
@@ -495,7 +495,7 @@ class JobPostController {
                   "customerPrice": 900000,
                   "isPaid": true,
                   "paidAt": "2025-01-10T10:30:00Z",
-                  
+
                   "dancer": { "id": 16, "danceCrewName": "Nhóm ABC" },
                   "customer": { "id": 1, "email": "customer@example.com" },
                   "area": { "id": 37, "city": "Hồ Chí Minh" },
@@ -504,11 +504,11 @@ class JobPostController {
               }
             }
             ```
-            
+
             **📊 PRICING FIELDS - Giải thích chi tiết cho FE:**
-            
+
             Hệ thống tính giá theo mô hình **20/80 split** (giống booking trực tiếp):
-            
+
             | Field | Giá trị | Mô tả | Công thức |
             |-------|---------|-------|-----------|
             | **`price`** | 900,000 | 💰 Tổng tiền customer phải trả (100%) | `effectivePrice` |
@@ -517,17 +517,17 @@ class JobPostController {
             | **`suggestedPrice`** | 900,000 | 💡 Giá gợi ý = effectivePrice | Từ job post |
             | **`customerPrice`** | 900,000 | 🎯 Giá customer đã chọn | = effectivePrice |
             | **`providerAmount`** | 720,000 | 💵 Alias của basePrice (trong response) | = basePrice |
-            
+
             **🔑 effectivePrice là gì?**
             - Nếu `useProposedPrice = true`: effectivePrice = proposedPrice (hoặc expectedPrice nếu không có proposedPrice)
             - Nếu `useProposedPrice = false/null`: effectivePrice = expectedPrice (giá gốc job post)
-            
+
             **💳 Payment Status:**
             - **`isPaid`**: `true` - Tiền đã được hold ngay khi accept (khác booking trực tiếp)
             - **`paidAt`**: Thời điểm accept application = thời điểm thanh toán
-            
+
             **📝 Ví dụ tính toán cụ thể:**
-            
+
             *Scenario 1: Job post 800k, Provider đề xuất 900k, Customer chọn `useProposedPrice = true`*
             ```
             effectivePrice = 900,000 VNĐ (chấp nhận giá đề xuất)
@@ -535,7 +535,7 @@ class JobPostController {
             ├─ platformFee (20%)   = 180,000 VNĐ ← Hệ thống thu
             └─ basePrice (80%)     = 720,000 VNĐ ← Provider nhận
             ```
-            
+
             *Scenario 2: Job post 800k, Provider đề xuất 900k, Customer chọn `useProposedPrice = false`*
             ```
             effectivePrice = 800,000 VNĐ (giữ giá gốc)
@@ -543,15 +543,15 @@ class JobPostController {
             ├─ platformFee (20%)   = 160,000 VNĐ ← Hệ thống thu
             └─ basePrice (80%)     = 640,000 VNĐ ← Provider nhận
             ```
-            
+
             **✅ Response Fields Summary:**
             - `booking.status`: Luôn là `BOOKING_PENDING` sau khi accept
             - `booking.isPaid`: Luôn là `true` (tiền đã hold ngay)
             - Tất cả field giá được tính tự động, FE chỉ cần hiển thị
             - Provider amount = basePrice = 80% của price
-            
+
             **Error Codes có thể xảy ra:**
-            - `400`: 
+            - `400`:
               - `JOB_APPLICATION_ALREADY_ACCEPTED`: Đã có ứng viên khác được chọn
               - `JOB_POST_NOT_OPEN`: Job post không ở trạng thái OPEN
               - `JOB_APPLICATION_INVALID_STATUS`: Application không ở trạng thái APPLIED
@@ -560,23 +560,29 @@ class JobPostController {
               - `CREW_MEMBERS_INSUFFICIENT_WITH_USER_DEMAND`: (DANCER only) Không đủ crew
               - `INSUFFICIENT_AVAILABLE_CREW_MEMBERS`: (DANCER only) Không đủ crew available
             - `403`: `ACCESS_DENIED_`: Không phải owner của job post
-            - `404`: 
+            - `404`:
               - `JOB_POST_NOT_FOUND`: Không tìm thấy job post
               - `JOB_APPLICATION_NOT_FOUND`: Không tìm thấy application
             """)
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Chấp nhận thành công"),
-        @ApiResponse(responseCode = "400", description = "Đã có ứng viên được chọn / Status không hợp lệ / Số dư ví không đủ"),
+        @ApiResponse(
+                responseCode = "400",
+                description = "Đã có ứng viên được chọn / Status không hợp lệ / Số dư ví không đủ"),
         @ApiResponse(responseCode = "403", description = "Không có quyền"),
         @ApiResponse(responseCode = "404", description = "Không tìm thấy job post hoặc application")
     })
     public ResponseEntity<ResponseData> acceptApplication(
             @Parameter(description = "ID của job post", example = "1") @PathVariable Long jobPostId,
-            @Parameter(description = "ID của application (đơn ứng tuyển)", example = "1") @PathVariable Long applicationId,
+            @Parameter(description = "ID của application (đơn ứng tuyển)", example = "1") @PathVariable
+                    Long applicationId,
             @Parameter(
-                    description = "Request body chứa lựa chọn giá. Có thể bỏ qua (null) để giữ nguyên giá gốc (backward compatible).",
-                    example = "{\"useProposedPrice\": false}")
-            @RequestBody(required = false) @Valid AcceptApplicationRequest request) {
+                            description =
+                                    "Request body chứa lựa chọn giá. Có thể bỏ qua (null) để giữ nguyên giá gốc (backward compatible).",
+                            example = "{\"useProposedPrice\": false}")
+                    @RequestBody(required = false)
+                    @Valid
+                    AcceptApplicationRequest request) {
         AcceptApplicationResponse response = jobPostService.acceptApplication(jobPostId, applicationId, request);
         return ResponseEntity.ok(ResponseData.builder()
                 .code(200)

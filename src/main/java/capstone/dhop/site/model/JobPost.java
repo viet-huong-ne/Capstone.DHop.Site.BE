@@ -109,6 +109,14 @@ public class JobPost extends AbstractBaseModel {
     @Column(name = "number_of_students")
     private Integer numberOfStudents;
 
+    @Column(name = "number_of_male_students")
+    @Builder.Default
+    private Integer numberOfMaleStudents = 0; // Số lượng học viên Nam
+
+    @Column(name = "number_of_female_students")
+    @Builder.Default
+    private Integer numberOfFemaleStudents = 0; // Số lượng học viên Nữ
+
     @Column(name = "average_age")
     private Integer averageAge;
 

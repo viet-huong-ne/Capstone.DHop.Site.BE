@@ -66,7 +66,9 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
 
         // Chỉ cho phép mua gói đang active
         if (subscription.getStatus() == null
-                || !StatusEnum.SUBSCRIPTION_ACTIVE.getName().equals(subscription.getStatus().getStatusName())) {
+                || !StatusEnum.SUBSCRIPTION_ACTIVE
+                        .getName()
+                        .equals(subscription.getStatus().getStatusName())) {
             throw new ApplicationException(ErrorConstant.SUBSCRIPTION_NOT_FOUND);
         }
 

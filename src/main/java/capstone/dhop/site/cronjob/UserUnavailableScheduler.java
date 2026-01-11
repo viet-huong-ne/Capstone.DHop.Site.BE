@@ -72,8 +72,9 @@ public class UserUnavailableScheduler {
                     period.getUser().getId());
         }
 
-        log.info("✅ Finished processing unavailable periods - {} started, {} ended", 
-                startingPeriods.size(), 
+        log.info(
+                "✅ Finished processing unavailable periods - {} started, {} ended",
+                startingPeriods.size(),
                 endingPeriods.size());
     }
 }

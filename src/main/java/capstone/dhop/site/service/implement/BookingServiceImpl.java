@@ -1486,8 +1486,8 @@ class BookingServiceImpl implements BookingService {
             BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice);
             BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee);
 
-            booking.setPrice(appliedPrice);          // Tổng khách trả (gross)
-            booking.setBasePrice(appliedNet);        // Provider nhận (net)
+            booking.setPrice(appliedPrice); // Tổng khách trả (gross)
+            booking.setBasePrice(appliedNet); // Provider nhận (net)
             booking.setPlatformFee(appliedPlatformFee);
             booking.setSuggestedPrice(suggestedPrice); // Giá gợi ý = tổng tiền khách nên trả
             booking.setCustomerPrice(appliedPrice);
@@ -2418,8 +2418,10 @@ class BookingServiceImpl implements BookingService {
             }
 
             if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
-                log.warn("Booking status invalid for update - BookingId: {}, Status: {}", 
-                        bookingId, booking.getStatus().getStatusName());
+                log.warn(
+                        "Booking status invalid for update - BookingId: {}, Status: {}",
+                        bookingId,
+                        booking.getStatus().getStatusName());
                 throw new ApplicationException(ErrorConstant.BOOKING_STATUS_INVALID);
             }
             if (booking.getIsPaid() != null && booking.getIsPaid()) {
@@ -2429,8 +2431,11 @@ class BookingServiceImpl implements BookingService {
 
             User currentUser = authService.getCurrentUser();
             if (!booking.getCustomer().getId().equals(currentUser.getId())) {
-                log.warn("Access denied for update - BookingId: {}, CustomerId: {}, CurrentUserId: {}", 
-                        bookingId, booking.getCustomer().getId(), currentUser.getId());
+                log.warn(
+                        "Access denied for update - BookingId: {}, CustomerId: {}, CurrentUserId: {}",
+                        bookingId,
+                        booking.getCustomer().getId(),
+                        currentUser.getId());
                 throw new ApplicationException(ErrorConstant.ACCESS_DENIED_);
             }
 
@@ -2446,16 +2451,20 @@ class BookingServiceImpl implements BookingService {
             }
             if (request.getNumberOfMaleStudents() != null) {
                 if (request.getNumberOfMaleStudents() < 0) {
-                    log.warn("Invalid number of male students - BookingId: {}, NumberOfMaleStudents: {}", 
-                            bookingId, request.getNumberOfMaleStudents());
+                    log.warn(
+                            "Invalid number of male students - BookingId: {}, NumberOfMaleStudents: {}",
+                            bookingId,
+                            request.getNumberOfMaleStudents());
                     throw new ApplicationException(ErrorConstant.INVALID_STATUS);
                 }
                 booking.setNumberOfMaleStudents(request.getNumberOfMaleStudents());
             }
             if (request.getNumberOfFemaleStudents() != null) {
                 if (request.getNumberOfFemaleStudents() < 0) {
-                    log.warn("Invalid number of female students - BookingId: {}, NumberOfFemaleStudents: {}", 
-                            bookingId, request.getNumberOfFemaleStudents());
+                    log.warn(
+                            "Invalid number of female students - BookingId: {}, NumberOfFemaleStudents: {}",
+                            bookingId,
+                            request.getNumberOfFemaleStudents());
                     throw new ApplicationException(ErrorConstant.INVALID_STATUS);
                 }
                 booking.setNumberOfFemaleStudents(request.getNumberOfFemaleStudents());
@@ -2468,8 +2477,10 @@ class BookingServiceImpl implements BookingService {
                         .findById(request.getStudentLevelId())
                         .orElseThrow(() -> new ApplicationException(ErrorConstant.STUDENT_LEVEL_NOT_FOUND));
                 if (!studentLevel.getIsActive()) {
-                    log.warn("Student level is not active - BookingId: {}, StudentLevelId: {}", 
-                            bookingId, request.getStudentLevelId());
+                    log.warn(
+                            "Student level is not active - BookingId: {}, StudentLevelId: {}",
+                            bookingId,
+                            request.getStudentLevelId());
                     throw new ApplicationException(ErrorConstant.STUDENT_LEVEL_INVALID);
                 }
                 booking.setStudentLevel(studentLevel);
@@ -2483,31 +2494,38 @@ class BookingServiceImpl implements BookingService {
                     && booking.getNumberOfFemaleStudents() != null) {
                 Integer totalGenderStudents = booking.getNumberOfMaleStudents() + booking.getNumberOfFemaleStudents();
                 if (!totalGenderStudents.equals(booking.getNumberOfStudents())) {
-                    log.warn("Number of students mismatch - BookingId: {}, Total: {}, Male: {}, Female: {}", 
-                            bookingId, booking.getNumberOfStudents(), 
-                            booking.getNumberOfMaleStudents(), booking.getNumberOfFemaleStudents());
+                    log.warn(
+                            "Number of students mismatch - BookingId: {}, Total: {}, Male: {}, Female: {}",
+                            bookingId,
+                            booking.getNumberOfStudents(),
+                            booking.getNumberOfMaleStudents(),
+                            booking.getNumberOfFemaleStudents());
                     throw new ApplicationException(ErrorConstant.INVALID_STATUS);
                 }
             }
 
             BigDecimal trainingTotal = BigDecimal.ZERO;
-            if (booking.getTrainingSessions() != null && !booking.getTrainingSessions().isEmpty()) {
+            if (booking.getTrainingSessions() != null
+                    && !booking.getTrainingSessions().isEmpty()) {
                 Choreography choreography = booking.getChoreography();
                 if (choreography != null && choreography.getPrice() != null) {
                     for (TrainingSession session : booking.getTrainingSessions()) {
                         if (session.getDurationMinutes() != null) {
                             BigDecimal durationHours = BigDecimal.valueOf(session.getDurationMinutes())
                                     .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-                            trainingTotal = trainingTotal.add(choreography.getPrice().multiply(durationHours));
+                            trainingTotal =
+                                    trainingTotal.add(choreography.getPrice().multiply(durationHours));
                         }
                     }
                 }
             }
 
             BigDecimal serviceTotal = BigDecimal.ZERO;
-            if (booking.getBookingExtraServices() != null && !booking.getBookingExtraServices().isEmpty()) {
+            if (booking.getBookingExtraServices() != null
+                    && !booking.getBookingExtraServices().isEmpty()) {
                 for (BookingExtraService extra : booking.getBookingExtraServices()) {
-                    if (extra.getExtraService() != null && extra.getExtraService().getPrice() != null) {
+                    if (extra.getExtraService() != null
+                            && extra.getExtraService().getPrice() != null) {
                         BigDecimal extraCost = extra.getExtraService()
                                 .getPrice()
                                 .multiply(BigDecimal.valueOf(extra.getQuantity() != null ? extra.getQuantity() : 1));
@@ -2548,8 +2566,10 @@ class BookingServiceImpl implements BookingService {
                         NotificationMapper.bookingUpdatedForChoreographer(booking.getId(), choreographerUUID)));
             }
 
-            log.info("Choreography booking updated successfully - BookingId: {}, CustomerId: {}", 
-                    bookingId, currentUser.getId());
+            log.info(
+                    "Choreography booking updated successfully - BookingId: {}, CustomerId: {}",
+                    bookingId,
+                    currentUser.getId());
             return BookingResponse.convert(booking, true);
         } catch (ApplicationException e) {
             log.error("Failed to update choreography booking - BookingId: {}, Error: {}", bookingId, e.getMessage());
@@ -2652,7 +2672,8 @@ class BookingServiceImpl implements BookingService {
                         dancerUUID,
                         BOOKING_PAID,
                         NotificationMapper.bookingPaidForDancer(booking.getId(), dancerUUID)));
-            } else if (booking.getChoreography() != null && booking.getChoreography().getUser() != null) {
+            } else if (booking.getChoreography() != null
+                    && booking.getChoreography().getUser() != null) {
                 String choreographerUUID = booking.getChoreography().getUser().getUserUUID();
                 applicationEventPublisher.publishEvent(new NotificationEvent(
                         this,

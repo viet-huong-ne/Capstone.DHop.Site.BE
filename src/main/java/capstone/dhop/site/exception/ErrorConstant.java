@@ -260,25 +260,17 @@ public enum ErrorConstant {
     GOAL_INVALID(400, "Mục tiêu đang không hợp lệ", HttpStatus.BAD_REQUEST),
     DANCE_TYPE_INVALID(400, "Thể loại nhảy đang không hợp lệ", HttpStatus.BAD_REQUEST),
     BOOKING_NATURE_INVALID(400, "Loại booking không hợp lệ", HttpStatus.BAD_REQUEST),
-    
+
     // ================= USER UNAVAILABLE =================
     CANNOT_RESUBMIT(400, "Chỉ có thể gửi lại đơn khi bị từ chối hoặc không hoạt động", HttpStatus.BAD_REQUEST),
-    
+
     // Date validation errors
-    UNAVAILABLE_START_DATE_IN_PAST(
-            400,
-            "Ngày bắt đầu vô hiệu hóa không được trong quá khứ",
-            HttpStatus.BAD_REQUEST),
-    UNAVAILABLE_DATE_IN_PAST(
-            400,
-            "Các ngày vô hiệu hóa không được trong quá khứ",
-            HttpStatus.BAD_REQUEST),
-    
+    UNAVAILABLE_START_DATE_IN_PAST(400, "Ngày bắt đầu vô hiệu hóa không được trong quá khứ", HttpStatus.BAD_REQUEST),
+    UNAVAILABLE_DATE_IN_PAST(400, "Các ngày vô hiệu hóa không được trong quá khứ", HttpStatus.BAD_REQUEST),
+
     // Conflict errors with details
     UNAVAILABLE_HAS_CONFLICTS(
-            400,
-            "Không thể vô hiệu hóa vì có lịch trình conflict trong khoảng thời gian này",
-            HttpStatus.BAD_REQUEST),
+            400, "Không thể vô hiệu hóa vì có lịch trình conflict trong khoảng thời gian này", HttpStatus.BAD_REQUEST),
     UNAVAILABLE_HAS_ACTIVE_BOOKINGS(
             400,
             "Không thể vô hiệu hóa vì có booking đang hoạt động trong khoảng thời gian này",
@@ -291,27 +283,21 @@ public enum ErrorConstant {
             400,
             "Không thể vô hiệu hóa vì có đơn ứng tuyển đang chờ duyệt trong khoảng thời gian này",
             HttpStatus.BAD_REQUEST),
-    
+
     // Period status errors
     UNAVAILABLE_PERIOD_NOT_ACTIVE(
             400,
             "Kỳ vô hiệu hóa này không ở trạng thái ACTIVE. Chỉ có thể thao tác với period đang ACTIVE",
             HttpStatus.BAD_REQUEST),
-    UNAVAILABLE_PERIOD_ALREADY_CANCELLED(
-            400,
-            "Kỳ vô hiệu hóa này đã bị hủy trước đó",
-            HttpStatus.BAD_REQUEST),
-    UNAVAILABLE_PERIOD_ALREADY_COMPLETED(
-            400,
-            "Kỳ vô hiệu hóa này đã hoàn thành",
-            HttpStatus.BAD_REQUEST),
-    
+    UNAVAILABLE_PERIOD_ALREADY_CANCELLED(400, "Kỳ vô hiệu hóa này đã bị hủy trước đó", HttpStatus.BAD_REQUEST),
+    UNAVAILABLE_PERIOD_ALREADY_COMPLETED(400, "Kỳ vô hiệu hóa này đã hoàn thành", HttpStatus.BAD_REQUEST),
+
     // Ownership errors
     UNAVAILABLE_PERIOD_ACCESS_DENIED(
             403,
             "Bạn không có quyền truy cập kỳ vô hiệu hóa này. Chỉ chủ sở hữu mới có thể thao tác",
             HttpStatus.FORBIDDEN),
-    
+
     // Reactivation errors
     UNAVAILABLE_REACTIVATION_TOO_EARLY(
             400,
@@ -321,34 +307,21 @@ public enum ErrorConstant {
             400,
             "Bạn đã có kỳ vô hiệu hóa dài hạn đang hoạt động. Chỉ được phép có 1 LONG_TERM period cùng lúc",
             HttpStatus.BAD_REQUEST),
-    
+
     // ================= JOB POST =================
     // Validation errors
     JOB_POST_INVALID_PROVIDER_TYPE(
-            400,
-            "Loại provider không hợp lệ. Chỉ chấp nhận DANCER hoặc CHOREOGRAPHER",
-            HttpStatus.BAD_REQUEST),
+            400, "Loại provider không hợp lệ. Chỉ chấp nhận DANCER hoặc CHOREOGRAPHER", HttpStatus.BAD_REQUEST),
     JOB_POST_STUDENT_LEVEL_INACTIVE(
-            400,
-            "Trình độ học viên này hiện không khả dụng. Vui lòng chọn trình độ khác",
-            HttpStatus.BAD_REQUEST),
+            400, "Trình độ học viên này hiện không khả dụng. Vui lòng chọn trình độ khác", HttpStatus.BAD_REQUEST),
     JOB_POST_DANCE_TYPE_INACTIVE(
-            400,
-            "Thể loại nhảy này hiện không khả dụng. Vui lòng chọn thể loại khác",
-            HttpStatus.BAD_REQUEST),
+            400, "Thể loại nhảy này hiện không khả dụng. Vui lòng chọn thể loại khác", HttpStatus.BAD_REQUEST),
     JOB_POST_GOAL_INACTIVE(
-            400,
-            "Mục tiêu này hiện không khả dụng. Vui lòng chọn mục tiêu khác",
-            HttpStatus.BAD_REQUEST),
+            400, "Mục tiêu này hiện không khả dụng. Vui lòng chọn mục tiêu khác", HttpStatus.BAD_REQUEST),
     JOB_POST_BOOKING_NATURE_INVALID(
-            400,
-            "Loại booking không hợp lệ. Chỉ chấp nhận STANDARD hoặc URGENT",
-            HttpStatus.BAD_REQUEST),
-    JOB_POST_INVALID_APPLIED_PRICE(
-            400,
-            "Giá áp dụng phải lớn hơn 0",
-            HttpStatus.BAD_REQUEST),
-    
+            400, "Loại booking không hợp lệ. Chỉ chấp nhận STANDARD hoặc URGENT", HttpStatus.BAD_REQUEST),
+    JOB_POST_INVALID_APPLIED_PRICE(400, "Giá áp dụng phải lớn hơn 0", HttpStatus.BAD_REQUEST),
+
     // Status and ownership errors
     JOB_POST_STATUS_NOT_OPEN(
             400,
@@ -359,57 +332,29 @@ public enum ErrorConstant {
             "Bạn không phải người đăng job post này. Chỉ người đăng mới có thể accept/reject applications",
             HttpStatus.FORBIDDEN),
     JOB_POST_ACCESS_DENIED_NOT_CHOREOGRAPHER(
-            403,
-            "Bạn cần có tài khoản Choreographer để thực hiện hành động này",
-            HttpStatus.FORBIDDEN),
+            403, "Bạn cần có tài khoản Choreographer để thực hiện hành động này", HttpStatus.FORBIDDEN),
     JOB_POST_ACCESS_DENIED_NOT_DANCER(
-            403,
-            "Bạn cần có tài khoản Dancer để thực hiện hành động này",
-            HttpStatus.FORBIDDEN),
-    
+            403, "Bạn cần có tài khoản Dancer để thực hiện hành động này", HttpStatus.FORBIDDEN),
+
     // ================= BOOKING =================
     // Status validation errors
     BOOKING_INVALID_STATUS_TRANSITION(
-            400,
-            "Không thể chuyển sang trạng thái này từ trạng thái hiện tại",
-            HttpStatus.BAD_REQUEST),
-    BOOKING_DANCE_TYPE_INACTIVE(
-            400,
-            "Thể loại nhảy này hiện không khả dụng",
-            HttpStatus.BAD_REQUEST),
-    BOOKING_GOAL_INACTIVE(
-            400,
-            "Mục tiêu này hiện không khả dụng",
-            HttpStatus.BAD_REQUEST),
+            400, "Không thể chuyển sang trạng thái này từ trạng thái hiện tại", HttpStatus.BAD_REQUEST),
+    BOOKING_DANCE_TYPE_INACTIVE(400, "Thể loại nhảy này hiện không khả dụng", HttpStatus.BAD_REQUEST),
+    BOOKING_GOAL_INACTIVE(400, "Mục tiêu này hiện không khả dụng", HttpStatus.BAD_REQUEST),
     BOOKING_NATURE_NOT_VALID(
-            400,
-            "Loại booking không hợp lệ. Chỉ chấp nhận STANDARD hoặc URGENT",
-            HttpStatus.BAD_REQUEST),
-    
+            400, "Loại booking không hợp lệ. Chỉ chấp nhận STANDARD hoặc URGENT", HttpStatus.BAD_REQUEST),
+
     // Permission errors
-    BOOKING_NOT_OWNER(
-            403,
-            "Bạn không phải chủ sở hữu của booking này",
-            HttpStatus.FORBIDDEN),
-    BOOKING_NOT_PROVIDER(
-            403,
-            "Bạn không phải provider được chỉ định cho booking này",
-            HttpStatus.FORBIDDEN),
-    
+    BOOKING_NOT_OWNER(403, "Bạn không phải chủ sở hữu của booking này", HttpStatus.FORBIDDEN),
+    BOOKING_NOT_PROVIDER(403, "Bạn không phải provider được chỉ định cho booking này", HttpStatus.FORBIDDEN),
+
     // Crew-related errors
-    BOOKING_CREW_NOT_BELONGS_TO_DANCER(
-            403,
-            "Crew member này không thuộc nhóm nhảy của bạn",
-            HttpStatus.FORBIDDEN),
+    BOOKING_CREW_NOT_BELONGS_TO_DANCER(403, "Crew member này không thuộc nhóm nhảy của bạn", HttpStatus.FORBIDDEN),
     BOOKING_CREW_DUPLICATE_SELECTION(
-            400,
-            "Không được chọn trùng crew member. Mỗi crew chỉ chọn 1 lần",
-            HttpStatus.BAD_REQUEST),
+            400, "Không được chọn trùng crew member. Mỗi crew chỉ chọn 1 lần", HttpStatus.BAD_REQUEST),
     BOOKING_CREW_COUNT_MISMATCH(
-            400,
-            "Số lượng crew members được chọn không khớp với yêu cầu của booking",
-            HttpStatus.BAD_REQUEST)
-    ;
+            400, "Số lượng crew members được chọn không khớp với yêu cầu của booking", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
