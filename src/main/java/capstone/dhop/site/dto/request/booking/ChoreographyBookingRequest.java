@@ -18,7 +18,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Request DTO để tạo booking CHOREOGRAPHER trực tiếp.
@@ -155,7 +154,8 @@ public class ChoreographyBookingRequest {
     @Schema(example = "3", description = "Số lượng học viên Nữ")
     @Builder.Default
     private Integer numberOfFemaleStudents = 0;
-
+    @Positive(message = "Giá customer muốn trả phải là số dương")
+    @Max(value = 50000000, message = "Giá customer muốn trả không được vượt quá 50 triệu")
     @Schema(
             example = "5000000",
             description =
