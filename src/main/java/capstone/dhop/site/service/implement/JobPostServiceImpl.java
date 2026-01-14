@@ -1627,7 +1627,7 @@ class JobPostServiceImpl implements JobPostService {
                 .booking(booking)
                 .type(WalletTransactionType.HOLDING)
                 .amount(appliedPrice)
-                .description("Giữ tiền booking từ job post #" + jobPost.getId())
+                .description("Giữ tiền booking từ bài đăng #" + jobPost.getId())
                 .status(holdStatus)
                 .build();
         if (wallet.getTransactions() == null) {
