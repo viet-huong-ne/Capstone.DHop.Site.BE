@@ -104,13 +104,18 @@ class UserSubscriptionServiceImplTest {
         testWallet.setTransactions(new HashSet<>());
         testUser.setWallet(testWallet);
 
+        // Setup subscription status
+        Status subscriptionActiveStatus = new Status();
+        subscriptionActiveStatus.setId(10L);
+        subscriptionActiveStatus.setStatusName(StatusEnum.SUBSCRIPTION_ACTIVE.getName());
+
         // Setup subscription
         testSubscription = Subscription.builder()
                 .name("SUBSCRIPTION_VIP_CHOREOGRAPHER")
                 .content("VIP Choreographer Package")
                 .price(BigDecimal.valueOf(500.00))
                 .duration(30)
-                .status(activeStatus)
+                .status(subscriptionActiveStatus)
                 .permissions(new HashSet<>())
                 .build();
         testSubscription.setId(1L);
@@ -119,6 +124,12 @@ class UserSubscriptionServiceImplTest {
         testPlatformWallet = new PlatformWallet();
         testPlatformWallet.setId(1L);
         testPlatformWallet.setBalance(BigDecimal.valueOf(10000.00));
+    }
+
+    private Status createSubscriptionActiveStatus() {
+        Status status = new Status();
+        status.setStatusName(StatusEnum.SUBSCRIPTION_ACTIVE.getName());
+        return status;
     }
 
     @Test
@@ -267,6 +278,7 @@ class UserSubscriptionServiceImplTest {
                 .name(StatusConstant.Subscription.BASE)
                 .price(BigDecimal.valueOf(100.00))
                 .duration(30)
+                .status(createSubscriptionActiveStatus())
                 .build();
         baseSubscription.setId(2L);
 
@@ -311,6 +323,7 @@ class UserSubscriptionServiceImplTest {
                 .name("SUBSCRIPTION_VIP_DANCER")
                 .price(BigDecimal.valueOf(400.00))
                 .duration(30)
+                .status(createSubscriptionActiveStatus())
                 .build();
         oldVipSubscription.setId(3L);
 
@@ -355,6 +368,7 @@ class UserSubscriptionServiceImplTest {
                 .name("SUBSCRIPTION_BOOST_PREMIUM")
                 .price(BigDecimal.valueOf(300.00))
                 .duration(30)
+                .status(createSubscriptionActiveStatus())
                 .build();
         newBoostSubscription.setId(1L);
 
@@ -362,6 +376,7 @@ class UserSubscriptionServiceImplTest {
                 .name("SUBSCRIPTION_BOOST_BASIC")
                 .price(BigDecimal.valueOf(200.00))
                 .duration(30)
+                .status(createSubscriptionActiveStatus())
                 .build();
         oldBoostSubscription.setId(4L);
 
@@ -510,6 +525,7 @@ class UserSubscriptionServiceImplTest {
                 .name("SUBSCRIPTION_BOOST")
                 .price(BigDecimal.valueOf(200.00))
                 .duration(15)
+                .status(createSubscriptionActiveStatus())
                 .build();
 
         UserSubscription userSub2 = UserSubscription.builder()
@@ -690,3 +706,4 @@ class UserSubscriptionServiceImplTest {
         assertEquals(paymentResponse, result.getResult());
     }
 }
+

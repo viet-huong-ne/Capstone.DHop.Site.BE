@@ -169,7 +169,7 @@ class AuthServiceImplTest {
     @DisplayName("Register: Success for User Role")
     void register_UserRole_Success() {
         // Arrange
-        RegisterRequest request = new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.USER);
+        RegisterRequest request = new RegisterRequest("new@gmail.com", 12, true, "Name", "pass", RoleEnum.USER);
 
         Role role = new Role();
         role.setName(RoleEnum.USER);
