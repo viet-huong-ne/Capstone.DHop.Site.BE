@@ -63,7 +63,7 @@ class AuthControllerTest {
     @DisplayName("POST /auth/register - Success (Returns 201)")
     void register_Success() throws Exception {
         // Arrange
-        RegisterRequest request = new RegisterRequest("new@mail.com", 12, true, "", "", RoleEnum.USER);
+        RegisterRequest request = new RegisterRequest("new@mail.com", 18, true, "Test User", "password123", RoleEnum.USER);
         ResponseData response =
                 ResponseData.builder().code(200).message("Register success").build();
 
@@ -188,6 +188,7 @@ class AuthControllerTest {
         request.setIdentificationDocument("identification document");
         request.setBankAccount("bank account");
         request.setPhone("0987654321");
+        request.setIdentificationCode("123456789012");
         return request;
     }
 
@@ -221,6 +222,8 @@ class AuthControllerTest {
         request.setIdentificationDocument("identification document");
         request.setBankAccount("bank account");
         request.setPhone("0987654321");
+        request.setIdentificationCode("123456789012");
+        request.setAddress("123 Test Street, Test City");
         return request;
     }
 }
