@@ -70,11 +70,11 @@ public interface JobPostRepository extends JpaRepository<JobPost, Long> {
 
     /**
      * ✅ OPTIMIZED VERSION: Eager load tất cả relationships cần thiết để tránh N+1 query.
-     * 
+     *
      * Chiến lược 2-phase query:
      * 1. Query pagination để lấy IDs (không FETCH JOIN để tránh Cartesian product)
      * 2. Query lại với FETCH JOIN cho các IDs đã lấy
-     * 
+     *
      * Sử dụng cho API list job posts với performance cao.
      */
     @Query(

@@ -860,8 +860,7 @@ class DancerServiceImpl implements DancerService {
      * @param bookingCountsMap Map chứa số booking active của các crew (đã được batch load)
      * @return CrewDanceGroupResponse
      */
-    private CrewDanceGroupResponse buildCrewDanceGroupResponse(
-            CrewDanceGroup crew, Map<Long, Long> bookingCountsMap) {
+    private CrewDanceGroupResponse buildCrewDanceGroupResponse(CrewDanceGroup crew, Map<Long, Long> bookingCountsMap) {
         // ✅ Lấy activation status
         String activationStatusName =
                 crew.getActivationStatus() != null ? crew.getActivationStatus().getStatusName() : null;
@@ -2176,10 +2175,7 @@ class DancerServiceImpl implements DancerService {
         dancer.setStatus(statusHelperService.get(StatusEnum.DANCER_PENDING_APPROVAL));
         dancerRepository.save(dancer);
 
-        log.info(
-                "Dancer {} resubmitted application (previous status: {})",
-                dancer.getId(),
-                currentStatus);
+        log.info("Dancer {} resubmitted application (previous status: {})", dancer.getId(), currentStatus);
 
         return ResponseData.builder()
                 .code(200)

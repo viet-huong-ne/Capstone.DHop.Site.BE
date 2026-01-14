@@ -80,8 +80,14 @@ public class ChoreographerJobPostDetailResponse {
     @Schema(description = "Mô tả mục tiêu", example = "Biểu diễn tại tiệc cưới")
     private String goalDescription;
 
-    @Schema(description = "Số lượng học viên", example = "15")
+    @Schema(description = "Số lượng học viên tổng", example = "15")
     private Integer numberOfStudents;
+
+    @Schema(description = "Số lượng học viên nam", example = "8")
+    private Integer numberOfMaleStudents;
+
+    @Schema(description = "Số lượng học viên nữ", example = "7")
+    private Integer numberOfFemaleStudents;
 
     @Schema(description = "Độ tuổi trung bình", example = "20")
     private Integer averageAge;

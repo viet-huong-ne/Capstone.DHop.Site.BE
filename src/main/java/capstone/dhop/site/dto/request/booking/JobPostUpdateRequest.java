@@ -109,8 +109,14 @@ public class JobPostUpdateRequest {
     // ===== CHOREOGRAPHER-specific fields =====
     // danceTypeIds và goalId đã được khai báo ở trên (dùng chung cho cả DANCER và CHOREOGRAPHER)
 
-    @Schema(description = "Số lượng học viên (cho CHOREOGRAPHER)", example = "15")
+    @Schema(description = "Số lượng học viên tổng (cho CHOREOGRAPHER)", example = "15")
     private Integer numberOfStudents;
+
+    @Schema(description = "Số lượng học viên nam (cho CHOREOGRAPHER, optional)", example = "8")
+    private Integer numberOfMaleStudents;
+
+    @Schema(description = "Số lượng học viên nữ (cho CHOREOGRAPHER, optional)", example = "7")
+    private Integer numberOfFemaleStudents;
 
     @Schema(description = "Độ tuổi trung bình (cho CHOREOGRAPHER)", example = "20")
     private Integer averageAge;
