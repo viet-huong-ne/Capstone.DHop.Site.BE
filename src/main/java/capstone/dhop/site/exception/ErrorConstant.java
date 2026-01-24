@@ -354,7 +354,14 @@ public enum ErrorConstant {
     BOOKING_CREW_DUPLICATE_SELECTION(
             400, "Không được chọn trùng crew member. Mỗi crew chỉ chọn 1 lần", HttpStatus.BAD_REQUEST),
     BOOKING_CREW_COUNT_MISMATCH(
-            400, "Số lượng crew members được chọn không khớp với yêu cầu của booking", HttpStatus.BAD_REQUEST);
+            400, "Số lượng crew members được chọn không khớp với yêu cầu của booking", HttpStatus.BAD_REQUEST),
+    DESIRED_PRICE_MORE_THAN_ZERO(400, "Số tiền mong muốn phải lớn hơn không hoặc có thể bỏ trống", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_DANCER_BOOKING(400, "Đơn hàng này không phải là đơn hàng nhóm nhảy", HttpStatus.BAD_REQUEST),
+    BOOKING_NOT_CHOREOGRAPHY_BOOKING(400, "Đơn hàng này không phải là đơn hàng của biên đạo", HttpStatus.BAD_REQUEST),
+    BOOKING_ALREADY_PAID(400, "Đơn hàng đã được thanh toán, không thể cập nhật booking", HttpStatus.BAD_REQUEST),
+    STUDENT_COUNT_MISMATCH(400, "Tổng số học sinh nam và nữ không khớp với tổng số học sinh", HttpStatus.BAD_REQUEST),
+    STUDENT_COUNT_INVALID(400, "Số lượng học sinh không hợp lệ. Số lượng phải lớn hơn hoặc bằng 0", HttpStatus.BAD_REQUEST),
+    CUSTOMER_PRICE_NULL(400, "Giá khách hàng không được để trống", HttpStatus.BAD_REQUEST),;
 
     private final int code;
     private final String message;

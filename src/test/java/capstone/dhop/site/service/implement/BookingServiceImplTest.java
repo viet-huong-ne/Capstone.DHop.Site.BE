@@ -204,7 +204,7 @@ class BookingServiceImplTest {
         // Act & Assert
         assertThatThrownBy(() -> bookingService.acceptDancerBooking(request))
                 .isInstanceOf(ApplicationException.class)
-                .hasMessageContaining(ErrorConstant.INVALID_STATUS.getMessage());
+                .hasMessageContaining(ErrorConstant.BOOKING_NOT_DANCER_BOOKING.getMessage());
     }
 
     @Test

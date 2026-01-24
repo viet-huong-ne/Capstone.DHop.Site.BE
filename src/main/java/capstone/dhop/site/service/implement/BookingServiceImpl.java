@@ -131,7 +131,7 @@ class BookingServiceImpl implements BookingService {
 
             if (booking.getDancer() == null) {
                 log.error("Booking is not dancer booking - BookingId: {}", request.getBookingId());
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_NOT_DANCER_BOOKING);
             }
 
             if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
@@ -1115,7 +1115,7 @@ class BookingServiceImpl implements BookingService {
             // Nếu khách không nhập giá -> dùng suggestedPrice làm giá áp dụng
             BigDecimal appliedPrice = customerPrice != null ? customerPrice : suggestedPrice;
             if (appliedPrice.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.DESIRED_PRICE_MORE_THAN_ZERO);
             }
             BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice); // 20% applied price
             BigDecimal appliedNet = appliedPrice.subtract(appliedPlatformFee); // 80% applied price
@@ -1303,7 +1303,7 @@ class BookingServiceImpl implements BookingService {
                 }
                 if (!goal.getIsActive()) {
                     log.warn("Goal is not active - GoalId: {}, CustomerId: {}", request.getGoalId(), user.getId());
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.GOAL_INVALID);
                 }
             }
 
@@ -1325,22 +1325,22 @@ class BookingServiceImpl implements BookingService {
                     && request.getNumberOfFemaleStudents() != null) {
                 Integer totalGenderStudents = request.getNumberOfMaleStudents() + request.getNumberOfFemaleStudents();
                 if (!totalGenderStudents.equals(request.getNumberOfStudents())) {
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.STUDENT_COUNT_MISMATCH);
                 }
             }
 
             if (request.getNumberOfMaleStudents() != null && request.getNumberOfMaleStudents() < 0) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.STUDENT_COUNT_INVALID);
             }
             if (request.getNumberOfFemaleStudents() != null && request.getNumberOfFemaleStudents() < 0) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.STUDENT_COUNT_INVALID);
             }
 
             String bookingNature = null;
             if (request.getBookingNature() != null) {
                 bookingNature = request.getBookingNature().toUpperCase();
                 if (!bookingNature.equals("STANDARD") && !bookingNature.equals("URGENT")) {
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.BOOKING_NATURE_INVALID);
                 }
             }
 
@@ -1501,7 +1501,7 @@ class BookingServiceImpl implements BookingService {
             // Nếu khách không nhập giá -> dùng suggestedPrice làm giá áp dụng
             BigDecimal appliedPrice = customerPrice != null ? customerPrice : suggestedPrice;
             if (appliedPrice.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.DESIRED_PRICE_MORE_THAN_ZERO);
             }
 
             BigDecimal appliedPlatformFee = platformFeeService.calculatePlatformFee(appliedPrice);
@@ -2256,7 +2256,7 @@ class BookingServiceImpl implements BookingService {
 
             if (booking.getDancer() == null) {
                 log.error("Booking is not dancer booking - BookingId: {}", bookingId);
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_NOT_DANCER_BOOKING);
             }
 
             if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
@@ -2268,7 +2268,7 @@ class BookingServiceImpl implements BookingService {
             }
             if (booking.getIsPaid() != null && booking.getIsPaid()) {
                 log.warn("Booking already paid, cannot update - BookingId: {}", bookingId);
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_ALREADY_PAID);
             }
 
             User currentUser = authService.getCurrentUser();
@@ -2435,7 +2435,7 @@ class BookingServiceImpl implements BookingService {
 
             if (booking.getChoreography() == null) {
                 log.error("Booking is not choreography booking - BookingId: {}", bookingId);
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_NOT_CHOREOGRAPHY_BOOKING);
             }
 
             if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
@@ -2447,7 +2447,7 @@ class BookingServiceImpl implements BookingService {
             }
             if (booking.getIsPaid() != null && booking.getIsPaid()) {
                 log.warn("Booking already paid, cannot update - BookingId: {}", bookingId);
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_ALREADY_PAID);
             }
 
             User currentUser = authService.getCurrentUser();
@@ -2476,7 +2476,7 @@ class BookingServiceImpl implements BookingService {
                             "Invalid number of male students - BookingId: {}, NumberOfMaleStudents: {}",
                             bookingId,
                             request.getNumberOfMaleStudents());
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.STUDENT_COUNT_INVALID);
                 }
                 booking.setNumberOfMaleStudents(request.getNumberOfMaleStudents());
             }
@@ -2486,7 +2486,7 @@ class BookingServiceImpl implements BookingService {
                             "Invalid number of female students - BookingId: {}, NumberOfFemaleStudents: {}",
                             bookingId,
                             request.getNumberOfFemaleStudents());
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.STUDENT_COUNT_INVALID);
                 }
                 booking.setNumberOfFemaleStudents(request.getNumberOfFemaleStudents());
             }
@@ -2521,7 +2521,7 @@ class BookingServiceImpl implements BookingService {
                             booking.getNumberOfStudents(),
                             booking.getNumberOfMaleStudents(),
                             booking.getNumberOfFemaleStudents());
-                    throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                    throw new ApplicationException(ErrorConstant.STUDENT_COUNT_MISMATCH);
                 }
             }
 
@@ -2620,7 +2620,7 @@ class BookingServiceImpl implements BookingService {
             }
             if (booking.getIsPaid() != null && booking.getIsPaid()) {
                 log.warn("Booking already paid - BookingId: {}", bookingId);
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_ALREADY_PAID);
             }
 
             User currentUser = authService.getCurrentUser();
@@ -2635,7 +2635,7 @@ class BookingServiceImpl implements BookingService {
 
             if (booking.getCustomerPrice() == null) {
                 log.error("Customer price is null - BookingId: {}", bookingId);
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.CUSTOMER_PRICE_NULL);
             }
 
             BigDecimal customerPrice = booking.getCustomerPrice();
@@ -2730,7 +2730,7 @@ class BookingServiceImpl implements BookingService {
 
             if (booking.getDancer() == null) {
                 log.error("Booking is not dancer booking - BookingId: {}", request.getBookingId());
-                throw new ApplicationException(ErrorConstant.INVALID_STATUS);
+                throw new ApplicationException(ErrorConstant.BOOKING_NOT_DANCER_BOOKING);
             }
 
             if (!StatusEnum.BOOKING_PENDING.getName().equals(booking.getStatus().getStatusName())) {
