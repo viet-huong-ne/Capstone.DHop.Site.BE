@@ -204,7 +204,7 @@ class BookingController {
                 - `isPaid`: Đã thanh toán? (true/false)
                 - `paidAt`: Thời gian thanh toán
               - **Học viên:** numberOfStudents, studentLevel, studentGender
-            
+
             **📝 Lưu ý cho FE:**
             - Response list cũng có **đầy đủ pricing fields**
             - Job Post bookings: `isPaid = true` ngay, `jobPostId != null`
@@ -295,30 +295,30 @@ class BookingController {
               "id": 123,
               "jobPostId": 45,
               "status": "BOOKING_PENDING",
-              
+
               "price": 900000,
               "platformFee": 180000,
               "providerAmount": 720000,
               "basePrice": 720000,
               "suggestedPrice": 900000,
               "customerPrice": 900000,
-              
+
               "isPaid": true,
               "paidAt": "2025-01-10T10:30:00Z",
-              
+
               "customer": { "id": 1, "name": "Nguyễn Văn A" },
               "dancer": { "id": 16, "danceCrewName": "Nhóm ABC" },
               "area": { "id": 37, "city": "Hồ Chí Minh" },
               "performanceDate": "2025-02-15",
               "startTime": "2025-02-15T14:00:00Z",
               "endTime": "2025-02-15T16:00:00Z",
-              
+
               "bookingExtraServices": [...],
               "crewDanceGroups": [...],
               "actItems": [...]
             }
             ```
-            
+
             **📊 Pricing Fields Explanation:**
             - Tất cả booking (bao gồm từ job post) đều có đầy đủ 7 field giá
             - Job Post → Booking: `isPaid = true` ngay từ đầu (tiền đã hold)
@@ -372,7 +372,7 @@ class BookingController {
                 - `isPaid`: Đã thanh toán? (true/false)
                 - `paidAt`: Thời gian thanh toán
               - **Dịch vụ:** bookingExtraServices, actItems
-            
+
             **📝 Lưu ý cho FE:**
             - Response list cũng có **đầy đủ pricing fields** như detail API
             - Sử dụng `isPaid` để hiển thị badge "Đã thanh toán" / "Chờ thanh toán"

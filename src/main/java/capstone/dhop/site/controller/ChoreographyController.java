@@ -247,7 +247,7 @@ class ChoreographyController {
             3. ✅ Sau khi được duyệt → Status = ACTIVE
             4. ✅ Sau khi bị từ chối → Status = DENY_APPROVAL
 
-            **Mục đích:** 
+            **Mục đích:**
             - Cho phép biên đạo viên gửi lại đơn sau khi bị từ chối
             - Tránh việc gửi lại đơn nhầm khi đang ACTIVE
 

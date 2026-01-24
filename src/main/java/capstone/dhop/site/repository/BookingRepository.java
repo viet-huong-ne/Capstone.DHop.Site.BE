@@ -299,15 +299,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /**
      * ✅ OPTIMIZED: Query tối giản chỉ để check conflict - chỉ load bookings với BLOCKING statuses
      * Không load collections không cần thiết để tránh Cartesian product và tăng tốc độ
-     * 
+     *
      * Chỉ load:
      * - status (cần để check)
      * - choreography và dancer (cần để filter)
      * - startTime, endTime, trainingSessions (cần để check conflict)
-     * 
+     *
      * Không load:
      * - crewAssignments, bookingExtraServices, bookingFeedbacks, etc. (không cần cho conflict check)
-     * 
+     *
      * Lưu ý: Chỉ lấy bookings của user với vai trò provider (dancer hoặc choreographer),
      * không lấy bookings của user với vai trò customer vì customer không cần check conflict.
      */
@@ -327,8 +327,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         ORDER BY b.createdAt DESC
         """)
     List<Booking> findBlockingBookingsByUserId(
-            @Param("userId") Long userId, 
-            @Param("blockingStatuses") List<String> blockingStatuses);
+            @Param("userId") Long userId, @Param("blockingStatuses") List<String> blockingStatuses);
 
     @Query("""
             SELECT COUNT(b) FROM Booking b WHERE b.status.statusName = :status

@@ -610,8 +610,7 @@ public class NotificationMapper {
         return NotificationRequest.builder()
                 .title("Đơn hàng đã được thanh toán")
                 .userUUID(userUUID)
-                .message("Khách hàng đã thanh toán đơn hàng mã số " + bookingId
-                        + ". Bạn có thể chấp nhận booking")
+                .message("Khách hàng đã thanh toán đơn hàng mã số " + bookingId + ". Bạn có thể chấp nhận booking")
                 .type(NotificationType.success)
                 .link("/choreographer-home?tab=bookings&bookingId=" + bookingId)
                 .event(NotificationEventEnum.BOOKING_PAID)

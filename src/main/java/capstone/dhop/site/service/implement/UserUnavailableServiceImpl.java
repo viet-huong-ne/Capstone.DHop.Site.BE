@@ -143,9 +143,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // ===== 1. Check Job Applications (APPLIED) =====
         for (LocalDate date : dates) {
-            List<JobApplication> applications = jobApplicationRepository
-                    .findByProviderUser(user)
-                    .stream()
+            List<JobApplication> applications = jobApplicationRepository.findByProviderUser(user).stream()
                     .filter(app -> app.getStatus() == JobApplicationStatus.APPLIED)
                     .filter(app -> {
                         JobPost jobPost = app.getJobPost();
@@ -160,7 +158,8 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                         if (jobPost.getTrainingSessions() != null) {
                             return jobPost.getTrainingSessions().stream().anyMatch(session -> {
                                 if (session.getScheduledTime() == null) return false;
-                                LocalDate sessionDate = session.getScheduledTime().toLocalDate();
+                                LocalDate sessionDate =
+                                        session.getScheduledTime().toLocalDate();
                                 return sessionDate.equals(date);
                             });
                         }
@@ -178,17 +177,18 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         if (user.getChoreography() != null) {
             for (LocalDate date : dates) {
                 // ✅ FIX: Kiểm tra TrainingSessions với validation mạnh hơn
-                List<TrainingSession> sessions = trainingSessionRepository
-                        .getAllByChoreographerId(user.getChoreography().getId())
-                        .stream()
-                        .filter(s -> {
-                            if (s.getScheduledTime() == null) return false;
-                            LocalDate sessionDate = s.getScheduledTime().toLocalDate();
+                List<TrainingSession> sessions =
+                        trainingSessionRepository
+                                .getAllByChoreographerId(user.getChoreography().getId())
+                                .stream()
+                                .filter(s -> {
+                                    if (s.getScheduledTime() == null) return false;
+                                    LocalDate sessionDate = s.getScheduledTime().toLocalDate();
 
-                            // ✅ Check tất cả status active, không chỉ CANCELLED
-                            return sessionDate.equals(date) && isActiveSessionStatus(s.getStatus());
-                        })
-                        .toList();
+                                    // ✅ Check tất cả status active, không chỉ CANCELLED
+                                    return sessionDate.equals(date) && isActiveSessionStatus(s.getStatus());
+                                })
+                                .toList();
 
                 if (!sessions.isEmpty()) {
                     conflicts.add("ngày " + date + ": " + sessions.size() + " buổi tập đang active");
@@ -209,8 +209,9 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                                 bookingPerformanceDate = b.getPerformanceDate();
                             } else if (b.getStartTime() != null) {
                                 // Fallback: dùng startTime
-                                bookingPerformanceDate =
-                                        b.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
+                                bookingPerformanceDate = b.getStartTime()
+                                        .atZone(DateTimeUtils.VN_ZONE)
+                                        .toLocalDate();
                             }
 
                             if (bookingPerformanceDate == null) return false;
@@ -428,9 +429,7 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
         List<String> conflicts = new ArrayList<>();
 
         // ===== 1. Check Job Applications (APPLIED) =====
-        List<JobApplication> applications = jobApplicationRepository
-                .findByProviderUser(user)
-                .stream()
+        List<JobApplication> applications = jobApplicationRepository.findByProviderUser(user).stream()
                 .filter(app -> app.getStatus() == JobApplicationStatus.APPLIED)
                 .filter(app -> {
                     JobPost jobPost = app.getJobPost();
@@ -461,19 +460,20 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
 
         // ===== 2. Check Choreographer Sessions =====
         if (user.getChoreography() != null) {
-            List<TrainingSession> sessions = trainingSessionRepository
-                    .getAllByChoreographerId(user.getChoreography().getId())
-                    .stream()
-                    .filter(s -> {
-                        if (s.getScheduledTime() == null) return false;
-                        LocalDate sessionDate = s.getScheduledTime().toLocalDate();
+            List<TrainingSession> sessions =
+                    trainingSessionRepository
+                            .getAllByChoreographerId(user.getChoreography().getId())
+                            .stream()
+                            .filter(s -> {
+                                if (s.getScheduledTime() == null) return false;
+                                LocalDate sessionDate = s.getScheduledTime().toLocalDate();
 
-                        // ✅ Check date trong range VÀ status active
-                        return !sessionDate.isBefore(startDate)
-                                && !sessionDate.isAfter(endDate)
-                                && isActiveSessionStatus(s.getStatus());
-                    })
-                    .toList();
+                                // ✅ Check date trong range VÀ status active
+                                return !sessionDate.isBefore(startDate)
+                                        && !sessionDate.isAfter(endDate)
+                                        && isActiveSessionStatus(s.getStatus());
+                            })
+                            .toList();
 
             if (!sessions.isEmpty()) {
                 conflicts.add(sessions.size() + " buổi tập đang hoạt động");
@@ -491,8 +491,9 @@ public class UserUnavailableServiceImpl implements UserUnavailableService {
                             bookingPerformanceDate = b.getPerformanceDate();
                         } else if (b.getStartTime() != null) {
                             // Fallback: dùng startTime nếu không có performanceDate
-                            bookingPerformanceDate =
-                                    b.getStartTime().atZone(DateTimeUtils.VN_ZONE).toLocalDate();
+                            bookingPerformanceDate = b.getStartTime()
+                                    .atZone(DateTimeUtils.VN_ZONE)
+                                    .toLocalDate();
                         }
 
                         if (bookingPerformanceDate == null) return false;

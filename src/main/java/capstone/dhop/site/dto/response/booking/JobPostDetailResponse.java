@@ -124,8 +124,14 @@ public class JobPostDetailResponse {
 
     // scheduleType đã bị deprecated và không còn được sử dụng
 
-    @Schema(description = "Số lượng học viên (CHOREOGRAPHER)", example = "15")
+    @Schema(description = "Số lượng học viên tổng (CHOREOGRAPHER)", example = "15")
     private Integer numberOfStudents;
+
+    @Schema(description = "Số lượng học viên nam (CHOREOGRAPHER)", example = "8")
+    private Integer numberOfMaleStudents;
+
+    @Schema(description = "Số lượng học viên nữ (CHOREOGRAPHER)", example = "7")
+    private Integer numberOfFemaleStudents;
 
     @Schema(description = "Độ tuổi trung bình (CHOREOGRAPHER)", example = "20")
     private Integer averageAge;
