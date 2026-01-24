@@ -31,7 +31,7 @@ public enum StatusEnum {
     // ✅ NEW: Work Status (3 values)
     DANCE_CREW_AVAILABLE(DancerCrew.TYPE, DancerCrew.CREW_AVAILABLE, "Đang rảnh (0 booking)"),
     DANCE_CREW_BUSY(DancerCrew.TYPE, DancerCrew.CREW_BUSY, "Đang bận (1-2 booking)"),
-    DANCE_CREW_FULL(DancerCrew.TYPE, DancerCrew.CREW_FULL, "Đầy tải (>= 3 booking)"),
+    DANCE_CREW_FULL(DancerCrew.TYPE, DancerCrew.CREW_FULL, "Kín lịch (>= 3 booking)"),
 
     // ================= CHOREOGRAPHER =================
     CHOREOGRAPHER_ACTIVE(Choreographer.TYPE, Choreographer.ACTIVE, "Biên đạo đang hoạt động"),
