@@ -263,12 +263,8 @@ public enum ErrorConstant {
 
     // ================= USER UNAVAILABLE =================
     CANNOT_RESUBMIT(400, "Chỉ có thể gửi lại đơn khi bị từ chối hoặc không hoạt động", HttpStatus.BAD_REQUEST),
-
-    // Date validation errors
     UNAVAILABLE_START_DATE_IN_PAST(400, "Ngày bắt đầu vô hiệu hóa không được trong quá khứ", HttpStatus.BAD_REQUEST),
     UNAVAILABLE_DATE_IN_PAST(400, "Các ngày vô hiệu hóa không được trong quá khứ", HttpStatus.BAD_REQUEST),
-
-    // Conflict errors with details
     UNAVAILABLE_HAS_CONFLICTS(
             400, "Không thể vô hiệu hóa vì có lịch trình conflict trong khoảng thời gian này", HttpStatus.BAD_REQUEST),
     UNAVAILABLE_HAS_ACTIVE_BOOKINGS(
@@ -309,7 +305,6 @@ public enum ErrorConstant {
             HttpStatus.BAD_REQUEST),
 
     // ================= JOB POST =================
-    // Validation errors
     JOB_POST_INVALID_PROVIDER_TYPE(
             400, "Loại provider không hợp lệ. Chỉ chấp nhận DANCER hoặc CHOREOGRAPHER", HttpStatus.BAD_REQUEST),
     JOB_POST_STUDENT_LEVEL_INACTIVE(
@@ -322,7 +317,6 @@ public enum ErrorConstant {
             400, "Loại booking không hợp lệ. Chỉ chấp nhận STANDARD hoặc URGENT", HttpStatus.BAD_REQUEST),
     JOB_POST_INVALID_APPLIED_PRICE(400, "Giá áp dụng phải lớn hơn 0", HttpStatus.BAD_REQUEST),
 
-    // Status and ownership errors
     JOB_POST_STATUS_NOT_OPEN(
             400,
             "Job post này không ở trạng thái OPEN. Chỉ có thể thao tác với job post đang mở",
@@ -337,7 +331,6 @@ public enum ErrorConstant {
             403, "Bạn cần có tài khoản Dancer để thực hiện hành động này", HttpStatus.FORBIDDEN),
 
     // ================= BOOKING =================
-    // Status validation errors
     BOOKING_INVALID_STATUS_TRANSITION(
             400, "Không thể chuyển sang trạng thái này từ trạng thái hiện tại", HttpStatus.BAD_REQUEST),
     BOOKING_DANCE_TYPE_INACTIVE(400, "Thể loại nhảy này hiện không khả dụng", HttpStatus.BAD_REQUEST),

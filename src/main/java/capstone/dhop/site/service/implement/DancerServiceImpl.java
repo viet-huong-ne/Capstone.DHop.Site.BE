@@ -1368,7 +1368,6 @@ class DancerServiceImpl implements DancerService {
         }
 
         // Validation: Hoàn thành công việc chỉ được phép trong khoảng -30 phút trước giờ bắt đầu và +30 phút sau giờ
-        // kết thúc
         if (booking.getStartTime() != null && booking.getEndTime() != null) {
             LocalDateTime now = LocalDateTime.now(DateTimeUtils.VN_ZONE);
             LocalDateTime startTime =
