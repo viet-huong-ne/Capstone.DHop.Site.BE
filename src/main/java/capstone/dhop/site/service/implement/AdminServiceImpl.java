@@ -1,7 +1,5 @@
 package capstone.dhop.site.service.implement;
 
-import static capstone.dhop.site.model.enums.PermissionEnum.*;
-
 import capstone.dhop.site.dto.ResponseData;
 import capstone.dhop.site.dto.request.user.CreateStaffRequest;
 import capstone.dhop.site.dto.response.admin.AdminDashBoardResponse;
@@ -18,10 +16,6 @@ import capstone.dhop.site.repository.*;
 import capstone.dhop.site.service.interfaces.AdminService;
 import capstone.dhop.site.service.interfaces.PlatformFeeService;
 import capstone.dhop.site.service.interfaces.StatusHelperService;
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +25,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.FileCopyUtils;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+
+import static capstone.dhop.site.model.enums.PermissionEnum.*;
 
 @Service
 @RequiredArgsConstructor
@@ -107,6 +108,8 @@ class AdminServiceImpl implements AdminService {
                     .phone("0987654321")
                     .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
                     .roles(Set.of(roleRepository.save(role)))
+                    .age(20)
+                    .gender(true)
                     .active(true)
                     .build());
             return ADMIN_DEFAULT_EMAIL;
@@ -134,6 +137,8 @@ class AdminServiceImpl implements AdminService {
                     .password(passwordEncoder.encode(DEFAULT_PASSWORD))
                     .status(statusHelperService.get(StatusEnum.USER_ACTIVE))
                     .roles(Set.of(roleRepository.save(role)))
+                    .age(20)
+                    .gender(true)
                     .active(true)
                     .build());
         } else {
@@ -232,9 +237,9 @@ class AdminServiceImpl implements AdminService {
 
             jdbcClient.sql(sql).update();
 
-            log.info("SQL file {} executed successfully!", sqlFileLocation);
+            log.info("Successfully initialized data from {}", sqlFileLocation);
         } catch (Exception e) {
-            log.error("Error loading SQL file: {}", e.getMessage());
+            log.error("Error while executing SQL file {} - {}", sqlFileLocation, e.getCause().getMessage());
         }
     }
 
