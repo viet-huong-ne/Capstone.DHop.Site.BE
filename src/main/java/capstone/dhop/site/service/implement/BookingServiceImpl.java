@@ -259,11 +259,37 @@ class BookingServiceImpl implements BookingService {
             bookingCrewAssignmentRepository.saveAll(assignments);
             entityManager.flush();
 
+            // ✅ FIX: Update booking status TRƯỚC KHI kiểm tra lại activeBookingCount
+            // Đảm bảo query countActiveBookings sẽ đếm đúng booking vừa accept
+            booking.setActivatedAt(Instant.now());
+            Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
+            booking.setStatus(activateStatus);
+            bookingRepository.save(booking);
+            entityManager.flush(); // ✅ Đảm bảo booking status được commit vào DB
+
+            // ✅ Bây giờ mới kiểm tra lại activeBookingCount (sau khi booking status đã được update)
+            // Nếu vượt quá 3, cần rollback và throw exception
             for (BookingCrewAssignment assignment : assignments) {
                 CrewDanceGroup crew = assignment.getCrew();
                 if (crew != null) {
                     long activeBookingCount = crewAvailabilityService.countActiveBookings(crew.getId());
                     if (activeBookingCount > 3) {
+                        // ✅ Rollback: Nếu vượt quá 3, rollback booking status và xóa assignments
+                        log.error(
+                                "Crew {} exceeded booking limit after assignment - Active bookings: {}, BookingId: {}",
+                                crew.getId(),
+                                activeBookingCount,
+                                booking.getId());
+
+                        // Rollback booking status
+                        booking.setStatus(statusHelperService.get(StatusEnum.BOOKING_PENDING));
+                        booking.setActivatedAt(null);
+                        bookingRepository.save(booking);
+
+                        // Xóa assignments đã tạo
+                        bookingCrewAssignmentRepository.deleteAll(assignments);
+                        entityManager.flush();
+
                         throw new ApplicationException(ErrorConstant.CREW_SCHEDULE_WAS_FULL_BOOKING);
                     }
                     updateCrewWorkStatus(crew, activeBookingCount);
@@ -282,11 +308,6 @@ class BookingServiceImpl implements BookingService {
             if (!crewsToSave.isEmpty()) {
                 crewDanceGroupRepository.saveAll(crewsToSave);
             }
-
-            booking.setActivatedAt(Instant.now());
-            Status activateStatus = statusHelperService.get(StatusEnum.BOOKING_ACTIVATE);
-            booking.setStatus(activateStatus);
-            bookingRepository.save(booking);
             String customerUUID = booking.getCustomer().getUserUUID();
             applicationEventPublisher.publishEvent(new NotificationEvent(
                     this,
