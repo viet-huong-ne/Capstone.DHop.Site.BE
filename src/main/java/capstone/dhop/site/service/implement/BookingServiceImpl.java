@@ -2635,8 +2635,8 @@ class BookingServiceImpl implements BookingService {
             // Tạo WalletTransaction HOLDING
             Status holdStatus = statusHelperService.get(StatusEnum.WALLET_STATUS_BOOKING_HOLDING);
             String transactionDescription = booking.getDancer() != null
-                    ? "Giữ tiền đơn hàng dancer (tổng bill đã bao gồm platform fee)"
-                    : "Giữ tiền đơn hàng choreographer (tổng bill đã bao gồm platform fee)";
+                    ? "Giữ tiền đơn hàng nhóm nhảy (tổng bill đã bao gồm phí nền tảng)"
+                    : "Giữ tiền đơn hàng biên đạo (tổng bill đã bao gồm phí nền tảng)";
             WalletTransaction holdTransaction = WalletTransaction.builder()
                     .wallet(wallet)
                     .booking(booking)

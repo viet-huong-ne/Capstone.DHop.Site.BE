@@ -141,14 +141,12 @@ public class ChoreographyBookingRequest {
     @Schema(example = "STANDARD", description = "Loại lịch học: STANDARD, URGENT")
     private String bookingNature;
 
-    @NotNull(message = "Số lượng học viên Nam không được để trống")
     @Min(value = 0, message = "Số lượng học viên Nam không được âm")
     @Max(value = 100, message = "Số lượng học viên Nam không được vượt quá 100")
     @Schema(example = "2", description = "Số lượng học viên Nam")
     @Builder.Default
     private Integer numberOfMaleStudents = 0;
 
-    @NotNull(message = "Số lượng học viên Nữ không được để trống")
     @Min(value = 0, message = "Số lượng học viên Nữ không được âm")
     @Max(value = 100, message = "Số lượng học viên Nữ không được vượt quá 100")
     @Schema(example = "3", description = "Số lượng học viên Nữ")

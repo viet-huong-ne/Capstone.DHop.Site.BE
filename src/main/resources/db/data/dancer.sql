@@ -1,29 +1,29 @@
 DO
 $$
     DECLARE
-        new_user_id             BIGINT;
-        new_dancer_id           BIGINT;
-        i                       INT;
-        profile_id              BIGINT;
-        dancer_role_id          BIGINT;
-        performed_status_id     BIGINT   := (SELECT id
-                                             FROM status
-                                             WHERE status_name = 'PERFORMANCE_ACTIVE');
-        active_status_id        BIGINT   := (SELECT id
-                                             FROM status
-                                             WHERE status_name = 'USER_ACTIVE');
-        dancer_status_id        BIGINT   := (SELECT id
-                                             FROM status
-                                             WHERE status_name = 'DANCER_ACTIVE');
-        extra_service_status_id BIGINT   := (SELECT id
-                                             FROM status
-                                             WHERE status_name = 'GENERAL_TYPE_ACTIVE');
-        default_password        TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
-        dancer_count            INT;
-        performance_id          BIGINT;
+        new_user_id                        BIGINT;
+        new_dancer_id                      BIGINT;
+        i                                  INT;
+        profile_id                         BIGINT;
+        dancer_role_id                     BIGINT;
+        performed_status_id                BIGINT   := (SELECT id
+                                                        FROM status
+                                                        WHERE status_name = 'PERFORMANCE_ACTIVE');
+        active_status_id                   BIGINT   := (SELECT id
+                                                        FROM status
+                                                        WHERE status_name = 'USER_ACTIVE');
+        dancer_status_id                   BIGINT   := (SELECT id
+                                                        FROM status
+                                                        WHERE status_name = 'DANCER_ACTIVE');
+        extra_service_status_id            BIGINT   := (SELECT id
+                                                        FROM status
+                                                        WHERE status_name = 'GENERAL_TYPE_ACTIVE');
+        default_password                   TEXT     := '$2a$10$A3cSHX4ZbsoHvMIm0tlCVuB8SnUgKnm8TwBTmwTDhPIAet9sPDx7G';
+        dancer_count                       INT;
+        performance_id                     BIGINT;
         -- Use first 4 areas from the database (safer approach)
-        area_ids                BIGINT[];
-        dance_type_ids          BIGINT[] := ARRAY [
+        area_ids                           BIGINT[];
+        dance_type_ids                     BIGINT[] := ARRAY [
             (SELECT id
              FROM dance_type
              WHERE type = 'Hip Hop'),
@@ -52,12 +52,12 @@ $$
              FROM dance_type
              WHERE type = 'Jazz')
             ];
-        dancer_names            TEXT[]   := ARRAY [
+        dancer_names                       TEXT[]   := ARRAY [
             'Lyric Crew', 'Storm Bboy', 'Fire Girls', 'Vogue Venus', 'K-pop Illusion',
             'Heels Up', 'Waack Queens', 'Groove Nation', 'DN Breakers', 'Flow Motion',
             'Hanoi Poppers', 'Locking Legends'
             ];
-        extra_service_names     TEXT[]   := ARRAY [
+        extra_service_names                TEXT[]   := ARRAY [
             'Huấn luyện văn nghệ Year End Party',
             'Dàn dựng tiết mục ra mắt sản phẩm',
             'Hoạt náo đầu giờ',
@@ -95,7 +95,7 @@ $$
             'Dịch vụ Mix nhạc/Remix nhạc nhảy',
             'Tư vấn kịch bản chương trình nghệ thuật'
             ];
-        exp_titles              TEXT[]   := ARRAY [
+        exp_titles                         TEXT[]   := ARRAY [
             'Trưởng nhóm Biểu diễn',
             'Quản lý Dự án Sự kiện',
             'Chuyên viên Dàn dựng First Dance',
@@ -121,16 +121,16 @@ $$
             'Kỹ thuật viên Âm nhạc',
             'Trưởng bộ phận Hậu cần'
             ];
-        exp_subjects            TEXT[]   := ARRAY [
+        exp_subjects                       TEXT[]   := ARRAY [
             'Hip Hop', 'Ballet', 'Locking', 'Popping', 'Voguing', 'Krumping',
             'Contemporary', 'Jazz', 'Breaking', 'House', 'Waacking', 'Dancehall',
             'K-pop', 'Latin', 'Salsa', 'Tango'
             ];
-        exp_years               TEXT[]   := ARRAY [
+        exp_years                          TEXT[]   := ARRAY [
             '1 year', '2 years', '3 years', '4 years', '5 years', '6 years',
             '7 years', '8 years', '9 years', '10+ years', '12+ years', '15+ years'
             ];
-        video_urls              TEXT[]   := ARRAY [
+        video_urls                         TEXT[]   := ARRAY [
             'https://youtu.be/g_l-ps0Hrv4?si=w6xokj_msTmxJPGF',
             'https://youtu.be/l_hnizSzJA4?si=ZCWRJs1D_tymd-mY',
             'https://youtu.be/VOj_xsc-EBM?si=HWy3xGUnkrAPYmZP',
@@ -138,13 +138,13 @@ $$
             'https://youtu.be/y1iSjekaeKM?si=060RvSPzT_p1uHpi',
             'https://youtu.be/SjEG3PPGbOA?si=MW1VM6KEyhEH5gZI'
             ];
-        image_urls              TEXT[]   := ARRAY [
+        image_urls                         TEXT[]   := ARRAY [
             'https://picsum.photos/seed/choreo1/800/600',
             'https://picsum.photos/seed/choreo2/800/600',
             'https://picsum.photos/seed/choreo3/800/600',
             'https://picsum.photos/seed/choreo4/800/600'
             ];
-        achievement_examples    TEXT[]   := ARRAY [
+        achievement_examples               TEXT[]   := ARRAY [
             'Đối tác chiến lược của Top 10 tập đoàn lớn',
             'Đạo diễn Lễ khai mạc Festival Biển 2025',
             'Top 10 Dịch vụ Cưới được yêu thích nhất',
@@ -170,7 +170,7 @@ $$
             'Nhà sản xuất Show vũ đạo xuất sắc',
             'Đơn vị cung ứng nhân sự nghệ thuật uy tín nhất'
             ];
-        member_names            TEXT[]   := ARRAY [
+        member_names                       TEXT[]   := ARRAY [
             -- Họ NGUYỄN (20)
             'Nguyễn Văn Minh', 'Nguyễn Đức Huy', 'Nguyễn Thùy Linh', 'Nguyễn Thu Trang', 'Nguyễn Đăng Khoa',
             'Nguyễn Phương Thảo', 'Nguyễn Minh Đức', 'Nguyễn Tuyết Mai', 'Nguyễn Anh Tuấn', 'Nguyễn Bảo Ngọc',
@@ -207,7 +207,7 @@ $$
             'Vũ Hoàng Phúc', 'Vũ Phương Lan', 'Vũ Thái Bình', 'Vũ Thu Hồng', 'Vũ Nam Sơn',
             'Vũ Hoàng Yến', 'Vũ Minh Quang', 'Vũ Thanh Tâm', 'Vũ Quốc Hùng'
             ];
-        member_descriptions     TEXT[]   := ARRAY [
+        member_descriptions                TEXT[]   := ARRAY [
             'Vũ công chính, chuyên Hip Hop',
             'Vũ công phụ, chuyên Locking',
             'Lead dancer, chuyên Popping',
@@ -217,8 +217,14 @@ $$
             'Vũ công chuyên biên đạo nhóm',
             'Vũ công chuyên solo performance'
             ];
-        crew_member_status_id   BIGINT;
-        member_count            INT;
+        crew_member_status_id              BIGINT;
+        member_count                       INT;
+        work_status_id_crew_dance_group    INT      := (SELECT id
+                                                        FROM status
+                                                        WHERE id = 6);
+        activation_status_crew_dance_group INT      := (SELECT id
+                                                        FROM status
+                                                        WHERE id = 4);
     BEGIN
         -- Ensure DANCE_CREW_ACTIVE status exists
         IF NOT EXISTS (SELECT 1 FROM status WHERE status_name = 'DANCE_CREW_ACTIVE') THEN
@@ -386,13 +392,13 @@ $$
                 FOR j IN 1..member_count
                     LOOP
                         INSERT INTO crew_dance_group (dancer_id, dancer_name, sex, description, status_id,
-                                                      created_at, updated_at)
+                                                      created_at, updated_at, work_status_id, activation_status_id)
                         VALUES (new_dancer_id,
                                 member_names[1 + ((i + j) % 10)],
                                 (j % 2 = 0), -- alternating gender
                                 member_descriptions[1 + ((i + j) % 8)],
                                 crew_member_status_id,
-                                NOW(), NOW());
+                                NOW(), NOW(), work_status_id_crew_dance_group, activation_status_crew_dance_group);
                     END LOOP;
 
                 RAISE NOTICE 'Created dancer %: % (id = %) with % team members', i, dancer_names[i], new_dancer_id, member_count;
