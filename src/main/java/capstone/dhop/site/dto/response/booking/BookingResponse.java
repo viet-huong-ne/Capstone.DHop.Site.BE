@@ -13,11 +13,10 @@ import capstone.dhop.site.model.*;
 import capstone.dhop.site.service.interfaces.CrewAvailabilityService;
 import capstone.dhop.site.util.DateTimeUtils;
 import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+
 import lombok.*;
 
 @Getter
@@ -39,13 +38,13 @@ public class BookingResponse {
     @Schema(
             description =
                     """
-            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
+                            Ngày diễn ra sự kiện/show (định dạng: yyyy-MM-dd).
 
-            **Lưu ý:**
-            - Đối với DANCER booking: Lấy từ `eventDate` của job post hoặc `bookingDate` trong request
-            - Đối với CHOREOGRAPHER booking: Lấy từ ngày của training session đầu tiên (sớm nhất)
-            - Field này khác với `bookingDate` (ngày đặt đơn)
-            """,
+                            **Lưu ý:**
+                            - Đối với DANCER booking: Lấy từ `eventDate` của job post hoặc `bookingDate` trong request
+                            - Đối với CHOREOGRAPHER booking: Lấy từ ngày của training session đầu tiên (sớm nhất)
+                            - Field này khác với `bookingDate` (ngày đặt đơn)
+                            """,
             example = "2025-12-15")
     private String performanceDate; // Ngày diễn ra sự kiện/show
 
@@ -64,22 +63,22 @@ public class BookingResponse {
             example = "900000",
             description =
                     """
-                    💰 Tổng tiền customer phải trả (100%) = Gross Price
+                            💰 Tổng tiền customer phải trả (100%) = Gross Price
 
-                    Công thức:
-                    - Booking trực tiếp: price = customerPrice (customer tự chọn giá)
-                    - Job Post → Booking: price = effectivePrice
-                      • effectivePrice = proposedPrice (nếu useProposedPrice = true)
-                      • effectivePrice = expectedPrice (nếu useProposedPrice = false/null)
+                            Công thức:
+                            - Booking trực tiếp: price = customerPrice (customer tự chọn giá)
+                            - Job Post → Booking: price = effectivePrice
+                              • effectivePrice = proposedPrice (nếu useProposedPrice = true)
+                              • effectivePrice = expectedPrice (nếu useProposedPrice = false/null)
 
-                    Split 20/80:
-                    - Platform fee (20%): platformFee = price × 20%
-                    - Provider nhận (80%): basePrice = price × 80%
+                            Split 20/80:
+                            - Platform fee (20%): platformFee = price × 20%
+                            - Provider nhận (80%): basePrice = price × 80%
 
-                    📝 Ví dụ: price = 900,000 VNĐ
-                    → platformFee = 180,000 VNĐ (20%)
-                    → providerAmount = 720,000 VNĐ (80%)
-                    """)
+                            📝 Ví dụ: price = 900,000 VNĐ
+                            → platformFee = 180,000 VNĐ (20%)
+                            → providerAmount = 720,000 VNĐ (80%)
+                            """)
     private BigDecimal price;
 
     private String startTime;
@@ -94,6 +93,8 @@ public class BookingResponse {
 
     private String statusCode;
     private String statusName;
+
+    private List<String> desiredSongLink;
 
     // Avatar fields for easy access
     private String customerAvatar; // Avatar của khách hàng
@@ -171,49 +172,49 @@ public class BookingResponse {
             example = "180000",
             description =
                     """
-                    🏦 Phí nền tảng (Platform Fee) = 20% của price
+                            🏦 Phí nền tảng (Platform Fee) = 20% của price
 
-                    Công thức:
-                    platformFee = price × 20% = customerPrice × 20%
+                            Công thức:
+                            platformFee = price × 20% = customerPrice × 20%
 
-                    📊 Breakdown:
-                    - price = 900,000 VNĐ (100%)
-                    - platformFee = 180,000 VNĐ (20%) ← Hệ thống thu
-                    - providerAmount = 720,000 VNĐ (80%) ← Provider nhận
+                            📊 Breakdown:
+                            - price = 900,000 VNĐ (100%)
+                            - platformFee = 180,000 VNĐ (20%) ← Hệ thống thu
+                            - providerAmount = 720,000 VNĐ (80%) ← Provider nhận
 
-                    ✅ Áp dụng cho:
-                    - Booking trực tiếp (DANCER/CHOREOGRAPHER)
-                    - Job Post → Booking (cả 2 loại)
+                            ✅ Áp dụng cho:
+                            - Booking trực tiếp (DANCER/CHOREOGRAPHER)
+                            - Job Post → Booking (cả 2 loại)
 
-                    💡 FE hiển thị:
-                    "Phí nền tảng (20%): {platformFee} VNĐ"
-                    """)
+                            💡 FE hiển thị:
+                            "Phí nền tảng (20%): {platformFee} VNĐ"
+                            """)
     private BigDecimal platformFee;
 
     @Schema(
             example = "720000",
             description =
                     """
-                    💵 Số tiền provider nhận được = 80% của price (Net Amount)
+                            💵 Số tiền provider nhận được = 80% của price (Net Amount)
 
-                    Công thức:
-                    providerAmount = price - platformFee = price × 80%
+                            Công thức:
+                            providerAmount = price - platformFee = price × 80%
 
-                    📊 Breakdown:
-                    - price = 900,000 VNĐ (100%)
-                    - platformFee = 180,000 VNĐ (20%)
-                    - providerAmount = 720,000 VNĐ (80%) ← Provider nhận khi hoàn thành
+                            📊 Breakdown:
+                            - price = 900,000 VNĐ (100%)
+                            - platformFee = 180,000 VNĐ (20%)
+                            - providerAmount = 720,000 VNĐ (80%) ← Provider nhận khi hoàn thành
 
-                    🔑 Alias: providerAmount = basePrice (cùng giá trị)
+                            🔑 Alias: providerAmount = basePrice (cùng giá trị)
 
-                    💰 Khi nào provider nhận tiền?
-                    1. Customer xác nhận hoàn thành booking
-                    2. Hệ thống payout providerAmount vào ví provider
-                    3. Status: HOLDING → COMPLETED
+                            💰 Khi nào provider nhận tiền?
+                            1. Customer xác nhận hoàn thành booking
+                            2. Hệ thống payout providerAmount vào ví provider
+                            3. Status: HOLDING → COMPLETED
 
-                    💡 FE hiển thị cho provider:
-                    "Bạn sẽ nhận: {providerAmount} VNĐ (sau trừ phí 20%)"
-                    """)
+                            💡 FE hiển thị cho provider:
+                            "Bạn sẽ nhận: {providerAmount} VNĐ (sau trừ phí 20%)"
+                            """)
     private BigDecimal providerAmount;
 
     // ===========================
@@ -223,100 +224,101 @@ public class BookingResponse {
             example = "900000",
             description =
                     """
-                    💡 Giá gợi ý của hệ thống (tự động tính)
+                            💡 Giá gợi ý của hệ thống (tự động tính)
 
-                    Cách tính:
-                    - Booking trực tiếp: Tổng (giá base + dịch vụ thêm + urgent 50%)
-                    - Job Post → Booking: suggestedPrice = effectivePrice
+                            Cách tính:
+                            - Booking trực tiếp: Tổng (giá base + dịch vụ thêm + urgent 50%)
+                            - Job Post → Booking: suggestedPrice = effectivePrice
 
-                    📌 Lưu ý:
-                    - Đây là giá hệ thống khuyến nghị
-                    - Customer có thể chọn giá khác (customerPrice)
-                    - Nếu không chọn → price = suggestedPrice
+                            📌 Lưu ý:
+                            - Đây là giá hệ thống khuyến nghị
+                            - Customer có thể chọn giá khác (customerPrice)
+                            - Nếu không chọn → price = suggestedPrice
 
-                    ⚠️ Job Post: suggestedPrice = customerPrice = price (đã thỏa thuận)
-                    """)
+                            ⚠️ Job Post: suggestedPrice = customerPrice = price (đã thỏa thuận)
+                            """)
     private BigDecimal suggestedPrice;
 
     @Schema(
             example = "900000",
             description =
                     """
-                    🎯 Giá customer quyết định trả (có thể khác suggestedPrice)
+                            🎯 Giá customer quyết định trả (có thể khác suggestedPrice)
 
-                    Flow:
-                    1. Booking trực tiếp:
-                       - Customer nhập customerPrice hoặc để trống
-                       - Nếu null → customerPrice = suggestedPrice
-                       - price = customerPrice (giá áp dụng)
+                            Flow:
+                            1. Booking trực tiếp:
+                               - Customer nhập customerPrice hoặc để trống
+                               - Nếu null → customerPrice = suggestedPrice
+                               - price = customerPrice (giá áp dụng)
 
-                    2. Job Post → Booking:
-                       - customerPrice = effectivePrice (đã thỏa thuận)
-                       - effectivePrice = proposedPrice hoặc expectedPrice
-                       - Không cho phép customer tự nhập giá mới
+                            2. Job Post → Booking:
+                               - customerPrice = effectivePrice (đã thỏa thuận)
+                               - effectivePrice = proposedPrice hoặc expectedPrice
+                               - Không cho phép customer tự nhập giá mới
 
-                    📝 Công thức:
-                    price = customerPrice
-                    platformFee = customerPrice × 20%
-                    providerAmount = customerPrice × 80%
-                    """)
+                            📝 Công thức:
+                            price = customerPrice
+                            platformFee = customerPrice × 20%
+                            providerAmount = customerPrice × 80%
+                            """)
     private BigDecimal customerPrice;
 
     @Schema(
             example = "true",
             description =
                     """
-                    💳 Trạng thái thanh toán
+                            💳 Trạng thái thanh toán
 
-                    Giá trị:
-                    - true: Đã thanh toán (tiền đã được trừ khỏi ví)
-                    - false: Chưa thanh toán (booking đang chờ thanh toán)
+                            Giá trị:
+                            - true: Đã thanh toán (tiền đã được trừ khỏi ví)
+                            - false: Chưa thanh toán (booking đang chờ thanh toán)
 
-                    📌 Lưu ý quan trọng:
-                    1. Booking trực tiếp:
-                       - Tạo booking → isPaid = false
-                       - Gọi API /pay → isPaid = true
+                            📌 Lưu ý quan trọng:
+                            1. Booking trực tiếp:
+                               - Tạo booking → isPaid = false
+                               - Gọi API /pay → isPaid = true
 
-                    2. Job Post → Booking:
-                       - Accept application → isPaid = TRUE NGAY
-                       - Tiền đã được hold tự động
-                       - Customer KHÔNG cần gọi API /pay
+                            2. Job Post → Booking:
+                               - Accept application → isPaid = TRUE NGAY
+                               - Tiền đã được hold tự động
+                               - Customer KHÔNG cần gọi API /pay
 
-                    🎯 FE check isPaid để:
-                    - Hiển thị status "Đã thanh toán" / "Chưa thanh toán"
-                    - Ẩn/hiện button "Thanh toán"
-                    - Show/hide paidAt timestamp
-                    """)
+                            🎯 FE check isPaid để:
+                            - Hiển thị status "Đã thanh toán" / "Chưa thanh toán"
+                            - Ẩn/hiện button "Thanh toán"
+                            - Show/hide paidAt timestamp
+                            """)
     private Boolean isPaid;
 
     @Schema(
             example = "2025-01-10T10:30:00Z",
             description =
                     """
-                    🕐 Thời gian thanh toán (ISO-8601 format)
+                            🕐 Thời gian thanh toán (ISO-8601 format)
 
-                    Giá trị:
-                    - null: Chưa thanh toán (isPaid = false)
-                    - timestamp: Thời điểm thanh toán thành công
+                            Giá trị:
+                            - null: Chưa thanh toán (isPaid = false)
+                            - timestamp: Thời điểm thanh toán thành công
 
-                    📅 Timestamp khác nhau giữa 2 flow:
-                    1. Booking trực tiếp:
-                       - paidAt = thời điểm gọi API POST /pay
+                            📅 Timestamp khác nhau giữa 2 flow:
+                            1. Booking trực tiếp:
+                               - paidAt = thời điểm gọi API POST /pay
 
-                    2. Job Post → Booking:
-                       - paidAt = thời điểm accept application
-                       - Trùng với thời điểm tạo booking
+                            2. Job Post → Booking:
+                               - paidAt = thời điểm accept application
+                               - Trùng với thời điểm tạo booking
 
-                    💡 FE hiển thị:
-                    format(paidAt, "dd/MM/yyyy HH:mm")
-                    → "10/01/2025 10:30"
-                    """)
+                            💡 FE hiển thị:
+                            format(paidAt, "dd/MM/yyyy HH:mm")
+                            → "10/01/2025 10:30"
+                            """)
     private String paidAt;
 
     /**
      * Convert Booking to BookingResponse với option includeDetails và CrewAvailabilityService
-     * @param booking Booking entity
-     * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
+     *
+     * @param booking                 Booking entity
+     * @param includeDetails          true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
      * @param crewAvailabilityService Service để count active bookings (có thể null)
      */
     public static BookingResponse convert(
@@ -422,14 +424,14 @@ public class BookingResponse {
                                 : null)
                 .dancerAvatar(
                         booking.getDancer() != null
-                                        && booking.getDancer().getUser() != null
-                                        && booking.getDancer().getUser().getAvatar() != null
+                                && booking.getDancer().getUser() != null
+                                && booking.getDancer().getUser().getAvatar() != null
                                 ? booking.getDancer().getUser().getAvatar()
                                 : null)
                 .choreographerAvatar(
                         booking.getChoreography() != null
-                                        && booking.getChoreography().getUser() != null
-                                        && booking.getChoreography().getUser().getAvatar() != null
+                                && booking.getChoreography().getUser() != null
+                                && booking.getChoreography().getUser().getAvatar() != null
                                 ? booking.getChoreography().getUser().getAvatar()
                                 : null)
                 .bookingFeedbacks(feedbackResponses)
@@ -440,17 +442,17 @@ public class BookingResponse {
                 // Dancer booking fields
                 .danceTypeIds(
                         booking.getDanceTypes() != null
-                                        && !booking.getDanceTypes().isEmpty()
+                                && !booking.getDanceTypes().isEmpty()
                                 ? booking.getDanceTypes().stream()
-                                        .map(DanceType::getId)
-                                        .toList()
+                                .map(DanceType::getId)
+                                .toList()
                                 : null)
                 .danceTypeNames(
                         booking.getDanceTypes() != null
-                                        && !booking.getDanceTypes().isEmpty()
+                                && !booking.getDanceTypes().isEmpty()
                                 ? booking.getDanceTypes().stream()
-                                        .map(DanceType::getType)
-                                        .toList()
+                                .map(DanceType::getType)
+                                .toList()
                                 : null)
                 .performanceDurationMinutes(booking.getPerformanceDurationMinutes())
                 .bookingNature(booking.getBookingNature())
@@ -540,14 +542,20 @@ public class BookingResponse {
             builder.actItems(new ArrayList<>());
             builder.totalActDurationMinutes(0);
         }
-
+        if (booking.getReferenceLink() != null) {
+            String[] split = booking.getReferenceLink().split(",");
+            List<String> songLinks = new ArrayList<>();
+            songLinks.addAll(Arrays.asList(split));
+            builder.desiredSongLink(songLinks);
+        }
         return builder.build();
     }
 
     /**
      * Convert Booking to BookingResponse với option includeDetails (backward compatibility)
      * Không có CrewAvailabilityService nên activeBookingCount sẽ = 0
-     * @param booking Booking entity
+     *
+     * @param booking        Booking entity
      * @param includeDetails true = load đầy đủ performances/profiles (cho detail view), false = không load (cho list view)
      */
     public static BookingResponse convert(final Booking booking, boolean includeDetails) {

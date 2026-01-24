@@ -1514,7 +1514,11 @@ class BookingServiceImpl implements BookingService {
             booking.setCustomerPrice(appliedPrice);
             booking.setIsPaid(false);
             booking.setPaidAt(null);
-
+            StringBuilder links = new StringBuilder();
+            for (String x : request.getDesiredSongLinks()){
+                links.append(x).append(",");
+            }
+            booking.setReferenceLink(links.toString());
             Booking saved = bookingRepository.save(booking);
             log.info(
                     "Choreography booking created successfully - BookingId: {}, ChoreographerId: {}, CustomerId: {}, CustomerPrice: {}, IsPaid: false",
