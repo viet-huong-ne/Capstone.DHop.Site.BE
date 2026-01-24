@@ -123,7 +123,7 @@ class BookingPayoutServiceImpl implements BookingPayoutService {
                 .booking(booking)
                 .type(WalletTransactionType.DEPOSIT) // tiền vào ví dancer
                 .amount(providerAmount)
-                .description("Nhận tiền công cho booking #" + booking.getId() + " đã hoàn thành")
+                .description("Nhận tiền công cho đơn đặt #" + booking.getId() + " đã hoàn thành")
                 .status(receivedStatus)
                 .build();
 

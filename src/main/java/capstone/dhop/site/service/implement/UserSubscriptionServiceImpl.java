@@ -94,7 +94,7 @@ class UserSubscriptionServiceImpl implements UserSubscriptionService {
                 null,
                 price,
                 WalletTransactionType.PAYMENT,
-                "Trừ tiền mua gói đăng ký: " + subscription.getName(),
+                "Trừ tiền mua gói đăng ký: " + subscription.getContent(),
                 statusHelperService.get(StatusEnum.TRANSACTION_PAID));
 
         wallet.getTransactions().add(transaction);
